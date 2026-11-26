@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { db } from "@/lib/firebase";
 import { authedPost } from "@/lib/authedPost";
 import { hasParentFeedback } from "@/lib/parentFeedback";
-import { childRoomHref } from "@/lib/familyDevice";
+import { childRoomHref, type FamilyGreetingStatus } from "@/lib/familyDevice";
 import {
   doc,
   onSnapshot,
@@ -74,6 +74,7 @@ export default function ParentAssignmentDetailPage() {
   const [reviewStars, setReviewStars] = useState(0);
   const [reviewMsg, setReviewMsg] = useState<string | null>(null);
   const [savingReview, setSavingReview] = useState(false);
+  const [greetingStatus, setGreetingStatus] = useState<{ review: ParentReviewDoc; status: FamilyGreetingStatus } | null>(null);
 
   const [submission, setSubmission] = useState<SubmissionDoc | null>(null);
   const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
@@ -223,6 +224,52 @@ export default function ParentAssignmentDetailPage() {
   const spaceRec: Record<string, unknown> = isRecord(space) ? (space as Record<string, unknown>) : {};
   const spaceTitle = safeString(spaceRec.title) ?? t("header.defaultSpaceTitle");
   const spaceKind = safeString(spaceRec.kind);
+  const sentGreeting = user && !savingReview && spaceKind === "family" && review?.notifyChild === true && hasParentFeedback(review)
+    ? review : null;
+  const visibleGreetingStatus = greetingStatus?.review === sentGreeting ? greetingStatus.status : null;
+
+  useEffect(() => {
+    if (!user || !sentGreeting) return;
+    const recipient = user;
+    const reviewed = sentGreeting;
+    const path = `/api/parent/spaces/${encodeURIComponent(spaceId)}/assignments/${encodeURIComponent(assignmentId)}/greeting-status`;
+    let request: AbortController | undefined;
+    let nextCheck: number | undefined;
+
+    async function checkGreeting() {
+      window.clearTimeout(nextCheck);
+      request?.abort();
+      const controller = new AbortController();
+      request = controller;
+      try {
+        const token = await recipient.getIdToken();
+        const response = await fetch(path, {
+          headers: { Authorization: "Bearer " + token },
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) return;
+        const { status }: { status: FamilyGreetingStatus } = await response.json();
+        if (controller.signal.aborted) return;
+        setGreetingStatus({ review: reviewed, status });
+        if (status === "waiting") {
+          nextCheck = window.setTimeout(() => {
+            if (!document.hidden) void checkGreeting();
+          }, 10_000);
+        }
+      } catch {
+        // The review remains available when its opening status cannot be loaded.
+      }
+    }
+
+    void checkGreeting();
+    window.addEventListener("focus", checkGreeting);
+    return () => {
+      request?.abort();
+      window.clearTimeout(nextCheck);
+      window.removeEventListener("focus", checkGreeting);
+    };
+  }, [assignmentId, sentGreeting, spaceId, user]);
 
   const assignmentTitle = safeString(assignment?.title) ?? t("header.defaultAssignmentTitle");
 
@@ -832,7 +879,11 @@ export default function ParentAssignmentDetailPage() {
                 {savingReview ? t("review.saving") : t("actions.saveComment")}
               </button>
 
-              {review ? <span style={{ opacity: 0.7, fontSize: 13 }}>{t("review.existing")}</span> : null}
+              {visibleGreetingStatus ? (
+                <span role="status" className={`text-sm font-semibold ${visibleGreetingStatus === "opened" ? "text-emerald-800" : "text-slate-600"}`}>
+                  {t(visibleGreetingStatus === "opened" ? "review.opened" : "review.waiting")}
+                </span>
+              ) : review ? <span style={{ opacity: 0.7, fontSize: 13 }}>{t("review.existing")}</span> : null}
               {reviewMsg ? <span role="status" style={{ opacity: 0.8, fontSize: 13 }}>{reviewMsg}</span> : null}
             </div>
           </section>

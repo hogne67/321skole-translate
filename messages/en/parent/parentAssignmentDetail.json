@@ -77,7 +77,9 @@
       "placeholder": "Write a comment …",
       "saving": "Saving …",
       "saved": "Your feedback was sent to your child.",
-      "existing": "Previous review found."
+      "existing": "Previous review found.",
+      "opened": "Opened on your child’s device",
+      "waiting": "Waiting to be opened"
     },
     "translation": {
       "translateTo": "Translate to",

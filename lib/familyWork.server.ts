@@ -10,7 +10,7 @@ import {
     safeTasksArray, sortTasksByOrder, taskOptions, taskPrompt, taskType,
     type ChildSelfReport, type ParentReviewDoc, type SubmissionDoc,
 } from "@/lib/familyAssignments";
-import type { FamilyAssignmentData, FamilyRoomData, FamilyRoomSummary } from "@/lib/familyDevice";
+import type { FamilyAssignmentData, FamilyGreetingStatus, FamilyRoomData, FamilyRoomSummary } from "@/lib/familyDevice";
 import { hasParentFeedback, needsParentReply, type ParentFollowUpData } from "@/lib/parentFeedback";
 import { canCountArchivedLesson, familyGoalProgress, readFamilyGoal, type FamilyGoalItem, type FamilyGoalProgress, type ParentSpaceGoalDoc } from "@/lib/parentGoals";
 import { assertActiveProfile } from "@/lib/security/accountAccess.server";
@@ -202,7 +202,7 @@ function familyGoalItems(docs: QueryDocumentSnapshot[]) {
         .flatMap((goal) => readFamilyGoal(goal.id, goal.data(), millis) ?? []);
 }
 
-async function requireParentGoalOwner(db: Firestore, spaceId: string, decoded: DecodedIdToken, tx?: Transaction) {
+async function requireParentRoomOwner(db: Firestore, spaceId: string, decoded: DecodedIdToken, tx?: Transaction) {
     const { owner, space, profile, participantId } = await getSpaceAccess(db, spaceId, decoded.uid, tx);
     if (!owner || !space || space.deletedAt || !isParentSpaceKind(space.kind) ||
         (profile?.role !== "parent" && profile?.roles?.parent !== true)) {
@@ -330,9 +330,26 @@ export async function readFamilyRoom(req: NextRequest, spaceId: string): Promise
 export async function readParentFamilyGoals(req: NextRequest, spaceId: string) {
     assertFamilyId(spaceId);
     const { db, decoded } = await verifyFamilyParentSignIn(req);
-    const owner = await requireParentGoalOwner(db, spaceId, decoded);
+    const owner = await requireParentRoomOwner(db, spaceId, decoded);
     const snapshot = await db.collection(`spaces/${spaceId}/goals`).get();
     return { goals: await readFamilyGoalProgress(db, spaceId, owner, familyGoalItems(snapshot.docs)) };
+}
+
+export async function readParentGreetingStatus(req: NextRequest, spaceId: string, assignmentId: string): Promise<{ status: FamilyGreetingStatus }> {
+    assertFamilyId(spaceId);
+    assertFamilyId(assignmentId);
+    const { db, decoded } = await verifyFamilyParentSignIn(req);
+    const owner = await requireParentRoomOwner(db, spaceId, decoded);
+    if (owner.space.kind !== "family") return { status: null };
+
+    const refs = workRefs(db, spaceId, assignmentId, owner);
+    const [lesson, review, receipt] = await db.getAll(refs.lesson, refs.review, refs.feedbackRead, {
+        fieldMask: ["deletedAt", "uid", "comment", "stars", "notifyChild", "updatedAt", "reviewRevision"],
+    });
+    if (!lesson.exists || lesson.get("deletedAt")) throw new FamilyAccessError(404, "assignment_unavailable");
+    const notice = reviewNotice(review, owner.ownerUid);
+    if (!notice) return { status: null };
+    return { status: receipt.get("reviewRevision") === notice.revision ? "opened" : "waiting" };
 }
 
 export async function createFamilyGoal(req: NextRequest, spaceId: string) {
@@ -352,7 +369,7 @@ export async function createFamilyGoal(req: NextRequest, spaceId: string) {
     const goals = spaceRef.collection("goals");
     const next = goals.doc();
     await db.runTransaction(async (tx) => {
-        const owner = await requireParentGoalOwner(db, spaceId, decoded, tx);
+        const owner = await requireParentRoomOwner(db, spaceId, decoded, tx);
 
         const activeGoalId = safeString(owner.space.activeGoalId);
         const pointed = activeGoalId && !activeGoalId.includes("/") ? await tx.get(goals.doc(activeGoalId)) : null;
@@ -402,7 +419,7 @@ export async function setFamilyRewardGiven(req: NextRequest, spaceId: string) {
     const ref = db.doc(`spaces/${spaceId}/goals/${goalId}`);
 
     return db.runTransaction(async (tx) => {
-        const owner = await requireParentGoalOwner(db, spaceId, decoded, tx);
+        const owner = await requireParentRoomOwner(db, spaceId, decoded, tx);
         const snapshot = await tx.get(ref);
         const goal = readFamilyGoal(goalId, snapshot.data(), millis);
         if (!goal) throw new FamilyAccessError(404, "goal_unavailable");

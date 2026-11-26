@@ -222,7 +222,7 @@ function AssignmentActionButton({
                 delivered ? "bg-blue-600 hover:bg-blue-500" : "bg-green-600 hover:bg-green-500",
             ].join(" ")}
         >
-            {hasFeedback ? t("actions.viewParentFeedback") : buttonText(status, t)}
+            {hasFeedback && progressTone(status) !== "working" ? t("actions.viewParentFeedback") : buttonText(status, t)}
         </Link>
     );
 }
@@ -562,9 +562,6 @@ export default function ChildSpacePage() {
 
     const sortedAssignments = useMemo(() => {
         return [...assignments].sort((a, b) => {
-            if (a.id === activeAssignmentId) return -1;
-            if (b.id === activeAssignmentId) return 1;
-
             const pa = progressMap[a.id] ?? null;
             const pb = progressMap[b.id] ?? null;
 
@@ -573,12 +570,18 @@ export default function ChildSpacePage() {
 
             const aStatus = normalizeStatus(pa?.status ?? null);
             const bStatus = normalizeStatus(pb?.status ?? null);
+            const aWorking = progressTone(aStatus) === "working";
+            const bWorking = progressTone(bStatus) === "working";
+            if (aWorking !== bWorking) return aWorking ? -1 : 1;
+            if (aWorking) return bTime - aTime;
+
+            if (a.id === activeAssignmentId) return -1;
+            if (b.id === activeAssignmentId) return 1;
 
             const statusRank = (s: string) => {
-                if (s === "draft" || s === "needs_work") return 4;
-                if (s === "submitted") return 3;
-                if (s === "reviewed" || s === "approved") return 2;
-                return 1;
+                if (s === "submitted") return 2;
+                if (s === "reviewed" || s === "approved") return 1;
+                return 0;
             };
 
             const rankDiff = statusRank(bStatus) - statusRank(aStatus);

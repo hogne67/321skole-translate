@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import Image from "next/image";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
@@ -9,6 +9,8 @@ import FamilyRoomShortcut from "./FamilyRoomShortcut";
 
 type Action = "invite" | "cancel" | "revoke" | "rename";
 type Invitation = { url: string; qr: string | null; expiresAt: number };
+type InviteDraft = { name: string; replacesDeviceId?: string };
+const RENEWAL_WINDOW_DAYS = 7;
 
 export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: string; user: User }) {
     const t = useTranslations("parentSpaceDetail.childAccess");
@@ -16,13 +18,16 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
     const format = useFormatter();
     const [status, setStatus] = useState<FamilyDeviceStatus | null>(null);
     const [invitation, setInvitation] = useState<Invitation | null>(null);
-    const [inviteNameDraft, setInviteNameDraft] = useState<string | null>(null);
+    const [inviteDraft, setInviteDraft] = useState<InviteDraft | null>(null);
     const [busy, setBusy] = useState<Action | null>(null);
     const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+    const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
     const [notice, setNotice] = useState<"copied" | "copyManually" | "failed" | "limit" | "revoked" | "cancelled" | "renamed" | "renameFailed" | "deviceUnavailable" | null>(null);
     const busyRef = useRef(false);
     const request = useRef<AbortController | null>(null);
     const linkInput = useRef<HTMLInputElement>(null);
+    const disconnectDialog = useRef<HTMLDialogElement>(null);
+    const disconnectTitle = useId();
     const path = "/api/parent/spaces/" + encodeURIComponent(spaceId) + "/child-access";
 
     const refresh = useCallback(async () => {
@@ -58,6 +63,11 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
         };
     }, [refresh]);
 
+    useEffect(() => {
+        const dialog = disconnectDialog.current;
+        if (disconnecting && dialog && !dialog.open) dialog.showModal();
+    }, [disconnecting]);
+
     const pending = status?.inviteExpiresAt != null;
     useEffect(() => {
         if (!pending) return;
@@ -82,8 +92,9 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                 cache: "no-store",
             });
             if (!response.ok) {
-                if (action === "rename" && response.status === 404) {
-                    setEditing(null);
+                if ((action === "rename" || (action === "invite" && deviceId)) && response.status === 404) {
+                    if (action === "rename") setEditing(null);
+                    else setInviteDraft((current) => current ? { name: current.name } : null);
                     setStatus((current) => current ? { ...current, devices: current.devices.filter((device) => device.id !== deviceId) } : current);
                     setNotice("deviceUnavailable");
                 } else {
@@ -94,7 +105,7 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
             const next: FamilyDeviceStatus & { secret?: string } = await response.json();
             setStatus(next);
             if (next.secret && next.inviteExpiresAt) {
-                setInviteNameDraft(null);
+                setInviteDraft(null);
                 const url = new URL(`/${locale}/child/connect/${encodeURIComponent(spaceId)}#${next.secret}`, window.location.origin).href;
                 const newInvitation = { url, qr: null, expiresAt: next.inviteExpiresAt };
                 setInvitation(newInvitation);
@@ -133,6 +144,10 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
     const date = (value: number) => format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" });
     const button = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold disabled:opacity-65";
     const nameInputClass = "mt-2 min-h-11 w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900";
+    const pendingDevice = status?.devices.find((device) => device.id === status.inviteReplacesDeviceId);
+    const renewalIndex = status?.devices.findIndex((device) => device.id === inviteDraft?.replacesDeviceId) ?? -1;
+    const canAddDevice = (status?.devices.length ?? 0) < FAMILY_DEVICE_LIMIT;
+    const now = Date.now();
 
     return (
         <section className="min-w-0 rounded-2xl border border-emerald-200 bg-white p-4 sm:p-5" aria-labelledby="child-device-title">
@@ -143,11 +158,14 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                 </div>
                 <button
                     type="button"
-                    disabled={!!busy || (status?.devices.length ?? 0) >= FAMILY_DEVICE_LIMIT}
-                    aria-expanded={inviteNameDraft !== null}
-                    aria-controls={inviteNameDraft !== null ? "child-device-setup" : undefined}
+                    disabled={!!busy || (!canAddDevice && !pendingDevice && !inviteDraft)}
+                    aria-expanded={inviteDraft !== null}
+                    aria-controls={inviteDraft !== null ? "child-device-setup" : undefined}
                     onClick={() => {
-                        setInviteNameDraft((current) => current === null ? status?.inviteName ?? "" : null);
+                        setInviteDraft((current) => current === null ? {
+                            name: status?.inviteName ?? "",
+                            replacesDeviceId: pendingDevice?.id,
+                        } : null);
                         setNotice(null);
                     }}
                     className={button + " bg-emerald-800 text-white hover:bg-emerald-900"}
@@ -156,13 +174,13 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                 </button>
             </div>
 
-            {inviteNameDraft !== null ? (
+            {inviteDraft ? (
                 <form
                     id="child-device-setup"
                     className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        void change("invite", undefined, inviteNameDraft);
+                        void change("invite", inviteDraft.replacesDeviceId, inviteDraft.name);
                     }}
                 >
                     <div className="max-w-md">
@@ -171,26 +189,29 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                         </label>
                         <input
                             id="child-device-setup-name"
-                            aria-describedby="child-device-setup-hint"
-                            value={inviteNameDraft}
-                            onChange={(event) => setInviteNameDraft(event.target.value)}
-                            placeholder={t("deviceNameExample")}
+                            aria-describedby={inviteDraft.replacesDeviceId ? "child-device-setup-hint child-device-renewal-hint" : "child-device-setup-hint"}
+                            value={inviteDraft.name}
+                            onChange={(event) => setInviteDraft({ ...inviteDraft, name: event.target.value })}
+                            placeholder={renewalIndex >= 0 ? t("device", { number: renewalIndex + 1 }) : t("deviceNameExample")}
                             maxLength={FAMILY_DEVICE_NAME_MAX_LENGTH}
                             disabled={!!busy}
                             autoFocus
                             className={nameInputClass}
                         />
                         <p id="child-device-setup-hint" className="mb-0 mt-1 text-xs leading-5 text-slate-700">{t("deviceNameHint")}</p>
+                        {inviteDraft.replacesDeviceId ? (
+                            <p id="child-device-renewal-hint" className="mb-0 mt-1 text-sm leading-5 text-slate-700">{t("renewHint")}</p>
+                        ) : null}
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">
-                        <button type="submit" disabled={!!busy} className={button + " bg-emerald-800 text-white hover:bg-emerald-900"}>
+                        <button type="submit" disabled={!!busy || (!canAddDevice && !inviteDraft.replacesDeviceId)} className={button + " bg-emerald-800 text-white hover:bg-emerald-900"}>
                             {t(busy === "invite" ? "creating" : "createLink")}
                         </button>
                         <button
                             type="button"
                             disabled={!!busy}
                             onClick={() => {
-                                setInviteNameDraft(null);
+                                setInviteDraft(null);
                                 setNotice(null);
                             }}
                             className={button + " border border-emerald-200 bg-white text-emerald-900 hover:bg-emerald-50"}
@@ -242,17 +263,44 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                             const defaultName = t("device", { number: index + 1 });
                             const name = device.name ?? defaultName;
                             const draft = editing?.id === device.id ? editing : null;
+                            const daysLeft = Math.ceil((device.expiresAt - now) / 86_400_000);
+                            const expiresSoon = daysLeft > 0 && daysLeft <= RENEWAL_WINDOW_DAYS;
                             return (
                                 <li key={device.id} className="min-w-0 py-3">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div className="min-w-0 text-sm text-slate-700">
                                             <p className="m-0 break-words font-bold text-slate-900">{name}</p>
-                                            <p className="m-0 mt-0.5">{t("connected", { date: date(device.createdAt) })} · {t("expires", { date: date(device.expiresAt) })}</p>
+                                            <p className="m-0 mt-0.5">
+                                                {t("connected", { date: date(device.createdAt) })} ·{" "}
+                                                {expiresSoon ? (
+                                                    <time
+                                                        dateTime={new Date(device.expiresAt).toISOString()}
+                                                        title={t("expires", { date: date(device.expiresAt) })}
+                                                        className="font-semibold text-amber-800"
+                                                    >
+                                                        {t("expiresSoon", { days: daysLeft })}
+                                                    </time>
+                                                ) : t("expires", { date: date(device.expiresAt) })}
+                                            </p>
                                             <p className="m-0 mt-1 font-semibold text-slate-700">
                                                 {device.lastUsedAt === undefined ? t("unused") : t("lastUsed", { date: date(device.lastUsedAt) })}
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
+                                            {expiresSoon ? (
+                                                <button
+                                                    type="button"
+                                                    aria-label={t("renewDevice", { name })}
+                                                    disabled={!!busy}
+                                                    onClick={() => {
+                                                        setInviteDraft({ name: device.name ?? "", replacesDeviceId: device.id });
+                                                        setNotice(null);
+                                                    }}
+                                                    className={button + " bg-emerald-800 text-white hover:bg-emerald-900"}
+                                                >
+                                                    {t("renew")}
+                                                </button>
+                                            ) : null}
                                             {draft ? null : (
                                                 <button
                                                     type="button"
@@ -267,7 +315,14 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                                                     {t("rename")}
                                                 </button>
                                             )}
-                                            <button type="button" aria-label={t("revokeDevice", { name })} disabled={!!busy} onClick={() => void change("revoke", device.id)} className={button + " border border-slate-200 text-slate-800 hover:bg-slate-50"}>
+                                            <button
+                                                type="button"
+                                                aria-label={t("revokeDevice", { name })}
+                                                aria-haspopup="dialog"
+                                                disabled={!!busy}
+                                                onClick={() => setDisconnecting({ id: device.id, name })}
+                                                className={button + " border border-slate-200 text-slate-800 hover:bg-slate-50"}
+                                            >
                                                 {t("revoke")}
                                             </button>
                                         </div>
@@ -324,6 +379,35 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
             {notice ? (
                 <p role="status" className="mb-0 mt-2 text-sm font-semibold text-slate-800">{t(notice)}</p>
             ) : null}
+            <dialog
+                ref={disconnectDialog}
+                aria-labelledby={disconnectTitle}
+                aria-describedby={disconnectTitle + "-help"}
+                onClose={() => setDisconnecting(null)}
+                className="m-auto max-h-[90vh] w-[min(92vw,28rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-2xl backdrop:bg-black/50"
+            >
+                <h3 id={disconnectTitle} className="m-0 break-words text-lg font-bold">
+                    {disconnecting ? t("revokeConfirmTitle", { name: disconnecting.name }) : null}
+                </h3>
+                <p id={disconnectTitle + "-help"} className="mb-0 mt-2 text-sm leading-6 text-slate-700">{t("revokeConfirmHelp")}</p>
+                <div className="mt-5 flex flex-wrap justify-end gap-2">
+                    <button type="button" autoFocus onClick={() => disconnectDialog.current?.close()} className={button + " border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"}>
+                        {t("cancelEdit")}
+                    </button>
+                    <button
+                        type="button"
+                        disabled={!!busy || !status?.devices.some((device) => device.id === disconnecting?.id)}
+                        onClick={() => {
+                            if (!disconnecting) return;
+                            disconnectDialog.current?.close();
+                            void change("revoke", disconnecting.id);
+                        }}
+                        className={button + " bg-red-700 text-white hover:bg-red-800"}
+                    >
+                        {t("revoke")}
+                    </button>
+                </div>
+            </dialog>
         </section>
     );
 }

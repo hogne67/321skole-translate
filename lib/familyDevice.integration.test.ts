@@ -10,6 +10,7 @@ import { deleteField, doc, getDoc, setDoc, updateDoc } from "firebase/firestore"
 import { NextRequest } from "next/server";
 import * as access from "../app/api/parent/spaces/[spaceId]/child-access/route";
 import * as goals from "../app/api/parent/spaces/[spaceId]/goals/route";
+import * as greetingStatus from "../app/api/parent/spaces/[spaceId]/assignments/[assignmentId]/greeting-status/route";
 import * as connect from "../app/api/child/rooms/[spaceId]/connect/route";
 import * as room from "../app/api/child/rooms/[spaceId]/route";
 import * as assignment from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/route";
@@ -336,6 +337,53 @@ test("device activity records each device's latest minute of use and preserves a
         { ...second, lastUsedAt: now },
     ]);
     assert.equal((await redeem(spaceId, pendingSecret)).status, 200);
+});
+
+test("a reconnect link renews only the selected device when it is used", async (t) => {
+    const spaceId = "renew-device";
+    await provision(spaceId);
+    let now = Math.ceil(Date.now() / 60_000) * 60_000 + 1000;
+    t.mock.method(Date, "now", () => now);
+    const oldCookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const otherCookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    await deviceRoom(spaceId, oldCookie);
+    const [device, otherDevice] = (await deviceStatus(spaceId)).devices;
+    const renew = (bearer = "owner", deviceId = device.id) => access.POST(request({
+        bearer, body: { action: "invite", deviceId, name: "Nettbrettet hjemme" },
+    }), context(spaceId));
+
+    assert.equal((await renew("other")).status, 403);
+    assert.equal((await renew("owner", "unknown-device")).status, 400);
+    assert.equal((await renew("owner", "f".repeat(24))).status, 404);
+    now += 60_000;
+    const response = await renew();
+    assert.equal(response.status, 200);
+    const invitation = await response.json();
+    assert.equal(invitation.inviteName, "Nettbrettet hjemme");
+    assert.equal(invitation.inviteReplacesDeviceId, device.id);
+    assert.deepEqual(invitation.devices, [device, otherDevice]);
+    await deviceRoom(spaceId, oldCookie);
+
+    const redeemed = await redeem(spaceId, invitation.secret);
+    assert.equal(redeemed.status, 200);
+    const renewedCookie = sessionCookie(redeemed, spaceId);
+    const renewed = await deviceStatus(spaceId);
+    assert.equal(renewed.inviteExpiresAt, null);
+    assert.equal(renewed.inviteReplacesDeviceId, undefined);
+    assert.deepEqual(renewed.devices, [
+        { ...device, createdAt: now, expiresAt: device.expiresAt + 60_000, lastUsedAt: now, name: "Nettbrettet hjemme" },
+        otherDevice,
+    ]);
+    assert.equal((await room.GET(request({ cookie: oldCookie }), context(spaceId))).status, 401);
+    assert.deepEqual((await deviceRoom(spaceId, renewedCookie)).device, { number: 1, name: "Nettbrettet hjemme" });
+    assert.deepEqual((await deviceRoom(spaceId, otherCookie)).device, { number: 2 });
+
+    const pending = await (await renew()).json();
+    const revoked = await access.POST(request({ bearer: "owner", body: { action: "revoke", deviceId: device.id } }), context(spaceId));
+    assert.equal(revoked.status, 200);
+    assert.equal((await redeem(spaceId, pending.secret)).status, 401);
+    assert.equal((await room.GET(request({ cookie: renewedCookie }), context(spaceId))).status, 401);
+    assert.deepEqual((await deviceRoom(spaceId, otherCookie)).device, { number: 1 });
 });
 
 test("a new goal shows its reward and counts recent deliveries even after an assignment is archived", async () => {
@@ -669,7 +717,12 @@ test("follow-up spans owned rooms and the child can acknowledge the exact greeti
     const roomView = async (session: string) => (await room.GET(request({ cookie: session }), context(first))).json();
     const roomAssignment = async (lessonId: string, session = cookie) => (await roomView(session)).assignments
         .find((item: { id: string }) => item.id === lessonId);
+    const openingStatus = () => greetingStatus.GET(request({ bearer: uid }), details);
+    assert.equal((await greetingStatus.GET(request({ cookie }), details)).status, 401);
+    assert.equal((await greetingStatus.GET(request({ bearer: "other" }), details)).status, 403);
+    assert.deepEqual(await (await openingStatus()).json(), { status: null });
     await pendingReview.set({ uid, stars: 4, comment: "New greeting", notifyChild: true, updatedAt: new Date() });
+    assert.deepEqual(await (await openingStatus()).json(), { status: "waiting" });
     assert.deepEqual((await queue()).pending.map((item: { assignmentId: string }) => item.assignmentId), ["pending-second"]);
     assert.equal((await roomAssignment("answered-before")).unreadFeedbackAt, null);
     assert.equal((await roomAssignment("answered-before")).hasParentFeedback, true);
@@ -687,6 +740,9 @@ test("follow-up spans owned rooms and the child can acknowledge the exact greeti
     const seen = () => feedbackRead.POST(request({ cookie, body: { revision: updated.unreadFeedbackRevision } }), details);
     assert.equal((await seen()).status, 200);
     assert.equal((await seen()).status, 200);
+    const openedByChild = await openingStatus();
+    assert.match(openedByChild.headers.get("cache-control") ?? "", /no-store/);
+    assert.deepEqual(await openedByChild.json(), { status: "opened" });
     assert.equal((await roomAssignment("pending-first", otherDevice)).unreadFeedbackAt, null);
     const acknowledged = await (await assignment.GET(request({ cookie: otherDevice }), details)).json();
     assert.equal(acknowledged.unreadFeedbackRevision, null);
@@ -694,6 +750,7 @@ test("follow-up spans owned rooms and the child can acknowledge the exact greeti
 
     await pendingReview.update({ comment: "", stars: 5, updatedAt: new Date() });
     assert.ok((await roomAssignment("pending-first", otherDevice)).unreadFeedbackAt > 0);
+    assert.deepEqual(await (await openingStatus()).json(), { status: "waiting" });
 });
 
 test("expired, replaced and cancelled links cannot be redeemed, and disabled rooms reject device access", async () => {

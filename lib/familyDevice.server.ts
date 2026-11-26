@@ -13,7 +13,7 @@ import {
 } from "@/lib/familyDevice";
 
 type SecretDevice = FamilyDevice & { digest: string };
-type Invite = { digest: string; createdAt: number; expiresAt: number; name?: string };
+type Invite = { digest: string; createdAt: number; expiresAt: number; name?: string; replacesDeviceId?: string };
 type RoomAccess = { ownerUid: string; invite: Invite | null; devices: SecretDevice[] };
 const SECURE_COOKIE = process.env.NODE_ENV === "production";
 const CHILD_COOKIE = SECURE_COOKIE ? "__Secure-family_room_device" : "family_room_device";
@@ -93,9 +93,11 @@ function deviceName(value: unknown): string | null {
 
 function publicStatus(access: RoomAccess | null): FamilyDeviceStatus {
     const inviteName = deviceName(access?.invite?.name);
+    const replacesDeviceId = access?.invite?.replacesDeviceId;
     return {
         inviteExpiresAt: access?.invite?.expiresAt ?? null,
         ...(inviteName ? { inviteName } : {}),
+        ...(replacesDeviceId ? { inviteReplacesDeviceId: replacesDeviceId } : {}),
         devices: access?.devices.map(({ id, createdAt, expiresAt, name, lastUsedAt }) => {
             const label = deviceName(name);
             return {
@@ -157,10 +159,11 @@ export async function manageFamilyDevice(req: NextRequest, spaceId: string) {
     }
 
     const { action, deviceId, name: requestedName } = await familyRequestBody(req, 1024);
-    const needsDevice = action === "revoke" || action === "rename";
+    const renewing = action === "invite" && deviceId !== undefined;
+    const needsDeviceId = action === "revoke" || action === "rename" || renewing;
     const name = deviceName(action === "invite" && requestedName === undefined ? "" : requestedName);
-    if ((!needsDevice && action !== "invite" && action !== "cancel") ||
-        (needsDevice && (typeof deviceId !== "string" || !/^[0-9a-f]{24}$/.test(deviceId))) ||
+    if ((action !== "revoke" && action !== "rename" && action !== "invite" && action !== "cancel") ||
+        (needsDeviceId && (typeof deviceId !== "string" || !/^[0-9a-f]{24}$/.test(deviceId))) ||
         ((action === "rename" || action === "invite") && name === null)) {
         throw new FamilyAccessError(400, "invalid_request");
     }
@@ -175,12 +178,15 @@ export async function manageFamilyDevice(req: NextRequest, spaceId: string) {
         const stored = currentAccess(snapshot.data(), now, owner.profile);
         const access = stored?.ownerUid === decoded.uid ? stored : { ownerUid: decoded.uid, invite: null, devices: [] };
         if (secret) {
-            if (access.devices.length >= FAMILY_DEVICE_LIMIT) throw new FamilyAccessError(409, "device_limit");
+            const replacement = renewing ? access.devices.find((device) => device.id === deviceId) : undefined;
+            if (renewing && !replacement) throw new FamilyAccessError(404, "device_unavailable");
+            if (!replacement && access.devices.length >= FAMILY_DEVICE_LIMIT) throw new FamilyAccessError(409, "device_limit");
             access.invite = {
                 digest: digest(secret),
                 createdAt: now,
                 expiresAt: now + FAMILY_INVITE_MINUTES * 60_000,
                 ...(name ? { name } : {}),
+                ...(replacement ? { replacesDeviceId: replacement.id } : {}),
             };
         } else if (action === "cancel") {
             access.invite = null;
@@ -191,6 +197,7 @@ export async function manageFamilyDevice(req: NextRequest, spaceId: string) {
             else delete device.name;
         } else {
             access.devices = access.devices.filter((device) => device.id !== deviceId);
+            if (access.invite?.replacesDeviceId === deviceId) access.invite = null;
         }
         tx.set(ref, access);
         return familyJson({ ...publicStatus(access), ...(secret ? { secret } : {}) });
@@ -219,15 +226,21 @@ export async function connectFamilyDevice(req: NextRequest, spaceId: string) {
         if (!access?.invite) {
             throw new FamilyAccessError(401, "invalid_invite");
         }
-        if (access.devices.length >= FAMILY_DEVICE_LIMIT) throw new FamilyAccessError(409, "device_limit");
+        const replacesDeviceId = access.invite.replacesDeviceId;
+        const replacementIndex = replacesDeviceId ? access.devices.findIndex((device) => device.id === replacesDeviceId) : -1;
+        const replacement = access.devices[replacementIndex];
+        if (!replacement && access.devices.length >= FAMILY_DEVICE_LIMIT) throw new FamilyAccessError(409, "device_limit");
         const name = deviceName(access.invite.name);
-        access.devices.push({
-            id,
+        const device: SecretDevice = {
+            id: replacement?.id ?? id,
             digest: digest(deviceSecret),
             createdAt: now,
             expiresAt: now + SESSION_AGE * 1000,
             ...(name ? { name } : {}),
-        });
+            ...(replacement?.lastUsedAt === undefined ? {} : { lastUsedAt: replacement.lastUsedAt }),
+        };
+        if (replacement) access.devices[replacementIndex] = device;
+        else access.devices.push(device);
         access.invite = null;
         tx.set(ref, access);
     });

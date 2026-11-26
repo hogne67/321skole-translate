@@ -74,6 +74,7 @@ export type ParentReviewDoc = {
   uid?: string;
   comment?: string;
   stars?: number;
+  notifyChild?: boolean;
   updatedAt?: unknown;
 };
 
