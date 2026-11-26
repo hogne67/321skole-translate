@@ -129,6 +129,8 @@
       "device": "Device {number}",
       "connected": "Connected {date}",
       "expires": "Expires {date}",
+      "lastUsed": "Last used {date}",
+      "unused": "No use recorded yet",
       "revoke": "Disconnect",
       "revokeDevice": "Disconnect {name}",
       "rename": "Rename",

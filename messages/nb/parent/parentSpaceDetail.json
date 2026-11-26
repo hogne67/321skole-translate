@@ -129,6 +129,8 @@
       "device": "Enhet {number}",
       "connected": "Tilkoblet {date}",
       "expires": "Utløper {date}",
+      "lastUsed": "Sist brukt {date}",
+      "unused": "Ingen bruk registrert ennå",
       "revoke": "Koble fra",
       "revokeDevice": "Koble fra {name}",
       "rename": "Endre navn",

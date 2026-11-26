@@ -297,6 +297,7 @@ export async function readFamilyRoom(req: NextRequest, spaceId: string): Promise
     const workByPath = new Map(rows.map((row) => [row.ref.path, row]));
     const lessonsWithWork = attachFamilyWork(lessons, workByPath, spaceId, access.ownerUid);
     const deliveries = familyDeliveries(lessonsWithWork);
+    await access.recordUse();
     return {
         room,
         device: access.device,
@@ -454,6 +455,7 @@ export async function readFamilyAssignment(req: NextRequest, spaceId: string, as
         unreadFeedbackRevision: notice && notice.revision !== feedbackRead.get("reviewRevision") ? notice.revision : null,
         revision: work ? revisionOf(snapshot) : null,
     };
+    await access.recordUse();
     return { view, ownerUid: access.ownerUid };
 }
 
@@ -462,7 +464,7 @@ export async function markFamilyFeedbackRead(req: NextRequest, spaceId: string, 
     const { revision } = await familyRequestBody(req, 256);
     if (typeof revision !== "string" || !/^\d{1,12}:\d{1,9}$/.test(revision)) throw new FamilyAccessError(400, "invalid_request");
     const { db } = getAdmin();
-    await db.runTransaction(async (tx) => {
+    const recordUse = await db.runTransaction(async (tx) => {
         const access = await requireFamilyDevice(req, db, spaceId, tx);
         const refs = workRefs(db, spaceId, assignmentId, access);
         const [lesson, review, receipt] = await tx.getAll(refs.lesson, refs.review, refs.feedbackRead);
@@ -470,7 +472,9 @@ export async function markFamilyFeedbackRead(req: NextRequest, spaceId: string, 
         const notice = reviewNotice(review, access.ownerUid);
         if (!notice || notice.revision !== revision) throw new FamilyAccessError(409, "feedback_changed");
         if (receipt.get("reviewRevision") !== revision) tx.set(refs.feedbackRead, { reviewRevision: revision });
+        return access.recordUse;
     });
+    await recordUse();
 }
 
 export async function saveFamilyAssignment(req: NextRequest, spaceId: string, assignmentId: string) {

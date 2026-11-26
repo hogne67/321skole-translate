@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
-import type { Firestore, Transaction } from "firebase-admin/firestore";
+import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
 import { NextRequest, NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
@@ -96,11 +96,36 @@ function publicStatus(access: RoomAccess | null): FamilyDeviceStatus {
     return {
         inviteExpiresAt: access?.invite?.expiresAt ?? null,
         ...(inviteName ? { inviteName } : {}),
-        devices: access?.devices.map(({ id, createdAt, expiresAt, name }) => {
+        devices: access?.devices.map(({ id, createdAt, expiresAt, name, lastUsedAt }) => {
             const label = deviceName(name);
-            return { id, createdAt, expiresAt, ...(label ? { name: label } : {}) };
+            return {
+                id, createdAt, expiresAt,
+                ...(label ? { name: label } : {}),
+                ...(typeof lastUsedAt === "number" && Number.isFinite(lastUsedAt) ? { lastUsedAt } : {}),
+            };
         }) ?? [],
     };
+}
+
+async function recordFamilyDeviceUse(ref: DocumentReference, ownerUid: string, device: SecretDevice) {
+    const usedAt = Date.now();
+    const minuteStart = Math.floor(usedAt / 60_000) * 60_000;
+    if ((device.lastUsedAt ?? 0) >= minuteStart) return;
+
+    try {
+        await ref.firestore.runTransaction(async (tx) => {
+            const latest = (await tx.get(ref)).data() as RoomAccess | undefined;
+            if (!latest || latest.ownerUid !== ownerUid) return;
+            const devices = latest.devices ?? [];
+            const index = devices.findIndex(({ id, digest }) => id === device.id && digest === device.digest);
+            const current = devices[index];
+            if (!current || current.expiresAt <= usedAt || (current.lastUsedAt ?? 0) >= minuteStart) return;
+            devices[index] = { ...current, lastUsedAt: usedAt };
+            tx.update(ref, { devices });
+        });
+    } catch {
+        console.warn("Could not record family device use.");
+    }
 }
 
 async function requireFamilyOwner(db: Firestore, spaceId: string, uid: string, tx?: Transaction) {
@@ -235,10 +260,12 @@ export async function requireFamilyDevice(req: NextRequest, db: Firestore, space
     if (!owner || deviceIndex < 0) {
         throw new FamilyAccessError(401, "device_required");
     }
-    const name = deviceName(devices[deviceIndex].name);
+    const device = devices[deviceIndex];
+    const name = deviceName(device.name);
     return {
         ...owner,
         ownerUid: access.ownerUid,
         device: { number: deviceIndex + 1, ...(name ? { name } : {}) },
+        recordUse: () => recordFamilyDeviceUse(ref, access.ownerUid, device),
     };
 }

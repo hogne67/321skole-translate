@@ -248,6 +248,9 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                                         <div className="min-w-0 text-sm text-slate-700">
                                             <p className="m-0 break-words font-bold text-slate-900">{name}</p>
                                             <p className="m-0 mt-0.5">{t("connected", { date: date(device.createdAt) })} · {t("expires", { date: date(device.expiresAt) })}</p>
+                                            <p className="m-0 mt-1 font-semibold text-slate-700">
+                                                {device.lastUsedAt === undefined ? t("unused") : t("lastUsed", { date: date(device.lastUsedAt) })}
+                                            </p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
                                             {draft ? null : (

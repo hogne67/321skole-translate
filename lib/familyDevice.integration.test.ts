@@ -277,13 +277,65 @@ test("a parent can name, rename and clear a linked device without changing its a
     assert.ok(updated.devices[1]);
     assert.equal(updated.devices[1].name, undefined);
     assert.equal((await rename("", "owner")).status, 200);
-    assert.deepEqual((await status()).devices[0], device);
+    const { lastUsedAt, ...cleared } = (await status()).devices[0];
+    assert.ok(lastUsedAt);
+    assert.deepEqual(cleared, device);
     assert.deepEqual((await deviceRoom(spaceId, cookie)).device, { number: 1 });
 
     const revoked = await access.POST(request({ bearer: "owner", body: { action: "revoke", deviceId: device.id } }), context(spaceId));
     assert.equal(revoked.status, 200);
     assert.equal((await rename("Nettbrettet", "owner")).status, 404);
     assert.equal((await room.GET(request({ cookie }), context(spaceId))).status, 401);
+});
+
+test("device activity records each device's latest minute of use and preserves access changes", async (t) => {
+    const spaceId = "device-last-use";
+    await provision(spaceId);
+    await db.doc(`spaces/${spaceId}/lessons/reading`).set({ title: "Read and answer" });
+    let now = Math.ceil(Date.now() / 60_000) * 60_000 + 1000;
+    t.mock.method(Date, "now", () => now);
+
+    const firstCookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const secondCookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const pendingSecret = await invite(spaceId);
+    const initial = await deviceStatus(spaceId);
+    const [first, second] = initial.devices;
+    assert.equal(first.lastUsedAt, undefined);
+    assert.equal(second.lastUsedAt, undefined);
+    assert.equal((await room.GET(request(), context(spaceId))).status, 401);
+    assert.deepEqual(await deviceStatus(spaceId), initial);
+
+    now += 1000;
+    const childRoom = await deviceRoom(spaceId, firstCookie);
+    assert.deepEqual(childRoom.device, { number: 1 });
+    assert.ok(!JSON.stringify(childRoom).includes("lastUsedAt"));
+    const firstUse = now;
+    const afterOpening = await deviceStatus(spaceId);
+    assert.deepEqual(afterOpening.devices, [{ ...first, lastUsedAt: firstUse }, second]);
+
+    now += 1000;
+    await deviceRoom(spaceId, firstCookie);
+    assert.deepEqual(await deviceStatus(spaceId), afterOpening);
+
+    now += 60_000;
+    const [renamed, used] = await Promise.all([
+        access.POST(request({ bearer: "owner", body: { action: "rename", deviceId: first.id, name: "Tablet at home" } }), context(spaceId)),
+        assignment.GET(request({ cookie: firstCookie }), context(spaceId)),
+    ]);
+    assert.equal(renamed.status, 200);
+    assert.equal(used.status, 200);
+    assert.deepEqual((await deviceStatus(spaceId)).devices, [{ ...first, name: "Tablet at home", lastUsedAt: now }, second]);
+    const firstLastUse = now;
+    now += 1000;
+    const secondAssignment = await assignment.GET(request({ cookie: secondCookie }), context(spaceId));
+    assert.equal(secondAssignment.status, 200);
+    const latest = await deviceStatus(spaceId);
+    assert.equal(latest.inviteExpiresAt, initial.inviteExpiresAt);
+    assert.deepEqual(latest.devices, [
+        { ...first, name: "Tablet at home", lastUsedAt: firstLastUse },
+        { ...second, lastUsedAt: now },
+    ]);
+    assert.equal((await redeem(spaceId, pendingSecret)).status, 200);
 });
 
 test("a new goal shows its reward and counts recent deliveries even after an assignment is archived", async () => {
