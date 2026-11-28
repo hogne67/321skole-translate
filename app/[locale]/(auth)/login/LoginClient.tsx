@@ -3,7 +3,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import {
   onAuthStateChanged,
@@ -24,7 +24,7 @@ import {
   linkAnonymousWithFeide,
   linkAnonymousWithGoogle,
 } from "@/lib/anonAuth";
-import { ensureUserProfile, recordUserLogin } from "@/lib/userProfile";
+import { ensureUserProfile } from "@/lib/userProfile";
 import { useLocale, useTranslations } from "next-intl";
 import { trackSignUp } from "@/lib/analytics";
 import { trackEvent } from "@/lib/trackEvent";
@@ -97,7 +97,6 @@ export default function LoginClient() {
   const t = useTranslations("login");
   const locale = useLocale();
   const sp = useSearchParams();
-  const router = useRouter();
 
   const welcome = sp.get("welcome");
 
@@ -152,10 +151,18 @@ export default function LoginClient() {
   const [loadingEmail, setLoadingEmail] = useState(false);
   const [sendingReset, setSendingReset] = useState(false);
   const resetInFlight = useRef(false);
+  const authActionInFlight = useRef(false);
+  const postLoginStarted = useRef(false);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const isAnon = !!currentUser?.isAnonymous;
   const isAnonUpgrade = isAnon && mode === "signup";
+
+  const openPostLogin = useCallback(() => {
+    if (postLoginStarted.current) return;
+    postLoginStarted.current = true;
+    window.location.replace(postLoginUrl);
+  }, [postLoginUrl]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (u) => setCurrentUser(u));
@@ -163,10 +170,11 @@ export default function LoginClient() {
   }, []);
 
   useEffect(() => {
-    if (currentUser && !currentUser.isAnonymous && welcome !== "1") {
-      router.replace(postLoginUrl);
+    // The submitted action may still be saving sign-up details after Firebase reports the user.
+    if (currentUser && !currentUser.isAnonymous && welcome !== "1" && !authActionInFlight.current) {
+      openPostLogin();
     }
-  }, [currentUser, postLoginUrl, router, welcome]);
+  }, [currentUser, openPostLogin, welcome]);
 
   useEffect(() => {
     if (welcome === "1") {
@@ -217,14 +225,6 @@ export default function LoginClient() {
     resetMessages();
   }
 
-  async function recordExistingLogin(user: User) {
-    try {
-      await recordUserLogin(user);
-    } catch (err) {
-      console.warn("record login failed", err);
-    }
-  }
-
   function needsSignupConfirmation() {
     return mode === "signup";
   }
@@ -262,8 +262,10 @@ export default function LoginClient() {
   }
 
   async function handleGoogle() {
+    if (authActionInFlight.current || postLoginStarted.current) return;
     resetMessages();
     if (!requireSignupConfirmation()) return;
+    authActionInFlight.current = true;
     setLoadingGoogle(true);
 
     try {
@@ -272,7 +274,6 @@ export default function LoginClient() {
       if (isAnonUpgrade) {
         const user = await linkAnonymousWithGoogle();
         await saveLegalConfirmation(user, "google_anonymous_upgrade");
-        await recordExistingLogin(user);
         trackSignUp("anonymous_upgrade");
 
         trackEvent("login", {
@@ -281,9 +282,6 @@ export default function LoginClient() {
         });
       } else {
         const cred = await signInWithGoogle();
-        if (mode === "signin") {
-          await recordExistingLogin(cred.user);
-        }
 
         trackEvent("login", {
           method: "google",
@@ -296,7 +294,7 @@ export default function LoginClient() {
         }
       }
 
-      router.replace(postLoginUrl);
+      openPostLogin();
     } catch (err: unknown) {
       const key = friendlyAuthErrorKey(toErrorString(err));
       setError(
@@ -308,13 +306,16 @@ export default function LoginClient() {
         )
       );
     } finally {
+      authActionInFlight.current = false;
       setLoadingGoogle(false);
     }
   }
 
   async function handleFeide(loginHint = "feide|all") {
+    if (authActionInFlight.current || postLoginStarted.current) return;
     resetMessages();
     if (!requireSignupConfirmation()) return;
+    authActionInFlight.current = true;
     setLoadingFeide(true);
 
     try {
@@ -323,7 +324,6 @@ export default function LoginClient() {
       if (isAnonUpgrade) {
         const user = await linkAnonymousWithFeide(loginHint);
         await saveLegalConfirmation(user, "feide_anonymous_upgrade");
-        await recordExistingLogin(user);
         trackSignUp("anonymous_upgrade");
 
         trackEvent("login", {
@@ -332,9 +332,6 @@ export default function LoginClient() {
         });
       } else {
         const cred = await signInWithFeide(loginHint);
-        if (mode === "signin") {
-          await recordExistingLogin(cred.user);
-        }
 
         trackEvent("login", {
           method: "feide",
@@ -347,7 +344,7 @@ export default function LoginClient() {
         }
       }
 
-      router.replace(postLoginUrl);
+      openPostLogin();
     } catch (err: unknown) {
       const key = friendlyAuthErrorKey(toErrorString(err));
       setError(
@@ -359,11 +356,13 @@ export default function LoginClient() {
         )
       );
     } finally {
+      authActionInFlight.current = false;
       setLoadingFeide(false);
     }
   }
 
   async function handleEmail() {
+    if (authActionInFlight.current || postLoginStarted.current) return;
     resetMessages();
 
     const e = email.trim();
@@ -384,21 +383,21 @@ export default function LoginClient() {
 
     if (!requireSignupConfirmation()) return;
 
+    authActionInFlight.current = true;
     setLoadingEmail(true);
 
     try {
       await applyPersistence();
 
       if (mode === "signin") {
-        const cred = await signInWithEmail(e, password);
-        await recordExistingLogin(cred.user);
+        await signInWithEmail(e, password);
 
         trackEvent("login", {
           method: "email",
           type: "signin",
         });
 
-        router.replace(postLoginUrl);
+        openPostLogin();
         return;
       }
 
@@ -412,7 +411,7 @@ export default function LoginClient() {
           type: "anonymous_upgrade",
         });
 
-        router.replace(postLoginUrl);
+        openPostLogin();
         return;
       }
 
@@ -425,11 +424,12 @@ export default function LoginClient() {
         type: "signup",
       });
 
-      router.replace(postLoginUrl);
+      openPostLogin();
     } catch (err: unknown) {
       const key = friendlyAuthErrorKey(toErrorString(err));
       setError(safeT(`errors.${key}`, "Could not continue. Please try again."));
     } finally {
+      authActionInFlight.current = false;
       setLoadingEmail(false);
     }
   }
