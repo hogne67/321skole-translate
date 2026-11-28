@@ -678,7 +678,10 @@ function Inner() {
         </div>
       </header>
 
-      {pupilCodesAllowed && canManageStaff && user && spaceId ? <SpaceAccessRequests spaceId={spaceId} user={user} requests={accessRequests} /> : null}
+      {canManageStaff && user && spaceId && (canInviteAccount || pupilCodesAllowed) ? (
+        <SpaceAccessRequests key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user}
+          requests={pupilCodesAllowed ? accessRequests : []} showAccountRequests={canInviteAccount} />
+      ) : null}
 
       {canManageStaff ? (
         <section id="add-students" aria-labelledby="add-students-heading" className="mt-4 scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">

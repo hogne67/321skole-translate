@@ -541,6 +541,97 @@ test("one school-code login opens all eligible rooms and follows drafts across b
     await enterAccount(pupil.auth, roomCode("AC"), "account_invitation_required");
   });
 
+  await t.test("room-code requests use the account name and grant one membership only after owner approval", async () => {
+    const { GET: list } = await import("../app/api/teacher/spaces/[spaceId]/members/invite-account/route");
+    const { POST: decide } = await import("../app/api/teacher/spaces/[spaceId]/members/[memberId]/access-request/route");
+    const schoolId = "requests-school-" + suffix;
+    const targetRoom = "request-room-" + suffix;
+    const secondRoom = "request-second-" + suffix;
+    const code = roomCode("RQ");
+    const schoolRef = db.doc(`schools/${schoolId}`);
+    await schoolRef.set({ status: "active", teacherSeatLimit: 2, allowPupilCodeAccess: false, pupilAccountProviders: ["email"] });
+    const [owner, pupil, sameName] = await Promise.all([
+      client("request-teacher", { role: "teacher", schoolId }),
+      client("request-pupil", { role: "student" }),
+      client("request-same-name", { role: "student" }),
+    ]);
+    const name = "Syntetisk Elev";
+    for (const account of [pupil, sameName]) {
+      await getAdminAuth(adminApp).updateUser(account.uid, { emailVerified: true });
+      await account.auth.currentUser?.getIdToken(true);
+      await db.doc(`users/${account.uid}`).update({ displayName: "  Syntetisk   Elev  ", schoolId, schoolStatus: "active" });
+    }
+    await Promise.all([
+      db.doc(`spaces/${targetRoom}`).set({ ownerId: owner.uid, schoolId, title: "Avgrenset testrom", code, isOpen: false }),
+      db.doc(`spaces/${secondRoom}`).set({ ownerId: owner.uid, schoolId, title: "Et annet rom", code: roomCode("SR"), isOpen: false }),
+      db.doc(`spaces/${targetRoom}/lessons/fixture`).set({ title: "Syntetisk oppgave", status: "active" }),
+    ]);
+    const submit = async (as: Auth, statusOnly = false) => joinRoom(await request(as, "/api/spaces/join", {
+      method: "account", code, ...(statusOnly ? { statusOnly: true } : { submit: true, requestAccess: true }), displayName: "Ignorer dette navnet",
+    }));
+    const listRequests = async (as: Auth, spaceId: string) => list(await request(as, "/api/invite-account?requests=1"), room(spaceId));
+    const decision = async (as: Auth, spaceId: string, uid: string, action: "approve" | "reject") => decide(
+      await request(as, "/api/access-request", { kind: "account", action }), { params: Promise.resolve({ spaceId, memberId: uid }) },
+    );
+    const requestPath = `spaces/${targetRoom}/accountJoinRequests/${pupil.uid}`;
+    const membership = db.doc(`spaceMembers/${targetRoom}_${pupil.uid}`);
+    const absent = await submit(pupil.auth, true);
+    assert.equal(absent.status, 403);
+    assert.equal((await absent.json()).error, "account_request_unavailable");
+    assert.equal((await db.doc(requestPath).get()).exists, false);
+    assert.equal((await submit(nextPupil.auth)).status, 403);
+
+    for (const response of await Promise.all([submit(pupil.auth), submit(pupil.auth), submit(sameName.auth)])) {
+      const body = await response.json();
+      assert.equal(response.status, 200, JSON.stringify(body));
+      assert.deepEqual(body, { ok: true, preview: true, accountRequestPending: true });
+    }
+    assert.equal((await membership.get()).exists, false);
+    await assert.rejects(getDocFromServer(doc(pupil.firestore, `spaces/${targetRoom}`)), /permission/i);
+    await assert.rejects(getDocFromServer(doc(pupil.firestore, `spaces/${targetRoom}/lessons/fixture`)), /permission/i);
+    await assert.rejects(getDocFromServer(doc(owner.firestore, requestPath)), /permission/i);
+    assert.equal((await listRequests(pupil.auth, targetRoom)).status, 403);
+    assert.equal((await listRequests(stranger.auth, targetRoom)).status, 403);
+    assert.equal((await decision(stranger.auth, targetRoom, pupil.uid, "approve")).status, 403);
+    assert.equal((await decision(owner.auth, secondRoom, pupil.uid, "approve")).status, 409);
+    const pending = await (await listRequests(owner.auth, targetRoom)).json();
+    assert.deepEqual(pending.requests.sort((a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id)),
+      [{ id: pupil.uid, name }, { id: sameName.uid, name }].sort((a, b) => a.id.localeCompare(b.id)));
+
+    // Check the current school policy again at the moment access would be granted.
+    await schoolRef.update({ pupilAccountProviders: ["feide"] });
+    assert.equal((await decision(owner.auth, targetRoom, pupil.uid, "approve")).status, 403);
+    assert.equal((await membership.get()).exists, false);
+    await schoolRef.update({ pupilAccountProviders: ["email"] });
+    assert.equal((await decision(owner.auth, targetRoom, pupil.uid, "approve")).status, 200);
+    assert.equal((await decision(owner.auth, targetRoom, pupil.uid, "approve")).status, 409);
+    assert.equal((await decision(owner.auth, targetRoom, sameName.uid, "reject")).status, 200);
+    assert.equal((await listRequests(owner.auth, targetRoom).then(response => response.json())).requests.length, 0);
+    const rejected = await submit(sameName.auth);
+    assert.equal(rejected.status, 403);
+    assert.equal((await rejected.json()).error, "account_request_rejected");
+    assert.equal((await db.doc(`spaceMembers/${targetRoom}_${sameName.uid}`).get()).exists, false);
+    const active = (await membership.get()).data();
+    assert.equal(active?.participantId, pupil.uid);
+    assert.equal(active?.displayName, name);
+    assert.equal(active?.approvedByUid, owner.uid);
+    assert.equal(active?.status, "active");
+    assert.equal((await db.doc(requestPath).get()).exists, false);
+    assert.equal((await getDocFromServer(doc(pupil.firestore, `spaces/${targetRoom}`))).exists(), true);
+    await assert.rejects(getDocFromServer(doc(pupil.firestore, `spaces/${secondRoom}`)), /permission/i);
+    for (const statusOnly of [true, false]) {
+      const reply = await submit(pupil.auth, statusOnly);
+      assert.equal(reply.status, 200);
+      assert.equal((await reply.json()).spaceId, targetRoom);
+    }
+    const removal = await patchMember(await request(owner.auth, "/api/member", { action: "remove" }, "PATCH"),
+      { params: Promise.resolve({ spaceId: targetRoom, memberId: membership.id }) });
+    assert.equal(removal.status, 200);
+    const revoked = await submit(pupil.auth);
+    assert.equal(revoked.status, 403);
+    assert.equal((await revoked.json()).error, "access_revoked");
+  });
+
   await t.test("private teacher invitations use the private roster and a verified account", async () => {
     const { POST: invite, GET: pendingInvites, DELETE: withdraw } =
       await import("../app/api/teacher/spaces/[spaceId]/members/invite-account/route");

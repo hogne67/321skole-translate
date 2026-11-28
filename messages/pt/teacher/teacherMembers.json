@@ -222,8 +222,13 @@
       "roomDetails": "Detalhes da sala"
     },
     "approval": {
-      "title": "Pedidos de acesso",
-      "description": "Aprove apenas depois de confirmar a quem pertence o pedido. Peça ao participante que mostre o código de confirmação no seu ecrã.",
+      "title": "Pedidos de entrada",
+      "description": "Confirme quem está a pedir para entrar antes de aprovar o pedido.",
+      "studentAccount": "Conta de aluno",
+      "empty": "Sem pedidos pendentes.",
+      "listFailed": "Não foi possível carregar os pedidos. A lista irá tentar novamente.",
+      "capacityReached": "A licença do professor atingiu o limite de alunos.",
+      "providerDisabled": "A escola alterou os métodos de início de sessão permitidos. Peça ao aluno para verificar que conta deve usar.",
       "codeLabel": "Código de confirmação do participante (6 dígitos)",
       "approve": "Aprovar acesso",
       "reject": "Recusar",

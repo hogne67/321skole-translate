@@ -6,6 +6,9 @@ import { accountErrorStatus, isGloballyEnabled } from "@/lib/security/accountAcc
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { schoolAllowsPupilCode } from "@/lib/security/schoolPupilAccess.server";
 import { schoolPupilProviderAllowed } from "@/lib/security/schoolPupilProviders";
+import { documentId } from "@/lib/server/schoolSpacePupilCode";
+import { decideRoomAccountRequest, SchoolRoomInvitationError } from "@/lib/server/schoolRoomAccountInvitations";
+import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
 import { evaluatePupilJoin, isActivePupil, joinText, type JoinMember } from "@/lib/spaceJoinPolicy";
 
 type Context = { params: Promise<{ spaceId: string; memberId: string }> };
@@ -21,12 +24,17 @@ export async function POST(req: Request, context: Context) {
     const decoded = await auth.verifyIdToken(token, true);
     const { spaceId, memberId } = await context.params;
     if (!spaceId || !memberId || spaceId.includes("/") || memberId.includes("/")) return json({ error: "invalid_request" }, 400);
-    const access = await getSpaceAccess(db, spaceId, decoded.uid);
-    if (!access.owner && !adminProfile(access.profile)) return json({ error: "forbidden" }, 403);
     const parsed: unknown = await req.json().catch(() => ({}));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "invalid_request" }, 400);
     const body = parsed as Record<string, unknown>;
-    if (body.action !== "approve" && body.action !== "reject") return json({ error: "invalid_action" }, 400);
+    const action = body.action;
+    if (action !== "approve" && action !== "reject") return json({ error: "invalid_action" }, 400);
+    if (body.kind === "account") {
+      if (documentId(spaceId) !== spaceId || documentId(memberId) !== memberId) return json({ error: "invalid_request" }, 400);
+      return json(await runCapacityTransaction(db, tx => decideRoomAccountRequest({ db, tx, spaceId, actor: decoded }, memberId, action, auth)));
+    }
+    const access = await getSpaceAccess(db, spaceId, decoded.uid);
+    if (!access.owner && !adminProfile(access.profile)) return json({ error: "forbidden" }, 403);
     const result = await db.runTransaction(async tx => {
       const current = await getSpaceAccess(db, spaceId, decoded.uid, tx);
       if (!current.owner && !(isGloballyEnabled(current.profile) && adminProfile(current.profile))) return { error: "forbidden", status: 403 };
@@ -66,5 +74,8 @@ export async function POST(req: Request, context: Context) {
       return { ok: true, action: "approve" };
     });
     return "error" in result ? json({ error: result.error }, result.status) : json(result);
-  } catch (error) { return json({ error: "access_request_failed" }, accountErrorStatus(error) ?? 500); }
+  } catch (error) {
+    if (error instanceof SchoolRoomInvitationError) return json({ error: error.message }, error.status);
+    return json({ error: "access_request_failed" }, accountErrorStatus(error) ?? 500);
+  }
 }

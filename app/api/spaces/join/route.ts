@@ -38,10 +38,11 @@ export async function POST(req: NextRequest) {
     const studentCode = joinText(body.studentCode).toUpperCase();
     if (!/^[A-Z0-9]{4,12}$/.test(code)) return json({ error: "space_not_found" }, 404);
     const accountEntry = body.method === "account";
+    const statusOnly = body.statusOnly === true;
     let verifiedEmail = "";
     if (accountEntry) {
       if (decoded.firebase?.sign_in_provider === "anonymous") return json({ error: "account_required" }, 403);
-      if (body.submit !== true) return json({ error: "invalid_request" }, 400);
+      if (body.submit !== true && !statusOnly) return json({ error: "invalid_request" }, 400);
       const email = invitationEmail(decoded.email);
       if (!email || decoded.email_verified !== true) return json({ error: "account_email_unverified" }, 403);
       const account = await auth.getUser(decoded.uid);
@@ -64,7 +65,9 @@ export async function POST(req: NextRequest) {
       const result = await runCapacityTransaction(db, async tx => {
         const data = (await tx.get(room)).data();
         if (!data || ![data.code, data.joinCode, data.join?.code].includes(code)) return { error: "space_not_found" } as const;
-        return joinSchoolRoomWithAccount({ db, tx, spaceId: room.id, room: data, actor: decoded, email: verifiedEmail });
+        return joinSchoolRoomWithAccount({ db, tx, spaceId: room.id, room: data, actor: decoded, email: verifiedEmail }, {
+          requestAccess: body.requestAccess === true, statusOnly,
+        });
       });
       if ("error" in result) {
         if (result.error === "space_not_found") return json(result, 404);

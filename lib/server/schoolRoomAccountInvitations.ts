@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import type { DecodedIdToken } from "firebase-admin/auth";
+import type { Auth, DecodedIdToken } from "firebase-admin/auth";
 import { FieldValue, Timestamp, type DocumentData, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { canCreateSchoolSpace } from "@/lib/schools/teacherSpaceAccess";
 import { assertActiveProfile, isGloballyEnabled } from "@/lib/security/accountAccess.server";
@@ -36,6 +36,10 @@ function invitationCollection(db: Firestore, spaceId: string) {
   return db.collection("spaces").doc(spaceId).collection("accountInvitations");
 }
 
+function accountRequests(db: Firestore, spaceId: string) {
+  return db.collection("spaces").doc(spaceId).collection("accountJoinRequests");
+}
+
 const transferInvitationLifetimeMs = 14 * 24 * 60 * 60 * 1000;
 
 function currentPendingInvitation(invite: FirebaseFirestore.DocumentSnapshot) {
@@ -63,7 +67,7 @@ async function canManageSchoolInvitation(db: Firestore, tx: Transaction, schoolI
 }
 
 type InvitationContext = { db: Firestore; tx: Transaction; spaceId: string; actor: DecodedIdToken };
-type TeacherInvitationAction = { type: "list" } | { type: "create"; email: string; sourceMemberId?: string } | { type: "withdraw"; id: string };
+type TeacherInvitationAction = { type: "list" } | { type: "listRequests" } | { type: "create"; email: string; sourceMemberId?: string } | { type: "withdraw"; id: string };
 
 async function readTransferSource(db: Firestore, tx: Transaction, spaceId: string, schoolId: string, memberId: string) {
   const registration = await tx.get(db.collection("spaceMembers").doc(memberId));
@@ -76,14 +80,12 @@ async function readTransferSource(db: Firestore, tx: Transaction, spaceId: strin
   return displayName ? { registration, pupilId, enrollment, displayName } : null;
 }
 
-export async function manageSchoolRoomInvitation(
-  context: InvitationContext,
-  action: TeacherInvitationAction,
-) {
-  const { db, tx, spaceId, actor } = context;
+async function roomAccountManager({ db, tx, spaceId, actor }: InvitationContext) {
   const access = await getSpaceAccess(db, spaceId, actor.uid, tx);
   assertActiveProfile(access.profile, actor);
-  if (!access.owner) throw new SchoolRoomInvitationError("forbidden", 403);
+  if (!access.owner || actor.firebase?.sign_in_provider === "anonymous") {
+    throw new SchoolRoomInvitationError("forbidden", 403);
+  }
   const schoolId = roomInvitationSchoolId(access.space);
   if (schoolId === undefined) throw new SchoolRoomInvitationError("room_unavailable", 403);
   const authorized = schoolId
@@ -91,6 +93,16 @@ export async function manageSchoolRoomInvitation(
     : access.profile?.role === "teacher";
   if (!authorized) {
     throw new SchoolRoomInvitationError("forbidden", 403);
+  }
+  return { schoolId, profile: access.profile };
+}
+
+export async function manageSchoolRoomInvitation(context: InvitationContext, action: TeacherInvitationAction) {
+  const { db, tx, spaceId, actor } = context;
+  const { schoolId } = await roomAccountManager(context);
+  if (action.type === "listRequests") {
+    const pending = await tx.get(accountRequests(db, spaceId).where("status", "==", "pending"));
+    return { requests: pending.docs.map(row => ({ id: row.id, name: joinText(row.get("displayName")) })) };
   }
   const invitations = invitationCollection(db, spaceId);
   if (action.type === "list") {
@@ -240,7 +252,90 @@ async function completeAccountTransfer(
   return { ok: true } as const;
 }
 
-export async function joinSchoolRoomWithAccount({ db, tx, spaceId, room, actor, email }: AccountEntry) {
+function roomPupilProfileError(profile: DocumentData | undefined, uid: string, owner: string, schoolId: string | null) {
+  const role = profile ? compatibleUserProfileRole(profile) : null;
+  const rawRole = typeof profile?.role === "string" ? profile.role.toLowerCase() : profile?.role;
+  if (owner === uid || profile?.roles?.admin === true || profile?.roles?.teacher === true
+    || (rawRole != null && rawRole !== "" && rawRole !== "student")
+    || (role !== "student" && (role !== null || profile?.onboardingComplete === true))) {
+    return "account_role_ineligible";
+  }
+  if (!profile || role !== "student" || !hasCompletedProfileOnboarding(profile)) return "account_profile_incomplete";
+  if (profile.schoolId && (profile.schoolId !== schoolId || profile.schoolStatus !== "active")) {
+    return "account_invitation_required";
+  }
+}
+
+function pupilDisplayName(profile: DocumentData | undefined, fallback: unknown) {
+  return (joinText(profile?.displayName) || joinText(fallback) || "Elev").replace(/\s+/g, " ").slice(0, 80);
+}
+
+async function admitRoomAccount(
+  { db, tx, spaceId }: Pick<InvitationContext, "db" | "tx" | "spaceId">,
+  owner: string, ownerProfile: DocumentData, schoolId: string | null, uid: string, displayName: string,
+) {
+  const area = schoolId ?? "";
+  const rooms = await readTeacherRosterRooms(db, owner, area, tx);
+  const limit = teacherRosterLimit(ownerProfile, area);
+  const lock = await availableTeacherRosterSlot({ db, tx, owner, spaceIds: [...rooms.keys()], limit }, uid);
+  if (!lock) return false;
+  const now = FieldValue.serverTimestamp();
+  tx.set(lock, { updatedAt: now });
+  tx.create(db.doc(`spaceMembers/${spaceId}_${uid}`), {
+    spaceId, uid, participantId: uid, role: "student", displayName, studentName: displayName,
+    active: true, archived: false, status: "active", isAnon: false, createdAt: now, updatedAt: now,
+    approvedByUid: owner, approvedAt: now,
+  });
+  return true;
+}
+
+export async function decideRoomAccountRequest(
+  context: InvitationContext, uid: string, action: "approve" | "reject", auth: Pick<Auth, "getUser">,
+) {
+  const { db, tx, spaceId, actor } = context;
+  const { schoolId, profile: ownerProfile } = await roomAccountManager(context);
+  const ref = accountRequests(db, spaceId).doc(uid);
+  const request = await tx.get(ref);
+  if (request.get("status") !== "pending") throw new SchoolRoomInvitationError("request_unavailable", 409);
+  if (action === "reject") {
+    tx.set(ref, { status: "rejected", updatedAt: FieldValue.serverTimestamp() });
+    return { ok: true, action };
+  }
+
+  const [profile, member] = await tx.getAll(db.doc(`users/${uid}`), db.doc(`spaceMembers/${spaceId}_${uid}`));
+  const pupil = profile.data();
+  const error = roomPupilProfileError(pupil, uid, actor.uid, schoolId);
+  if (member.exists || error || !isGloballyEnabled(pupil)) {
+    throw new SchoolRoomInvitationError(error ?? "request_unavailable", 409);
+  }
+  const requestedAt = request.get("verifiedAt");
+  if (!(requestedAt instanceof Timestamp) || (pupil?.authRevokedBefore !== undefined
+    && (typeof pupil.authRevokedBefore !== "number" || !Number.isFinite(pupil.authRevokedBefore)
+      || pupil.authRevokedBefore >= requestedAt.seconds))) {
+    throw new SchoolRoomInvitationError("request_unavailable", 409);
+  }
+  if (schoolId) {
+    const school = (await tx.get(db.doc(`schools/${schoolId}`))).data();
+    if (!schoolPupilProviderAllowed(school, request.get("provider"))) {
+      throw new SchoolRoomInvitationError("school_pupil_provider_disabled", 403);
+    }
+  }
+  const account = await auth.getUser(uid);
+  if (account.disabled || !account.emailVerified || !invitationEmail(account.email)
+    || (account.tokensValidAfterTime && Date.parse(account.tokensValidAfterTime) > requestedAt.toMillis())) {
+    throw new SchoolRoomInvitationError("request_unavailable", 409);
+  }
+  const admitted = await admitRoomAccount(context, actor.uid, ownerProfile ?? {}, schoolId, uid,
+    pupilDisplayName(pupil, request.get("displayName")));
+  if (!admitted) throw new SchoolRoomInvitationError("account_capacity_reached", 409);
+  tx.delete(ref);
+  return { ok: true, action };
+}
+
+export async function joinSchoolRoomWithAccount(
+  { db, tx, spaceId, room, actor, email }: AccountEntry,
+  { requestAccess = false, statusOnly = false } = {},
+) {
   const schoolId = roomInvitationSchoolId(room);
   const owner = getSpaceOwnerUid(room);
   if (schoolId === undefined || !owner) return { error: "room_unavailable" } as const;
@@ -254,28 +349,20 @@ export async function joinSchoolRoomWithAccount({ db, tx, spaceId, room, actor, 
   const { uid } = actor;
   const membership = db.doc("spaceMembers/" + spaceId + "_" + uid);
   const invitation = invitationCollection(db, spaceId).doc(invitationIdForEmail(email));
-  const [profileSnap, member, invite] = await tx.getAll(db.doc("users/" + uid), membership, invitation);
+  const requestRef = accountRequests(db, spaceId).doc(uid);
+  const [profileSnap, member, invite, request] = await tx.getAll(db.doc("users/" + uid), membership, invitation, requestRef);
   const profile = profileSnap.data();
   assertActiveProfile(profile, actor);
-  const role = profile ? compatibleUserProfileRole(profile) : null;
-  const rawRole = typeof profile?.role === "string" ? profile.role.toLowerCase() : profile?.role;
-  if (owner === uid || profile?.roles?.admin === true || profile?.roles?.teacher === true
-    || (rawRole != null && rawRole !== "" && rawRole !== "student")
-    || (role !== "student" && (role !== null || profile?.onboardingComplete === true))) {
-    return { error: "account_role_ineligible" } as const;
-  }
-  if (!profile || role !== "student" || !hasCompletedProfileOnboarding(profile)) {
-    return { error: "account_profile_incomplete" } as const;
-  }
-  if (profile.schoolId && (profile.schoolId !== schoolId || profile.schoolStatus !== "active")) {
-    return { error: "account_invitation_required" } as const;
-  }
+  const profileError = roomPupilProfileError(profile, uid, owner, schoolId);
+  if (profileError) return { error: profileError } as const;
   const result = { ok: true as const, spaceId, title: joinText(room.title), preview: false };
-  const pending = currentPendingInvitation(invite) && invite.get("schoolId") === schoolId && invite.get("email") === email;
+  const pending = !statusOnly && currentPendingInvitation(invite) && invite.get("schoolId") === schoolId && invite.get("email") === email;
   if (pending && invite.get("sourceMemberId") !== undefined) {
     if (!schoolId) return { error: "account_transfer_unavailable" } as const;
     const transferred = await completeAccountTransfer({ db, tx, spaceId, room, actor, email }, schoolId, owner, invite, member);
-    return "error" in transferred ? transferred : result;
+    if ("error" in transferred) return transferred;
+    if (request.exists) tx.delete(requestRef);
+    return result;
   }
   const accepted = {
     status: "accepted", acceptedByUid: uid, acceptedAt: FieldValue.serverTimestamp(), email: FieldValue.delete(),
@@ -293,30 +380,29 @@ export async function joinSchoolRoomWithAccount({ db, tx, spaceId, room, actor, 
     if (pending) tx.update(invitation, accepted);
     return result;
   }
-  // A previously accepted invitation cannot recreate a withdrawn membership.
-  if (!pending) return { error: "account_invitation_required" } as const;
-  const quotaSchoolId = schoolId ?? "";
-  const [ownerProfile, rooms, ownerMembership] = await Promise.all([
-    tx.get(db.doc("users/" + owner)),
-    readTeacherRosterRooms(db, owner, quotaSchoolId, tx),
-    tx.get(db.doc("spaceMembers/" + spaceId + "_" + owner)),
-  ]);
+  const waiting = { ok: true, preview: true, accountRequestPending: true } as const;
+  if (!pending) {
+    if (!requestAccess && !statusOnly) return { error: "account_invitation_required" } as const;
+    if (request.get("status") === "rejected") return { error: "account_request_rejected" } as const;
+    if (statusOnly) return request.get("status") === "pending" ? waiting : { error: "account_request_unavailable" } as const;
+  }
+  const [ownerProfile, ownerMembership] = await tx.getAll(db.doc("users/" + owner), db.doc("spaceMembers/" + spaceId + "_" + owner));
   const ownerData = ownerProfile.data();
   if (!isGloballyEnabled(ownerData) || !hasSpaceOwnerAccess(room, owner, ownerMembership.data())
-    || (schoolId ? invite.get("invitedByUid") !== owner || !await canManageSchoolInvitation(db, tx, schoolId, owner, ownerData)
+    || (schoolId ? (pending && invite.get("invitedByUid") !== owner) || !await canManageSchoolInvitation(db, tx, schoolId, owner, ownerData)
       : ownerData?.role !== "teacher")) {
     return { error: "room_unavailable" } as const;
   }
-  const limit = teacherRosterLimit(ownerData ?? {}, quotaSchoolId);
-  const lock = await availableTeacherRosterSlot({ db, tx, owner, spaceIds: [...rooms.keys()], limit }, uid);
-  if (!lock) return { error: "account_capacity_reached" } as const;
-  const displayName = (joinText(profile.displayName) || joinText(actor.name) || "Elev").slice(0, 80);
-  const now = FieldValue.serverTimestamp();
-  tx.set(lock, { updatedAt: now });
-  tx.create(membership, {
-    spaceId, uid, participantId: uid, role: "student", displayName, studentName: displayName,
-    active: true, archived: false, status: "active", isAnon: false, createdAt: now, updatedAt: now,
-  });
+  const displayName = pupilDisplayName(profile, actor.name);
+  if (!pending) {
+    // Reconfirm the same request when the pupil resubmits with an allowed sign-in method.
+    tx.set(requestRef, { status: "pending", displayName,
+      provider: actor.firebase?.sign_in_provider ?? "unknown", verifiedAt: FieldValue.serverTimestamp() });
+    return waiting;
+  }
+  const admitted = await admitRoomAccount({ db, tx, spaceId }, owner, ownerData ?? {}, schoolId, uid, displayName);
+  if (!admitted) return { error: "account_capacity_reached" } as const;
   tx.update(invitation, accepted);
+  if (request.exists) tx.delete(requestRef);
   return result;
 }

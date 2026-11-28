@@ -8,7 +8,7 @@ import { invitationEmail, manageSchoolRoomInvitation, SchoolRoomInvitationError 
 import { documentId } from "@/lib/server/schoolSpacePupilCode";
 
 type Context = { params: Promise<{ spaceId: string }> };
-type Action = "list" | "create" | "withdraw";
+type Action = "list" | "listRequests" | "create" | "withdraw";
 
 export const runtime = "nodejs";
 
@@ -25,7 +25,7 @@ async function handle(req: Request, { params }: Context, action: Action) {
     const { auth, db } = getAdmin();
     const actor = await auth.verifyIdToken(token, true);
     if (actor.firebase?.sign_in_provider === "anonymous") return json({ error: "forbidden" }, 403);
-    const body = action === "list" ? null : await req.json().catch(() => null);
+    const body = action === "create" || action === "withdraw" ? await req.json().catch(() => null) : null;
     const email = invitationEmail(body?.email);
     const id = typeof body?.invitationId === "string" ? body.invitationId : "";
     const sourceMemberId = documentId(body?.sourceMemberId);
@@ -36,7 +36,7 @@ async function handle(req: Request, { params }: Context, action: Action) {
     }
     if (action === "withdraw" && !/^[a-f0-9]{64}$/.test(id)) return json({ error: "invalid_invitation" }, 400);
     const change = action === "create" ? { type: "create" as const, email, ...(sourceMemberId ? { sourceMemberId } : {}) }
-      : action === "withdraw" ? { type: "withdraw" as const, id } : { type: "list" as const };
+      : action === "withdraw" ? { type: "withdraw" as const, id } : { type: action };
     return json(await runCapacityTransaction(db, tx => manageSchoolRoomInvitation({ db, tx, spaceId, actor }, change)));
   } catch (error) {
     if (error instanceof SchoolRoomInvitationError) return json({ error: error.message }, error.status);
@@ -45,6 +45,7 @@ async function handle(req: Request, { params }: Context, action: Action) {
   }
 }
 
-export const GET = (req: Request, context: Context) => handle(req, context, "list");
+export const GET = (req: Request, context: Context) => handle(req, context,
+  new URL(req.url).searchParams.get("requests") === "1" ? "listRequests" : "list");
 export const POST = (req: Request, context: Context) => handle(req, context, "create");
 export const DELETE = (req: Request, context: Context) => handle(req, context, "withdraw");

@@ -222,8 +222,13 @@
       "roomDetails": "Room details"
     },
     "approval": {
-      "title": "Access requests",
-      "description": "Approve only after checking who the request is for. Ask the participant to show the confirmation code on their screen.",
+      "title": "Requests to join",
+      "description": "Check who is asking to join before approving the request.",
+      "studentAccount": "Student account",
+      "empty": "No pending requests.",
+      "listFailed": "Requests could not be loaded. The list will retry automatically.",
+      "capacityReached": "The teacher’s licence has reached its student limit.",
+      "providerDisabled": "The school changed its allowed sign-in methods. Ask the student to check which account to use.",
       "codeLabel": "Confirmation code from the participant (6 digits)",
       "approve": "Approve access",
       "reject": "Reject",
