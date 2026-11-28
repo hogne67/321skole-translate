@@ -90,7 +90,8 @@ export default function AuthGate({
 
     if (!user) {
       if (!allowAnonymous) {
-        router.replace(nextUrl);
+        // Load a new document when the session ends so the login page gets fresh router state.
+        window.location.replace(nextUrl);
         return;
       }
 
@@ -101,7 +102,7 @@ export default function AuthGate({
         ensureAnonymousUser()
           .catch((e: unknown) => {
             console.error("ensureAnonymousUser failed", e);
-            router.replace(nextUrl);
+            window.location.replace(nextUrl);
           })
           .finally(() => setAnonBootstrapping(false));
       }
@@ -115,7 +116,7 @@ export default function AuthGate({
         requireRole === "creator" ||
         requireRole === "parent"
       ) {
-        router.replace(nextUrl);
+        window.location.replace(nextUrl);
         return;
       }
       return;
