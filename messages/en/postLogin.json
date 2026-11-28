@@ -1,5 +1,7 @@
 {
   "postLogin": {
-    "redirecting": "Redirecting…"
+    "redirecting": "Opening 321school…",
+    "takingLonger": "Signing in is taking longer than usual.",
+    "retry": "Reload page"
   }
 }

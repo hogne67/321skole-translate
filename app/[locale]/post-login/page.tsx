@@ -1,7 +1,7 @@
 // app/[locale]/post-login/page.tsx
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useUserProfile } from "@/lib/useUserProfile";
@@ -197,6 +197,7 @@ export default function PostLoginPage() {
   const sp = useSearchParams();
   const locale = useLocale();
   const t = useTranslations("postLogin");
+  const [showRetry, setShowRetry] = useState(false);
 
   const hasProfile = profile !== null;
   const profileRole = profile?.role;
@@ -205,6 +206,11 @@ export default function PostLoginPage() {
   const allowStudentContent = user?.isAnonymous === false && role === "student";
   const next = useMemo(() => normalizeNext(sp.get("next"), locale, allowStudentContent), [sp, locale, allowStudentContent]);
   const returningFromHome = sp.get("from") === "home" && !next;
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowRetry(true), 10000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (loading) return;
@@ -313,7 +319,16 @@ export default function PostLoginPage() {
 
   return (
     <main style={{ maxWidth: 520, margin: "40px auto", padding: 16, opacity: 0.8 }}>
-      {t("redirecting")}
+      <p className="m-0" role="status">{t(showRetry ? "takingLonger" : "redirecting")}</p>
+      {showRetry && (
+        <button
+          type="button"
+          className="mt-4 min-h-11 rounded-lg border border-slate-400 bg-white px-4 text-sm font-semibold text-slate-900"
+          onClick={() => window.location.reload()}
+        >
+          {t("retry")}
+        </button>
+      )}
     </main>
   );
 }
