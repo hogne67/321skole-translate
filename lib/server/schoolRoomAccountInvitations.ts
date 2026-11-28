@@ -40,6 +40,11 @@ function accountRequests(db: Firestore, spaceId: string) {
   return db.collection("spaces").doc(spaceId).collection("accountJoinRequests");
 }
 
+function closeAccountRequest(tx: Transaction, ref: FirebaseFirestore.DocumentReference, status: "approved" | "rejected") {
+  // Keep the decision without retaining the name or the sign-in details from the request.
+  tx.set(ref, { status, updatedAt: FieldValue.serverTimestamp() });
+}
+
 const transferInvitationLifetimeMs = 14 * 24 * 60 * 60 * 1000;
 
 function currentPendingInvitation(invite: FirebaseFirestore.DocumentSnapshot) {
@@ -298,7 +303,7 @@ export async function decideRoomAccountRequest(
   const request = await tx.get(ref);
   if (request.get("status") !== "pending") throw new SchoolRoomInvitationError("request_unavailable", 409);
   if (action === "reject") {
-    tx.set(ref, { status: "rejected", updatedAt: FieldValue.serverTimestamp() });
+    closeAccountRequest(tx, ref, "rejected");
     return { ok: true, action };
   }
 
@@ -328,7 +333,7 @@ export async function decideRoomAccountRequest(
   const admitted = await admitRoomAccount(context, actor.uid, ownerProfile ?? {}, schoolId, uid,
     pupilDisplayName(pupil, request.get("displayName")));
   if (!admitted) throw new SchoolRoomInvitationError("account_capacity_reached", 409);
-  tx.delete(ref);
+  closeAccountRequest(tx, ref, "approved");
   return { ok: true, action };
 }
 
@@ -361,7 +366,7 @@ export async function joinSchoolRoomWithAccount(
     if (!schoolId) return { error: "account_transfer_unavailable" } as const;
     const transferred = await completeAccountTransfer({ db, tx, spaceId, room, actor, email }, schoolId, owner, invite, member);
     if ("error" in transferred) return transferred;
-    if (request.exists) tx.delete(requestRef);
+    if (request.exists) closeAccountRequest(tx, requestRef, "approved");
     return result;
   }
   const accepted = {
@@ -384,6 +389,7 @@ export async function joinSchoolRoomWithAccount(
   if (!pending) {
     if (!requestAccess && !statusOnly) return { error: "account_invitation_required" } as const;
     if (request.get("status") === "rejected") return { error: "account_request_rejected" } as const;
+    if (request.get("status") === "approved") return { error: "access_revoked" } as const;
     if (statusOnly) return request.get("status") === "pending" ? waiting : { error: "account_request_unavailable" } as const;
   }
   const [ownerProfile, ownerMembership] = await tx.getAll(db.doc("users/" + owner), db.doc("spaceMembers/" + spaceId + "_" + owner));
@@ -403,6 +409,6 @@ export async function joinSchoolRoomWithAccount(
   const admitted = await admitRoomAccount({ db, tx, spaceId }, owner, ownerData ?? {}, schoolId, uid, displayName);
   if (!admitted) return { error: "account_capacity_reached" } as const;
   tx.update(invitation, accepted);
-  if (request.exists) tx.delete(requestRef);
+  if (request.exists) closeAccountRequest(tx, requestRef, "approved");
   return result;
 }

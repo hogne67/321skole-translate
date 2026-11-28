@@ -616,7 +616,9 @@ test("one school-code login opens all eligible rooms and follows drafts across b
     assert.equal(active?.displayName, name);
     assert.equal(active?.approvedByUid, owner.uid);
     assert.equal(active?.status, "active");
-    assert.equal((await db.doc(requestPath).get()).exists, false);
+    const approvedRequest = (await db.doc(requestPath).get()).data();
+    assert.equal(approvedRequest?.status, "approved");
+    assert.deepEqual(Object.keys(approvedRequest ?? {}).sort(), ["status", "updatedAt"]);
     assert.equal((await getDocFromServer(doc(pupil.firestore, `spaces/${targetRoom}`))).exists(), true);
     await assert.rejects(getDocFromServer(doc(pupil.firestore, `spaces/${secondRoom}`)), /permission/i);
     for (const statusOnly of [true, false]) {
