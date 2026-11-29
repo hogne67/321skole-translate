@@ -156,6 +156,11 @@
       "renamed": "Enhetsnavnet er lagret.",
       "renameFailed": "Kunne ikke lagre enhetsnavnet. Prøv igjen.",
       "deviceUnavailable": "Enheten er ikke lenger tilkoblet.",
+      "expiryPreview": {
+        "open": "Forhåndsvis utløpsvarsel",
+        "close": "Lukk forhåndsvisningen",
+        "title": "Forhåndsvisning med {days} dager igjen"
+      },
       "duration": "Enheten har tilgang i {days} dager. Du kan koble den fra når som helst.",
       "copied": "Lenken er kopiert.",
       "copyManually": "Lenken er markert. Du kan kopiere den.",

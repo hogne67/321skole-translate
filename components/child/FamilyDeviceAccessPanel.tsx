@@ -13,11 +13,14 @@ import {
     familyDeviceDaysLeft,
     type FamilyDeviceStatus,
 } from "@/lib/familyDevice";
+import ChildDeviceDetails from "./ChildDeviceDetails";
 import FamilyRoomShortcut from "./FamilyRoomShortcut";
 
 type Action = "invite" | "cancel" | "revoke" | "rename";
 type Invitation = { url: string; qr: string | null; expiresAt: number };
 type InviteDraft = { name: string; replacesDeviceId?: string };
+
+const EXPIRY_PREVIEW_DAYS = 6;
 
 export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: string; user: User }) {
     const t = useTranslations("parentSpaceDetail.childAccess");
@@ -28,6 +31,7 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
     const [inviteDraft, setInviteDraft] = useState<InviteDraft | null>(null);
     const [busy, setBusy] = useState<Action | null>(null);
     const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+    const [expiryPreviewNow, setExpiryPreviewNow] = useState<number | null>(null);
     const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
     const [notice, setNotice] = useState<"copied" | "copyManually" | "failed" | "limit" | "revoked" | "cancelled" | "renamed" | "renameFailed" | "deviceUnavailable" | null>(null);
     const busyRef = useRef(false);
@@ -35,6 +39,7 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
     const linkInput = useRef<HTMLInputElement>(null);
     const disconnectDialog = useRef<HTMLDialogElement>(null);
     const disconnectTitle = useId();
+    const expiryPreviewId = useId();
     const path = "/api/parent/spaces/" + encodeURIComponent(spaceId) + "/child-access";
 
     const refresh = useCallback(async () => {
@@ -399,6 +404,33 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
             {notice ? (
                 <p role="status" className="mb-0 mt-2 text-sm font-semibold text-slate-800">{t(notice)}</p>
             ) : null}
+            <div className="mt-3">
+                <button
+                    type="button"
+                    aria-expanded={expiryPreviewNow !== null}
+                    aria-controls={expiryPreviewId}
+                    onClick={() => setExpiryPreviewNow(expiryPreviewNow === null ? Date.now() : null)}
+                    className={button + " border border-emerald-300 bg-white text-emerald-950 hover:bg-emerald-50"}
+                >
+                    {t(expiryPreviewNow === null ? "expiryPreview.open" : "expiryPreview.close")}
+                </button>
+                <section
+                    id={expiryPreviewId}
+                    aria-labelledby={expiryPreviewId + "-title"}
+                    hidden={expiryPreviewNow === null}
+                    className="mt-3 max-w-md rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-4"
+                >
+                    <h3 id={expiryPreviewId + "-title"} className="m-0 text-sm font-bold text-emerald-950">
+                        {t("expiryPreview.title", { days: EXPIRY_PREVIEW_DAYS })}
+                    </h3>
+                    {expiryPreviewNow !== null ? (
+                        <ChildDeviceDetails
+                            device={{ number: 1, expiresAt: expiryPreviewNow + EXPIRY_PREVIEW_DAYS * 86_400_000 }}
+                            previewNow={expiryPreviewNow}
+                        />
+                    ) : null}
+                </section>
+            </div>
             <dialog
                 ref={disconnectDialog}
                 aria-labelledby={disconnectTitle}

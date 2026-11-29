@@ -156,6 +156,11 @@
       "renamed": "O nome do dispositivo foi salvo.",
       "renameFailed": "Não foi possível salvar o nome do dispositivo. Tente novamente.",
       "deviceUnavailable": "O dispositivo não está mais conectado.",
+      "expiryPreview": {
+        "open": "Prévia do aviso de expiração",
+        "close": "Fechar prévia",
+        "title": "Prévia com {days} dias restantes"
+      },
       "duration": "O dispositivo tem acesso por {days} dias. Você pode desconectá-lo a qualquer momento.",
       "copied": "Link copiado.",
       "copyManually": "O link está selecionado. Você pode copiá-lo.",
