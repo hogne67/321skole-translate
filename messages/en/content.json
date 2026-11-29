@@ -3,6 +3,11 @@
     "title": "My content",
     "subtitle": "Here you can manage everything: publish, share, PDF, edit and more.",
     "student": {
+      "previousRooms": "Previous rooms",
+      "viewWork": "View work",
+      "draftNotSubmitted": "Draft · not submitted",
+      "teacherFeedback": "Teacher feedback",
+      "noWorkInPreviousRoom": "You have no saved work in this room.",
       "assignments": "Assigned work",
       "backToContent": "Back to My Content",
       "ownWork": "My own work",

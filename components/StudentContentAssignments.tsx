@@ -43,7 +43,7 @@ function isCurrentSession(uid: string, isAnonymous: boolean) {
   return current?.uid === uid && current.isAnonymous === isAnonymous;
 }
 
-function TaskList({ tasks, filtered }: { tasks: RoomTask[]; filtered: boolean }) {
+function TaskList({ tasks, filtered = false, history = false }: { tasks: RoomTask[]; filtered?: boolean; history?: boolean }) {
   const t = useTranslations("content.student");
   const locale = useLocale();
   const formatDate = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
@@ -53,22 +53,26 @@ function TaskList({ tasks, filtered }: { tasks: RoomTask[]; filtered: boolean })
       {tasks.map((task) => {
         const title = task.title ?? t("untitledTask");
         const roomTitle = task.roomTitle ?? t("untitledRoom");
-        const href = `${task.href}${task.href.includes("?") ? "&" : "?"}from=${filtered ? "content-room" : "content"}`;
+        const href = history ? task.href : `${task.href}${task.href.includes("?") ? "&" : "?"}from=${filtered ? "content-room" : "content"}`;
         const canContinue = task.status === "draft" || task.status === "needsWork" || task.status === "planningReviewed";
+        const workStatus = history && (task.status === "draft" || task.status === "todo") ? t("draftNotSubmitted") : t(`status.${task.status}`);
         return (
           <li key={`${task.roomId}:${task.kind}:${task.id}`} className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-solid border-slate-200 bg-white p-3 sm:px-4">
             <div className="min-w-0 flex-1 basis-48">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h3 className="m-0 min-w-0 break-words text-base font-semibold text-slate-950">{title}</h3>
-                <span className="max-w-full break-words rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">{roomTitle}</span>
+                {history
+                  ? <h4 className="m-0 min-w-0 break-words text-base font-semibold text-slate-950">{title}</h4>
+                  : <h3 className="m-0 min-w-0 break-words text-base font-semibold text-slate-950">{title}</h3>}
+                {!history ? <span className="max-w-full break-words rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">{roomTitle}</span> : null}
               </div>
               <p className="mb-0 mt-1 flex flex-wrap gap-x-2 gap-y-1 text-sm text-slate-700">
-                <span className="font-medium">{t(`status.${task.status}`)}</span>
-                {task.dueAt ? <span>{t("due", { date: formatDate.format(task.dueAt) })}</span> : null}
+                <span className="font-medium">{workStatus}</span>
+                {history && task.hasFeedback ? <span className="font-medium text-emerald-900">{t("teacherFeedback")}</span> : null}
+                {!history && task.dueAt ? <span>{t("due", { date: formatDate.format(task.dueAt) })}</span> : null}
               </p>
             </div>
             <Link href={href} className={`${actionClass} bg-emerald-800 text-white hover:bg-emerald-900`}>
-              {t(canContinue ? "continueTask" : "openTask")}
+              {t(history ? "viewWork" : canContinue ? "continueTask" : "openTask")}
               <span className="sr-only"> {title} ({roomTitle})</span>
             </Link>
           </li>
@@ -190,10 +194,13 @@ export default function StudentContentAssignments({
 
   const current = content?.scopeKey === scopeKey ? content : null;
   const rooms = current?.rooms.flatMap(({ choice }) => choice ? [choice] : []) ?? [];
+  const activeRooms = rooms.filter((room) => !room.archived);
+  const previousRooms = current?.rooms.flatMap((room) => room.choice?.archived ? [{ ...room, choice: room.choice }] : [])
+    .sort((a, b) => (a.choice.title ?? "").localeCompare(b.choice.title ?? "")) ?? [];
   const requestedRoomId = selection?.sessionKey === sessionKey && selection.returnRoomId === returnRoomId
     ? selection.roomId
     : returnRoomId;
-  const selectedRoom = rooms.find((room) => room.spaceId === requestedRoomId);
+  const selectedRoom = activeRooms.find((room) => room.spaceId === requestedRoomId);
   const selectedRoomId = selectedRoom?.spaceId ?? "";
   const identityRoom = selectedRoom
     ?? rooms.find((room) => room.spaceId === current?.lastRoomId)
@@ -201,7 +208,7 @@ export default function StudentContentAssignments({
   const visibleTasks = useMemo(() => {
     return (current?.rooms ?? [])
       .flatMap((room) => {
-        if (room.status !== "ready" || (selectedRoomId && room.choice.spaceId !== selectedRoomId)) return [];
+        if (room.status !== "ready" || room.choice.archived || (selectedRoomId && room.choice.spaceId !== selectedRoomId)) return [];
         const { spaceId, title } = room.choice;
         return room.tasks.map((task): RoomTask => ({ ...task, roomId: spaceId, roomTitle: title }));
       })
@@ -228,7 +235,7 @@ export default function StudentContentAssignments({
       ) : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h2 id="student-content-assignments" className="m-0 text-xl font-semibold text-slate-950">{t("assignments")}</h2>
-        {rooms.length > 1 ? (
+        {activeRooms.length > 1 ? (
           <label className="flex w-full min-w-0 flex-col gap-1 text-sm font-medium text-slate-700 sm:w-auto sm:max-w-xs">
             {t("selectRoom")}
             <span className="relative">
@@ -242,7 +249,7 @@ export default function StudentContentAssignments({
                 className="min-h-11 w-full min-w-0 appearance-none rounded-lg border border-solid border-slate-300 bg-white pl-3 pr-9 text-sm text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:min-w-52"
               >
                 <option value="">{t("allRooms")}</option>
-                {rooms.map((room) => (
+                {activeRooms.map((room) => (
                   <option key={room.spaceId} value={room.spaceId}>{room.title ?? t("untitledRoom")}</option>
                 ))}
               </select>
@@ -286,6 +293,29 @@ export default function StudentContentAssignments({
           </summary>
           <div className="px-3 pb-3"><TaskList tasks={archivedTasks} filtered={Boolean(selectedRoomId)} /></div>
         </details>
+      ) : null}
+      {previousRooms.length > 0 ? (
+        <section aria-labelledby="student-previous-rooms" className="space-y-3 pt-2">
+          <h2 id="student-previous-rooms" className="m-0 text-xl font-semibold text-slate-950">{t("previousRooms")}</h2>
+          {previousRooms.map((room) => {
+            const { title, spaceId } = room.choice;
+            const work = room.status === "ready"
+              ? room.tasks.map((task): RoomTask => ({ ...task, roomId: spaceId, roomTitle: title }))
+                  .sort((a, b) => b.updatedAt - a.updatedAt)
+              : [];
+            return (
+              <div key={spaceId} className="space-y-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3 sm:p-4">
+                <h3 className="m-0 break-words text-base">
+                  <Link href={`/student/spaces/${encodeURIComponent(spaceId)}`} className="font-semibold text-emerald-900 underline underline-offset-4">
+                    {title ?? t("untitledRoom")}
+                  </Link>
+                </h3>
+                {work.length > 0 ? <TaskList tasks={work} history /> : null}
+                {room.status === "ready" && work.length === 0 ? <p className="m-0 text-sm text-slate-600">{t("noWorkInPreviousRoom")}</p> : null}
+              </div>
+            );
+          })}
+        </section>
       ) : null}
     </section>
   );

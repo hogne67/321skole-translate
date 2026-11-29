@@ -2,6 +2,7 @@ import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 // app/api/teacher/ai-feedback/route.ts
 import "server-only";
 import { assertAssignmentFallback, PublicationAccessError } from "@/lib/security/publicationAccess.server";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 import { SubmissionWriteError } from "@/lib/security/studentSubmissionPolicy";
 import { getSpaceAccess, submissionBelongsToPath } from "@/lib/security/spaceAccess.server";
 import { isLessonAiFeedbackDisabled } from "@/lib/security/lessonAiFeedbackPolicy";
@@ -1537,6 +1538,7 @@ export async function POST(req: Request) {
       audit("deny", "space_access");
       return json({ error: "No access to this space" }, 403);
     }
+    if (isSpaceRoomArchived(access.space)) return json({ error: "room_archived" }, 409);
     if (isLessonAiFeedbackDisabled(access.space ?? null) || await isSpaceAiDisabled(db, access.space ?? null, "lessonFeedback")) {
       audit("deny", "lesson_ai_feedback_disabled");
       return json({ error: "AI feedback is disabled for this space", code: "lesson_ai_feedback_disabled" }, 403);
@@ -1604,11 +1606,13 @@ export async function POST(req: Request) {
       audit("deny", "index_identity");
       return json({ error: "Submission index identity mismatch" }, 403);
     }
+    const roomRef = db.collection("spaces").doc(spaceId);
     // Keep review and index atomic, including when the index did not exist before this request.
     async function saveFeedback(payload: Record<string, unknown>) {
       await db.runTransaction(async tx => {
         const indexRef = db.collection("spaceSubmissions").doc(subId);
-        const [current, index] = await Promise.all([tx.get(subRef), tx.get(indexRef)]);
+        const [current, index, room] = await Promise.all([tx.get(subRef), tx.get(indexRef), tx.get(roomRef)]);
+        if (isSpaceRoomArchived(room.data())) throw new SubmissionWriteError("room_archived", 409);
         const source = current.data();
         if (!source || !submissionBelongsToPath(source, spaceId, assignmentId) || !sameIdentity(source, subDoc)
           || (index.exists && !validIndex(index.data()!, source))) {
@@ -1620,7 +1624,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const aRef = db.collection("spaces").doc(spaceId).collection("lessons").doc(assignmentId);
+    const aRef = roomRef.collection("lessons").doc(assignmentId);
     const aSnap = await aRef.get();
     if (!aSnap.exists) return json({ error: "Assignment not found" }, 404);
     audit("allow", "submission_access");

@@ -9,6 +9,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import type { Firestore } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 
 type StaffRole = "co_teacher" | "observer";
 
@@ -108,6 +109,7 @@ export async function POST(
       return json({ error: "No access to manage staff for this space" }, 403);
     }
 
+    if (isSpaceRoomArchived(current.space)) return json({ error: "room_archived" }, 409);
     const invited = await findUserByEmail({ auth, db, email });
     if (!invited) return json({ error: "No verified account found with this email" }, 404);
     if (invited.uid === uid) return json({ error: "You already own this access" }, 400);
@@ -116,6 +118,7 @@ export async function POST(
       assertActiveProfile(access.profile, decoded);
       const platformAdmin = isAdminProfile(access.profile ?? null);
       if (!access.exists || (!access.owner && !platformAdmin)) return "room";
+      if (isSpaceRoomArchived(access.space)) return "archived";
 
       const profile = (await tx.get(db.doc(`users/${invited.uid}`))).data();
       if (!isGloballyEnabled(profile) || !isTeacherProfile(profile ?? null)) return "teacher";
@@ -160,6 +163,7 @@ export async function POST(
       }, { merge: true });
       return "created";
     });
+    if (result === "archived") return json({ error: "room_archived" }, 409);
     if (result === "room") return json({ error: "No access to manage staff for this space" }, 403);
     if (result === "school") return json({ error: "School rooms require active teacher access at the same school" }, 403);
     if (result === "teacher") return json({ error: "The invited user must have teacher access first" }, 409);

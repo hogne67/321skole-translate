@@ -3,6 +3,11 @@
     "title": "Meu conteúdo",
     "subtitle": "Aqui você pode gerenciar tudo: publicar, compartilhar, baixar PDF, editar e muito mais.",
     "student": {
+      "previousRooms": "Salas anteriores",
+      "viewWork": "Ver trabalho",
+      "draftNotSubmitted": "Rascunho · não entregue",
+      "teacherFeedback": "Comentário do professor",
+      "noWorkInPreviousRoom": "Você não tem trabalhos salvos nesta sala.",
       "assignments": "Atividades atribuídas",
       "backToContent": "Voltar ao Meu conteúdo",
       "ownWork": "Meus trabalhos",

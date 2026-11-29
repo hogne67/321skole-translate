@@ -3,7 +3,7 @@ import ProtectedSpaceImage from "@/components/ProtectedSpaceImage";
 import { uploadPrivateSpaceFile } from "@/lib/spaceFiles.client";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
 import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
-import { useSpaceRoomClosed } from "@/lib/useSpaceRoomClosed";
+import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -427,7 +427,7 @@ export default function StudentWritingActivityPage() {
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const [uid, setUid] = useState<string | null>(null);
-  const roomClosed = useSpaceRoomClosed(spaceId, uid);
+  const { closed: roomClosed, archived: roomArchived } = useSpaceRoomState(spaceId, uid);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const [transferredAccount, setTransferredAccount] = useState<boolean | null>(null);
   const [historyStatus, setHistoryStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -1051,7 +1051,7 @@ export default function StudentWritingActivityPage() {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 pb-28">
       <SpacePupilIdentity spaceId={spaceId} returnToContent={Boolean(returnHref)} />
-      {roomClosed ? <SpaceRoomClosedNotice /> : null}
+      {roomClosed ? <SpaceRoomClosedNotice archived={roomArchived} /> : null}
       {writingAiDisabled === true ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">
           {t("ai.roomDisabled")}

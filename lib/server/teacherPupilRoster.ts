@@ -10,7 +10,7 @@ import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { getSpaceOwnerUid, hasSpaceOwnerAccess } from "@/lib/security/spaceOwnership";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { documentId } from "@/lib/server/schoolSpacePupilCode";
-import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { readSchoolPupilRoster, rotateSchoolPupilCode, SchoolPupilError, writeSchoolPupil } from "@/lib/server/schoolSpacePupilRoster";
 import { availableTeacherRosterSlot, readTeacherRosterMembers, readTeacherRosterRooms, teacherRosterLimit } from "./teacherPupilCapacity";
 
@@ -118,6 +118,7 @@ export async function createOrLinkTeacherPupil(req: Request, ctx: Context) {
       if (!currentRoom.exists || getSpaceOwnerUid(currentRoom.data()) !== a.owner) throw new RosterError("Room ownership changed", 409);
       const ownerMember = await tx.get(a.db.doc(`spaceMembers/${a.spaceId}_${a.owner}`));
       if (!a.admin && !hasSpaceOwnerAccess(currentRoom.data(), a.uid, ownerMember.exists ? ownerMember.data() : null)) throw new RosterError("Room ownership revoked", 403);
+      if (isSpaceRoomArchived(currentRoom.data())) throw new RosterError("room_archived", 409);
       if (currentRoom.data()?.archived === true || currentRoom.data()?.status === "archived") throw new RosterError("Room is archived", 409);
       const rows = await members(a, tx);
       const source = sourceMemberId ? rows.find(doc => a.authorizedSpaceIds.has(text(doc.data().spaceId)) && doc.id === sourceMemberId && isActiveTeacherPupil(doc.data()) && isActiveSpaceMember(doc.data())) : undefined;

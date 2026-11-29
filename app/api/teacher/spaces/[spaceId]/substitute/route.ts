@@ -5,6 +5,7 @@ import { getAdmin, getAdminApp } from "@/lib/firebaseAdmin";
 import { AccountAccessError, accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess, submissionBelongsToPath } from "@/lib/security/spaceAccess.server";
 import { spaceSubstituteExpiry } from "@/lib/security/spaceAccess";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 import { assertSubstituteExpiry } from "@/lib/security/spaceSubstituteExpiry.server";
 
 type Context = { params: Promise<{ spaceId: string }> };
@@ -45,7 +46,7 @@ async function session(req: Request, context: Context) {
     const scope = { uid: actor.uid, spaceId, schoolId: text(room.member?.substituteSchoolId),
       grantId: text(room.member?.substituteGrantId), expiresAt };
     await assertSubstituteExpiry(target, verifiedToken, scope);
-    return { ...scope, title: text(room.space?.title) };
+    return { ...scope, title: text(room.space?.title), roomArchived: isSpaceRoomArchived(room.space) };
   }
   return { db, actor, spaceId, access, confirmExpiry: (scope: Parameters<typeof assertSubstituteExpiry>[2]) => assertSubstituteExpiry(target, verifiedToken, scope) };
 }
@@ -70,8 +71,8 @@ export async function GET(req: Request, context: Context) {
     const lessons = db.collection(`spaces/${spaceId}/lessons`);
     if (assignmentId === null) {
       const { rows, next } = await page(lessons, after);
-      const { expiresAt, title } = await access();
-      return json({ expiresAt, title, lessons: rows.map(row => ({ id: row.id, title: text(row.get("title")) })), next });
+      const { expiresAt, title, roomArchived } = await access();
+      return json({ expiresAt, title, roomArchived, lessons: rows.map(row => ({ id: row.id, title: text(row.get("title")) })), next });
     }
     const lesson = lessons.doc(assignmentId);
     const snapshot = await lesson.get();
@@ -85,8 +86,8 @@ export async function GET(req: Request, context: Context) {
     });
     const tasks = snapshot.get("tasks");
     const prompts = Array.isArray(tasks) ? tasks.map((task, index) => ({ id: text(task?.id) || String(index + 1), prompt: text(task?.prompt) })) : [];
-    const { expiresAt, title } = await access();
-    return json({ expiresAt, title, assignment: { title: text(snapshot.get("title")), prompts }, submissions, next });
+    const { expiresAt, title, roomArchived } = await access();
+    return json({ expiresAt, title, roomArchived, assignment: { title: text(snapshot.get("title")), prompts }, submissions, next });
   } catch (error) { return failure(error); }
 }
 
@@ -104,6 +105,7 @@ export async function POST(req: Request, context: Context) {
     const mirror = db.doc(`spaceSubmissions/${body.submissionId}`);
     const saved = await db.runTransaction(async tx => {
       const scope = await access(tx);
+      if (scope.roomArchived) return "archived";
       const [assignment, answer, index] = await Promise.all([tx.get(lesson), tx.get(submission), tx.get(mirror)]);
       const data = answer.data();
       if (!assignment.exists || !data || !reviewable(data) || !submissionBelongsToPath(data, spaceId, assignmentId)) return false;
@@ -118,6 +120,7 @@ export async function POST(req: Request, context: Context) {
           typeof data.uid === "string" && index.get("uid") === data.uid) tx.update(mirror, update);
       return true;
     });
+    if (saved === "archived") return json({ error: "room_archived" }, 409);
     return saved ? json({ ok: true }) : json({ error: "Submission unavailable" }, 404);
   } catch (error) { return failure(error); }
 }

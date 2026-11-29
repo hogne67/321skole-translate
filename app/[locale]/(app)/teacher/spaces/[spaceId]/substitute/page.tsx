@@ -6,13 +6,14 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
 import { db } from "@/lib/firebase";
 import { isCurrentSpaceSubstitute, spaceSubstituteExpiry } from "@/lib/security/spaceAccess";
 import { useUserProfile } from "@/lib/useUserProfile";
 
 type Lesson = { id: string; title: string };
 type Submission = { id: string; studentName: string; status: string; answers: unknown; feedback: string };
-type RoomPage = { title: string; expiresAt: number; next: string | null; lessons?: Lesson[];
+type RoomPage = { title: string; expiresAt: number; roomArchived: boolean; next: string | null; lessons?: Lesson[];
   assignment?: { title: string; prompts: { id: string; prompt: string }[] }; submissions?: Submission[] };
 
 export default function SubstituteRoomPage() {
@@ -86,7 +87,7 @@ function SubstituteRoom({ spaceId, user }: { spaceId: string; user: User }) {
 
   async function save(event: FormEvent<HTMLFormElement>, submissionId: string) {
     event.preventDefault();
-    if (!expiry || saving) return;
+    if (!expiry || saving || page?.roomArchived) return;
     const feedback = new FormData(event.currentTarget).get("feedback");
     setSaving(true);
     setError(false);
@@ -95,6 +96,10 @@ function SubstituteRoom({ spaceId, user }: { spaceId: string; user: User }) {
       const token = await user.getIdToken();
       const response = await fetch(url, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ assignmentId, submissionId, feedback }) });
+      if (response.status === 409 && (await response.json().catch(() => null))?.error === "room_archived") {
+        setPage(current => current ? { ...current, roomArchived: true } : current);
+        return;
+      }
       if (!response.ok) throw new Error("Feedback unavailable");
       setSaved(true);
       setRevision(current => current + 1);
@@ -110,6 +115,7 @@ function SubstituteRoom({ spaceId, user }: { spaceId: string; user: User }) {
     {expiry && saved ? <p role="status">{t("feedbackSaved")}</p> : null}
     {expiry && !page && !error ? <p role="status">{t("loading")}</p> : null}
     {expiry && page ? <>
+      {page.roomArchived ? <SpaceRoomClosedNotice archived teaching /> : null}
       {page.lessons ? <ul className="space-y-2">{page.lessons.map(lesson => <li key={lesson.id}>
         <button type="button" className="underline" onClick={() => select(lesson.id)}>{lesson.title || lesson.id}</button>
       </li>)}</ul> : null}
@@ -120,11 +126,14 @@ function SubstituteRoom({ spaceId, user }: { spaceId: string; user: User }) {
         {page.submissions?.map(submission => <article key={submission.id} className="space-y-2 rounded-lg border border-slate-300 p-4">
           <h3 className="font-semibold">{submission.studentName || t("answer")}</h3>
           <SubmissionAnswers answers={submission.answers} prompts={page.assignment?.prompts ?? []} />
-          <form className="space-y-2" onSubmit={event => void save(event, submission.id)}>
+          {page.roomArchived ? submission.feedback && <div>
+            <p className="font-medium">{t("feedback")}</p>
+            <p className="whitespace-pre-wrap break-words">{submission.feedback}</p>
+          </div> : <form className="space-y-2" onSubmit={event => void save(event, submission.id)}>
             <label className="block">{t("feedback")}<textarea name="feedback" className="block w-full rounded border border-slate-300 p-2"
               defaultValue={submission.feedback} maxLength={5000} required /></label>
             <button className="rounded border border-slate-300 px-3 py-1 disabled:opacity-50" disabled={saving}>{t("saveFeedback")}</button>
-          </form>
+          </form>}
         </article>)}
         {page.submissions?.length === 0 ? <p>{t("noAnswers")}</p> : null}
       </section> : null}

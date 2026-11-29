@@ -3,6 +3,11 @@
     "title": "Mitt innhold",
     "subtitle": "Her kan du administrere alt: publisere, dele, laste ned PDF, redigere og mer.",
     "student": {
+      "previousRooms": "Tidligere rom",
+      "viewWork": "Les arbeidet",
+      "draftNotSubmitted": "Kladd · ikke levert",
+      "teacherFeedback": "Tilbakemelding fra lærer",
+      "noWorkInPreviousRoom": "Du har ikke lagret arbeid i dette rommet.",
       "assignments": "Tildelte oppgaver",
       "backToContent": "Tilbake til Mitt innhold",
       "ownWork": "Eget arbeid",

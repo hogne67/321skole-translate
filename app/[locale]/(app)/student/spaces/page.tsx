@@ -11,6 +11,7 @@ import { doc, getDoc, type Firestore } from "firebase/firestore";
 import { listMySpaceIds } from "@/lib/spaceMembership";
 import { refreshSchoolStudentRooms } from "@/lib/studentRoomRefresh";
 import type { SpaceDoc } from "@/lib/spacesClient";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 
 function requireDb(x: Firestore | null | undefined): Firestore {
   if (!x) throw new Error("Firestore is not initialized (db is null).");
@@ -133,6 +134,9 @@ export default function StudentSpacesPage() {
     return <div className="w-full py-4 text-sm text-slate-600">{t("loading")}</div>;
   }
 
+  const activeSpaces = spaces.filter(({ data }) => !isSpaceRoomArchived(data));
+  const previousSpaces = spaces.filter(({ data }) => isSpaceRoomArchived(data));
+
   return (
     <div className="mx-auto box-border w-full max-w-5xl min-w-0 space-y-3 sm:space-y-4">
       <div className="box-border w-full min-w-0 max-w-full rounded-2xl border border-slate-300 bg-slate-50 p-3 shadow-md sm:p-5">
@@ -164,19 +168,19 @@ export default function StudentSpacesPage() {
         <div className="min-w-0">
           <div className="text-base font-semibold text-slate-900">{t("title")}</div>
           <div className="mt-1 break-words text-sm text-slate-600">
-            {spaces.length} {spaces.length === 1 ? t("meta.oneSpace") : t("meta.manySpaces")}
+            {activeSpaces.length} {activeSpaces.length === 1 ? t("meta.oneSpace") : t("meta.manySpaces")}
           </div>
         </div>
 
         <div className="mt-4 grid min-w-0 gap-3">
-          {spaces.length === 0 ? (
+          {activeSpaces.length === 0 ? (
             <div className="rounded-2xl border border-slate-300 bg-white p-4 text-sm text-slate-600 shadow-sm sm:p-6">
-              {t.rich("empty", {
+              {previousSpaces.length > 0 ? t("noActiveRooms") : t.rich("empty", {
                 b: (chunks) => <b>{chunks}</b>,
               })}
             </div>
           ) : (
-            spaces.map((s) => {
+            activeSpaces.map((s) => {
               const title = titleOfSpace(s.data);
               const code = codeOfSpace(s.data);
 
@@ -223,6 +227,20 @@ export default function StudentSpacesPage() {
           )}
         </div>
       </div>
+      {previousSpaces.length > 0 ? (
+        <section aria-labelledby="student-space-history" className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+          <h2 id="student-space-history" className="m-0 text-lg font-semibold text-slate-950">{t("previousRooms")}</h2>
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {previousSpaces.map(({ id, data }) => (
+              <li key={id}>
+                <Link href={`/student/spaces/${encodeURIComponent(id)}`} className="flex min-h-11 items-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-emerald-900 underline underline-offset-4 hover:bg-slate-100">
+                  {titleOfSpace(data)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

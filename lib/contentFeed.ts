@@ -19,6 +19,7 @@ import { getTextTypeSearchTerms, normalizeTextTypeValue } from "@/lib/textTypes"
 import { getOwnSubmissions } from "@/lib/security/ownSubmissions.client";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { canShareContentToParentSpace, canShareContentToSpace, isParentSpaceKind } from "@/lib/spaceSharing";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 
 const MY_CONTENT_QUERY_LIMIT = 250;
 const MY_SPACE_QUERY_LIMIT = 250;
@@ -988,7 +989,7 @@ async function fetchSpacesByIds(db: Firestore, spaceIds: string[], mode: AppMode
 
       snap.forEach((docSnap) => {
         const d = docSnap.data() as Record<string, unknown>;
-        if (mode === "parent" && !isParentSpaceKind(d.kind)) return;
+        if (isSpaceRoomArchived(d) || (mode === "parent" && !isParentSpaceKind(d.kind))) return;
         const member = memberships.get(docSnap.id) ?? null;
 
         results.push({
@@ -1032,7 +1033,7 @@ async function fetchMySpaces(db: Firestore, uid: string, mode: AppMode, locale: 
 
   const pushDoc = (docSnap: { id: string; data: () => Record<string, unknown> }) => {
     const d = docSnap.data();
-    if (mode === "parent" && !isParentSpaceKind(d.kind)) return;
+    if (isSpaceRoomArchived(d) || (mode === "parent" && !isParentSpaceKind(d.kind))) return;
 
     results.push({
       type: "space",

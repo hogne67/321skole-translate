@@ -19,6 +19,8 @@ import {
   type DocumentData,
   type Firestore,
 } from "firebase/firestore";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 import { getAuth, onAuthStateChanged, type User } from "firebase/auth";
 import { useLocale, useTranslations } from "next-intl";
 import { readStudentAudioAsset } from "@/lib/audio/studentAudio";
@@ -290,6 +292,7 @@ export default function TeacherSpaceAssignedTaskPage() {
   const uidNow = authUser?.uid ?? null;
 
   const [space, setSpace] = useState<SpaceDocLite | null>(null);
+  const archived = isSpaceRoomArchived(space);
   const [lesson, setLesson] = useState<LessonDoc | null>(null);
   const [assignment, setAssignment] = useState<SpaceAssignmentDoc | null>(null);
 
@@ -408,7 +411,7 @@ export default function TeacherSpaceAssignedTaskPage() {
 
   async function linkSubmissionToStudent(submissionId: string) {
     const studentCode = (linkInputs[submissionId] ?? "").trim().toUpperCase();
-    if (!spaceId || !assignmentId || !authUser || !studentCode) return;
+    if (archived || !spaceId || !assignmentId || !authUser || !studentCode) return;
 
     setLinkingSubId(submissionId);
     setLinkMessage(null);
@@ -465,6 +468,7 @@ export default function TeacherSpaceAssignedTaskPage() {
   return (
     <AuthGate requireRole="teacher">
       <main className="mx-auto box-border w-full max-w-6xl min-w-0 space-y-3 sm:space-y-4">
+        {archived ? <SpaceRoomClosedNotice teaching archived /> : null}
         <div className="box-border w-full min-w-0 max-w-full rounded-2xl border border-slate-300 bg-slate-50 p-3 shadow-md sm:p-5">
           <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0 flex-1">
@@ -638,7 +642,7 @@ export default function TeacherSpaceAssignedTaskPage() {
                         </button>
                       </div>
                     </div>
-                    {!linkedSchoolPupil ? <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    {!archived && !linkedSchoolPupil ? <div className="mt-3 grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                       <input
                         value={linkInputs[s.id] ?? ""}
                         onChange={(event) =>

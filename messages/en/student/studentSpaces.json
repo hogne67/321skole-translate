@@ -1,5 +1,7 @@
 {
   "studentSpaces": {
+    "previousRooms": "Previous rooms",
+    "noActiveRooms": "You have no rooms in the active list.",
     "title": "My spaces",
     "subtitle": "Here you can find the spaces you are a member of.",
     "joinHint": "Have you received a room code, student code, or link from your teacher? Add the room here.",

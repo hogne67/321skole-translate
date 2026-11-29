@@ -24,6 +24,7 @@ import {
 import type { SpaceDoc } from "@/lib/spacesClient";
 import { isSpaceTeachingMember } from "@/lib/security/spaceAccess";
 import SpaceAdministration from "@/components/SpaceAdministration";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 import { activeTeacherSchoolId, teacherSpaceArea } from "@/lib/teacherSpaceArea";
 import { isPodcastWorkshopType } from "@/lib/podcastWorkshop";
 import { useLocale, useTranslations } from "next-intl";
@@ -574,8 +575,9 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
       getSpaceOwnerUid(space) === user.uid
   );
   const canControlSpace = access === "allowed" && Boolean(user?.uid) && (isAdmin || isSpaceOwnerNow);
+  const roomArchived = isSpaceRoomArchived(space);
   const canManage =
-    access === "allowed" &&
+    !roomArchived && access === "allowed" &&
     Boolean(user?.uid) &&
     canOperateSpace &&
     (isAdmin ||
@@ -683,7 +685,7 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
                       </div>
 
                       <div className="mt-4 grid w-full min-w-0 grid-cols-1 gap-2 lg:grid-cols-3">
-                        {status !== "archived" ? (
+                        {roomArchived ? null : status !== "archived" ? (
                           <button
                             type="button"
                             onClick={() => setWritingActivityStatus(item.id, "archived")}
@@ -788,7 +790,7 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
                     </div>
 
                     <div className="mt-4 grid w-full min-w-0 grid-cols-1 gap-2 lg:grid-cols-3">
-                      {status !== "archived" ? (
+                      {roomArchived ? null : status !== "archived" ? (
                         <button
                           type="button"
                           onClick={() => setAssignmentStatus(a.id, "archived")}
@@ -886,9 +888,11 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
                       </div>
 
                       <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-                        <span className="mr-auto text-xs text-amber-900">
-                          {messageSaved ? t("studentMessage.editHint") : t("studentMessage.unsavedHint")}
-                        </span>
+                        {!roomArchived ? (
+                          <span className="mr-auto text-xs text-amber-900">
+                            {messageSaved ? t("studentMessage.editHint") : t("studentMessage.unsavedHint")}
+                          </span>
+                        ) : null}
 
                         {a.data.studentMessageUpdatedAt ? (
                           <span className="text-xs text-amber-900">
@@ -896,7 +900,7 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
                           </span>
                         ) : null}
 
-                        <button
+                        {!roomArchived ? <button
                           type="button"
                           onClick={() => saveStudentMessage(a.id)}
                           disabled={!canManage || status === "archived" || messageSavingId === a.id || messageSaved}
@@ -912,7 +916,7 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
                             : messageSaved
                               ? t("studentMessage.saved")
                               : t("studentMessage.save")}
-                        </button>
+                        </button> : null}
                       </div>
                     </div>
                   </div>

@@ -1,5 +1,9 @@
 {
   "studentspaceDetail": {
+    "history": {
+      "title": "Seu trabalho nesta sala",
+      "empty": "Você não tem trabalhos salvos nesta sala."
+    },
     "loading": "Carregando…",
     "actions": {
       "open": "Abrir",

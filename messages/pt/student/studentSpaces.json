@@ -1,5 +1,7 @@
 {
   "studentSpaces": {
+    "previousRooms": "Salas anteriores",
+    "noActiveRooms": "Você não tem salas na lista de salas ativas.",
     "title": "Meus spaces",
     "subtitle": "Aqui você encontra os spaces dos quais você é membro.",
     "joinHint": "Recebeu um código da sala, código de aluno ou link do professor? Adicione a sala aqui.",

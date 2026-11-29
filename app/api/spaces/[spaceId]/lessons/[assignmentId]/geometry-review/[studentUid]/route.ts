@@ -1,5 +1,6 @@
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 // app/api\spaces\[spaceId]\lessons\[assignmentId]\geometry-review\[studentUid]\route.ts
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
@@ -85,9 +86,6 @@ export async function POST(req: Request, context: RouteContext) {
       );
     }
 
-    const access = await getSpaceAccess(db, spaceId, reviewerUid);
-    if (!access.canTeach) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
     const submissionRef = db
       .collection("spaces")
       .doc(spaceId)
@@ -96,49 +94,20 @@ export async function POST(req: Request, context: RouteContext) {
       .collection("submissions")
       .doc(studentUid);
 
-    const submissionSnap = await submissionRef.get();
+    return await db.runTransaction(async tx => {
+      const access = await getSpaceAccess(db, spaceId, reviewerUid, tx);
+      if (!access.canTeach) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      if (isSpaceRoomArchived(access.space)) return NextResponse.json({ error: "room_archived" }, { status: 409 });
+      if (!(await tx.get(submissionRef)).exists) {
+        return NextResponse.json({ ok: false, error: "Submission not found" }, { status: 404 });
+      }
 
-    if (!submissionSnap.exists) {
-      return NextResponse.json(
-        { ok: false, error: "Submission not found" },
-        { status: 404 }
-      );
-    }
-
-    const now = new Date();
-
-    if (role === "parent") {
-      await submissionRef.set(
-        {
-          status,
-          parentFeedback: {
-            summary: feedback || "",
-            stars,
-            parentUid: reviewerUid,
-            updatedAt: now,
-          },
-          updatedAt: now,
-        },
-        { merge: true }
-      );
-    } else {
-      await submissionRef.set(
-        {
-          status,
-          teacherFeedback: {
-            summary: feedback || "",
-            teacherUid: reviewerUid,
-            updatedAt: now,
-          },
-          updatedAt: now,
-        },
-        { merge: true }
-      );
-    }
-
-    return NextResponse.json({
-      ok: true,
-      status,
+      const now = new Date();
+      const review = role === "parent"
+        ? { parentFeedback: { summary: feedback, stars, parentUid: reviewerUid, updatedAt: now } }
+        : { teacherFeedback: { summary: feedback, teacherUid: reviewerUid, updatedAt: now } };
+      tx.set(submissionRef, { status, ...review, updatedAt: now }, { merge: true });
+      return NextResponse.json({ ok: true, status });
     });
   } catch (err) {
     console.error("geometry-review failed:", err);

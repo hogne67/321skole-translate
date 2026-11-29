@@ -1,5 +1,9 @@
 {
   "studentspaceDetail": {
+    "history": {
+      "title": "Your work in this room",
+      "empty": "You have no saved work in this room."
+    },
     "loading": "Loading…",
     "actions": {
       "open": "Open",

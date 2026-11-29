@@ -11,7 +11,7 @@ const firestoreHost = process.env.FIRESTORE_EMULATOR_HOST ?? "";
 const authHost = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "";
 const loopback = /^127\.0\.0\.1:\d+$/;
 
-test("closing a teaching room freezes pupil work and new tasks while retaining submissions and reviews", {
+test("the archive freezes reviews until the room returns to closed and keeps prior work readable", {
   skip: !loopback.test(firestoreHost) || !loopback.test(authHost) || process.env.GOOGLE_CLOUD_PROJECT !== projectId,
 }, async t => {
   const { privateKey } = generateKeyPairSync("rsa", {
@@ -79,6 +79,9 @@ test("closing a teaching room freezes pupil work and new tasks while retaining s
   const { GET: readGeometry } = await import("../app/api/spaces/[spaceId]/lessons/[assignmentId]/geometry-submission/[studentUid]/route");
   const { POST: reviewGeometry } = await import("../app/api/spaces/[spaceId]/lessons/[assignmentId]/geometry-review/[studentUid]/route");
   const { POST: startFileUpload } = await import("../app/api/space-files/route");
+  const { POST: notifyFeedback } = await import("../app/api/notifications/teacher-feedback/route");
+  const { POST: inviteStaff } = await import("../app/api/teacher/spaces/[spaceId]/staff/route");
+  const { PATCH: manageStudent } = await import("../app/api/teacher/spaces/[spaceId]/members/[memberId]/route");
   const roomContext = { params: Promise.resolve({ spaceId }) };
   const lessonContext = { params: Promise.resolve({ spaceId, assignmentId }) };
   const otherLessonContext = { params: Promise.resolve({ spaceId: otherSpaceId, assignmentId }) };
@@ -132,6 +135,46 @@ test("closing a teaching room freezes pupil work and new tasks while retaining s
   const { submission } = await read.json();
   assert.equal(submission.answersByTaskId.example, geometry.answersByTaskId.example);
   assert.equal(submission.teacherFeedback.summary, "Godt jobbet");
+
+  const notice = { spaceId, assignmentId: geometryAssignmentId, subId: account.uid, locale: "nb" };
+  const pupilId = [spaceId, account.uid].join("_");
+  const pupilContext = { params: Promise.resolve({ spaceId, memberId: pupilId }) };
+  async function change(action: "archive" | "unarchive" | "reopen", actor = owner) {
+    return await changeRoom(await request(actor, { action }, "PATCH"), roomContext);
+  }
+
+  assert.equal((await change("archive", outsider)).status, 403);
+  const archive = await change("archive");
+  assert.equal(archive.status, 200, await archive.text());
+  assert.equal((await classroom.get()).get("roomClosed"), true);
+  assert.equal((await classroom.get()).get("roomArchived"), true);
+  assert.equal((await change("reopen")).status, 409);
+
+  const attemptedReview = await reviewGeometry(await request(owner, { status: "needs_work", feedback: "Endret" }), reviewContext);
+  assert.equal(attemptedReview.status, 409);
+  assert.equal((await attemptedReview.json()).error, "room_archived");
+  assert.equal((await notifyFeedback(await request(owner, notice))).status, 409);
+  assert.equal((await inviteStaff(await request(owner, { email: "new@example.invalid", role: "co_teacher" }), roomContext)).status, 409);
+  assert.equal((await manageStudent(await request(owner, { displayName: "Endret navn" }, "PATCH"), pupilContext)).status, 409);
+  for (const pupil of pupils) {
+    await rejectsClosed(await save(await request(pupil, draft(pupil.uid, "submitted", "Forsøk fra arkivet")), lessonContext));
+  }
+
+  assert.equal((await readGeometry(await request(codePupil), reviewContext)).status, 403);
+  const archivedRead = await readGeometry(await request(account), reviewContext);
+  assert.equal(archivedRead.status, 200);
+  assert.equal((await archivedRead.json()).submission.teacherFeedback.summary, "Godt jobbet");
+  const teacherRead = await readGeometry(await request(owner), reviewContext);
+  assert.equal(teacherRead.status, 200);
+
+  const unarchive = await change("unarchive");
+  assert.equal(unarchive.status, 200, await unarchive.text());
+  assert.equal((await classroom.get()).get("roomClosed"), true);
+  assert.equal((await classroom.get()).get("roomArchived") === true, false);
+  const correction = await reviewGeometry(await request(owner, { status: "reviewed", feedback: "Justert vurdering" }), reviewContext);
+  assert.equal(correction.status, 200);
+  assert.equal((await notifyFeedback(await request(owner, notice))).status, 200);
+  await rejectsClosed(await save(await request(account, draft(account.uid, "submitted", "Fortsatt lukket")), lessonContext));
 
   const reopen = await changeRoom(await request(owner, { action: "reopen" }, "PATCH"), roomContext);
   assert.equal(reopen.status, 200);

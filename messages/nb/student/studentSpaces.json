@@ -1,5 +1,7 @@
 {
   "studentSpaces": {
+    "previousRooms": "Tidligere rom",
+    "noActiveRooms": "Du har ingen rom i den aktive lista.",
     "title": "Mine spaces",
     "subtitle": "Her finner du spaces du er medlem av.",
     "joinHint": "Har du fått romkode, elevkode eller lenke fra lærer? Legg til rommet her.",

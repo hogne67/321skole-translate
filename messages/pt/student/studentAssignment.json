@@ -1,5 +1,15 @@
 {
   "studentAssignment": {
+    "archivedSource": {
+      "unavailable": "A atividade original não está mais disponível.",
+      "noSavedWork": "Não há respostas salvas para esta atividade.",
+      "savedWork": "Seu trabalho salvo",
+      "draft": "Rascunho · não entregue",
+      "feedback": "Comentário do professor",
+      "audio": "Gravação de áudio",
+      "true": "Verdadeiro",
+      "false": "Falso"
+    },
     "common": {
       "loading": "Carregando…"
     },

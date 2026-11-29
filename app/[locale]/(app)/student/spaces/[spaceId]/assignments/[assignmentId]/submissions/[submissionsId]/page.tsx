@@ -8,6 +8,8 @@ import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { useLocale, useTranslations } from "next-intl";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
@@ -43,6 +45,7 @@ export default function StudentSubmissionPage() {
 
   const { user } = useUserProfile();
   const uid = user?.uid ?? null;
+  const { archived: roomArchived } = useSpaceRoomState(spaceId, uid);
 
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -119,7 +122,7 @@ export default function StudentSubmissionPage() {
     setErr(null);
 
     try {
-      if (locked) throw new Error(t("errors.locked"));
+      if (locked || roomArchived) throw new Error(t("errors.locked"));
 
       let parsed: unknown;
       try {
@@ -158,6 +161,7 @@ export default function StudentSubmissionPage() {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-4">
+      {roomArchived ? <SpaceRoomClosedNotice archived /> : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="m-0 text-xl font-black">{t("title")}</h1>
@@ -192,10 +196,10 @@ export default function StudentSubmissionPage() {
           <button
             type="button"
             onClick={save}
-            disabled={loading || locked}
+            disabled={loading || locked || roomArchived}
             className="rounded-xl border border-foreground bg-foreground px-4 py-2 text-sm font-extrabold text-background disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {locked ? t("locked") : t("save")}
+            {locked || roomArchived ? t("locked") : t("save")}
           </button>
         </div>
       </div>
@@ -236,6 +240,7 @@ export default function StudentSubmissionPage() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               disabled={locked}
+              readOnly={roomArchived}
               className="min-h-[420px] w-full rounded-xl border bg-background p-3 font-mono text-xs"
             />
             <div className="mt-2 text-xs opacity-70">{t("helper")}</div>

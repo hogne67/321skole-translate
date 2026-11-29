@@ -13,7 +13,7 @@ import { useUserProfile } from "@/lib/useUserProfile";
 import { auth, db } from "@/lib/firebase";
 import { collection, doc, getDocFromServer, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import type { SpaceDoc } from "@/lib/spacesClient";
-import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { canChangeSpaceRoomArchive, canChangeSpaceRoomClosure, isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { useLocale, useTranslations } from "next-intl";
 import { activeTeacherSchoolId, teacherSpaceArea, type TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
@@ -21,7 +21,7 @@ import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
 type SpaceDocSafe = SpaceDoc & { createdAt?: unknown };
 type Row = { id: string; data: SpaceDocSafe };
 type TimestampLike = { toMillis: () => number };
-const roomViews = ["open", "closed", "deleted"] as const;
+const roomViews = ["open", "closed", "archived", "deleted"] as const;
 type RoomView = (typeof roomViews)[number];
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -210,7 +210,10 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
       .filter(({ data }) => {
         if (teacherSpaceArea(data.schoolId, schoolId) !== selectedArea) return false;
         if (roomView === "deleted") return Boolean(data.deletedAt) && getSpaceOwnerUid(data) === user?.uid;
-        return !data.deletedAt && (data.isOpen === true && !isSpaceRoomClosed(data)) === (roomView === "open");
+        if (data.deletedAt) return false;
+        if (isSpaceRoomArchived(data)) return roomView === "archived";
+        if (roomView === "archived") return false;
+        return (data.isOpen === true && !isSpaceRoomClosed(data)) === (roomView === "open");
       })
       .sort((a, b) => asMillis(b.data.createdAt) - asMillis(a.data.createdAt));
   }, [rows, roomView, schoolId, selectedArea, user?.uid]);
@@ -359,7 +362,7 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
       <div
         role="group"
         aria-label={t("list.roomView")}
-        className="box-border grid w-full grid-cols-3 gap-1 rounded-xl border border-solid border-slate-200 bg-white p-1 shadow-sm sm:w-fit"
+        className="box-border grid w-full grid-cols-2 gap-1 rounded-xl border border-solid border-slate-200 bg-white p-1 shadow-sm sm:w-fit sm:grid-cols-4"
       >
         {roomViews.map((view) => (
           <button
@@ -378,19 +381,23 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
       </div>
 
       <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-        {visibleRooms.map((row) => (
-          <SpaceRoomCard
+        {visibleRooms.map((row) => {
+          const owner = getSpaceOwnerUid(row.data) === user?.uid;
+          const archived = isSpaceRoomArchived(row.data);
+          return <SpaceRoomCard
             key={row.id}
             spaceId={row.id}
             title={row.data.title}
             memberCount={memberCount[row.id]}
             loading={Boolean(memberCountBusy[row.id])}
-            canDelete={getSpaceOwnerUid(row.data) === user?.uid}
+            canDelete={owner && !archived}
             closed={row.data.isOpen !== true || isSpaceRoomClosed(row.data)}
-            canReopen={isSpaceRoomClosed(row.data) && getSpaceOwnerUid(row.data) === user?.uid}
+            canReopen={owner && isSpaceRoomClosed(row.data) && canChangeSpaceRoomClosure(row.data)}
+            archived={archived}
+            archiveAction={owner && canChangeSpaceRoomArchive(row.data) ? (archived ? "unarchive" : "archive") : undefined}
             deleted={roomView === "deleted"}
-          />
-        ))}
+          />;
+        })}
         {visibleRooms.length === 0 ? (
           <p className="m-0 rounded-2xl border border-solid border-slate-200 bg-white p-4 text-sm text-slate-600 sm:col-span-2">
             {t(roomView === "deleted" ? "deletion.empty" : `empty.${roomView}`)}

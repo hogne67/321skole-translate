@@ -1,5 +1,9 @@
 {
   "studentspaceDetail": {
+    "history": {
+      "title": "Eget arbeid i rommet",
+      "empty": "Du har ikke lagret arbeid i dette rommet."
+    },
     "loading": "Laster…",
     "actions": {
       "open": "Åpne",

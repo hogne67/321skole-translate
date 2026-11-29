@@ -8,6 +8,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import type { Firestore } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 
 type CodeBody = {
   mode?: unknown;
@@ -165,6 +166,7 @@ export async function POST(req: Request, ctx: RouteContext) {
 
     const rotated = await db.runTransaction(async (tx) => {
       const space = await tx.get(db.collection("spaces").doc(spaceId));
+      if (isSpaceRoomArchived(space.data())) return "archived";
       if (!(await schoolAllowsPupilCode(db, space.get("schoolId"), tx))) return "disabled";
       if ((await tx.get(memberRef)).get("schoolPupilId")) return false;
       for (const targetDoc of targetDocs) {
@@ -179,6 +181,7 @@ export async function POST(req: Request, ctx: RouteContext) {
       }
       return true;
     });
+    if (rotated === "archived") return json({ error: "room_archived" }, 409);
     if (rotated === "disabled") return json({ error: "school_pupil_code_disabled" }, 403);
     if (!rotated) return json({ error: "Use the school pupil card" }, 409);
 

@@ -1,6 +1,11 @@
 {
   "spaces": {
     "roomClosure": {
+      "archive": "Arkiver rom",
+      "unarchive": "Ta ut av arkiv",
+      "confirmArchive": "Arkivere rommet? Oppgaver, elevarbeid og tilbakemeldinger blir tilgjengelige for lesing. For å vurdere eller endre noe må du først ta rommet ut av arkivet.",
+      "teacherArchivedNotice": "Rommet er arkivert. Du kan lese tidligere arbeid og vurderinger. Ta rommet ut av arkivet for å gjøre endringer.",
+      "studentArchivedNotice": "Rommet er arkivert. Du kan fortsatt lese eget arbeid og tilbakemeldinger.",
       "close": "Lukk rom",
       "reopen": "Gjenåpne rom",
       "saving": "Lagrer …",
@@ -63,8 +68,11 @@
     },
     "list": {
       "untitled": "Uten navn",
+      "archived": "Arkivert",
+      "viewArchived": "Les romhistorikk",
       "roomView": "Romvisning",
       "views": {
+        "archived": "Arkiverte rom",
         "open": "Åpne rom",
         "closed": "Lukkede rom",
         "deleted": "Slettede rom"
@@ -110,6 +118,7 @@
       "addStudents": "Legg til elever"
     },
     "empty": {
+      "archived": "Ingen arkiverte rom.",
       "open": "Du har ingen åpne rom.",
       "closed": "Du har ingen lukkede rom.",
       "title": "Ingen spaces funnet.",

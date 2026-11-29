@@ -14,7 +14,7 @@ import SchoolRoomAccountInvitations from "@/components/SchoolRoomAccountInvitati
 import SpaceAccessRequests, { type SpaceAccessRequest } from "@/components/SpaceAccessRequests";
 import SpaceJoinLinks from "@/components/SpaceJoinLinks";
 import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
-import { useSpaceRoomClosed } from "@/lib/useSpaceRoomClosed";
+import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
 import { db } from "@/lib/firebase";
@@ -186,7 +186,7 @@ function Inner() {
   const spaceId = params?.spaceId;
 
   const { user, profile, loading } = useUserProfile();
-  const roomClosed = useSpaceRoomClosed(spaceId, user?.uid);
+  const { closed: roomClosed, archived: roomArchived } = useSpaceRoomState(spaceId, user?.uid);
   const isAdmin = useMemo(() => readIsAdmin(profile), [profile]);
 
   const [spaceTitle, setSpaceTitle] = useState<string>(() => t("fallbacks.spaceTitle"));
@@ -207,7 +207,7 @@ function Inner() {
       ? profile?.schoolId === schoolId && profile.schoolStatus === "active"
         && (profile.schoolRole === "school_teacher" || profile.schoolRole === "school_admin")
       : profile?.role === "teacher"));
-  const visibleCode = pupilCodesAllowed && canManageStaff && issuedCode?.spaceId === spaceId && issuedCode?.uid === user?.uid ? issuedCode?.value : undefined;
+  const visibleCode = !roomArchived && pupilCodesAllowed && canManageStaff && issuedCode?.spaceId === spaceId && issuedCode?.uid === user?.uid ? issuedCode?.value : undefined;
   const issuedCodePanel = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<MemberRow[]>([]);
   const canRecoverSchoolCode = Boolean(schoolId && user?.uid && profile?.role === "teacher"
@@ -655,7 +655,7 @@ function Inner() {
             <p className="mb-0 mt-1 break-words text-sm text-slate-600">{t("subtitle", { spaceTitle })}</p>
           </div>
 
-          <details className="group relative">
+          {!roomArchived ? <details className="group relative">
             <summary className={`${secondaryButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
               <Printer aria-hidden="true" className="h-4 w-4" />
               {t("actions.printOptions")}
@@ -679,11 +679,11 @@ function Inner() {
                 </Link>
               </li>
             </ul>
-          </details>
+          </details> : null}
         </div>
       </header>
 
-      {roomClosed ? <SpaceRoomClosedNotice teaching /> : null}
+      {roomClosed ? <SpaceRoomClosedNotice teaching archived={roomArchived} /> : null}
 
       {!roomClosed && currentRoom?.acceptsAccountInvites && spaceCode ? (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
@@ -691,7 +691,7 @@ function Inner() {
         </div>
       ) : null}
 
-      {canManageStaff && user && spaceId && (canInviteAccount || pupilCodesAllowed) ? (
+      {!roomArchived && canManageStaff && user && spaceId && (canInviteAccount || pupilCodesAllowed) ? (
         <SpaceAccessRequests key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user}
           requests={pupilCodesAllowed ? accessRequests : []} showAccountRequests={canInviteAccount} roomClosed={roomClosed} />
       ) : null}
@@ -871,7 +871,7 @@ function Inner() {
                 <article key={r.id} className={`rounded-xl border border-solid bg-white shadow-sm ${isOpen ? "border-sky-300" : "border-slate-300"}`}>
                   <div className={`relative flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${isOpen ? "rounded-t-xl bg-sky-50" : "rounded-xl hover:bg-slate-50"}`}>
                     <div className="min-w-0 flex-1 basis-32">
-                      {isEditingName ? (
+                      {!roomArchived && isEditingName ? (
                         <div className="flex flex-wrap items-center gap-2">
                           <input
                             aria-label={t("createStudent.placeholder")}
@@ -917,7 +917,7 @@ function Inner() {
 
                   {isOpen ? (
                     <div id={detailsId} className="grid gap-4 border-0 border-t border-solid border-sky-200 px-4 py-4">
-                      {pupilCodesAllowed && isStudent && !schoolPupil ? (
+                      {!roomArchived && pupilCodesAllowed && isStudent && !schoolPupil ? (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3">
                           <dl className="m-0">
                             <dt className="text-xs font-semibold text-slate-600">{t("table.studentCode")}</dt>
@@ -936,7 +936,7 @@ function Inner() {
                         </div>
                       ) : null}
 
-                      {isStudent && schoolRoom && user && (pupilCodesAllowed || schoolPupil) && (canManageStaff || (pupilCodesAllowed && canRecoverSchoolCode && schoolPupil
+                      {!roomArchived && isStudent && schoolRoom && user && (pupilCodesAllowed || schoolPupil) && (canManageStaff || (pupilCodesAllowed && canRecoverSchoolCode && schoolPupil
                         && r.data.schoolPupilRegistration === true && isActiveSpaceMember(r.data))) ? (
                         <SchoolSpacePupilCard
                           key={JSON.stringify([user.uid, r.id, r.data.schoolPupilId, canManageStaff])}
@@ -953,12 +953,12 @@ function Inner() {
                       {isStudent && canManageStaff ? (
                         <>
                           <div className="flex flex-wrap items-center gap-2">
-                            {!schoolPupil && editingNameId !== r.id ? (
+                            {!roomArchived && !schoolPupil && editingNameId !== r.id ? (
                               <button type="button" onClick={() => startEditingName(r.id, name)} className={secondaryButton}>
                                 {t("actions.editName")}
                               </button>
                             ) : null}
-                            {pupilCodesAllowed && !schoolPupil ? <button
+                            {!roomArchived && pupilCodesAllowed && !schoolPupil ? <button
                               type="button"
                               onClick={() => void updateStudentCode(r.id, studentCode === t("common.dash") ? "ensure" : "regenerate")}
                               disabled={studentCodeBusyId === r.id || removingMemberId === r.id}
@@ -979,7 +979,7 @@ function Inner() {
                               {removingMemberId === r.id ? t("removeStudent.actions.removing") : t("removeStudent.actions.remove")}
                             </button>
                           </div>
-                          {pupilCodesAllowed && !schoolPupil ? <TeacherPupilPicker spaceId={spaceId} schoolRoom={schoolRoom} targetMemberId={r.id} targetName={name} /> : null}
+                          {!roomArchived && pupilCodesAllowed && !schoolPupil ? <TeacherPupilPicker spaceId={spaceId} schoolRoom={schoolRoom} targetMemberId={r.id} targetName={name} /> : null}
                         </>
                       ) : null}
 

@@ -1,13 +1,14 @@
 // app/[locale]/(app)/student/spaces/[spaceId]/assignments/[assignmentId]/page.tsx
 "use client";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
+import ArchivedSourceWork, { type ArchivedSourceScope } from "./ArchivedSourceWork";
 
 import { getSubmissionStatus } from "@/lib/submissions/status";
 import AnswerTextarea from "@/components/student/AnswerTextarea";
 import { isAnswerPasteAllowed } from "@/lib/lessons/answerPaste";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
 import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
-import { useSpaceRoomClosed } from "@/lib/useSpaceRoomClosed";
+import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 import GrammarTestPlayer from "@/components/assessments/GrammarTestPlayer";
 import "@/components/assessments/grammarTests.css";
 import { gradeGrammar,parseGrammarTasks } from "@/lib/grammarTests/types";
@@ -415,7 +416,8 @@ export default function StudentAssignmentPage() {
   const [err, setErr] = useState<string | null>(null);
 
   const [uid, setUid] = useState<string | null>(null);
-  const roomClosed = useSpaceRoomClosed(spaceId, uid);
+  const { closed: roomClosed, archived: roomArchived } = useSpaceRoomState(spaceId, uid);
+  const [sourceUnavailable, setSourceUnavailable] = useState<ArchivedSourceScope | null>(null);
   const [isAnon, setIsAnon] = useState(true);
   const [participantId, setParticipantId] = useState<string | null>(null);
 
@@ -997,6 +999,7 @@ export default function StudentAssignmentPage() {
     const run = async () => {
       setLoading(true);
       setErr(null);
+      setSourceUnavailable(null);
 
       try {
         if (!spaceId || !assignmentId) {
@@ -1082,22 +1085,32 @@ export default function StudentAssignmentPage() {
           const srcType = (aDoc.sourceType ?? "library") as SourceType;
           const srcId = String(aDoc.sourceId ?? "").trim();
 
-          if (!srcId) {
-            setErr(t("errors.missingSourceId"));
+          const reportUnavailable = (message: string) => {
+            if (!alive) return;
+            setSourceUnavailable({
+              spaceId, assignmentId, uid: user.uid, participantId: currentParticipantId,
+              title: aDoc.title ?? t("fallback.title"),
+            });
+            setErr(message);
             setLesson(null);
+          };
+          if (!srcId) {
+            reportUnavailable(t("errors.missingSourceId"));
             return;
           }
 
-          const lSnap =
-            srcType === "library"
-              ? await getDoc(doc(db, "published_lessons", srcId))
-              : await getDoc(doc(db, "lessons", srcId));
-
+          const lSnap = await getDoc(doc(db, srcType === "library" ? "published_lessons" : "lessons", srcId)).catch((error: unknown) => {
+            if (!isPermissionDenied(error)) throw error;
+            return null;
+          });
           if (!alive) return;
+          if (!lSnap) {
+            reportUnavailable(t("errors.permissionDenied"));
+            return;
+          }
 
           if (!lSnap.exists()) {
-            setErr(t("errors.sourceLessonMissing"));
-            setLesson(null);
+            reportUnavailable(t("errors.sourceLessonMissing"));
             return;
           }
 
@@ -1107,8 +1120,7 @@ export default function StudentAssignmentPage() {
             const isInactive = d?.isActive === false;
             const isArchived = typeof d?.status === "string" && d.status.toLowerCase() === "archived";
             if (isInactive || isArchived) {
-              setErr(t("errors.unpublished"));
-              setLesson(null);
+              reportUnavailable(t("errors.unpublished"));
               return;
             }
           }
@@ -2016,6 +2028,17 @@ export default function StudentAssignmentPage() {
     ]
   );
 
+  if (!loading && !lesson && roomArchived && !isTeacherPreview && sourceUnavailable
+    && sourceUnavailable.spaceId === spaceId && sourceUnavailable.assignmentId === assignmentId && sourceUnavailable.uid === uid) {
+    return (
+      <ArchivedSourceWork
+        key={JSON.stringify([spaceId, assignmentId, uid, sourceUnavailable.participantId, sid])}
+        scope={sourceUnavailable}
+        submissionId={sid}
+      />
+    );
+  }
+
   if (loading || !lesson) {
     return (
       <AssignmentPageState
@@ -2102,7 +2125,7 @@ export default function StudentAssignmentPage() {
         </Link>
       ) : null}
       {!isTeacherPreview ? <SpacePupilIdentity spaceId={spaceId} returnToContent={Boolean(returnHref)} /> : null}
-      {roomClosed ? <SpaceRoomClosedNotice /> : null}
+      {roomClosed ? <SpaceRoomClosedNotice archived={roomArchived} /> : null}
       <AssignmentPageHeader
         mainTitle={isReadingTest ? "Lesetest" : mainTitle}
         metaLine={metaLine}

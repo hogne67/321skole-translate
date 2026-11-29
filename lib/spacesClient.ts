@@ -23,6 +23,7 @@ export type SpaceDoc = {
 
   title: string;
   isOpen: boolean;
+  roomArchived?: boolean;
   roomClosed?: boolean;
   deletedAt?: unknown;
   allowRoomCodeOnly?: boolean;

@@ -9,7 +9,7 @@ function isSpaceActiveForSharing(space: Record<string, unknown> | null | undefin
 }
 
 export function isSpaceOpenForSharing(space: Record<string, unknown> | null | undefined): boolean {
-  return isSpaceActiveForSharing(space) && space.isOpen === true && space.roomClosed !== true;
+  return isSpaceActiveForSharing(space) && space.isOpen === true && space.roomClosed !== true && space.roomArchived !== true;
 }
 
 export function isParentSpaceKind(kind: unknown): kind is "family" | "parent_group" {

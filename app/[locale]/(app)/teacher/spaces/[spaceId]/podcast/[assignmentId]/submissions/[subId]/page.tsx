@@ -8,6 +8,8 @@ import AuthGate from "@/components/AuthGate";
 import PodcastWorkshopSubmissionView from "@/components/teacher/submissions/PodcastWorkshopSubmissionView";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, onSnapshot, serverTimestamp, writeBatch } from "firebase/firestore";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { resolveStudentAudioForPlayback } from "@/lib/audio/studentAudio";
 import { podcastFeedbackUpdate } from "@/lib/submissions/status";
@@ -94,6 +96,7 @@ function Inner() {
   const params = useParams<{ spaceId: string; assignmentId: string; subId: string }>();
   const { user } = useUserProfile();
   const { spaceId, assignmentId, subId } = params;
+  const { archived } = useSpaceRoomState(spaceId, user?.uid);
 
   const [assignment, setAssignment] = useState<AssignmentDoc | null>(null);
   const [config, setConfig] = useState<PodcastWorkshopConfig | null>(null);
@@ -212,7 +215,7 @@ function Inner() {
   }
 
   async function saveFeedback(room?: PodcastWorkshopRoomKey) {
-    if (!user || !submissionDoc || saving) return;
+    if (archived || !user || !submissionDoc || saving) return;
     setSaving(true);
     setMsg(null);
 
@@ -255,6 +258,7 @@ function Inner() {
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-4 p-3">
+      {archived ? <SpaceRoomClosedNotice teaching archived /> : null}
       <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
         <Link href={backHref} className="text-sm font-semibold text-emerald-900 underline">
           {t("actions.back")}
@@ -279,7 +283,7 @@ function Inner() {
           config={config}
           submission={submission}
           feedback={feedback}
-          canOperate={true}
+          canOperate={!archived}
           saving={saving}
           saveMsg={msg}
           onFeedbackChange={updateRoomFeedback}

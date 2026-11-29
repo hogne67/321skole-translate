@@ -1722,7 +1722,7 @@ test("one school-code login opens all eligible rooms and follows drafts across b
       assert.equal(response.status, 409);
       assert.equal((await response.json()).error, "room_closed");
     }
-    async function closure(as: Auth, action: "close" | "reopen") {
+    async function closure(as: Auth, action: "close" | "reopen" | "archive" | "unarchive") {
       return setClosure(await request(as, "/api/closure", { action }, "PATCH"), room(closedRoom));
     }
     async function decision(kind: "account" | "school-pupil", memberId: string, action: "approve" | "reject") {
@@ -1776,6 +1776,37 @@ test("one school-code login opens all eligible rooms and follows drafts across b
     const neighbourJoin = await accountJoin(invitedAccount.auth, neighbourCode);
     assert.equal(neighbourJoin.status, 200);
     assert.equal((await neighbourJoin.json()).accountRequestPending, true);
+
+    const earlierWorkPath = lessonPath + "/submissions/historical-code-pupil";
+    await db.doc(earlierWorkPath).set({
+      spaceId: closedRoom, assignmentId: "history", uid: newDevice.uid, participantId: enrolled.participantId,
+      status: "reviewed", answers: { synthetic: "Tidligere svar" }, teacherFeedback: { text: "Tidligere kommentar" },
+    });
+    const archived = await closure(teacher.auth, "archive");
+    assert.equal(archived.status, 200);
+    assert.deepEqual(await archived.json(), { ok: true, roomClosed: true, roomArchived: true });
+    await expectClosed(await accountJoin(invitedAccount.auth, closedCode));
+
+    const archiveDevice = await client("archive-fresh-device");
+    assert.equal((await submit(archiveDevice.auth, { method: "school-code", schoolId: school, studentCode: enrolled.studentCode })).status, 200);
+    const [archivedRoom] = await visibleRooms(archiveDevice);
+    assert.ok(archivedRoom);
+    assert.equal(archivedRoom.spaceId, closedRoom);
+    assert.equal(archivedRoom.archived, true);
+    await refresh(archiveDevice.auth);
+    const studentHistory = await loadStudentContentRoom(archiveDevice.firestore, archivedRoom, archiveDevice.uid);
+    assert.equal(studentHistory?.archived, true);
+    assert.equal(studentHistory?.tasks.find(task => task.id === "history")?.status, "reviewed");
+    const earlierWork = await getDocFromServer(doc(archiveDevice.firestore, earlierWorkPath));
+    assert.equal(earlierWork.data()?.answers.synthetic, "Tidligere svar");
+    assert.equal(earlierWork.data()?.teacherFeedback.text, "Tidligere kommentar");
+    assert.equal((await accountJoin(approvedAccount.auth, closedCode, true)).status, 200);
+    assert.equal((await getDocFromServer(doc(approvedAccount.firestore, lessonPath))).exists(), true);
+
+    const unarchived = await closure(teacher.auth, "unarchive");
+    assert.equal(unarchived.status, 200);
+    assert.deepEqual(await unarchived.json(), { ok: true, roomClosed: true, roomArchived: false });
+    assert.equal((await visibleRooms(archiveDevice))[0]?.archived, false);
 
     const reopened = await closure(teacher.auth, "reopen");
     assert.equal(reopened.status, 200);

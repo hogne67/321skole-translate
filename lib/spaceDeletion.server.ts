@@ -1,6 +1,7 @@
 import "server-only";
 import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { getSpaceAccess } from "./security/spaceAccess.server";
+import { isSpaceRoomArchived } from "./spaceRoomClosure";
 
 export type SpaceDeletionStatus = { deleted: boolean; canDelete: boolean; blockedBy: "members" | "submissions" | null };
 
@@ -14,6 +15,7 @@ async function inspectSpace(db: Firestore, tx: Transaction, spaceId: string, uid
   if (!access.owner) throw new SpaceDeletionError("ownerOnly", 403);
   const space = access.space!;
   if (space.deletedAt) return { space, deleted: true, canDelete: false, blockedBy: null };
+  if (isSpaceRoomArchived(space)) throw new SpaceDeletionError("roomArchived", 409);
 
   // Two rows suffice: at most one row can be the owner's own canonical membership.
   const members = await tx.get(db.collection("spaceMembers").where("spaceId", "==", spaceId).limit(2));

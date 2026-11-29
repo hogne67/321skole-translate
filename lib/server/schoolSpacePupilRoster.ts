@@ -6,7 +6,7 @@ import { isActiveSpaceCoTeacher, isActiveSpaceMember, isSchoolSpace } from "@/li
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { validSubmissionPart } from "@/lib/security/studentSubmissionPolicy";
 import { joinText } from "@/lib/spaceJoinPolicy";
-import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
 import {
   activeSchoolEnrollment, availableSchoolRoom, createSchoolPupilCode, documentId, hasSchoolPupilCodeFormat,
@@ -84,7 +84,8 @@ async function authorizeSchoolRoomTeacher(
   }
   if (!availableSchoolRoom(current.space ?? undefined)) throw new SchoolPupilError("pupil_room_unavailable", 409);
   return { school, schoolId, schoolActive: schoolDoc.get("status") === "active",
-    pupilCodesAllowed: schoolDoc.get("allowPupilCodeAccess") !== false, roomClosed: isSpaceRoomClosed(current.space) };
+    pupilCodesAllowed: schoolDoc.get("allowPupilCodeAccess") !== false,
+    roomClosed: isSpaceRoomClosed(current.space), roomArchived: isSpaceRoomArchived(current.space) };
 }
 
 async function readTarget(a: SchoolRoomTeacher, tx: Transaction, targetId: string) {
@@ -340,7 +341,8 @@ export async function writeSchoolPupil(
     throw new SchoolPupilError("pupil_invalid_request");
   }
   return runCapacityTransaction(a.db, async tx => {
-    const { school, schoolActive, pupilCodesAllowed, roomClosed } = await authorizeSchoolRoomTeacher(a, tx, { schoolId: a.schoolId });
+    const { school, schoolActive, pupilCodesAllowed, roomClosed, roomArchived } = await authorizeSchoolRoomTeacher(a, tx, { schoolId: a.schoolId });
+    if (roomArchived && action !== "reveal_code") throw new SchoolPupilError("room_archived", 409);
     if (roomClosed && action === undefined) throw new SchoolPupilError("room_closed", 409);
     if (!pupilCodesAllowed && action !== "rename" && (action === "reveal_code" || !sourceId || targetId)) {
       throw new SchoolPupilError("school_pupil_code_disabled", 403);

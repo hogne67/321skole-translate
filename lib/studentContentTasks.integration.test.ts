@@ -135,4 +135,31 @@ test("student content follows approved room identity across devices and pupil sw
       assert.deepEqual(await scopes(guest(uid), uid), []);
     }
   });
+
+  await t.test("teaching archive exposes only the current pupil's saved drafts and feedback", async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await setDoc(doc(db, "spaces", spaceId), { roomClosed: true, roomArchived: true }, { merge: true });
+      await setDoc(doc(db, "spaces", spaceId, "writingActivities", "letter", "submissions", "legacy-uid"), {
+        teacherFeedback: { text: "En syntetisk tilbakemelding" },
+      }, { merge: true });
+    });
+
+    const phone = guest(secondDevice);
+    const classroom = (await scopes(phone, secondDevice))[0];
+    const room = await loadStudentContentRoom(phone, classroom, secondDevice);
+    assert.equal(room?.archived, true);
+    assert.deepEqual(room?.tasks.map(({ id, status, hasFeedback }) => ({ id, status, hasFeedback }))
+      .sort((a, b) => a.id.localeCompare(b.id)), [
+        { id: "letter", status: "planningSubmitted", hasFeedback: true },
+        { id: lessonId, status: "draft", hasFeedback: false },
+      ]);
+
+    const other = guest(nextPupil);
+    const otherMembership = (await scopes(other, nextPupil)).find((entry) => entry.spaceId === spaceId);
+    assert.ok(otherMembership);
+    const otherRoom = await loadStudentContentRoom(other, otherMembership, nextPupil);
+    assert.equal(otherRoom?.archived, true);
+    assert.deepEqual(otherRoom?.tasks, []);
+  });
 });

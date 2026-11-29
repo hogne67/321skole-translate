@@ -1,5 +1,15 @@
 {
   "studentAssignment": {
+    "archivedSource": {
+      "unavailable": "Originaloppgaven er ikke lenger tilgjengelig.",
+      "noSavedWork": "Ingen lagrede svar for denne oppgaven.",
+      "savedWork": "Ditt lagrede arbeid",
+      "draft": "Kladd · ikke levert",
+      "feedback": "Tilbakemelding fra lærer",
+      "audio": "Lydopptak",
+      "true": "Sant",
+      "false": "Usant"
+    },
     "common": {
       "loading": "Laster…"
     },

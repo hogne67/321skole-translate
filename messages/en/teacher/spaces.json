@@ -1,6 +1,11 @@
 {
   "spaces": {
     "roomClosure": {
+      "archive": "Archive room",
+      "unarchive": "Take out of archive",
+      "confirmArchive": "Archive the room? Assignments, pupil work and feedback will remain available to read. Take it out of the archive to grade or make changes.",
+      "teacherArchivedNotice": "This room is archived. You can read earlier work and reviews. Take it out of the archive to make changes.",
+      "studentArchivedNotice": "This room is archived. You can still read your own work and feedback.",
       "close": "Close room",
       "reopen": "Reopen room",
       "saving": "Saving…",
@@ -63,8 +68,11 @@
     },
     "list": {
       "untitled": "Untitled space",
+      "archived": "Archived",
+      "viewArchived": "View room history",
       "roomView": "Room view",
       "views": {
+        "archived": "Archived rooms",
         "open": "Open rooms",
         "closed": "Closed rooms",
         "deleted": "Deleted rooms"
@@ -110,6 +118,7 @@
       "addStudents": "Add pupils"
     },
     "empty": {
+      "archived": "No archived rooms.",
       "open": "You have no open rooms.",
       "closed": "You have no closed rooms.",
       "title": "No spaces found.",

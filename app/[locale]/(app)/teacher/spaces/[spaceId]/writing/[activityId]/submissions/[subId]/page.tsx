@@ -1,4 +1,7 @@
 "use client";
+
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 import ProtectedSpaceImage from "@/components/ProtectedSpaceImage";
 
 import { useEffect, useMemo, useState } from "react";
@@ -296,6 +299,7 @@ export default function TeacherWritingSubmissionDetailPage() {
 
   const [space, setSpace] = useState<SpaceDocLite | null>(null);
   const [schoolWritingDisabled, setSchoolWritingDisabled] = useState(true);
+  const archived = isSpaceRoomArchived(space);
   const writingAiDisabled = !space || isWritingAiDisabled(space) || schoolWritingDisabled;
   const [activity, setActivity] = useState<WritingActivity | null>(null);
   const [submission, setSubmission] = useState<SubmissionData | null>(null);
@@ -458,9 +462,9 @@ export default function TeacherWritingSubmissionDetailPage() {
   const delivered = formatMaybeDate(submission?.submittedAt || submission?.updatedAt || submission?.createdAt, locale);
   const reviewStatusChanged = reviewStatus !== initialReviewStatus;
   const needsTextToChangeStatus = reviewStatusChanged && feedbackText.trim().length === 0;
-  const canSaveFeedback = !!submission && !savingFeedback && feedbackText.trim().length > 0 && !needsTextToChangeStatus;
+  const canSaveFeedback = !archived && !!submission && !savingFeedback && feedbackText.trim().length > 0 && !needsTextToChangeStatus;
   const isPlanningReview = status === "planning_submitted" || status === "planning_reviewed";
-  const canSavePlanningFeedback = !!submission && !savingFeedback && feedbackText.trim().length > 0;
+  const canSavePlanningFeedback = !archived && !!submission && !savingFeedback && feedbackText.trim().length > 0;
   const planningSectionIds = useMemo(() => planningRooms.flatMap((room) => room.sections.map((section) => section.id)), [planningRooms]);
   const draftingSectionIds = useMemo(() => draftingRooms.flatMap((room) => room.sections.map((section) => section.id)), [draftingRooms]);
   const revisionSectionIds = useMemo(() => revisionRooms.flatMap((room) => room.sections.map((section) => section.id)), [revisionRooms]);
@@ -491,7 +495,7 @@ export default function TeacherWritingSubmissionDetailPage() {
   }
 
   async function saveTeacherFeedback(nextStatus: ReviewStatus | "planning_reviewed" = reviewStatus) {
-    if (!submission || !activity) return;
+    if (archived || !submission || !activity) return;
     setSavingFeedback(true);
     setFeedbackMsg(null);
 
@@ -518,7 +522,7 @@ export default function TeacherWritingSubmissionDetailPage() {
   }
 
   async function saveSectionFeedback(sectionId: string, statusValue: SectionFeedbackStatus) {
-    if (!submission || !activity) return;
+    if (archived || !submission || !activity) return;
     const draft = sectionFeedbackDrafts[sectionId] ?? { text: "", status: statusValue };
     const text = draft.text.trim();
     if (!text) return;
@@ -546,7 +550,7 @@ export default function TeacherWritingSubmissionDetailPage() {
   }
 
   async function suggestSectionFeedback(phase: "planning" | "drafting" | "revision") {
-    if (!submission || !activity || writingAiDisabled) return;
+    if (archived || !submission || !activity || writingAiDisabled) return;
 
     if (phase === "planning") {
       setSuggestingPlanningFeedback(true);
@@ -596,7 +600,7 @@ export default function TeacherWritingSubmissionDetailPage() {
   }
 
   async function suggestOverallFeedback() {
-    if (!submission || !activity || !finalText.trim() || writingAiDisabled) return;
+    if (archived || !submission || !activity || !finalText.trim() || writingAiDisabled) return;
 
     setSuggestingOverallFeedback(true);
     setFeedbackMsg(null);
@@ -629,6 +633,7 @@ export default function TeacherWritingSubmissionDetailPage() {
   return (
     <AuthGate requireRole="teacher">
       <main className="mx-auto w-full max-w-6xl space-y-4">
+        {archived ? <SpaceRoomClosedNotice teaching archived /> : null}
         {space && writingAiDisabled ? (
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">
             {t("sectionAi.roomDisabled")}
@@ -696,7 +701,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                   </div>
                   <button
                     type="button"
-                    disabled={writingAiDisabled || suggestingPlanningFeedback || planningRooms.length === 0}
+                    disabled={archived || writingAiDisabled || suggestingPlanningFeedback || planningRooms.length === 0}
                     onClick={() => void suggestSectionFeedback("planning")}
                     className="mt-2 rounded-full border border-purple-200 bg-white px-3 py-1 text-xs font-semibold text-purple-900 hover:bg-purple-100 disabled:opacity-60"
                   >
@@ -754,6 +759,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                                   </div>
                                 ) : null}
                                 <textarea
+                                  readOnly={archived}
                                   value={draft.text}
                                   onChange={(e) => {
                                     const value = e.target.value;
@@ -770,7 +776,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                                   <button
                                     type="button"
                                     aria-pressed={draft.status === "approved"}
-                                    disabled={savingSectionId != null || !draft.text.trim()}
+                                    disabled={archived || savingSectionId != null || !draft.text.trim()}
                                     onClick={() => {
                                       setSectionFeedbackDrafts((current) => ({
                                         ...current,
@@ -789,7 +795,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                                   <button
                                     type="button"
                                     aria-pressed={draft.status === "improve"}
-                                    disabled={savingSectionId != null || !draft.text.trim()}
+                                    disabled={archived || savingSectionId != null || !draft.text.trim()}
                                     onClick={() => {
                                       setSectionFeedbackDrafts((current) => ({
                                         ...current,
@@ -808,7 +814,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                                 </div>
                                 <button
                                   type="button"
-                                  disabled={savingSectionId != null || !draft.text.trim() || sectionFeedbackSent}
+                                  disabled={archived || savingSectionId != null || !draft.text.trim() || sectionFeedbackSent}
                                   onClick={() => {
                                     void saveSectionFeedback(section.id, draft.status);
                                   }}
@@ -861,7 +867,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                       </div>
                       <button
                         type="button"
-                        disabled={writingAiDisabled || suggestingOverallFeedback || !finalText.trim()}
+                        disabled={archived || writingAiDisabled || suggestingOverallFeedback || !finalText.trim()}
                         onClick={() => void suggestOverallFeedback()}
                         className="mt-2 rounded-full border border-purple-200 bg-white px-3 py-1 text-xs font-semibold text-purple-900 hover:bg-purple-100 disabled:opacity-60"
                       >
@@ -932,7 +938,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                     setStatus={setReviewStatus}
                     readingSummaryText=""
                     needsTextToChangeStatus={needsTextToChangeStatus}
-                    canOperate
+                    canOperate={!archived}
                     canSave={canSaveFeedback}
                     saving={savingFeedback}
                     saveMsg={feedbackMsg}
@@ -951,6 +957,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                 <h2 className="m-0 text-lg font-semibold text-slate-950">{t("planningFeedback.title")}</h2>
                 <p className="mt-1 text-sm text-purple-900">{t("planningFeedback.subtitle")}</p>
                 <textarea
+                  readOnly={archived}
                   value={feedbackText}
                   onChange={(e) => setFeedbackText(e.target.value)}
                   placeholder={t("planningFeedback.placeholder")}
@@ -988,7 +995,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
-                      disabled={writingAiDisabled || processAiBusy || processRoomsEmpty}
+                      disabled={archived || writingAiDisabled || processAiBusy || processRoomsEmpty}
                       onClick={() => void suggestSectionFeedback(processAiPhase)}
                       className="rounded-full border border-purple-200 bg-white px-3 py-1 text-xs font-semibold text-purple-900 hover:bg-purple-100 disabled:opacity-60"
                     >
@@ -1052,6 +1059,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                                 </div>
                               ) : null}
                               <textarea
+                                readOnly={archived}
                                 value={draft.text}
                                 onChange={(e) => {
                                   const nextText = e.target.value;
@@ -1068,7 +1076,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                                 <button
                                   type="button"
                                   aria-pressed={draft.status === "approved"}
-                                  disabled={savingSectionId != null || !draft.text.trim()}
+                                  disabled={archived || savingSectionId != null || !draft.text.trim()}
                                   onClick={() => {
                                     setSectionFeedbackDrafts((current) => ({
                                       ...current,
@@ -1087,7 +1095,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                                 <button
                                   type="button"
                                   aria-pressed={draft.status === "improve"}
-                                  disabled={savingSectionId != null || !draft.text.trim()}
+                                  disabled={archived || savingSectionId != null || !draft.text.trim()}
                                   onClick={() => {
                                     setSectionFeedbackDrafts((current) => ({
                                       ...current,
@@ -1106,7 +1114,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                               </div>
                               <button
                                 type="button"
-                                disabled={savingSectionId != null || !draft.text.trim() || sectionFeedbackSent}
+                                disabled={archived || savingSectionId != null || !draft.text.trim() || sectionFeedbackSent}
                                 onClick={() => {
                                   void saveSectionFeedback(section.id, draft.status);
                                 }}

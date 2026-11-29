@@ -27,7 +27,8 @@ import { saveLastStudentSpaceId } from "@/lib/studentLastSpace";
 import { getStudentSpaceMembership } from "@/lib/studentSpaceMembership";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
 import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
-import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { hasStudentWorkFeedback } from "@/lib/studentContentTasks";
 import { getSubmissionStatus } from "@/lib/submissions/status";
 
 const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
@@ -43,10 +44,6 @@ function requireDb(x: Firestore | null | undefined): Firestore {
 
 function safeString(v: unknown): string | null {
   return typeof v === "string" && v.trim() ? v.trim() : null;
-}
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null;
 }
 
 function errMessage(e: unknown, fallback: string) {
@@ -219,22 +216,6 @@ type WritingSubRow = {
   hasTeacherMessage: boolean;
 };
 
-function detectTeacherMessage(data: Record<string, unknown>) {
-  const tf = isRecord(data.teacherFeedback) ? data.teacherFeedback : null;
-  if (tf && isRecord(tf)) {
-    const t = safeString(tf.text ?? tf.message ?? tf.comment ?? tf.body ?? tf.note);
-    if (t) return true;
-    const updatedAtMs = toMillisAny(tf.updatedAt);
-    if (updatedAtMs > 0) return true;
-  }
-
-  const t2 = safeString(data.teacherText ?? data.feedback);
-  if (t2) return true;
-
-  const updatedAtMs2 = toMillisAny(data.teacherFeedbackUpdatedAt);
-  return updatedAtMs2 > 0;
-}
-
 function normalizeWritingStatus(value: unknown) {
   const status = String(value ?? "").trim().toLowerCase();
   if (status === "planning_submitted") return "planning_submitted";
@@ -278,7 +259,7 @@ function writingSubRowFromData(
     status: normalizeWritingStatus(data.status),
     updatedAtMs: toMillisAny(data.updatedAt) || toMillisAny(data.createdAt),
     createdAtMs: toMillisAny(data.createdAt),
-    hasTeacherMessage: detectTeacherMessage(data),
+    hasTeacherMessage: hasStudentWorkFeedback(data),
   };
 }
 
@@ -301,7 +282,7 @@ function spaceSubRowFromData(
     title: safeString(data.title) ?? null,
     level: safeString(data.level) ?? null,
     language: safeString(data.language) ?? null,
-    hasTeacherMessage: detectTeacherMessage(data),
+    hasTeacherMessage: hasStudentWorkFeedback(data),
     studentArchived: data.studentArchived === true,
     studentArchivedAtMs: toMillisAny(data.studentArchivedAt),
   };
@@ -330,7 +311,9 @@ export default function StudentSpaceDetailPage() {
   const [subs, setSubs] = useState<SpaceSubRow[]>([]);
   const [nestedSubs, setNestedSubs] = useState<SpaceSubRow[]>([]);
   const [writingSubs, setWritingSubs] = useState<WritingSubRow[]>([]);
-  const [currentParticipantId, setCurrentParticipantId] = useState<string | null>(null);
+  const [loadedIdentity, setLoadedIdentity] = useState<{ uid: string; spaceId: string; participantId: string } | null>(null);
+  const currentParticipantId = loadedIdentity?.uid === uid && loadedIdentity.spaceId === spaceId
+    ? loadedIdentity.participantId : null;
 
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [archiveMsg, setArchiveMsg] = useState<string | null>(null);
@@ -516,7 +499,7 @@ export default function StudentSpaceDetailPage() {
       setSubsLoading(false);
       setSubs([]);
       setNestedSubs([]);
-      setCurrentParticipantId(null);
+      setLoadedIdentity(null);
       return () => { };
     }
 
@@ -563,7 +546,7 @@ export default function StudentSpaceDetailPage() {
         if (cancelled) return;
 
         const activeParticipantId = membership?.participantId || uid;
-        setCurrentParticipantId(activeParticipantId);
+        setLoadedIdentity({ uid, spaceId, participantId: activeParticipantId });
         const queries = [
           {
             key: "uid",
@@ -944,6 +927,11 @@ export default function StudentSpaceDetailPage() {
 
   if (!space) return <div className="w-full py-4 text-sm text-slate-600">{t("loading")}</div>;
 
+  const roomArchived = isSpaceRoomArchived(space);
+  const historyTasks = roomArchived && currentParticipantId ? [...activeTasks, ...archivedTasks].filter((task) =>
+    task.kind === "writing" ? latestWritingByActivity.has(task.id) : latestByAssignment.has(task.id)) : [];
+  const studentTasks = roomArchived ? historyTasks : activeTasks;
+
   function renderTask(task: SpaceTaskItem) {
     const writing = task.kind === "writing" ? task.data : null;
     const lesson = task.kind === "assignment" ? task.data : null;
@@ -966,7 +954,7 @@ export default function StudentSpaceDetailPage() {
       : `/student/spaces/${spaceId}/assignments/${task.id}${mine ? `?sid=${mine.id}` : ""}`;
     const note = lesson ? safeString(lesson.studentMessage) : null;
     const snippet = lesson ? assignmentSnippet(lesson) : null;
-    const deadline = lesson ? fmtDueDate(lesson.dueAt) : null;
+    const deadline = !roomArchived && lesson ? fmtDueDate(lesson.dueAt) : null;
     const writingMeta = writing ? [
       safeString(writing.genre) ?? t("writingStation.genre.story"),
       safeString(writing.level),
@@ -983,7 +971,7 @@ export default function StudentSpaceDetailPage() {
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               {writing ? <span className="text-xs font-medium text-slate-600">{t("all.typeWriting")}</span> : null}
               {status ? (
-                <StatusPill status={status.value} label={status.label} hint={status.hint} />
+                <StatusPill status={status.value} label={roomArchived && status.value === "draft" ? t("all.notSubmitted") : status.label} hint={status.hint} />
               ) : (
                 <span className="text-sm text-slate-600">{t("all.notSubmitted")}</span>
               )}
@@ -1031,7 +1019,7 @@ export default function StudentSpaceDetailPage() {
                 </>
               ) : null}
               {latestDate ? <p className="m-0">{t("all.lastUpdated", { date: latestDate })}</p> : null}
-              {mine ? (
+              {mine && !roomArchived ? (
                 <button
                   type="button"
                   onClick={() => void moveToArchive(mine)}
@@ -1061,7 +1049,7 @@ export default function StudentSpaceDetailPage() {
           <h1 className="m-0 min-w-0 flex-1 basis-60 break-words text-2xl font-semibold text-slate-950 sm:text-3xl">
             {safeString(space.title) ?? t("header.untitled")}
           </h1>
-          {spaceCode ? (
+          {spaceCode && !roomArchived ? (
             <p className="m-0 flex max-w-full flex-wrap items-center gap-x-2 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">
               <span>{t("header.classCode")}</span>
               <b className="break-all font-mono text-slate-950">{spaceCode}</b>
@@ -1069,7 +1057,7 @@ export default function StudentSpaceDetailPage() {
           ) : null}
         </div>
         <SpacePupilIdentity spaceId={spaceId} />
-        {isSpaceRoomClosed(space) ? <SpaceRoomClosedNotice /> : null}
+        {isSpaceRoomClosed(space) || roomArchived ? <SpaceRoomClosedNotice archived={roomArchived} /> : null}
       </header>
 
       {archiveMsg ? (
@@ -1079,17 +1067,19 @@ export default function StudentSpaceDetailPage() {
       ) : null}
 
       <section aria-labelledby="room-tasks-heading" className="space-y-3">
-        <h2 id="room-tasks-heading" className="m-0 text-xl font-semibold text-slate-950">{t("all.title")}</h2>
-        {taskError ? (
-          <p role="alert" className="m-0 whitespace-pre-wrap rounded-xl bg-red-50 p-3 text-sm text-red-700">{taskError}</p>
-        ) : activeTasks.length === 0 ? (
-          <p className="m-0 rounded-xl border border-solid border-slate-200 bg-white p-4 text-sm text-slate-600">{t("all.none")}</p>
+        <h2 id="room-tasks-heading" className="m-0 text-xl font-semibold text-slate-950">{t(roomArchived ? "history.title" : "all.title")}</h2>
+        {taskError || (roomArchived && historyTasks.length === 0 && !currentParticipantId && subsErr) ? (
+          <p role="alert" className="m-0 whitespace-pre-wrap rounded-xl bg-red-50 p-3 text-sm text-red-700">{taskError || subsErr}</p>
+        ) : roomArchived && historyTasks.length === 0 && (subsLoading || !currentParticipantId) ? (
+          <p role="status" className="m-0 text-sm text-slate-600">{t("loading")}</p>
+        ) : studentTasks.length === 0 ? (
+          <p className="m-0 rounded-xl border border-solid border-slate-200 bg-white p-4 text-sm text-slate-600">{t(roomArchived ? "history.empty" : "all.none")}</p>
         ) : (
-          <div className="grid min-w-0 gap-3">{activeTasks.map(renderTask)}</div>
+          <div className="grid min-w-0 gap-3">{studentTasks.map(renderTask)}</div>
         )}
       </section>
 
-      {!taskError && archivedTasks.length > 0 ? (
+      {!roomArchived && !taskError && archivedTasks.length > 0 ? (
         <details className="group/archive rounded-xl border border-solid border-slate-200 bg-white">
           <summary className={summaryClass}>
             {t("all.archivedTitle")}
@@ -1099,7 +1089,7 @@ export default function StudentSpaceDetailPage() {
         </details>
       ) : null}
 
-      <details className="group/archive rounded-xl border border-solid border-slate-200 bg-white">
+      {!roomArchived ? <details className="group/archive rounded-xl border border-solid border-slate-200 bg-white">
         <summary className={summaryClass}>
           {t("archive.title")}
           <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/archive:rotate-180" />
@@ -1155,7 +1145,7 @@ export default function StudentSpaceDetailPage() {
             </div>
           )}
         </div>
-      </details>
+      </details> : null}
     </div>
   );
 }

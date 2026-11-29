@@ -8,6 +8,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import type { Firestore } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 import { documentId, schoolPupilRegistrationId } from "@/lib/server/schoolSpacePupilCode";
 
 type MemberBody = {
@@ -188,6 +189,9 @@ export async function PATCH(req: Request, ctx: RouteContext) {
     if (!displayName) return json({ error: "Display name is required" }, 400);
 
     const edited = await db.runTransaction(async (tx) => {
+      const current = await getSpaceAccess(db, spaceId, uid, tx);
+      if (!current.owner && !(isGloballyEnabled(current.profile) && isAdminProfile(current.profile ?? null))) return "forbidden";
+      if (isSpaceRoomArchived(current.space)) return "archived";
       if ((await tx.get(memberRef)).get("schoolPupilId")) return false;
       const pupilRecord = await tx.get(db.collection("spaceMembers").doc(`${spaceId}_${participantId}`));
       const nameTargets = pupilRecord.exists && pupilRecord.data()?.teacherManaged === true &&
@@ -207,6 +211,8 @@ export async function PATCH(req: Request, ctx: RouteContext) {
       }
       return true;
     });
+    if (edited === "archived") return json({ error: "room_archived" }, 409);
+    if (edited === "forbidden") return json({ error: "No access to manage members for this space" }, 403);
     if (!edited) return json({ error: "Use the school pupil card" }, 409);
 
     return json({

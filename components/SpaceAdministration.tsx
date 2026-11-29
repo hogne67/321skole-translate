@@ -13,7 +13,7 @@ import { getSpaceJoinCode } from "@/lib/spaceCode";
 import { isLessonAiFeedbackDisabled } from "@/lib/security/lessonAiFeedbackPolicy";
 import { isWritingAiDisabled } from "@/lib/security/writingAiPolicy";
 import type { SpaceDoc } from "@/lib/spacesClient";
-import { canChangeSpaceRoomClosure, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { canChangeSpaceRoomArchive, canChangeSpaceRoomClosure, isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import type { TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 
 const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
@@ -36,7 +36,8 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const code = getSpaceJoinCode(space);
-  const closed = isSpaceRoomClosed(space);
+  const archived = isSpaceRoomArchived(space);
+  const closed = isSpaceRoomClosed(space) || archived;
   const lessonAiFeedbackDisabled = isLessonAiFeedbackDisabled(space);
   const writingAiDisabled = isWritingAiDisabled(space);
   const roomName = String(space.title ?? "");
@@ -120,7 +121,7 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
             <p className="mb-1 mt-0 text-sm font-semibold text-slate-700">{t(space.schoolId == null ? "areas.privateRoom" : "areas.schoolRoom")}</p>
             <div className="flex items-center gap-2">
               <h1 className="m-0 min-w-0 break-words text-2xl font-semibold text-slate-950 sm:text-3xl">{title}</h1>
-              {canControl ? (
+              {canControl && !archived ? (
                 <button
                   ref={editNameButton}
                   type="button"
@@ -135,7 +136,7 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
                 </button>
               ) : null}
             </div>
-            {canControl && editing ? (
+            {canControl && !archived && editing ? (
               <form onSubmit={(event) => { event.preventDefault(); void saveTitle(); }} className="mt-3 space-y-2">
                 <label htmlFor="space-title" className="block text-sm font-semibold text-slate-900">{t("list.editTitleLabel")}</label>
                 <input
@@ -170,7 +171,7 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
       </header>
 
       <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-4">
-        {closed ? <SpaceRoomClosedNotice teaching /> : null}
+        {closed ? <SpaceRoomClosedNotice teaching archived={archived} /> : null}
         <SpaceJoinLinks code={code} sharingDisabled={closed}>
           <Link href={`${basePath}/members`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
             <Users aria-hidden="true" className="h-4 w-4" />
@@ -182,12 +183,17 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
               {t("list.printRoom")}
             </Link>
           ) : null}
-          {isOwner && canChangeSpaceRoomClosure(space) ? <SpaceRoomClosureAction spaceId={spaceId} closed={closed} /> : null}
+          {isOwner && canChangeSpaceRoomClosure(space) ? (
+            <SpaceRoomClosureAction spaceId={spaceId} action={closed ? "reopen" : "close"} />
+          ) : null}
+          {isOwner && canChangeSpaceRoomArchive(space) ? (
+            <SpaceRoomClosureAction spaceId={spaceId} action={archived ? "unarchive" : "archive"} />
+          ) : null}
         </SpaceJoinLinks>
         {!closed ? <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p> : null}
       </div>
 
-      {canSetLessonAiFeedbackPolicy ? (
+      {canSetLessonAiFeedbackPolicy && !archived ? (
         <details className="group mt-3">
           <summary className={actionClass + " w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
             <Settings2 aria-hidden="true" className="h-4 w-4 text-emerald-800" />

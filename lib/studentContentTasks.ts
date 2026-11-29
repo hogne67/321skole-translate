@@ -12,9 +12,10 @@ import {
 } from "firebase/firestore";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { getSubmissionStatus } from "@/lib/submissions/status";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 
 type Membership = { spaceId: string; participantId: string };
-export type StudentContentRoomChoice = Membership & { title: string | null };
+export type StudentContentRoomChoice = Membership & { title: string | null; archived: boolean };
 const taskKinds = ["lessons", "writingActivities"] as const;
 type TaskKind = (typeof taskKinds)[number];
 type TaskStatus = "todo" | "draft" | "submitted" | "reviewed" | "needsWork" | "planningSubmitted" | "planningReviewed";
@@ -25,6 +26,8 @@ export type StudentContentTask = {
   title: string | null;
   href: string;
   status: TaskStatus;
+  hasSavedWork: boolean;
+  hasFeedback: boolean;
   assignedAt: number | null;
   dueAt: number | null;
   updatedAt: number;
@@ -34,6 +37,7 @@ export type StudentContentTask = {
 export type StudentContentRoom = {
   id: string;
   title: string | null;
+  archived: boolean;
   tasks: StudentContentTask[];
 };
 
@@ -63,7 +67,7 @@ export function listStudentContentMemberships(
 
 function roomChoice(membership: Membership, room: DocumentData | undefined): StudentContentRoomChoice | null {
   if (!room || room.deletedAt || room.archived === true || text(room.status)?.toLowerCase() === "archived") return null;
-  return { ...membership, title: text(room.title) };
+  return { ...membership, title: text(room.title), archived: isSpaceRoomArchived(room) };
 }
 
 export async function loadStudentContentRoomChoice(db: Firestore, membership: Membership): Promise<StudentContentRoomChoice | null> {
@@ -89,12 +93,15 @@ export async function loadStudentReturnRooms(
   const memberships = listStudentContentMemberships(rows, uid);
   const choices = await Promise.allSettled(memberships.map((member) => loadStudentContentRoomChoice(db, member)));
   const rooms = choices.flatMap((choice) => choice.status === "fulfilled" && choice.value ? [choice.value] : []);
-  const preferred = rooms.find((room) => room.spaceId === preferredRoomId);
+  const preferred = rooms.find((room) => room.spaceId === preferredRoomId && !room.archived);
+  const activeRooms = rooms.filter((room) => !room.archived);
   const isCodeRoom = (room: StudentContentRoomChoice) => codeMemberIds.has(`${room.spaceId}_${uid}`);
-  const codeRoom = preferred && isCodeRoom(preferred) ? preferred : rooms.find(isCodeRoom);
+  const codeRoom = (preferred && isCodeRoom(preferred) ? preferred : activeRooms.find(isCodeRoom))
+    ?? rooms.find(isCodeRoom);
   return {
     codeRoomId: codeRoom?.spaceId ?? null,
-    roomId: preferred?.spaceId ?? codeRoom?.spaceId ?? rooms[0]?.spaceId ?? null,
+    roomId: preferred?.spaceId ?? (codeRoom?.archived ? null : codeRoom?.spaceId)
+      ?? activeRooms[0]?.spaceId ?? codeRoom?.spaceId ?? rooms[0]?.spaceId ?? null,
   };
 }
 
@@ -109,6 +116,19 @@ function millis(value: unknown): number {
 
 export function lastStudentSubmissionUpdate(data: Record<string, unknown>) {
   return millis(data.updatedAt) || millis(data.createdAt);
+}
+
+export function hasStudentWorkFeedback(data: Record<string, unknown> | undefined): boolean {
+  if (!data) return false;
+  const feedback = data.teacherFeedback;
+  if (feedback && typeof feedback === "object" && !Array.isArray(feedback)) {
+    const fields = feedback as Record<string, unknown>;
+    if (text(fields.text ?? fields.message ?? fields.comment ?? fields.body ?? fields.note) || millis(fields.updatedAt)) return true;
+  }
+  if (text(data.teacherText ?? data.feedback) || millis(data.teacherFeedbackUpdatedAt)) return true;
+  const sections = data.sectionFeedback;
+  return !!sections && typeof sections === "object" && Object.values(sections).some((section: unknown) =>
+    !!section && typeof section === "object" && "text" in section && !!text(section.text));
 }
 
 function taskStatus(submission?: Record<string, unknown>): TaskStatus {
@@ -180,6 +200,8 @@ async function loadTask(
     title: text(data.title),
     href: latest && isLesson ? `${taskPath}?sid=${encodeURIComponent(latest.id)}` : taskPath,
     status: taskStatus(latest?.data),
+    hasSavedWork: Boolean(latest),
+    hasFeedback: hasStudentWorkFeedback(latest?.data),
     assignedAt: millis(data.assignedAt) || millis(data.createdAt) || null,
     dueAt: millis(data.dueAt) || null,
     updatedAt: Math.max(lastStudentSubmissionUpdate(data), latest ? lastStudentSubmissionUpdate(latest.data) : 0),
@@ -200,9 +222,9 @@ export async function loadStudentContentRoom(db: Firestore, membership: Membersh
     ...lessons.docs.map((activity) => ({ kind: "lessons" as const, activity })),
     ...writing.docs.map((activity) => ({ kind: "writingActivities" as const, activity })),
   ];
-  const tasks = await loadTasks(db, membership, uid, activities);
+  const tasks = (await loadTasks(db, membership, uid, activities)).filter((task) => !room.archived || task.hasSavedWork);
   tasks.sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) || b.updatedAt - a.updatedAt);
-  return { id: spaceId, title: room.title, tasks };
+  return { id: spaceId, title: room.title, archived: room.archived, tasks };
 }
 
 async function loadTasks(
@@ -273,7 +295,7 @@ export function watchStudentContentRoom(
   const publish = () => {
     if (!choice) return;
     if (failed) update({ status: "error", choice });
-    else if (tasks) update({ status: "ready", choice, tasks });
+    else if (tasks) update({ status: "ready", choice, tasks: choice.archived ? tasks.filter((task) => task.hasSavedWork) : tasks });
     else update({ status: "loading", choice });
   };
   const reset = (status: "loading" | "unavailable" | "error") => {

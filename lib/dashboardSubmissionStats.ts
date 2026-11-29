@@ -5,6 +5,7 @@ import { getOwnedSpaceSnapshots, type OwnedSpaceSnapshot } from "@/lib/security/
 import { getSubmissionStatus, type SubmissionStatusSource } from "@/lib/submissions/status";
 import { getOwnSubmissions } from "@/lib/security/ownSubmissions.client";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 
 export type SubmissionDashboardStats = {
   total: number;
@@ -91,7 +92,8 @@ function isActiveMembership(data: { archived?: unknown; active?: unknown; status
 
 function isActiveSpace(data: DocumentData): boolean {
   const status = typeof data.status === "string" ? data.status.trim().toLowerCase() : "";
-  return data.archived !== true && data.isOpen !== false && status !== "archived" && status !== "removed";
+  return !isSpaceRoomArchived(data) && data.archived !== true
+    && data.isOpen !== false && status !== "archived" && status !== "removed";
 }
 
 function isActiveAssignment(data: DocumentData): boolean {

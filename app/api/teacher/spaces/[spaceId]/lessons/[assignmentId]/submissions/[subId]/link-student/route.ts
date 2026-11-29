@@ -1,4 +1,5 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 import { AccountAccessError, accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import "server-only";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
@@ -115,13 +116,16 @@ export async function POST(req: Request, ctx: RouteContext) {
       updatedAt: FieldValue.serverTimestamp(),
     };
 
-    await db.runTransaction(async (tx) => {
+    const linked = await db.runTransaction(async (tx) => {
       const current = await getSpaceAccess(db, spaceId, uid, tx);
       assertActiveProfile(current.profile, decoded);
       if (!current.canTeach) throw new AccountAccessError("No access to link submissions in this space", 403, "space/teaching-access");
+      if (isSpaceRoomArchived(current.space)) return false;
       tx.set(nestedRef, patch, { merge: true });
       tx.set(db.collection("spaceSubmissions").doc(subId), patch, { merge: true });
+      return true;
     });
+    if (!linked) return json({ error: "room_archived" }, 409);
 
     return json({
       ok: true,

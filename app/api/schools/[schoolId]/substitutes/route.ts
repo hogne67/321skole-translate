@@ -1,4 +1,5 @@
 import "server-only";
+import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
 import { randomUUID } from "node:crypto";
 import { FieldValue, Timestamp, type Firestore, type Transaction } from "firebase-admin/firestore";
 import type { DecodedIdToken } from "firebase-admin/auth";
@@ -111,6 +112,7 @@ export async function POST(request: Request, context: Context) {
         return;
       }
 
+      if (isSpaceRoomArchived(room.data())) throw new SubstituteError(409, "roomArchived");
       const current = Date.now();
       if (!Number.isSafeInteger(body.expiresAt) || body.expiresAt <= current || body.expiresAt > current + maxGrantMs) {
         throw new SubstituteError(400, "invalidExpiry");

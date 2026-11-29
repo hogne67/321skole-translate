@@ -4,7 +4,7 @@ import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { getSubmissionStatus } from "@/lib/submissions/status";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
 import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
-import { useSpaceRoomClosed } from "@/lib/useSpaceRoomClosed";
+import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -154,7 +154,7 @@ export default function StudentPodcastWorkshopPage() {
   const isTeacherPreview = searchParams.get("preview") === "teacher";
 
   const [uid, setUid] = useState<string | null>(null);
-  const roomClosed = useSpaceRoomClosed(spaceId, uid);
+  const { closed: roomClosed, archived: roomArchived } = useSpaceRoomState(spaceId, uid);
   const [isAnon, setIsAnon] = useState(true);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const [assignment, setAssignment] = useState<AssignmentDoc | null>(null);
@@ -367,7 +367,7 @@ export default function StudentPodcastWorkshopPage() {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 p-3 pb-28">
       <SpacePupilIdentity spaceId={spaceId} returnToContent={Boolean(returnHref)} />
-      {roomClosed ? <SpaceRoomClosedNotice /> : null}
+      {roomClosed ? <SpaceRoomClosedNotice archived={roomArchived} /> : null}
       <Link href={returnHref ?? `/student/spaces/${spaceId}`} className="text-sm font-semibold text-emerald-900 underline">
         {returnHref ? tContent("backToContent") : t("actions.backToSpace")}
       </Link>

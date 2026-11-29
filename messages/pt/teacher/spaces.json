@@ -1,6 +1,11 @@
 {
   "spaces": {
     "roomClosure": {
+      "archive": "Arquivar sala",
+      "unarchive": "Retirar do arquivo",
+      "confirmArchive": "Arquivar a sala? As tarefas, os trabalhos dos alunos e o feedback continuam disponíveis para leitura. Retire a sala do arquivo para avaliar ou fazer alterações.",
+      "teacherArchivedNotice": "A sala está arquivada. Pode consultar trabalhos e avaliações anteriores. Retire a sala do arquivo para fazer alterações.",
+      "studentArchivedNotice": "A sala está arquivada. Pode continuar a consultar os seus trabalhos e o feedback.",
       "close": "Fechar sala",
       "reopen": "Reabrir sala",
       "saving": "A guardar…",
@@ -63,8 +68,11 @@
     },
     "list": {
       "untitled": "Sem título",
+      "archived": "Arquivada",
+      "viewArchived": "Consultar histórico da sala",
       "roomView": "Visualização das salas",
       "views": {
+        "archived": "Salas arquivadas",
         "open": "Salas abertas",
         "closed": "Salas fechadas",
         "deleted": "Salas excluídas"
@@ -110,6 +118,7 @@
       "addStudents": "Adicionar alunos"
     },
     "empty": {
+      "archived": "Não há salas arquivadas.",
       "open": "Você não tem salas abertas.",
       "closed": "Você não tem salas fechadas.",
       "title": "Nenhum space encontrado.",

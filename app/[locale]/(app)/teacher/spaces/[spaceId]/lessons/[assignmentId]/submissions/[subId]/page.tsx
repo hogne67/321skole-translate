@@ -19,6 +19,8 @@ import {
   serverTimestamp,
   writeBatch,
 } from "firebase/firestore";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { useUsage } from "@/lib/useUsage";
 import { getBucketLimitFromProfile } from "@/lib/featureAccess";
@@ -328,7 +330,8 @@ function Inner() {
   const [lessonAiPolicy, setLessonAiPolicy] = useState<{ spaceId: string; uid: string; disabled: boolean } | null>(null);
   const currentLessonAiPolicy =
     lessonAiPolicy && lessonAiPolicy.spaceId === spaceId && lessonAiPolicy.uid === user?.uid ? lessonAiPolicy : null;
-  const canOperate = Boolean(user?.uid) && (isGlobalTeacherLike || canTeachHere);
+  const { archived } = useSpaceRoomState(spaceId, user?.uid);
+  const canOperate = !archived && Boolean(user?.uid) && (isGlobalTeacherLike || canTeachHere);
 
   const {
     usage,
@@ -1228,6 +1231,7 @@ function Inner() {
 
   return (
     <div className="mx-auto box-border w-full max-w-6xl min-w-0 space-y-3">
+      {archived ? <SpaceRoomClosedNotice teaching archived /> : null}
       <div className="box-border w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-emerald-50 p-3 shadow-sm sm:p-5">
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 flex-1">
@@ -1462,7 +1466,7 @@ function Inner() {
         ) : null}
       </div>
 
-      {!canOperate && (
+      {!canOperate && !archived && (
         <div className="box-border w-full min-w-0 max-w-full rounded-2xl border border-slate-300 bg-white p-3 text-sm text-slate-700 shadow-sm sm:p-4">
           {t("notice.noTeacherRights")}
         </div>
