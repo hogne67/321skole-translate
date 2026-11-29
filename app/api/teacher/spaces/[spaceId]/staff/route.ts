@@ -1,4 +1,4 @@
-import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { getSpaceAccess, hasActiveSchoolStaffAssignment } from "@/lib/security/spaceAccess.server";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { isCurrentSpaceSubstitute } from "@/lib/security/spaceAccess";
 import { accountErrorStatus, assertActiveProfile, isGloballyEnabled } from "@/lib/security/accountAccess.server";
@@ -36,8 +36,8 @@ function normalizeEmail(v: unknown): string {
   return safeString(v).toLowerCase();
 }
 
-function normalizeStaffRole(v: unknown): StaffRole {
-  return v === "observer" ? "observer" : "co_teacher";
+function normalizeStaffRole(v: unknown): StaffRole | null {
+  return v === "co_teacher" || v === "observer" ? v : null;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -60,19 +60,6 @@ function isTeacherProfile(profile: Record<string, unknown> | null): boolean {
   return isRecord(roles) && (roles.teacher === true || roles.creator === true || roles.admin === true);
 }
 
-function hasActiveSchoolAssignment(
-  schoolId: string,
-  uid: string,
-  profile: Record<string, unknown> | undefined,
-  member: Record<string, unknown> | undefined,
-): boolean {
-  const role = member?.role;
-  return isGloballyEnabled(profile) && profile?.schoolId === schoolId && profile?.schoolStatus === "active"
-    && (role === "school_teacher" || role === "school_admin") && profile?.schoolRole === role
-    && member?.uid === uid && (member.schoolId === undefined || member.schoolId === schoolId)
-    && member.status === "active";
-}
-
 async function findUserByEmail(params: {
   auth: Auth;
   db: Firestore;
@@ -80,34 +67,20 @@ async function findUserByEmail(params: {
 }) {
   const { auth, db, email } = params;
 
-  try {
-    const authUser = await auth.getUserByEmail(email);
-    const profileSnap = await db.collection("users").doc(authUser.uid).get();
-    const profile = profileSnap.exists ? ((profileSnap.data() ?? {}) as Record<string, unknown>) : null;
-
-    return {
-      uid: authUser.uid,
-      email: authUser.email ?? email,
-      displayName:
-        safeString(profile?.displayName) ||
-        safeString(authUser.displayName) ||
-        safeString(profile?.name) ||
-        email,
-      profile,
-    };
-  } catch {
-    const profileSnap = await db.collection("users").where("email", "==", email).limit(1).get();
-    if (profileSnap.empty) return null;
-
-    const doc = profileSnap.docs[0];
-    const profile = (doc.data() ?? {}) as Record<string, unknown>;
-    return {
-      uid: doc.id,
-      email: safeString(profile.email) || email,
-      displayName: safeString(profile.displayName) || safeString(profile.name) || email,
-      profile,
-    };
+  const authUser = await auth.getUserByEmail(email).catch((error: unknown) => {
+    if (isRecord(error) && error.code === "auth/user-not-found") return null;
+    throw error;
+  });
+  if (!authUser || authUser.disabled || !authUser.emailVerified || normalizeEmail(authUser.email) !== email) {
+    return null;
   }
+
+  const profile = (await db.doc(`users/${authUser.uid}`).get()).data();
+  return {
+    uid: authUser.uid,
+    email,
+    displayName: safeString(profile?.displayName) || safeString(authUser.displayName) || safeString(profile?.name) || email,
+  };
 }
 
 export async function POST(
@@ -125,6 +98,7 @@ export async function POST(
     const email = normalizeEmail(body.email);
     const staffRole = normalizeStaffRole(body.role);
     if (!email || !email.includes("@")) return json({ error: "Valid email is required" }, 400);
+    if (!staffRole) return json({ error: "Choose a staff role" }, 400);
 
     const { auth, db } = getAdmin();
     const decoded = await auth.verifyIdToken(token);
@@ -135,7 +109,7 @@ export async function POST(
     }
 
     const invited = await findUserByEmail({ auth, db, email });
-    if (!invited) return json({ error: "No registered user found with this email" }, 404);
+    if (!invited) return json({ error: "No verified account found with this email" }, 404);
     if (invited.uid === uid) return json({ error: "You already own this access" }, 400);
     const result = await db.runTransaction(async (tx) => {
       const access = await getSpaceAccess(db, spaceId, uid, tx);
@@ -153,10 +127,10 @@ export async function POST(
           tx.get(db.doc(`schools/${schoolId}`)),
           tx.get(db.doc(`schools/${schoolId}/members/${invited.uid}`)),
         ]);
-        if (school.get("status") !== "active" || !hasActiveSchoolAssignment(schoolId, invited.uid, profile, invitee.data())) return "school";
+        if (school.get("status") !== "active" || !hasActiveSchoolStaffAssignment(schoolId, invited.uid, profile, invitee.data())) return "school";
         if (!platformAdmin) {
           const owner = await tx.get(db.doc(`schools/${schoolId}/members/${uid}`));
-          if (!hasActiveSchoolAssignment(schoolId, uid, access.profile, owner.data())) return "school";
+          if (!hasActiveSchoolStaffAssignment(schoolId, uid, access.profile, owner.data())) return "school";
         }
       }
 

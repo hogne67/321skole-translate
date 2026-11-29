@@ -135,9 +135,19 @@
     },
     "staff": {
       "email": "E-post",
-      "accountHint": "Personen du inviterer, må ha en konto fra før.",
-      "invite": "Inviter",
-      "inviting": "Inviterer…"
+      "accountHint": "Tilgangen gis med én gang til en eksisterende lærerkonto med bekreftet e-postadresse.",
+      "invite": "Gi tilgang",
+      "inviting": "Gir tilgang…",
+      "chooseRole": "Velg rolle",
+      "verifiedAccountMissing": "Fant ingen aktiv konto med denne bekreftede e-postadressen.",
+      "failed": "Kunne ikke gi tilgang. Prøv igjen.",
+      "added": "{name} har fått tilgang til rommet."
+    },
+    "access": {
+      "inactive": "Ingen aktiv romtilgang",
+      "codeDisabled": "Elevkode er slått av",
+      "schoolStaff": "Krever aktiv skoletilknytning",
+      "substituteUntil": "Til {date}"
     },
     "roles": {
       "member": "Medlem",
@@ -217,9 +227,9 @@
       "suffix": "på medlemmer."
     },
     "sections": {
-      "addTitle": "Legg til medlemmer",
+      "addTitle": "Legg til medlem",
       "createCodePupil": "Inviter elev uten konto",
-      "inviteStaff": "Inviter medlærer eller observatør",
+      "inviteStaff": "Legg til medlærer eller observatør",
       "manageTitle": "Medlemsliste",
       "memberDetails": "Tekniske detaljer",
       "roomDetails": "Romdetaljer"

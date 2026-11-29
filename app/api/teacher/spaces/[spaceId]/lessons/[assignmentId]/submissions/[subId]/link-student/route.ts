@@ -1,7 +1,7 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
-import { accountErrorStatus } from "@/lib/security/accountAccess.server";
+import { AccountAccessError, accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import "server-only";
-import { isActiveSpaceMember, isSpaceTeachingMember } from "@/lib/security/spaceAccess";
+import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 
 import { FieldValue } from "firebase-admin/firestore";
 import type { Firestore } from "firebase-admin/firestore";
@@ -43,36 +43,6 @@ function studentCodeKey(spaceId: string, studentCode: string): string {
   return `${spaceId}:${studentCode}`;
 }
 
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null;
-}
-
-function isAdminProfile(profile: Record<string, unknown> | null): boolean {
-  if (!profile) return false;
-  if (profile.role === "admin") return true;
-  const roles = profile.roles;
-  return isRecord(roles) && roles.admin === true;
-}
-
-async function canTeachInSpace(params: {
-  db: Firestore;
-  uid: string;
-  spaceId: string;
-  profile: Record<string, unknown> | null;
-}): Promise<boolean> {
-  const { db, uid, spaceId, profile } = params;
-  if (isAdminProfile(profile)) return true;
-
-  const spaceSnap = await db.collection("spaces").doc(spaceId).get();
-  if (!spaceSnap.exists) return false;
-  if ((await getSpaceAccess(db, spaceId, uid)).owner) return true;
-
-  const memberSnap = await db.collection("spaceMembers").doc(`${spaceId}_${uid}`).get();
-  if (!memberSnap.exists) return false;
-  const member = (memberSnap.data() ?? {}) as Record<string, unknown>;
-  return isSpaceTeachingMember(member);
-}
-
 async function findStudentByCode(db: Firestore, spaceId: string, studentCode: string) {
   const snap = await db
     .collection("spaceMembers")
@@ -111,13 +81,7 @@ export async function POST(req: Request, ctx: RouteContext) {
     const decoded = await auth.verifyIdToken(token);
     const uid = decoded.uid;
 
-    const requesterSnap = await db.collection("users").doc(uid).get();
-    const requesterProfile = requesterSnap.exists
-      ? ((requesterSnap.data() ?? {}) as Record<string, unknown>)
-      : null;
-
-    const canTeach = await canTeachInSpace({ db, uid, spaceId, profile: requesterProfile });
-    if (!canTeach) return json({ error: "No access to link submissions in this space" }, 403);
+    if (!(await getSpaceAccess(db, spaceId, uid)).canTeach) return json({ error: "No access to link submissions in this space" }, 403);
 
     const student = await findStudentByCode(db, spaceId, studentCode);
     if (!student) return json({ error: "No active student found with that code" }, 404);
@@ -152,6 +116,9 @@ export async function POST(req: Request, ctx: RouteContext) {
     };
 
     await db.runTransaction(async (tx) => {
+      const current = await getSpaceAccess(db, spaceId, uid, tx);
+      assertActiveProfile(current.profile, decoded);
+      if (!current.canTeach) throw new AccountAccessError("No access to link submissions in this space", 403, "space/teaching-access");
       tx.set(nestedRef, patch, { merge: true });
       tx.set(db.collection("spaceSubmissions").doc(subId), patch, { merge: true });
     });

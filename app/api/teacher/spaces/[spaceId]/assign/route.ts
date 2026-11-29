@@ -1,8 +1,7 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
-import { accountErrorStatus } from "@/lib/security/accountAccess.server";
+import { AccountAccessError, accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import { isSpaceOpenForSharing, SpaceNotOpenError } from "@/lib/spaceSharing";
 import { PublicationAccessError } from "@/lib/security/publicationAccess.server";
-import { isSpaceTeachingMember } from "@/lib/security/spaceAccess";
 import { currentPosterAttachments } from "@/lib/learningPosters/attachmentsPolicy.server";
 // app/api/teacher/spaces/[spaceId]/assign/route.ts
 import "server-only";
@@ -234,27 +233,6 @@ async function loadUserProfileAccess(
   };
 }
 
-async function isSpaceOwner(
-  db: FirebaseFirestore.Firestore,
-  spaceId: string,
-  uid: string
-): Promise<boolean> {
-  const snap = await db.collection("spaces").doc(spaceId).get();
-  if (!snap.exists) return false;
-  return (await getSpaceAccess(db, spaceId, uid)).owner;
-}
-
-async function isSpaceCoTeacher(
-  db: FirebaseFirestore.Firestore,
-  spaceId: string,
-  uid: string
-): Promise<boolean> {
-  const snap = await db.collection("spaceMembers").doc(`${spaceId}_${uid}`).get();
-  if (!snap.exists) return false;
-  const d = (snap.data() ?? {}) as Record<string, unknown>;
-  return isSpaceTeachingMember(d);
-}
-
 
 async function loadSourceLesson(params: {
   db: FirebaseFirestore.Firestore;
@@ -327,13 +305,12 @@ export async function POST(
     const decoded = await auth.verifyIdToken(token);
     const uid = decoded.uid;
 
-    const [profile, owner] = await Promise.all([
+    const [profile, access] = await Promise.all([
       loadUserProfileAccess(db, uid),
-      isSpaceOwner(db, spaceId, uid),
+      getSpaceAccess(db, spaceId, uid),
     ]);
-    const coTeacher = !owner && await isSpaceCoTeacher(db, spaceId, uid);
 
-    if (!profile.isAdmin && !owner && !coTeacher) {
+    if (!access.canTeach) {
       return json({ error: "No access (owner/admin required)" }, 403);
     }
 
@@ -364,7 +341,10 @@ export async function POST(
     const now = new Date();
 
     const result = await db.runTransaction(async (tx) => {
-      if (!isSpaceOpenForSharing((await tx.get(spaceRef)).data())) throw new SpaceNotOpenError();
+      const current = await getSpaceAccess(db, spaceId, uid, tx);
+      assertActiveProfile(current.profile, decoded);
+      if (!current.canTeach) throw new AccountAccessError("No teaching access to this room", 403, "space/teaching-access");
+      if (!isSpaceOpenForSharing(current.space)) throw new SpaceNotOpenError();
       let quota:
         | {
           feature: string;

@@ -4,7 +4,7 @@ import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { isActiveSpaceCoTeacher, isActiveSpaceMember } from "@/lib/security/spaceAccess";
 
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, KeyRound, Printer, UserRoundPlus } from "lucide-react";
+import { ArrowLeft, ChevronDown, KeyRound, Plus, Printer, UserRoundPlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import AuthGate from "@/components/AuthGate";
@@ -12,6 +12,7 @@ import TeacherPupilPicker from "@/components/TeacherPupilPicker";
 import SchoolSpacePupilCard, { SchoolPupilNameFields } from "@/components/SchoolSpacePupilCard";
 import SchoolRoomAccountInvitations from "@/components/SchoolRoomAccountInvitations";
 import SpaceAccessRequests, { type SpaceAccessRequest } from "@/components/SpaceAccessRequests";
+import SpaceJoinLinks from "@/components/SpaceJoinLinks";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
 import { db } from "@/lib/firebase";
@@ -37,6 +38,7 @@ type MemberData = {
   schoolPupilId?: string;
   schoolPupilRegistration?: boolean;
   schoolPupilAccountUid?: string;
+  substituteExpiresAt?: unknown;
   createdAt?: unknown;
 };
 
@@ -213,7 +215,7 @@ function Inner() {
   const [accessRequests, setAccessRequests] = useState<SpaceAccessRequest[]>([]);
   const [search, setSearch] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<"co_teacher" | "observer">("co_teacher");
+  const [inviteRole, setInviteRole] = useState<"" | "co_teacher" | "observer">("");
   const [inviteBusy, setInviteBusy] = useState(false);
   const [studentName, setStudentName] = useState("");
   const [studentBusy, setStudentBusy] = useState(false);
@@ -303,7 +305,7 @@ function Inner() {
         id: row.id, isAnon: row.data.isAnon === true,
         name: next.find(other => other.data.participantId === row.data.participantId && other.data.displayName)?.data.displayName ?? "",
       })));
-      setRows(next.filter((row) => row.data.active !== false && String(row.data.status ?? "").toLowerCase() !== "removed"));
+      setRows(next.filter((row) => row.data.active !== false && !["removed", "pending_approval"].includes(String(row.data.status ?? "").toLowerCase())));
     }, () => {
       setRows([]);
       setAccessRequests([]);
@@ -394,7 +396,7 @@ function Inner() {
 
   async function inviteStaff() {
     const email = inviteEmail.trim().toLowerCase();
-    if (!spaceId || !user || !email || !canManageStaff) return;
+    if (!spaceId || !user || !email || !inviteRole || !canManageStaff) return;
 
     setInviteBusy(true);
     setInviteMessage(null);
@@ -417,13 +419,12 @@ function Inner() {
       };
 
       if (!response.ok || !data.ok) {
-        throw new Error(data.error || "Could not invite teacher.");
+        throw new Error(response.status === 404 ? t("staff.verifiedAccountMissing") : data.error || t("staff.failed"));
       }
 
       setInviteEmail("");
-      setInviteMessage(
-        `${data.member?.displayName || data.member?.email || email} har fått tilgang til dette Space.`
-      );
+      setInviteRole("");
+      setInviteMessage(t("staff.added", { name: data.member?.displayName || data.member?.email || email }));
     } catch (error: unknown) {
       setInviteError(error instanceof Error ? error.message : String(error));
     } finally {
@@ -679,94 +680,15 @@ function Inner() {
         </div>
       </header>
 
+      {currentRoom?.acceptsAccountInvites && spaceCode ? (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+          <SpaceJoinLinks code={spaceCode} showCode />
+        </div>
+      ) : null}
+
       {canManageStaff && user && spaceId && (canInviteAccount || pupilCodesAllowed) ? (
         <SpaceAccessRequests key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user}
           requests={pupilCodesAllowed ? accessRequests : []} showAccountRequests={canInviteAccount} />
-      ) : null}
-
-      {canManageStaff ? (
-        <section id="add-students" aria-labelledby="add-students-heading" className="mt-4 scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <h2 id="add-students-heading" className="m-0 text-lg font-semibold text-slate-950">{t("sections.addTitle")}</h2>
-          <div className="mt-3 grid gap-2">
-            {pupilCodesAllowed || (schoolRoom && canInviteAccount) ? (
-              <TeacherPupilPicker key={`${user?.uid}:${spaceId}:${pupilCodesAllowed}`}
-                spaceId={spaceId} schoolRoom={schoolRoom} accountRestoreOnly={!pupilCodesAllowed} />
-            ) : null}
-            {user && canInviteAccount ? (
-              <SchoolRoomAccountInvitations key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user} roomCode={spaceCode} />
-            ) : null}
-            {pupilCodesAllowed ? (
-              <details id="create-code-pupil" className="group rounded-xl border border-solid border-slate-200 bg-slate-50">
-                <summary className={`${disclosureClass} min-h-14 gap-3`}>
-                  <KeyRound aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block">{t("sections.createCodePupil")}</span>
-                    <span className="block text-xs font-normal text-slate-600">{t("createStudent.summary")}</span>
-                  </span>
-                  <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
-                </summary>
-                <form className="grid gap-3 border-0 border-t border-solid border-slate-200 p-3"
-                  onSubmit={(event) => { event.preventDefault(); if (!studentBusy) void createStudent(); }}>
-                  <p id="new-student-hint" className="m-0 text-sm text-slate-600">{t("createStudent.checkExisting")}</p>
-                  <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                    {schoolRoom ? (
-                      <SchoolPupilNameFields names={pupilNames} onChange={setPupilNames} disabled={studentBusy} />
-                    ) : (
-                      <input
-                        aria-label={t("createStudent.placeholder")}
-                        value={studentName}
-                        onChange={(event) => setStudentName(event.target.value)}
-                        placeholder={t("createStudent.placeholder")}
-                        className={fieldClass}
-                      />
-                    )}
-                    <button type="submit" aria-describedby="new-student-hint"
-                      disabled={studentBusy || !(schoolRoom ? pupilNames.fullName.trim() : studentName.trim())}
-                      className={primaryButton}>
-                      {t(studentBusy ? "createStudent.actions.working" : "createStudent.actions.create")}
-                    </button>
-                  </div>
-                </form>
-              </details>
-            ) : <p className="mb-0 text-sm text-slate-600">{t("schoolPupil.errors.school_pupil_code_disabled")}</p>}
-          </div>
-
-          <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-3">
-            <details id="invite-room-staff" className="group">
-              <summary className={`${disclosureClass} gap-3`}>
-                <UserRoundPlus aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
-                <span className="min-w-0 flex-1">{t("sections.inviteStaff")}</span>
-                <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
-              </summary>
-              <form className="grid gap-2 px-3 pb-1 pt-2"
-                onSubmit={(event) => { event.preventDefault(); if (!inviteBusy) void inviteStaff(); }}>
-                <div className="grid items-end gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)_auto]">
-                  <div className="min-w-0">
-                    <label htmlFor="new-member-role" className="mb-1 block text-sm font-medium">{t("table.role")}</label>
-                    <div className="relative">
-                      <select id="new-member-role" value={inviteRole}
-                        onChange={(event) => setInviteRole(event.target.value === "observer" ? "observer" : "co_teacher")}
-                        className={`${fieldClass} appearance-none pr-8`}>
-                        <option value="co_teacher">{t("roles.co_teacher")}</option>
-                        <option value="observer">{t("roles.observer")}</option>
-                      </select>
-                      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
-                    </div>
-                  </div>
-                  <div className="min-w-0">
-                    <label htmlFor="staff-invite-email" className="mb-1 block text-sm font-medium">{t("staff.email")}</label>
-                    <input id="staff-invite-email" type="email" required aria-describedby="staff-account-hint"
-                      value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} className={fieldClass} />
-                  </div>
-                  <button type="submit" disabled={inviteBusy || !inviteEmail.trim()} className={primaryButton}>
-                    {t(inviteBusy ? "staff.inviting" : "staff.invite")}
-                  </button>
-                </div>
-                <p id="staff-account-hint" className="m-0 text-sm text-slate-600">{t("staff.accountHint")}</p>
-              </form>
-            </details>
-          </div>
-        </section>
       ) : null}
 
       <section id="manage-students" aria-labelledby="manage-students-heading" className="mt-4 scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -784,6 +706,100 @@ function Inner() {
             className={`${fieldClass} sm:w-64`}
           />
         </div>
+        {canManageStaff ? (
+          <details id="add-students" className="group/add-member mt-3 scroll-mt-6 rounded-xl border border-slate-200 bg-white">
+            <summary className={`${disclosureClass} justify-start`}>
+              <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span className="flex-1">{t("sections.addTitle")}</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/add-member:rotate-180" />
+            </summary>
+            <div className="border-0 border-t border-solid border-slate-200 p-3">
+              <div className="grid gap-2">
+                {pupilCodesAllowed || (schoolRoom && canInviteAccount) ? (
+                  <TeacherPupilPicker key={`${user?.uid}:${spaceId}:${pupilCodesAllowed}`}
+                    spaceId={spaceId} schoolRoom={schoolRoom} accountRestoreOnly={!pupilCodesAllowed} />
+                ) : null}
+                {user && canInviteAccount ? (
+                  <SchoolRoomAccountInvitations key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user} roomCode={spaceCode} />
+                ) : null}
+                {pupilCodesAllowed ? (
+                  <details id="create-code-pupil" className="group rounded-xl border border-solid border-slate-200 bg-slate-50">
+                    <summary className={`${disclosureClass} min-h-14 gap-3`}>
+                      <KeyRound aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block">{t("sections.createCodePupil")}</span>
+                        <span className="block text-xs font-normal text-slate-600">{t("createStudent.summary")}</span>
+                      </span>
+                      <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
+                    </summary>
+                    <form className="grid gap-3 border-0 border-t border-solid border-slate-200 p-3"
+                      onSubmit={(event) => { event.preventDefault(); if (!studentBusy) void createStudent(); }}>
+                      <p id="new-student-hint" className="m-0 text-sm text-slate-600">{t("createStudent.checkExisting")}</p>
+                      <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                        {schoolRoom ? (
+                          <SchoolPupilNameFields names={pupilNames} onChange={setPupilNames} disabled={studentBusy} />
+                        ) : (
+                          <input
+                            aria-label={t("createStudent.placeholder")}
+                            value={studentName}
+                            onChange={(event) => setStudentName(event.target.value)}
+                            placeholder={t("createStudent.placeholder")}
+                            className={fieldClass}
+                          />
+                        )}
+                        <button type="submit" aria-describedby="new-student-hint"
+                          disabled={studentBusy || !(schoolRoom ? pupilNames.fullName.trim() : studentName.trim())}
+                          className={primaryButton}>
+                          {t(studentBusy ? "createStudent.actions.working" : "createStudent.actions.create")}
+                        </button>
+                      </div>
+                    </form>
+                  </details>
+                ) : <p className="mb-0 text-sm text-slate-600">{t("schoolPupil.errors.school_pupil_code_disabled")}</p>}
+              </div>
+
+              <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-3">
+                <details id="invite-room-staff" className="group">
+                  <summary className={`${disclosureClass} gap-3`}>
+                    <UserRoundPlus aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
+                    <span className="min-w-0 flex-1">{t("sections.inviteStaff")}</span>
+                    <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
+                  </summary>
+                  <form className="grid gap-2 px-3 pb-1 pt-2"
+                    onSubmit={(event) => { event.preventDefault(); if (!inviteBusy) void inviteStaff(); }}>
+                    <div className="grid items-end gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)_auto]">
+                      <div className="min-w-0">
+                        <label htmlFor="new-member-role" className="mb-1 block text-sm font-medium">{t("table.role")}</label>
+                        <div className="relative">
+                          <select id="new-member-role" value={inviteRole} required
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              setInviteRole(value === "co_teacher" || value === "observer" ? value : "");
+                            }}
+                            className={`${fieldClass} appearance-none pr-8`}>
+                            <option value="" disabled>{t("staff.chooseRole")}</option>
+                            <option value="co_teacher">{t("roles.co_teacher")}</option>
+                            <option value="observer">{t("roles.observer")}</option>
+                          </select>
+                          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                        </div>
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor="staff-invite-email" className="mb-1 block text-sm font-medium">{t("staff.email")}</label>
+                        <input id="staff-invite-email" type="email" required aria-describedby="staff-account-hint"
+                          value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} className={fieldClass} />
+                      </div>
+                      <button type="submit" disabled={inviteBusy || !inviteRole || !inviteEmail.trim()} className={primaryButton}>
+                        {t(inviteBusy ? "staff.inviting" : "staff.invite")}
+                      </button>
+                    </div>
+                    <p id="staff-account-hint" className="m-0 text-sm text-slate-600">{t("staff.accountHint")}</p>
+                  </form>
+                </details>
+              </div>
+            </div>
+          </details>
+        ) : null}
 
         <p role="status" className={inviteMessage ? "mb-0 mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900" : "sr-only"}>{inviteMessage}</p>
         {visibleCode ? (
@@ -824,6 +840,15 @@ function Inner() {
               const studentCode = String(r.data.studentCode ?? t("common.dash"));
               const isStudent = role === "student";
               const schoolPupil = Boolean(r.data.schoolPupilId);
+              const usesPupilCode = isAnon || (schoolPupil && !accountLinked);
+              const substituteExpiry = role === "substitute" ? asDate(r.data.substituteExpiresAt) : null;
+              const accessLabel = substituteExpiry ? t("access.substituteUntil", { date: fmt(substituteExpiry) })
+                : !isActiveSpaceMember(r.data) ? t("access.inactive")
+                  : isStudent ? usesPupilCode
+                    ? t(pupilCodesAllowed ? "approval.schoolPupil" : "access.codeDisabled")
+                    : t("approval.studentAccount")
+                    : schoolRoom && ["teacher", "co_teacher", "observer"].includes(role) && uid !== currentRoom?.ownerId
+                      ? t("access.schoolStaff") : null;
               const deviceCount = r.deviceCount ?? 1;
               const isOpen = expandedMemberId === r.id;
               const isEditingName = editingNameId === r.id;
@@ -833,7 +858,8 @@ function Inner() {
                 canManageStaff &&
                 uid &&
                   uid !== t("common.dash") &&
-                  (staffRole === "co_teacher" || staffRole === "observer" || r.data.role === "teacher")
+                  uid !== currentRoom?.ownerId &&
+                  ["teacher", "co_teacher", "observer"].includes(role)
               );
 
               return (
@@ -864,7 +890,9 @@ function Inner() {
                       ) : (
                         <div>
                           <h3 id={headingId} className="m-0 break-words text-base font-semibold text-slate-950">{name}</h3>
-                          <p className="mb-0 mt-1 text-sm text-slate-600">{roleLabel}</p>
+                          <p className="mb-0 mt-1 text-sm text-slate-600">
+                            {roleLabel}{accessLabel ? ` · ${accessLabel}` : null}
+                          </p>
                         </div>
                       )}
                     </div>

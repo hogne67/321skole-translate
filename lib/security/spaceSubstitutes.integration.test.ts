@@ -41,7 +41,7 @@ before(async () => {
   for (const school of ["A", "B"]) batch.set(db.doc(`schools/${school}`), { status: "active" });
   for (const [uid, [schoolId, schoolRole]] of Object.entries(users)) {
     const email = `${uid.toLowerCase()}@synthetic.invalid`;
-    await getAuth(getAdminApp()).createUser({ uid, email, password });
+    await getAuth(getAdminApp()).createUser({ uid, email, password, emailVerified: true });
     const signIn = await fetch("http://127.0.0.1:9097/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=synthetic-api-key", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, returnSecureToken: true }),
     });
@@ -111,8 +111,8 @@ test("one room grants access through the app while blocking direct pupil reads, 
   await assertFails(updateDoc(pupilDoc("owner", "spaceMembers/room_local"), { status: "active", role: "teacher" }));
   await assertFails(setDoc(pupilDoc("owner", "spaceMembers/other_local"), { spaceId: "other", uid: "local", role: "substitute" }));
   const params = { params: Promise.resolve({ spaceId: "room" }) };
-  assert.equal((await staff.POST(request("local", "/", { email: "foreign@synthetic.invalid" }), params)).status, 403);
-  assert.equal((await staff.POST(request("owner", "/", { email: "local@synthetic.invalid" }), params)).status, 409);
+  assert.equal((await staff.POST(request("local", "/", { email: "foreign@synthetic.invalid", role: "co_teacher" }), params)).status, 403);
+  assert.equal((await staff.POST(request("owner", "/", { email: "local@synthetic.invalid", role: "co_teacher" }), params)).status, 409);
   assert.equal((await staff.DELETE(request("owner", "/?uid=local", undefined, "DELETE"), params)).status, 409);
   const permitted = await vikar("local");
   assert.equal(permitted.status, 200);
@@ -141,6 +141,60 @@ test("current school membership and expiry are enforced on each new read", async
   await db.doc("spaceMembers/room_local").update({ substituteExpiresAt: Timestamp.fromMillis(Date.now() - 1000) });
   assert.equal((await vikar("local")).status, 403);
   await assertFails(getDocFromServer(pupilDoc("local")));
+});
+
+test("named room staff follow the live school assignment and keep private room access", async () => {
+  const { authorizeLegacyFile } = await import("./legacySpaceFile.server");
+  const { disableSchoolTeacher } = await import("../schools/server/disableSchoolTeacher");
+  const target = "regular";
+  const email = "regular@synthetic.invalid";
+  const schoolRoom = "room";
+  const privateRoom = "private-staff-room";
+  const membership = db.doc(`schools/A/members/${target}`);
+  const profile = db.doc(`users/${target}`);
+  const boardImage = "board-images/owner/room/local-test.png";
+  await db.doc("spaces/room/board/state").set({ data: { imageUrl: boardImage } });
+  await db.doc(`spaces/${privateRoom}`).set({ ownerId: "owner", kind: "class", title: "Private practice" });
+  await db.doc(`spaces/${privateRoom}/lessons/task/submissions/pupil`).set({ uid: "pupil", answers: { text: "Private test" } });
+
+  const add = (room: string, body: { role?: string }) => staff.POST(request("owner", "/", { email, ...body }), roomContext(room));
+  assert.equal((await add(schoolRoom, {})).status, 400);
+  assert.equal((await add(schoolRoom, { role: "substitute" })).status, 400);
+  const auth = getAuth((await import("../firebaseAdmin")).getAdminApp());
+  await auth.updateUser(target, { emailVerified: false });
+  try {
+    assert.equal((await add(schoolRoom, { role: "co_teacher" })).status, 404);
+  } finally {
+    await auth.updateUser(target, { emailVerified: true });
+  }
+  assert.equal((await add(privateRoom, { role: "co_teacher" })).status, 200);
+  assert.equal((await add(schoolRoom, { role: "observer" })).status, 200);
+  await assertSucceeds(getDocFromServer(pupilDoc(target, "spaces/room")));
+  assert.equal((await read(target)).status, 403);
+  await membership.update({ status: "disabled" });
+  await assertFails(getDocFromServer(pupilDoc(target, "spaces/room")));
+  await membership.update({ status: "active" });
+
+  assert.equal((await add(schoolRoom, { role: "co_teacher" })).status, 200);
+  assert.equal((await read(target)).status, 200);
+  await assertSucceeds(getDocFromServer(pupilDoc(target)));
+  await authorizeLegacyFile(target, boardImage, "image");
+  try {
+    assert.equal((await disableSchoolTeacher({ schoolId: "A", targetUid: target, performedByUid: "adminA" })).ok, true);
+    assert.equal((await read(target)).status, 403);
+    await assertFails(getDocFromServer(pupilDoc(target)));
+    await assert.rejects(authorizeLegacyFile(target, boardImage, "image"), { status: 403 });
+    assert.equal((await read(target, privateRoom)).status, 200);
+    assert.equal((await read("owner")).status, 200);
+  } finally {
+    await membership.update({ status: "active" });
+    await profile.update({ schoolStatus: "active" });
+  }
+
+  assert.equal((await staff.DELETE(request("owner", `/?uid=${target}`, undefined, "DELETE"), roomContext())).status, 200);
+  await assertFails(getDocFromServer(pupilDoc(target, "spaces/room")));
+  // Restore this shared suite's original active membership for the subsequent vikar cases.
+  assert.equal((await add(schoolRoom, { role: "co_teacher" })).status, 200);
 });
 
 test("revocation applies to the displayed grant and records the actor and room", async () => {

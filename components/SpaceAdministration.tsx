@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowLeft, ChevronDown, Copy, Link2, Printer, Settings2, Users } from "lucide-react";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import SpaceDeletionAction from "./SpaceDeletionAction";
+import SpaceJoinLinks from "./SpaceJoinLinks";
 import { db } from "@/lib/firebase";
 import { getSpaceJoinCode } from "@/lib/spaceCode";
 import { isLessonAiFeedbackDisabled } from "@/lib/security/lessonAiFeedbackPolicy";
@@ -17,7 +17,7 @@ import type { TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 
 const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 const summaryClass = "flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 [&::-webkit-details-marker]:hidden";
-type Notice = { area: "code" | "sharing" | "settings"; text: string; error?: boolean };
+type Notice = { area: "code" | "settings"; text: string; error?: boolean };
 
 export default function SpaceAdministration({ spaceId, space, area, canControl, canSetLessonAiFeedbackPolicy, canDelete = false }: {
   spaceId: string;
@@ -35,12 +35,9 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
   const [titleDraft, setTitleDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [qr, setQr] = useState<{ code: string; dataUrl: string } | null>(null);
-  const [qrBusy, setQrBusy] = useState(false);
   const code = getSpaceJoinCode(space);
   const lessonAiFeedbackDisabled = isLessonAiFeedbackDisabled(space);
   const writingAiDisabled = isWritingAiDisabled(space);
-  const qrImage = qr?.code === code ? qr.dataUrl : null;
   const roomName = String(space.title ?? "");
   const title = roomName.trim() || t("list.untitled");
   const basePath = `/${locale}/teacher/spaces/${spaceId}`;
@@ -79,36 +76,13 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
     if (await save({ title })) setEditing(false);
   }
 
-  function joinUrl() {
-    return `${window.location.origin}/${locale}/join?code=${encodeURIComponent(code)}`;
-  }
-
-  async function copy(value: string, area: "code" | "sharing") {
+  async function copyCode() {
     setNotice(null);
     try {
-      await navigator.clipboard.writeText(value);
-      setNotice({ area, text: detail(area === "code" ? "codeCopied" : "linkCopied") });
+      await navigator.clipboard.writeText(code);
+      setNotice({ area: "code", text: detail("codeCopied") });
     } catch {
-      setNotice({ area, text: detail("copyFailed"), error: true });
-    }
-  }
-
-  async function toggleQr() {
-    setNotice(null);
-    if (qrImage) {
-      setQr(null);
-      return;
-    }
-
-    setQrBusy(true);
-    try {
-      const QRCode = (await import("qrcode")).default;
-      const dataUrl = await QRCode.toDataURL(joinUrl(), { margin: 2, scale: 6 });
-      setQr({ code, dataUrl });
-    } catch {
-      setNotice({ area: "sharing", text: detail("qrFailed"), error: true });
-    } finally {
-      setQrBusy(false);
+      setNotice({ area: "code", text: detail("copyFailed"), error: true });
     }
   }
 
@@ -138,7 +112,7 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
               <div className="text-xs font-semibold text-emerald-900">{detail("roomCode")}</div>
               <div className="break-all font-mono text-xl font-bold leading-tight tracking-wide text-emerald-950">{code || detail("codeMissing")}</div>
             </div>
-            <button type="button" disabled={!code} onClick={() => void copy(code, "code")} className={actionClass}>
+            <button type="button" disabled={!code} onClick={() => void copyCode()} className={actionClass}>
               <Copy aria-hidden="true" className="h-4 w-4" />
               {t("list.copyCodeTitle")}
             </button>
@@ -166,18 +140,8 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
             <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 shrink-0 group-open:rotate-180" />
           </summary>
           <div className="border-0 border-t border-solid border-slate-200 p-3">
-            <p className="m-0 text-sm text-slate-700">{detail("sharedEntrance")}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" disabled={!code} onClick={() => void copy(joinUrl(), "sharing")} className={actionClass}>{t("list.copyJoinLink")}</button>
-              <button type="button" disabled={!code || qrBusy} onClick={() => void toggleQr()} aria-expanded={Boolean(qrImage)} aria-controls="space-join-qr" className={actionClass}>
-                {qrImage ? detail("hideRoomQr") : t("list.joinWithQr")}
-              </button>
-            </div>
-            {qrBusy ? <p role="status" className="mb-0 mt-2 text-sm text-slate-600">{t("qr.generating")}</p> : null}
-            <div id="space-join-qr" hidden={!qrImage}>
-              {qrImage ? <Image src={qrImage} alt={t("qr.imageAlt")} width={256} height={256} unoptimized className="mt-3 h-auto max-w-full rounded-xl border border-solid border-slate-200" /> : null}
-            </div>
-            {renderNotice("sharing")}
+            <p className="mb-3 mt-0 text-sm text-slate-700">{detail("sharedEntrance")}</p>
+            <SpaceJoinLinks code={code} />
           </div>
         </details>
 

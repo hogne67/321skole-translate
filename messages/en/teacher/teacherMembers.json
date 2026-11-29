@@ -135,9 +135,19 @@
     },
     "staff": {
       "email": "Email",
-      "accountHint": "The person you invite needs an existing account.",
-      "invite": "Invite",
-      "inviting": "Inviting…"
+      "accountHint": "Access is granted immediately to an existing teacher account with a verified email address.",
+      "invite": "Grant access",
+      "inviting": "Granting access…",
+      "chooseRole": "Choose a role",
+      "verifiedAccountMissing": "No enabled account found with this verified email address.",
+      "failed": "Could not grant access. Please try again.",
+      "added": "{name} has access to the room."
+    },
+    "access": {
+      "inactive": "No active room access",
+      "codeDisabled": "Pupil code access is disabled",
+      "schoolStaff": "Requires an active school assignment",
+      "substituteUntil": "Until {date}"
     },
     "roles": {
       "member": "Member",
@@ -217,9 +227,9 @@
       "suffix": "on members."
     },
     "sections": {
-      "addTitle": "Add members",
+      "addTitle": "Add member",
       "createCodePupil": "Invite a student without an account",
-      "inviteStaff": "Invite a co-teacher or observer",
+      "inviteStaff": "Add a co-teacher or observer",
       "manageTitle": "Member list",
       "memberDetails": "Technical details",
       "roomDetails": "Room details"

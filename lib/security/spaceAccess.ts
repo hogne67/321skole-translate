@@ -24,6 +24,10 @@ export function isSpaceTeachingMember(data: Record<string, unknown> | null | und
       ["co_teacher", "substitute"].includes(String(data.staffRole ?? "")));
 }
 
+export function isSpaceStaffMember(data: Record<string, unknown> | undefined): boolean {
+  return isSpaceTeachingMember(data) || data?.role === "observer" || data?.staffRole === "observer";
+}
+
 export function isActiveSpaceCoTeacher(data: Record<string, unknown> | null | undefined): boolean {
   const role = data?.role;
   return isActiveSpaceMember(data) && (data?.staffRole || role) === "co_teacher"

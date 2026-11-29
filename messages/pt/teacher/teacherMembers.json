@@ -135,9 +135,19 @@
     },
     "staff": {
       "email": "E-mail",
-      "accountHint": "A pessoa convidada precisa ter uma conta.",
-      "invite": "Convidar",
-      "inviting": "Convidando…"
+      "accountHint": "O acesso é concedido imediatamente a uma conta de professor com e-mail verificado.",
+      "invite": "Conceder acesso",
+      "inviting": "Concedendo acesso…",
+      "chooseRole": "Escolha uma função",
+      "verifiedAccountMissing": "Nenhuma conta ativa foi encontrada com este e-mail verificado.",
+      "failed": "Não foi possível conceder acesso. Tente novamente.",
+      "added": "{name} tem acesso à sala."
+    },
+    "access": {
+      "inactive": "Sem acesso ativo à sala",
+      "codeDisabled": "O acesso por código de aluno está desativado",
+      "schoolStaff": "Requer vínculo ativo com a escola",
+      "substituteUntil": "Até {date}"
     },
     "roles": {
       "member": "Membro",
@@ -217,9 +227,9 @@
       "suffix": "nos membros."
     },
     "sections": {
-      "addTitle": "Adicionar membros",
+      "addTitle": "Adicionar membro",
       "createCodePupil": "Convidar aluno sem conta",
-      "inviteStaff": "Convidar professor auxiliar ou observador",
+      "inviteStaff": "Adicionar professor auxiliar ou observador",
       "manageTitle": "Lista de membros",
       "memberDetails": "Detalhes técnicos",
       "roomDetails": "Detalhes da sala"

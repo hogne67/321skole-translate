@@ -1,6 +1,5 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
-import { accountErrorStatus } from "@/lib/security/accountAccess.server";
-import { isSpaceTeachingMember } from "@/lib/security/spaceAccess";
+import { AccountAccessError, accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import "server-only";
 
 import { NextResponse } from "next/server";
@@ -159,27 +158,6 @@ async function loadUserProfileAccess(
   };
 }
 
-async function isSpaceOwner(
-  db: FirebaseFirestore.Firestore,
-  spaceId: string,
-  uid: string
-): Promise<boolean> {
-  const snap = await db.collection("spaces").doc(spaceId).get();
-  if (!snap.exists) return false;
-  return (await getSpaceAccess(db, spaceId, uid)).owner;
-}
-
-async function isSpaceCoTeacher(
-  db: FirebaseFirestore.Firestore,
-  spaceId: string,
-  uid: string
-): Promise<boolean> {
-  const snap = await db.collection("spaceMembers").doc(`${spaceId}_${uid}`).get();
-  if (!snap.exists) return false;
-  const d = (snap.data() ?? {}) as Record<string, unknown>;
-  return isSpaceTeachingMember(d);
-}
-
 
 export async function POST(
   req: Request,
@@ -198,13 +176,12 @@ export async function POST(
     const decoded = await auth.verifyIdToken(token);
     const uid = decoded.uid;
 
-    const [profile, owner] = await Promise.all([
+    const [profile, access] = await Promise.all([
       loadUserProfileAccess(db, uid),
-      isSpaceOwner(db, spaceId, uid),
+      getSpaceAccess(db, spaceId, uid),
     ]);
-    const coTeacher = !owner && await isSpaceCoTeacher(db, spaceId, uid);
 
-    if (!profile.isAdmin && !owner && !coTeacher) {
+    if (!access.canTeach) {
       return json({ error: "No access (owner/admin required)" }, 403);
     }
 
@@ -233,6 +210,9 @@ export async function POST(
     const now = new Date();
 
     const result = await db.runTransaction(async (tx) => {
+      const current = await getSpaceAccess(db, spaceId, uid, tx);
+      assertActiveProfile(current.profile, decoded);
+      if (!current.canTeach) throw new AccountAccessError("No teaching access to this room", 403, "space/teaching-access");
       const usageSnap = await tx.get(usageRef);
       const usage = (usageSnap.exists ? (usageSnap.data() as UsageDoc) : null) ?? null;
       const usedBefore = readUsed(usage, bucket);

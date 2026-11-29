@@ -168,7 +168,7 @@
       "saveFailed": "Kunne ikke lagre endringen. Prøv igjen.",
       "copyFailed": "Kunne ikke kopiere. Prøv igjen.",
       "qrFailed": "Kunne ikke lage QR-koden. Prøv igjen.",
-      "sharedEntrance": "Romlenken og rom-QR fyller inn romkoden. Eleven oppgir også sin personlige elevkode.",
+      "sharedEntrance": "Lenken og QR-koden fyller inn romkoden. Eleven ber om å bli med, og læreren godkjenner.",
       "backToRooms": "Alle rom",
       "roomCode": "Romkode",
       "codeMissing": "Mangler",

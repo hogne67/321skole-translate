@@ -141,9 +141,40 @@ service cloud.firestore {
     }
 
     function memberAllowedInSpace(spaceId, member) {
-      return isActiveSpaceMemberData(member) && (member.get("role", "") != "student"
+      return isActiveSpaceMemberData(member)
+        && (!(member.get("role", "") in ["teacher", "co_teacher", "observer"]
+          || member.get("staffRole", "") in ["co_teacher", "substitute", "observer"])
+          || schoolAllowsRoomStaff(spaceData(spaceId)))
+        && (member.get("role", "") != "student"
         || ((!('schoolPupilAccountUid' in member) || transferredPupilAccountSession(member))
           && schoolAllowsPupilAccess(spaceData(spaceId).get("schoolId", null), pupilMembershipRequiresCode(member))));
+    }
+
+    function schoolAllowsRoomStaff(space) {
+      let schoolId = space.get("schoolId", null);
+      return schoolId == null || spaceOwnerUid(space) == myUid()
+        || (schoolId is string && schoolId.size() > 0 && schoolId.matches('^[^/ \\t\\r\\n]([^/]*[^/ \\t\\r\\n])?$')
+          && (space.get("kind", "") in ["family", "parent_group"]
+            || activeRoomStaffProfile(schoolId)));
+    }
+
+    function activeRoomStaffProfile(schoolId) {
+      let profile = myUser();
+      return profile.get("schoolId", null) == schoolId && profile.get("schoolStatus", "") == "active"
+        && activeRoomStaffAssignment(schoolId, profile.get("schoolRole", ""));
+    }
+
+    function activeRoomStaffAssignment(schoolId, role) {
+      let schoolPath = /databases/$(database)/documents/schools/$(schoolId);
+      let memberPath = /databases/$(database)/documents/schools/$(schoolId)/members/$(myUid());
+      let school = exists(schoolPath) ? get(schoolPath).data : {};
+      let member = exists(memberPath) ? get(memberPath).data : {};
+      return role in ["school_teacher", "school_admin"]
+        && school.get("status", "") == "active"
+        && member.get("uid", "") == myUid()
+        && member.get("schoolId", schoolId) == schoolId
+        && member.get("status", "") == "active"
+        && member.get("role", "") == role;
     }
 
     function transferredPupilAccountSession(member) {
@@ -170,8 +201,8 @@ service cloud.firestore {
         ? get(myMemberPath(spaceId)).data : {};
       return signedIn()
         && (
-          (("role" in member) && (member.role == "teacher" || member.role == "co_teacher"))
-          || (("staffRole" in member) && (member.staffRole == "co_teacher" || member.staffRole == "substitute"))
+          member.get("role", "") in ["teacher", "co_teacher"]
+          || member.get("staffRole", "") in ["co_teacher", "substitute"]
         ) && memberAllowedInSpace(spaceId, member);
     }
 
@@ -1133,12 +1164,11 @@ service cloud.firestore {
           && (request.resource.data.sectionFeedback is map);
       }
 
-      allow read: if accountEnabled() && ((isSpaceMember(spaceId) && isWritingSubOwner()) || canWritingTeacherRead());
+      allow read: if accountEnabled() && (canWritingTeacherRead() || (isSpaceMember(spaceId) && isWritingSubOwner()));
       allow create: if accountEnabled() && (signedIn() && isSpaceMember(spaceId)
         && studentSubmissionCreate(spaceId, activityId, subId, true));
-      allow update: if accountEnabled() && ((signedIn() && isSpaceMember(spaceId)
-        && studentSubmissionUpdate(spaceId, activityId, subId, true))
-        || (canWritingTeacherRead() && (writingTeacherReviewUpdateOnly() || writingTeacherSectionFeedbackUpdateOnly())));
+      allow update: if accountEnabled() && ((canWritingTeacherRead() && (writingTeacherReviewUpdateOnly() || writingTeacherSectionFeedbackUpdateOnly()))
+        || (signedIn() && isSpaceMember(spaceId) && studentSubmissionUpdate(spaceId, activityId, subId, true)));
       allow delete: if accountEnabled() && (isAdmin() || isSpaceOwner(spaceId));
     }
 
@@ -1172,12 +1202,8 @@ service cloud.firestore {
     return subId == (spaceId + "_" + assignmentId + "_" + myUid());
   }
 
-  function canTeacherReadHere() {
-    return signedIn() && canTeachInSpace(spaceId);
-  }
-
-  allow read: if accountEnabled() && ((isSpaceMember(spaceId)
-    && (isSubOwner() || isParticipantSubOwner() || isOwnSubmissionId())) || canTeacherReadHere());
+  allow read: if accountEnabled() && (canTeachInSpace(spaceId) || (isSpaceMember(spaceId)
+    && (isSubOwner() || isParticipantSubOwner() || isOwnSubmissionId())));
 
   allow create: if accountEnabled() && ((signedIn() && isSpaceMember(spaceId)
     && studentSubmissionCreate(spaceId, assignmentId, subId, false))
@@ -1255,7 +1281,7 @@ match /spaces/{spaceId}/lessons/{assignmentId}/parentReviews/{uid} {
           && canTeachInSpace(spaceIdFromDoc());
       }
 
-      allow read: if accountEnabled() && (isAdmin() || isOwnerDoc() || isParticipantOwnerDoc() || canTeacherReadIndex());
+      allow read: if accountEnabled() && (isAdmin() || isOwnerDoc() || canTeacherReadIndex() || isParticipantOwnerDoc());
 
 
       function indexActivity(data) { return data.get("assignmentId", data.get("activityId", data.get("lessonId", ""))); }

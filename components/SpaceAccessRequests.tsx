@@ -79,9 +79,9 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
     ...requests.map(row => ({ ...row, kind: "code" as const })),
   ];
   if (!showAccountRequests && !rows.length) return null;
-  return <section aria-labelledby="access-requests-title" className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-    <h2 id="access-requests-title" className="text-lg font-semibold">{t("title")}</h2>
-    <p className="mt-1 text-sm">{t("description")}</p>
+  return <section aria-labelledby="access-requests-title" className={`mt-4 rounded-2xl border px-4 py-3 ${rows.length ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-white"}`}>
+    <h2 id="access-requests-title" className="m-0 text-lg font-semibold">{t("title")}</h2>
+    {rows.length > 0 && <p className="mt-1 text-sm">{t("description")}</p>}
     {error || listFailed ? <p role="alert" className="mt-2 text-sm text-red-700">{error || t("listFailed")}</p> : null}
     {rows.length ? <ul className="mt-3 space-y-3">
       {rows.map(row => <li key={`${row.kind}:${row.id}`} className="rounded-xl border bg-white p-3">
@@ -100,6 +100,6 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
           </div>
         </form>
       </li>)}
-    </ul> : !listFailed ? <p className="mt-2 text-sm">{t("empty")}</p> : null}
+    </ul> : !listFailed ? <p className="mb-0 mt-1 text-sm text-slate-600">{t("empty")}</p> : null}
   </section>;
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { isGloballyEnabled } from "./accountAccess.server";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
-import { isActiveSpaceMember, isCurrentSpaceSubstitute, isSchoolSpace, isSpaceTeachingMember } from "./spaceAccess";
+import { isActiveSpaceMember, isCurrentSpaceSubstitute, isSchoolSpace, isSpaceStaffMember, isSpaceTeachingMember } from "./spaceAccess";
 import { hasSpaceOwnerAccess } from "./spaceOwnership";
 import { schoolAllowsPupilMembership } from "./schoolPupilAccess.server";
 
@@ -12,16 +12,50 @@ function actorProvider(uid: string, actor?: SpaceAccessActor) {
   return actor?.uid === uid ? actor.firebase?.sign_in_provider : undefined;
 }
 
+export function hasActiveSchoolStaffAssignment(
+  schoolId: string,
+  uid: string,
+  profile: Record<string, unknown> | undefined,
+  member: Record<string, unknown> | undefined,
+): boolean {
+  const role = member?.role;
+  return isGloballyEnabled(profile) && profile?.schoolId === schoolId && profile.schoolStatus === "active"
+    && (role === "school_teacher" || role === "school_admin") && profile.schoolRole === role
+    && member?.uid === uid && (member.schoolId === undefined || member.schoolId === schoolId)
+    && member.status === "active";
+}
+
+async function schoolAllowsStaffMembership(
+  read: (path: string) => Promise<FirebaseFirestore.DocumentSnapshot>,
+  uid: string,
+  space: Record<string, unknown> | undefined,
+  member: Record<string, unknown> | undefined,
+  profile: Record<string, unknown> | undefined,
+): Promise<boolean> {
+  const schoolId = space?.schoolId;
+  if (schoolId == null || !isSpaceStaffMember(member) || hasSpaceOwnerAccess(space, uid, member)) return true;
+  if (typeof schoolId !== "string" || !schoolId || schoolId.trim() !== schoolId || schoolId.includes("/")) return false;
+  if (!isSchoolSpace(space, schoolId)) return true;
+  if (profile?.schoolId !== schoolId || profile.schoolStatus !== "active") return false;
+
+  const [school, assignment] = await Promise.all([read(`schools/${schoolId}`), read(`schools/${schoolId}/members/${uid}`)]);
+  return school.get("status") === "active" && hasActiveSchoolStaffAssignment(schoolId, uid, profile, assignment.data());
+}
+
 export async function getActiveSpaceMembership(db: Firestore, spaceId: string, uid: string, transaction?: Transaction, actor?: SpaceAccessActor) {
   const read = (path: string) => transaction ? transaction.get(db.doc(path)) : db.doc(path).get();
-  if (!isGloballyEnabled((await read(`users/${uid}`)).data())) return { ok: false, participantId: uid };
+  const profile = (await read(`users/${uid}`)).data();
+  if (!isGloballyEnabled(profile)) return { ok: false, participantId: uid };
   const canonical = await read(`spaceMembers/${spaceId}_${uid}`);
   // A tombstone is authoritative; a stale legacy access must not undo revocation.
   if (canonical.exists) {
     const data = canonical.data();
-    const active = isActiveSpaceMember(data);
-    const ok = active && (data?.role !== "student"
-      || await schoolAllowsPupilMembership(db, (await read(`spaces/${spaceId}`)).get("schoolId"), data, actorProvider(uid, actor), transaction));
+    let ok = isActiveSpaceMember(data);
+    if (ok && (data?.role === "student" || isSpaceStaffMember(data))) {
+      const space = (await read(`spaces/${spaceId}`)).data();
+      ok = await schoolAllowsStaffMembership(read, uid, space, data, profile)
+        && await schoolAllowsPupilMembership(db, space?.schoolId, data, actorProvider(uid, actor), transaction);
+    }
     return { ok, participantId: typeof data?.participantId === "string" ? data.participantId : uid };
   }
   // Firebase rules use the canonical key. Legacy rows must not grant extra API access.
@@ -38,6 +72,7 @@ export async function getSpaceAccess(db: Firestore, spaceId: string, uid: string
   const member = memberSnap.data();
   const enabled = isGloballyEnabled(profile);
   const active = enabled && isActiveSpaceMember(member)
+    && await schoolAllowsStaffMembership(read, uid, space, member, profile)
     && await schoolAllowsPupilMembership(db, space?.schoolId, member, actorProvider(uid, actor), transaction);
   const admin = enabled && (profile?.role === "admin" || profile?.roles?.admin === true);
   const owner = enabled && hasSpaceOwnerAccess(space, uid, memberSnap.exists ? member : null);
@@ -53,7 +88,7 @@ export async function getSpaceAccess(db: Firestore, spaceId: string, uid: string
       assignment.get("status") === "active" && isCurrentSpaceSubstitute(member);
   }
   // School administration does not grant access to teaching or pupil content.
-  const canTeach = !!space && enabled && (admin || owner || isSpaceTeachingMember(member));
+  const canTeach = !!space && enabled && (admin || owner || (active && isSpaceTeachingMember(member)));
   return { exists: !!space, space, profile, member, active, owner, canTeach, substitute,
     canRead: !!space && (canTeach || active), participantId: active && typeof member?.participantId === "string" ? member.participantId : uid };
 }
