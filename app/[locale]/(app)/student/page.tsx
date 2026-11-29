@@ -8,6 +8,7 @@ import { useContext, useEffect, useState } from "react";
 import { DashboardIntro } from "@/components/DashboardIntro";
 import { StudentDashboardAssignments } from "@/components/StudentDashboardAssignments";
 import { StudentGuestEntry } from "@/components/StudentGuestEntry";
+import { StudentSelfStudyDashboard } from "@/components/StudentSelfStudyDashboard";
 import { SpacePupilContext } from "@/components/SpacePupilMenu";
 import { DashboardShortcutRow } from "@/components/DashboardShortcutRow";
 import DashboardInfoLinks from "@/components/DashboardInfoLinks";
@@ -258,7 +259,7 @@ export default function StudentDashboard() {
   const t = useTranslations("dashboard");
   const content = useTranslations("content.student");
 
-  const { user, profile } = useUserProfile();
+  const { user, profile, loading: profileLoading } = useUserProfile();
   const pupil = useContext(SpacePupilContext);
   const pupilAccess = user?.isAnonymous && pupil?.uid === user.uid ? pupil : null;
   const pupilName = pupilAccess?.status === "active" ? pupilAccess.name : null;
@@ -348,6 +349,7 @@ export default function StudentDashboard() {
   const studentAccessMode = getStudentAccessMode(profile, { isAnonymous: isAnon,
     isFeideLinked: user?.providerData.some((provider) => provider.providerId === "oidc.feide") });
   const isSpaceOnly = studentAccessMode === "space_only";
+  const showSelfStudy = !profileLoading && !isSpaceOnly && profile?.role === "student" && profile.disabled !== true;
   const needsOnboarding = !isAnon && profile?.onboardingComplete !== true;
   const showGuestEntry = isAnon && !isCodePupil && !needsNewCode;
 
@@ -468,6 +470,8 @@ export default function StudentDashboard() {
           ) : null
         }
       /> : null}
+
+      {showSelfStudy && user ? <StudentSelfStudyDashboard key={user.uid} uid={user.uid} /> : null}
 
       <InstallAppButton />
 
@@ -632,7 +636,7 @@ export default function StudentDashboard() {
         </section>
       )}
 
-      {currentAssignmentLoad && (!showGuestEntry || hasSpaces) && (
+      {currentAssignmentLoad && (hasSpaces || (!showGuestEntry && (!showSelfStudy || assignmentsFailed))) && (
         <section style={dashboardSectionStyle}>
           <div style={sectionInsetStyle}>
             <div style={sectionCardBlueStyle}>
@@ -795,7 +799,7 @@ export default function StudentDashboard() {
 
       {showStudentQuizSection ? <QuizDashboardSection locale={locale} /> : null}
 
-      {!isSpaceOnly ? (
+      {!isSpaceOnly && !showSelfStudy ? (
         <section style={dashboardSectionStyle}>
           <div style={sectionInsetStyle}>
             <div style={sectionCardBlueStyle}>

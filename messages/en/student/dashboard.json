@@ -60,6 +60,15 @@
         "upgrade": "Upgrade"
       }
     },
+    "selfStudy": {
+      "title": "Self-study",
+      "findAssignments": "Find assignments",
+      "continueTitle": "Pick up where you left off",
+      "lastSaved": "Last saved {date}",
+      "loading": "Loading your drafts…",
+      "loadFailed": "Could not load your drafts.",
+      "empty": "Save your answers in an assignment to pick up where you left off."
+    },
     "quickLinks": {
       "title": "Quick links",
       "library": "Open library",

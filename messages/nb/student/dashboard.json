@@ -60,6 +60,15 @@
         "upgrade": "Oppgrader"
       }
     },
+    "selfStudy": {
+      "title": "Egenstudier",
+      "findAssignments": "Finn oppgaver",
+      "continueTitle": "Fortsett der du slapp",
+      "lastSaved": "Sist lagret {date}",
+      "loading": "Henter kladdene dine …",
+      "loadFailed": "Kunne ikke hente kladdene dine.",
+      "empty": "Når du lagrer svar i en oppgave, kan du fortsette her."
+    },
     "quickLinks": {
       "title": "Hurtiglenker",
       "library": "Åpne bibliotek",

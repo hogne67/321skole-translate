@@ -60,6 +60,15 @@
         "upgrade": "Atualizar plano"
       }
     },
+    "selfStudy": {
+      "title": "Estudo individual",
+      "findAssignments": "Encontrar atividades",
+      "continueTitle": "Continue de onde parou",
+      "lastSaved": "Último salvamento em {date}",
+      "loading": "Carregando seus rascunhos…",
+      "loadFailed": "Não foi possível carregar seus rascunhos.",
+      "empty": "Salve suas respostas em uma atividade para continuar daqui."
+    },
     "quickLinks": {
       "title": "Acessos rápidos",
       "library": "Abrir biblioteca",

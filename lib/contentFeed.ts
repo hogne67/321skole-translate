@@ -799,13 +799,16 @@ async function fetchMySubmissions(db: Firestore, uid: string, mode: AppMode, loc
   return results;
 }
 
+function myPracticeSubmissionsQuery(db: Firestore, uid: string) {
+  return query(collection(db, "practiceSubmissions"), where("uid", "==", uid));
+}
+
 async function fetchMyPracticeSubmissions(db: Firestore, uid: string, mode: AppMode, locale: string) {
   const results: ContentItem[] = [];
 
   try {
     const qy = query(
-      collection(db, "practiceSubmissions"),
-      where("uid", "==", uid),
+      myPracticeSubmissionsQuery(db, uid),
       orderBy("updatedAt", "desc"),
       limit(MY_CONTENT_QUERY_LIMIT)
     );
@@ -903,6 +906,54 @@ async function fetchMyPracticeSubmissions(db: Firestore, uid: string, mode: AppM
   }
 
   return results;
+}
+
+async function getResumableLesson(db: Firestore, uid: string, lessonId: string) {
+  for (const source of ["published_lessons", "lessons"] as const) {
+    const snap = await getDoc(doc(db, source, lessonId)).catch((error: unknown) => {
+      if ((error as { code?: string })?.code === "permission-denied") return null;
+      throw error;
+    });
+    if (!snap?.exists()) continue;
+
+    const lesson = snap.data();
+    if (source === "lessons" && lesson.ownerId !== uid) return null;
+    if (source === "published_lessons" && lesson.isActive === false) return null;
+    if (lesson.deletedAt || isArchived(lesson)) return null;
+    return lesson;
+  }
+  return null;
+}
+
+export async function loadRecentStudentDrafts(db: Firestore, uid: string) {
+  const ownSubmissions = myPracticeSubmissionsQuery(db, uid);
+  const snap = await getDocs(query(ownSubmissions, orderBy("updatedAt", "desc"), limit(MY_CONTENT_QUERY_LIMIT)))
+    .catch((error: unknown) => {
+      if ((error as { code?: string })?.code !== "failed-precondition") throw error;
+      return getDocs(ownSubmissions);
+    });
+
+  const prefix = `${uid}_`;
+  const candidates = snap.docs.flatMap((row) => {
+    const data = row.data();
+    const status = (pickStatus(data) ?? "draft").trim().toLowerCase();
+    if (status !== "draft" || !hasSavedAnswers(data) || data.deletedAt || isArchived(data)) return [];
+    if (data.courseId || data.source === "course" || data.spaceId || data.assignmentId) return [];
+    // The lesson page reloads the draft using the lesson ID from the link.
+    if (!row.id.startsWith(prefix) || row.id.length === prefix.length) return [];
+    return [{ lessonId: row.id.slice(prefix.length), title: pickTitle(data), updatedAt: pickUpdated(data) }];
+  }).sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0));
+
+  const recentDraftLimit = 3;
+  const drafts: typeof candidates = [];
+  for (let offset = 0; offset < candidates.length && drafts.length < recentDraftLimit; offset += recentDraftLimit) {
+    const batch = await Promise.all(candidates.slice(offset, offset + recentDraftLimit).map(async (candidate) => {
+      const lesson = await getResumableLesson(db, uid, candidate.lessonId);
+      return lesson ? { ...candidate, title: pickTitle(lesson) || candidate.title } : null;
+    }));
+    drafts.push(...batch.filter((draft) => draft !== null));
+  }
+  return drafts.slice(0, recentDraftLimit);
 }
 
 async function fetchMySpaceSubmissions(db: Firestore, uid: string, locale: string, warnings: string[]) {
