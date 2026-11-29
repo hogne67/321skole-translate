@@ -42,7 +42,7 @@ export default async function SchoolAiGuidelinesPage() {
   const text = copyFor(locale);
 
   return (
-    <main lang={locale} className="min-h-screen bg-slate-50 text-slate-950">
+    <main lang={locale} className="min-h-screen bg-slate-50 text-slate-950 [overflow-wrap:anywhere]">
       <TrustNavigation locale={locale} currentPath="/school/ai-guidelines" />
 
       <section className="bg-white">
