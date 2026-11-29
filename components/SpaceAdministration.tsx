@@ -6,21 +6,25 @@ import { ArrowLeft, ChevronDown, Copy, Pencil, Printer, Settings2, Users } from 
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
 import SpaceJoinLinks from "./SpaceJoinLinks";
+import SpaceRoomClosureAction from "./SpaceRoomClosureAction";
+import SpaceRoomClosedNotice from "./SpaceRoomClosedNotice";
 import { db } from "@/lib/firebase";
 import { getSpaceJoinCode } from "@/lib/spaceCode";
 import { isLessonAiFeedbackDisabled } from "@/lib/security/lessonAiFeedbackPolicy";
 import { isWritingAiDisabled } from "@/lib/security/writingAiPolicy";
 import type { SpaceDoc } from "@/lib/spacesClient";
+import { canChangeSpaceRoomClosure, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import type { TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 
 const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 type Notice = { area: "code" | "name" | "ai"; text: string; error?: boolean };
 
-export default function SpaceAdministration({ spaceId, space, area, canControl, canSetLessonAiFeedbackPolicy }: {
+export default function SpaceAdministration({ spaceId, space, area, canControl, canSetLessonAiFeedbackPolicy, isOwner }: {
   spaceId: string;
   space: SpaceDoc;
   area: TeacherSpaceArea;
   canControl: boolean;
+  isOwner: boolean;
   canSetLessonAiFeedbackPolicy: boolean;
 }) {
   const t = useTranslations("spaces");
@@ -32,6 +36,7 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const code = getSpaceJoinCode(space);
+  const closed = isSpaceRoomClosed(space);
   const lessonAiFeedbackDisabled = isLessonAiFeedbackDisabled(space);
   const writingAiDisabled = isWritingAiDisabled(space);
   const roomName = String(space.title ?? "");
@@ -155,7 +160,7 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
               <div className="text-xs font-semibold text-emerald-900">{detail("roomCode")}</div>
               <div className="break-all font-mono text-xl font-bold leading-tight tracking-wide text-emerald-950">{code || detail("codeMissing")}</div>
             </div>
-            <button type="button" disabled={!code} onClick={() => void copyCode()} className={actionClass}>
+            <button type="button" disabled={!code || closed} onClick={() => void copyCode()} className={actionClass}>
               <Copy aria-hidden="true" className="h-4 w-4" />
               {t("list.copyCodeTitle")}
             </button>
@@ -165,17 +170,21 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
       </header>
 
       <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-4">
-        <SpaceJoinLinks code={code}>
+        {closed ? <SpaceRoomClosedNotice teaching /> : null}
+        <SpaceJoinLinks code={code} sharingDisabled={closed}>
           <Link href={`${basePath}/members`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
             <Users aria-hidden="true" className="h-4 w-4" />
             {detail("members")}
           </Link>
-          <Link href={`${basePath}/print`} className={actionClass}>
-            <Printer aria-hidden="true" className="h-4 w-4" />
-            {t("list.printRoom")}
-          </Link>
+          {!closed ? (
+            <Link href={`${basePath}/print`} className={actionClass}>
+              <Printer aria-hidden="true" className="h-4 w-4" />
+              {t("list.printRoom")}
+            </Link>
+          ) : null}
+          {isOwner && canChangeSpaceRoomClosure(space) ? <SpaceRoomClosureAction spaceId={spaceId} closed={closed} /> : null}
         </SpaceJoinLinks>
-        <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p>
+        {!closed ? <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p> : null}
       </div>
 
       {canSetLessonAiFeedbackPolicy ? (

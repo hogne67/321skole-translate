@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { getSpaceAccess, ownsSpaceSubmission } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { matchesTransferredSchoolSubmission, transferredSchoolParticipant } from "@/lib/server/transferredSchoolSubmissions";
 
 function json(data: unknown, status = 200) {
@@ -65,6 +66,7 @@ export async function POST(req: Request) {
                 const access = await getSpaceAccess(db, spaceId, uid, tx, decoded);
                 assertActiveProfile(access.profile, decoded);
                 if (!access.canRead || !ownsSpaceSubmission(data, uid, access.participantId)) return json({ error: "Forbidden" }, 403);
+                if (isSpaceRoomClosed(access.space)) return json({ error: "room_closed" }, 409);
                 if (data.uid !== uid) {
                     const participantId = roomSubmission && await transferredSchoolParticipant(db, spaceId, uid, access, tx);
                     if (!participantId || !await matchesTransferredSchoolSubmission(db, spaceId, uid, participantId, found.id, data, tx)) {

@@ -1,5 +1,15 @@
 {
   "spaces": {
+    "roomClosure": {
+      "close": "Lukk rom",
+      "reopen": "Gjenåpne rom",
+      "saving": "Lagrer …",
+      "failed": "Kunne ikke endre romstatus. Prøv igjen.",
+      "confirmClose": "Lukke rommet? Elevene kan fortsatt lese tidligere arbeid. Nye innmeldinger, tildelinger og leveringer settes på pause.",
+      "teacherNotice": "Rommet er lukket. Du kan fortsatt åpne og vurdere mottatte besvarelser.",
+      "studentNotice": "Rommet er lukket. Du kan fortsatt lese tidligere oppgaver, arbeid og tilbakemeldinger.",
+      "joinPaused": "Rommet er lukket for nye innmeldinger."
+    },
     "areas": {
       "label": "Romlister",
       "school": "Skolerom",

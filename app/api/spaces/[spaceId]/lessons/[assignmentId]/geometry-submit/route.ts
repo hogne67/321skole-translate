@@ -1,5 +1,6 @@
 import { accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import {
   retainedSubmissionIdentity, SubmissionWriteError, validateStoredStudentSubmission, validateStoredSubmissionIndex,
 } from "@/lib/security/studentSubmissionPolicy";
@@ -84,6 +85,7 @@ export async function POST(req: Request, context: RouteContext) {
       const access = await getSpaceAccess(db, spaceId, uid, tx, decoded);
       assertActiveProfile(access.profile, decoded);
       if (!access.active) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      if (isSpaceRoomClosed(access.space)) throw new SubmissionWriteError("room_closed", 409);
       if (!(await tx.get(lessonRef)).exists) return NextResponse.json({ ok: false, error: "Assignment not found" }, { status: 404 });
       const { participantId } = access;
       const linkedAccount = access.member?.schoolPupilAccountUid === uid;

@@ -3,6 +3,8 @@ import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 
 import { getSubmissionStatus } from "@/lib/submissions/status";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { useSpaceRoomClosed } from "@/lib/useSpaceRoomClosed";
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -152,6 +154,7 @@ export default function StudentPodcastWorkshopPage() {
   const isTeacherPreview = searchParams.get("preview") === "teacher";
 
   const [uid, setUid] = useState<string | null>(null);
+  const roomClosed = useSpaceRoomClosed(spaceId, uid);
   const [isAnon, setIsAnon] = useState(true);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const [assignment, setAssignment] = useState<AssignmentDoc | null>(null);
@@ -253,7 +256,7 @@ export default function StudentPodcastWorkshopPage() {
   }, [assignmentId, config, spaceId, submissionId]);
 
   async function save(nextStatus: "draft" | "submitted") {
-    if (!uid || !config) return;
+    if (roomClosed || !uid || !config) return;
     if (nextStatus === "submitted" && activeRoom !== "final") {
       setMsg(t("podcastWorkshop.goToFinalBeforeSubmit"));
       return;
@@ -351,7 +354,7 @@ export default function StudentPodcastWorkshopPage() {
   const hasTeacherFeedback = hasPodcastTeacherFeedback(feedback);
   const lockedByFinalReview = normalizedStatus === "reviewed" || normalizedStatus === "approved";
   const waitingForTeacher = normalizedStatus === "submitted" && !hasTeacherFeedback;
-  const canEdit = !lockedByFinalReview && !waitingForTeacher;
+  const canEdit = !roomClosed && !lockedByFinalReview && !waitingForTeacher;
   const submitLabel =
     normalizedStatus === "submitted" && hasTeacherFeedback
       ? t("actions.resubmit")
@@ -364,6 +367,7 @@ export default function StudentPodcastWorkshopPage() {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 p-3 pb-28">
       <SpacePupilIdentity spaceId={spaceId} returnToContent={Boolean(returnHref)} />
+      {roomClosed ? <SpaceRoomClosedNotice /> : null}
       <Link href={returnHref ?? `/student/spaces/${spaceId}`} className="text-sm font-semibold text-emerald-900 underline">
         {returnHref ? tContent("backToContent") : t("actions.backToSpace")}
       </Link>

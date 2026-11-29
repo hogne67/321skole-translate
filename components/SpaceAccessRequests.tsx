@@ -9,8 +9,8 @@ type NamedRequest = { id: string; name: string };
 type AccountOrPupilRequest = NamedRequest & { kind: "account" | "school-pupil" };
 type RequestRow = SpaceAccessRequest & { kind: "code" } | AccountOrPupilRequest;
 
-export default function SpaceAccessRequests({ spaceId, user, requests, showAccountRequests }: {
-  spaceId: string; user: User; requests: SpaceAccessRequest[]; showAccountRequests: boolean;
+export default function SpaceAccessRequests({ spaceId, user, requests, showAccountRequests, roomClosed = false }: {
+  spaceId: string; user: User; requests: SpaceAccessRequest[]; showAccountRequests: boolean; roomClosed?: boolean;
 }) {
   const t = useTranslations("teacherMembers.approval");
   const [codes, setCodes] = useState<Record<string, string>>({});
@@ -54,7 +54,7 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
   }, [spaceId, user, showAccountRequests]);
 
   async function decide({ id, kind }: RequestRow, action: "approve" | "reject") {
-    if (busy) return;
+    if (busy || (roomClosed && action === "approve")) return;
     setBusy(id); setError(null);
     try {
       const response = await fetch(`/api/teacher/spaces/${encodeURIComponent(spaceId)}/members/${encodeURIComponent(id)}/access-request`, {
@@ -95,7 +95,7 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
               disabled={busy !== null} className="mt-1 w-40 rounded-lg border px-2 py-2 font-mono" />
           </> : null}
           <div className="mt-2 flex gap-2">
-            <button type="submit" disabled={busy !== null} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("approve")}</button>
+            <button type="submit" disabled={busy !== null || roomClosed} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("approve")}</button>
             <button type="button" disabled={busy !== null} onClick={() => void decide(row, "reject")} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">{t("reject")}</button>
           </div>
         </form>

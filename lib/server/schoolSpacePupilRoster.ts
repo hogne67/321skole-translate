@@ -6,6 +6,7 @@ import { isActiveSpaceCoTeacher, isActiveSpaceMember, isSchoolSpace } from "@/li
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { validSubmissionPart } from "@/lib/security/studentSubmissionPolicy";
 import { joinText } from "@/lib/spaceJoinPolicy";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
 import {
   activeSchoolEnrollment, availableSchoolRoom, createSchoolPupilCode, documentId, hasSchoolPupilCodeFormat,
@@ -82,7 +83,8 @@ async function authorizeSchoolRoomTeacher(
     throw new SchoolPupilError("pupil_forbidden", 403);
   }
   if (!availableSchoolRoom(current.space ?? undefined)) throw new SchoolPupilError("pupil_room_unavailable", 409);
-  return { school, schoolId, schoolActive: schoolDoc.get("status") === "active", pupilCodesAllowed: schoolDoc.get("allowPupilCodeAccess") !== false };
+  return { school, schoolId, schoolActive: schoolDoc.get("status") === "active",
+    pupilCodesAllowed: schoolDoc.get("allowPupilCodeAccess") !== false, roomClosed: isSpaceRoomClosed(current.space) };
 }
 
 async function readTarget(a: SchoolRoomTeacher, tx: Transaction, targetId: string) {
@@ -294,7 +296,7 @@ export async function rotateSchoolPupilCode(a: RoomActor, targetMemberId: unknow
 }
 
 export async function decideSchoolPupilRoomRequest(a: RoomActor, tx: Transaction, pupilId: string, action: "approve" | "reject") {
-  const { school, schoolId, schoolActive, pupilCodesAllowed } = await authorizeSchoolRoomTeacher(a, tx, {});
+  const { school, schoolId, schoolActive, pupilCodesAllowed, roomClosed } = await authorizeSchoolRoomTeacher(a, tx, {});
   const ref = schoolPupilRoomRequests(a.db, a.spaceId).doc(pupilId);
   const request = await tx.get(ref);
   if (request.get("schoolId") !== schoolId || request.get("status") !== "pending") {
@@ -305,6 +307,7 @@ export async function decideSchoolPupilRoomRequest(a: RoomActor, tx: Transaction
     tx.set(ref, { status: "rejected", updatedAt });
     return { ok: true, action };
   }
+  if (roomClosed) throw new SchoolPupilError("room_closed", 409);
   if (!schoolActive || !pupilCodesAllowed) throw new SchoolPupilError("school_pupil_code_disabled", 403);
   const [pupil, registration] = await tx.getAll(school.collection("spacePupils").doc(pupilId),
     a.db.doc(`spaceMembers/${schoolPupilRegistrationId(a.spaceId, pupilId)}`));
@@ -337,7 +340,8 @@ export async function writeSchoolPupil(
     throw new SchoolPupilError("pupil_invalid_request");
   }
   return runCapacityTransaction(a.db, async tx => {
-    const { school, schoolActive, pupilCodesAllowed } = await authorizeSchoolRoomTeacher(a, tx, { schoolId: a.schoolId });
+    const { school, schoolActive, pupilCodesAllowed, roomClosed } = await authorizeSchoolRoomTeacher(a, tx, { schoolId: a.schoolId });
+    if (roomClosed && action === undefined) throw new SchoolPupilError("room_closed", 409);
     if (!pupilCodesAllowed && action !== "rename" && (action === "reveal_code" || !sourceId || targetId)) {
       throw new SchoolPupilError("school_pupil_code_disabled", 403);
     }

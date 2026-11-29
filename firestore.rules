@@ -71,6 +71,10 @@ service cloud.firestore {
       return spaceExists(spaceId) ? get(spacePath(spaceId)).data : {};
     }
 
+    function roomAcceptsNewWork(spaceId) {
+      return spaceData(spaceId).get("roomClosed", false) != true;
+    }
+
     function isSpaceOwner(spaceId) {
       let space = spaceData(spaceId);
       return signedIn() && spaceOwnerUid(space) == myUid()
@@ -380,18 +384,9 @@ service cloud.firestore {
     function boardState(spaceId) {
       return boardStateExists(spaceId) ? get(boardStatePath(spaceId)).data : {};
     }
-    function boardActive(spaceId) {
-      return boardStateExists(spaceId)
-        && ("active" in boardState(spaceId))
-        && (boardState(spaceId).active is bool)
-        && boardState(spaceId).active == true;
-    }
-    function boardSessionId(spaceId) {
-      return boardStateExists(spaceId)
-        && ("sessionId" in boardState(spaceId))
-        && (boardState(spaceId).sessionId is string)
-        ? boardState(spaceId).sessionId
-        : null;
+    function isActiveBoardSession(spaceId, sessionId) {
+      let state = boardState(spaceId);
+      return state.get("active", false) == true && state.get("sessionId", null) == sessionId;
     }
 
     match /spaces/{spaceId}/board/{docId} {
@@ -420,9 +415,7 @@ service cloud.firestore {
   }
   function textPayloadOk() {
     return nonEmptyString(request.resource.data.sessionId)
-      && boardSessionId(spaceId) != null
-      && request.resource.data.sessionId == boardSessionId(spaceId)
-      && boardActive(spaceId)
+      && isActiveBoardSession(spaceId, request.resource.data.sessionId)
       && nonEmptyString(request.resource.data.uid)
       && request.resource.data.uid == myUid()
       && nonEmptyString(request.resource.data.text);
@@ -440,9 +433,7 @@ service cloud.firestore {
   }
   function pollPayloadOk() {
     return nonEmptyString(request.resource.data.sessionId)
-      && boardSessionId(spaceId) != null
-      && request.resource.data.sessionId == boardSessionId(spaceId)
-      && boardActive(spaceId)
+      && isActiveBoardSession(spaceId, request.resource.data.sessionId)
       && nonEmptyString(request.resource.data.pollChoice);
   }
 
@@ -458,13 +449,11 @@ service cloud.firestore {
   }
   function wordwallPayloadOk() {
     return nonEmptyString(request.resource.data.sessionId)
-      && boardSessionId(spaceId) != null
-      && request.resource.data.sessionId == boardSessionId(spaceId)
-      && boardActive(spaceId)
+      && isActiveBoardSession(spaceId, request.resource.data.sessionId)
       && nonEmptyString(request.resource.data.wordwallWord);
   }
 
-  allow create: if accountEnabled() && (signedIn()
+  allow create: if roomAcceptsNewWork(spaceId) && accountEnabled() && (signedIn()
     && isSpaceMember(spaceId)
     && (
       canBoardManage(spaceId)
@@ -473,7 +462,7 @@ service cloud.firestore {
       || (isWordwallResponseId() && wordwallKeysOk() && wordwallPayloadOk())
     ));
 
-  allow update: if accountEnabled() && (signedIn()
+  allow update: if roomAcceptsNewWork(spaceId) && accountEnabled() && (signedIn()
     && isSpaceMember(spaceId)
     && (
       canBoardManage(spaceId)
@@ -655,6 +644,14 @@ service cloud.firestore {
     ));
   }
 
+  function closedRoomMemberUpdateAllowed() {
+    return !isActiveSpaceMemberData(request.resource.data) || (
+      isActiveSpaceMemberData(resource.data)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        "displayName", "studentName", "updatedAt", "nameUpdatedAt", "nameUpdatedByUid"
+      ]));
+  }
+
   function canReadMember() {
     return accountEnabled() && (isAdmin()
     || (signedIn() && docUidFromId() == myUid())
@@ -707,6 +704,7 @@ service cloud.firestore {
     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['teacherStudentId'])
     && displayNameOk()
     && (isSpaceOwner(resource.data.spaceId) || isAdmin())
+    && (roomAcceptsNewWork(resource.data.spaceId) || closedRoomMemberUpdateAllowed())
     // A school member's identity, role and active access can only be granted by the server.
     && (spaceData(resource.data.spaceId).get("schoolId", null) == null || safeSchoolMembershipUpdate())
     && (isAdmin() || !isOwnerMembership()
@@ -945,7 +943,7 @@ service cloud.firestore {
 
   allow create: if accountEnabled() && (signedIn()
     && (request.resource.data.ownerId is string)
-    && !request.resource.data.keys().hasAny(["deletedAt", "deletedByUid", "isOpenBeforeDeletion"])
+    && !request.resource.data.keys().hasAny(["roomClosed", "deletedAt", "deletedByUid", "isOpenBeforeDeletion"])
     && request.resource.data.ownerId == myUid()
     && spaceOwnerUid(request.resource.data) == myUid()
     && (request.resource.data.title is string)
@@ -977,7 +975,7 @@ service cloud.firestore {
 
   allow update: if accountEnabled() && (isAdmin() || isSpaceOwner(spaceId))
     && resource.data.get("deletedAt", null) == null
-    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["schoolId", "ownerId", "ownerUid", "deletedAt", "deletedByUid", "isOpenBeforeDeletion"])
+    && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["roomClosed", "schoolId", "ownerId", "ownerUid", "deletedAt", "deletedByUid", "isOpenBeforeDeletion"])
     && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["lessonAiFeedbackDisabled"])
       || (isAdmin() && request.resource.data.get("lessonAiFeedbackDisabled", false) is bool))
     && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["writingAiDisabled"])
@@ -1007,7 +1005,8 @@ service cloud.firestore {
     ========================= */
     match /spaces/{spaceId}/lessons/{assignmentId} {
       allow read: if accountEnabled() && (canTeachInSpace(spaceId) || isSpaceMember(spaceId));
-      allow create, update: if accountEnabled() && (canTeachInSpace(spaceId));
+      allow create: if roomAcceptsNewWork(spaceId) && accountEnabled() && (canTeachInSpace(spaceId));
+      allow update: if accountEnabled() && (canTeachInSpace(spaceId));
       allow delete: if accountEnabled() && (isAdmin() || isSpaceOwner(spaceId));
     }
 
@@ -1073,7 +1072,8 @@ service cloud.firestore {
     ========================= */
     match /spaces/{spaceId}/writingActivities/{activityId} {
       allow read: if accountEnabled() && (canTeachInSpace(spaceId) || isSpaceMember(spaceId));
-      allow create, update: if accountEnabled() && (canTeachInSpace(spaceId));
+      allow create: if roomAcceptsNewWork(spaceId) && accountEnabled() && (canTeachInSpace(spaceId));
+      allow update: if accountEnabled() && (canTeachInSpace(spaceId));
       allow delete: if accountEnabled() && (isAdmin() || isSpaceOwner(spaceId));
     }
 
@@ -1165,10 +1165,11 @@ service cloud.firestore {
       }
 
       allow read: if accountEnabled() && (canWritingTeacherRead() || (isSpaceMember(spaceId) && isWritingSubOwner()));
-      allow create: if accountEnabled() && (signedIn() && isSpaceMember(spaceId)
+      allow create: if roomAcceptsNewWork(spaceId) && accountEnabled() && (signedIn() && isSpaceMember(spaceId)
         && studentSubmissionCreate(spaceId, activityId, subId, true));
       allow update: if accountEnabled() && ((canWritingTeacherRead() && (writingTeacherReviewUpdateOnly() || writingTeacherSectionFeedbackUpdateOnly()))
-        || (signedIn() && isSpaceMember(spaceId) && studentSubmissionUpdate(spaceId, activityId, subId, true)));
+        || (roomAcceptsNewWork(spaceId) && signedIn() && isSpaceMember(spaceId)
+          && studentSubmissionUpdate(spaceId, activityId, subId, true)));
       allow delete: if accountEnabled() && (isAdmin() || isSpaceOwner(spaceId));
     }
 
@@ -1205,11 +1206,12 @@ service cloud.firestore {
   allow read: if accountEnabled() && (canTeachInSpace(spaceId) || (isSpaceMember(spaceId)
     && (isSubOwner() || isParticipantSubOwner() || isOwnSubmissionId())));
 
-  allow create: if accountEnabled() && ((signedIn() && isSpaceMember(spaceId)
+  allow create: if accountEnabled() && ((roomAcceptsNewWork(spaceId) && signedIn() && isSpaceMember(spaceId)
     && studentSubmissionCreate(spaceId, assignmentId, subId, false))
     || (canTeachInSpace(spaceId) && submissionScopeOk(request.resource.data, spaceId, assignmentId, false)));
-  allow update: if accountEnabled() && (canTeachInSpace(spaceId) || (signedIn() && isSpaceMember(spaceId)
-    && studentSubmissionUpdate(spaceId, assignmentId, subId, false)));
+  allow update: if accountEnabled() && (canTeachInSpace(spaceId)
+    || (roomAcceptsNewWork(spaceId) && signedIn() && isSpaceMember(spaceId)
+      && studentSubmissionUpdate(spaceId, assignmentId, subId, false)));
 
   allow delete: if false;
 }
@@ -1300,13 +1302,15 @@ match /spaces/{spaceId}/lessons/{assignmentId}/parentReviews/{uid} {
           && source.get("participantId", "") == data.get("participantId", "")
           && source.get("studentUid", "") == data.get("studentUid", "");
       }
-      allow create: if accountEnabled() && (signedIn() && indexSourceMatches() && (
-        canTeachInSpace(request.resource.data.spaceId)
-        || (isSpaceMember(request.resource.data.spaceId)
-          && studentSubmissionCreate(request.resource.data.spaceId, indexActivity(request.resource.data), id, indexWriting(request.resource.data)))));
-      allow update: if accountEnabled() && (signedIn() && request.resource.data.spaceId == resource.data.spaceId
-        && indexSourceMatches() && (canTeacherReadIndex() || (isSpaceMember(resource.data.spaceId)
-          && studentSubmissionUpdate(resource.data.spaceId, indexActivity(resource.data), id, indexWriting(resource.data)))));
+      allow create: if accountEnabled() && signedIn() && indexSourceMatches() && (
+        (roomAcceptsNewWork(request.resource.data.spaceId) && isSpaceMember(request.resource.data.spaceId)
+          && studentSubmissionCreate(request.resource.data.spaceId, indexActivity(request.resource.data), id, indexWriting(request.resource.data)))
+        || canTeachInSpace(request.resource.data.spaceId));
+      allow update: if accountEnabled() && signedIn() && request.resource.data.spaceId == resource.data.spaceId
+        && indexSourceMatches() && (
+          (roomAcceptsNewWork(resource.data.spaceId) && isSpaceMember(resource.data.spaceId)
+            && studentSubmissionUpdate(resource.data.spaceId, indexActivity(resource.data), id, indexWriting(resource.data)))
+          || canTeacherReadIndex());
 
       allow delete: if false;
     }

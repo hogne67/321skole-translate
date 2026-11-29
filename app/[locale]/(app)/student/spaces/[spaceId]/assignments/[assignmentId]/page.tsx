@@ -6,6 +6,8 @@ import { getSubmissionStatus } from "@/lib/submissions/status";
 import AnswerTextarea from "@/components/student/AnswerTextarea";
 import { isAnswerPasteAllowed } from "@/lib/lessons/answerPaste";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { useSpaceRoomClosed } from "@/lib/useSpaceRoomClosed";
 import GrammarTestPlayer from "@/components/assessments/GrammarTestPlayer";
 import "@/components/assessments/grammarTests.css";
 import { gradeGrammar,parseGrammarTasks } from "@/lib/grammarTests/types";
@@ -413,6 +415,7 @@ export default function StudentAssignmentPage() {
   const [err, setErr] = useState<string | null>(null);
 
   const [uid, setUid] = useState<string | null>(null);
+  const roomClosed = useSpaceRoomClosed(spaceId, uid);
   const [isAnon, setIsAnon] = useState(true);
   const [participantId, setParticipantId] = useState<string | null>(null);
 
@@ -1425,7 +1428,7 @@ export default function StudentAssignmentPage() {
 
   const saveDraft = useCallback(
     async (manual = false) => {
-      if (!spaceId || !assignmentId || !uid) return;
+      if (roomClosed || !spaceId || !assignmentId || !uid) return;
       if (submitted) return;
       if (isLockedByTeacher()) return;
       if (isReadingTest) return;
@@ -1556,6 +1559,7 @@ export default function StudentAssignmentPage() {
       assignmentId,
       uid,
       participantId,
+      roomClosed,
       submitted,
       isLockedByTeacher,
       isReadingTest,
@@ -1649,7 +1653,7 @@ export default function StudentAssignmentPage() {
       explicitAnswers?: AnswersMap,
       progressOverride?: ReadingProgress
     ) => {
-      if (!spaceId || !assignmentId || !uid) return;
+      if (roomClosed || !spaceId || !assignmentId || !uid) return;
       if (submitted) return;
 
       if (isPodcastWorkshop && podcastWorkshopActiveRoom !== "final") {
@@ -1949,6 +1953,7 @@ export default function StudentAssignmentPage() {
       assignmentId,
       uid,
       participantId,
+      roomClosed,
       submitted,
       sid,
       editingSubmissionId,
@@ -2027,7 +2032,7 @@ export default function StudentAssignmentPage() {
 
   const showStatusCard = !!(sid || submissionId || editingSubmissionId || liveStatus);
   const effectiveStatus = normalizeStatus(liveStatus ?? (editingSubmissionId ? "draft" : sid ? "submitted" : ""));
-  const lock = isLockedByTeacher();
+  const lock = roomClosed || isLockedByTeacher();
 
   const mainTitle = String(assignment?.title ?? lesson.title ?? t("fallback.title") ?? "Oppgave").trim();
   const metaLine = [
@@ -2097,6 +2102,7 @@ export default function StudentAssignmentPage() {
         </Link>
       ) : null}
       {!isTeacherPreview ? <SpacePupilIdentity spaceId={spaceId} returnToContent={Boolean(returnHref)} /> : null}
+      {roomClosed ? <SpaceRoomClosedNotice /> : null}
       <AssignmentPageHeader
         mainTitle={isReadingTest ? "Lesetest" : mainTitle}
         metaLine={metaLine}

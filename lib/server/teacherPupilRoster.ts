@@ -10,6 +10,7 @@ import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { getSpaceOwnerUid, hasSpaceOwnerAccess } from "@/lib/security/spaceOwnership";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { documentId } from "@/lib/server/schoolSpacePupilCode";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { readSchoolPupilRoster, rotateSchoolPupilCode, SchoolPupilError, writeSchoolPupil } from "@/lib/server/schoolSpacePupilRoster";
 import { availableTeacherRosterSlot, readTeacherRosterMembers, readTeacherRosterRooms, teacherRosterLimit } from "./teacherPupilCapacity";
 
@@ -126,6 +127,7 @@ export async function createOrLinkTeacherPupil(req: Request, ctx: Context) {
       const already = active.find(doc => isActiveSpaceMember(doc.data()) && doc.data().spaceId === a.spaceId && teacherStudentIdentity(doc.data()) === identity);
       const target = targetMemberId ? active.find(doc => isActiveSpaceMember(doc.data()) && doc.id === targetMemberId && doc.data().spaceId === a.spaceId) : undefined;
       if (targetMemberId && !target) throw new RosterError("Target pupil not found in this room", 404);
+      if (!target && !already && isSpaceRoomClosed(currentRoom.data())) throw new RosterError("room_closed", 409);
       if (target && already && text(already.data().participantId) !== text(target.data().participantId)) throw new RosterError("This pupil is already registered in the room. Contact admin to resolve the duplicate.", 409);
       if (!source && new Set(active.map(doc => teacherStudentIdentity(doc.data())).filter(Boolean)).size >= a.limit) throw new RosterError("Elevgrensen er nådd. Gjenbruk en eksisterende elev eller oppgrader lisensen.", 403);
       const oldIdentity = target ? teacherStudentIdentity(target.data()) : "";

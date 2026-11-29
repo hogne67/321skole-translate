@@ -8,6 +8,7 @@ import { isActiveSpaceMember, isSchoolSpace, isSpaceTeachingMember, pupilMembers
 import { schoolPupilProviderAllowed } from "@/lib/security/schoolPupilProviders";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { joinText } from "@/lib/spaceJoinPolicy";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const codeLength = 12;
@@ -225,7 +226,7 @@ export async function joinSchoolPupil(input: JoinSchoolPupilInput) {
   const registration = await tx.get(db.collection("spaceMembers").doc(schoolPupilRegistrationId(spaceId, pupilId)));
   const enrollment = activeSchoolEnrollment(registration, schoolId, pupilId);
   if (!enrollment || enrollment.spaceId !== spaceId) {
-    return { error: "invalid_student_code" } as const;
+    return { error: isSpaceRoomClosed(room) ? "room_closed" : "invalid_student_code" } as const;
   }
   if (enrollment.accountUid) return { error: "school_pupil_account_required" } as const;
   const { participantId } = enrollment;
@@ -361,6 +362,7 @@ export async function requestSchoolPupilRoom({ db, tx, spaceId, room, decoded, s
     return { ok: true, spaceId, title: joinText(room.title), preview: false } as const;
   }
   if (registration.exists || request.get("status") === "approved") return { error: "access_revoked" } as const;
+  if (isSpaceRoomClosed(room)) return { error: "room_closed" } as const;
   if (request.get("status") === "rejected") return { error: "account_request_rejected" } as const;
   if (statusOnly && (request.get("status") !== "pending" || request.get("codeHash") !== codeHash)) {
     return { error: "account_request_unavailable" } as const;

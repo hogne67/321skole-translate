@@ -1,5 +1,6 @@
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 // app\api\spaces\[spaceId]\geometry-assign\route.ts
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
@@ -61,46 +62,32 @@ export async function POST(req: Request, context: RouteContext) {
       );
     }
 
-    const spaceRef = db.collection("spaces").doc(spaceId);
-    const spaceSnap = await spaceRef.get();
-
-    if (!spaceSnap.exists) {
-      return NextResponse.json(
-        { ok: false, error: "Space not found" },
-        { status: 404 }
-      );
-    }
-
-    if (!(await getSpaceAccess(db, spaceId, uid)).canTeach) {
-      return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
-    }
-    const lessonRef = spaceRef.collection("lessons").doc();
+    const lessonRef = db.collection("spaces").doc(spaceId).collection("lessons").doc();
     const now = new Date();
 
-    await lessonRef.set({
-      title,
-      description,
-      ownerId: uid,
-      assignedByUid: uid,
+    return await db.runTransaction(async tx => {
+      const access = await getSpaceAccess(db, spaceId, uid, tx, decoded);
+      if (!access.exists) return NextResponse.json({ ok: false, error: "Space not found" }, { status: 404 });
+      if (!access.canTeach) return NextResponse.json({ ok: false, error: "Forbidden" }, { status: 403 });
+      if (isSpaceRoomClosed(access.space)) return NextResponse.json({ ok: false, error: "room_closed" }, { status: 409 });
 
-      sourceType: "geometry_generator",
-      lessonType: "math_geometry",
-      taskType: "math_geometry",
+      tx.set(lessonRef, {
+        title,
+        description,
+        ownerId: uid,
+        assignedByUid: uid,
+        sourceType: "geometry_generator",
+        lessonType: "math_geometry",
+        taskType: "math_geometry",
+        mathWorksheet: worksheet,
+        status: "published",
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+        assignedAt: now,
+      });
 
-      mathWorksheet: worksheet,
-
-      status: "published",
-      isActive: true,
-
-      createdAt: now,
-      updatedAt: now,
-      assignedAt: now,
-    });
-
-    return NextResponse.json({
-      ok: true,
-      assignmentId: lessonRef.id,
-      spaceId,
+      return NextResponse.json({ ok: true, assignmentId: lessonRef.id, spaceId });
     });
   } catch (err) {
     console.error("geometry-assign failed:", err);

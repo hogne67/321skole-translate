@@ -7,6 +7,7 @@ import type { FileMetadata, Bucket } from "@google-cloud/storage";
 import { assertActiveProfile } from "./security/accountAccess.server";
 import { getAdmin, getAdminApp } from "./firebaseAdmin";
 import { getSpaceAccess, ownsSpaceSubmission } from "./security/spaceAccess.server";
+import { isSpaceRoomClosed } from "./spaceRoomClosure";
 import { fileRange, privateSpaceFileUrl, SPACE_FILE_UPLOAD_LIFETIME_MS, validSpaceFileId, type SpaceFileRecord, type SpaceFileScope } from "./spaceFiles";
 
 export class SpaceFileError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -30,6 +31,7 @@ export async function authorizeSpaceFileScope(uid: string, scope: SpaceFileScope
   const access = await getSpaceAccess(db, scope.spaceId, uid, transaction, decoded);
   if (transaction) assertActiveProfile(access.profile, decoded);
   if (!access.exists || !access.canRead) fail(403, "No Space access");
+  if (writing && isSpaceRoomClosed(access.space)) fail(409, "room_closed");
   if (scope.purpose === "board_image") {
     if ((writing && !access.canTeach) || scope.activityId !== "state") fail(403, "Teaching access required");
   } else {
@@ -78,7 +80,12 @@ export async function beginSpaceFileUpload(uid: string, scope: SpaceFileScope, c
   // The URI grants a single quarantined write, never a read of teaching data.
   const [uploadUrl] = await bucket().file(record.uploadPath).createResumableUpload({ origin,
     preconditionOpts: { ifGenerationMatch: 0 }, metadata: { contentType, contentLength: size, cacheControl: "private,no-store" } });
-  await getAdmin().db.doc(`privateSpaceFiles/${id}`).create(record);
+  const { db } = getAdmin();
+  await db.runTransaction(async tx => {
+    const room = await tx.get(db.doc(`spaces/${scope.spaceId}`));
+    if (isSpaceRoomClosed(room.data())) fail(409, "room_closed");
+    tx.create(db.doc(`privateSpaceFiles/${id}`), record);
+  });
   return { id, uploadUrl, expiresAt: record.createdAt + SPACE_FILE_UPLOAD_LIFETIME_MS };
 }
 async function recordFor(id: string) {
@@ -238,6 +245,7 @@ export async function deleteSpaceFile(uid: string, id: string, decoded?: Decoded
     if (!(current.status === "pending" && current.ownerUid === uid)) {
       const { access } = await authorizeSpaceFileScope(uid, current, false, tx, decoded);
       if (!access.canTeach && current.ownerUid !== uid) fail(403, "Cannot delete this file");
+      if (!access.canTeach && isSpaceRoomClosed(access.space)) fail(409, "room_closed");
     }
     tx.update(ref, { status: "deleted" });
     return current;

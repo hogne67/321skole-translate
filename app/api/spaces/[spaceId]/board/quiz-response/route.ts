@@ -1,4 +1,5 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import "server-only";
 
@@ -69,6 +70,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ spaceId: strin
       const access = await getSpaceAccess(db, spaceId, uid, tx, decoded);
       assertActiveProfile(access.profile, decoded);
       if (!access.canRead) return json({ error: "Not a member of this space" }, 403);
+      if (isSpaceRoomClosed(access.space)) return json({ error: "room_closed" }, 409);
 
       const state = (await tx.get(room.collection("board").doc("state"))).data() ?? {};
       if (state.active !== true) return json({ error: "Board is not live" }, 409);

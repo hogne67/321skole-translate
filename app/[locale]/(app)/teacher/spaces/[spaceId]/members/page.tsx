@@ -13,6 +13,8 @@ import SchoolSpacePupilCard, { SchoolPupilNameFields } from "@/components/School
 import SchoolRoomAccountInvitations from "@/components/SchoolRoomAccountInvitations";
 import SpaceAccessRequests, { type SpaceAccessRequest } from "@/components/SpaceAccessRequests";
 import SpaceJoinLinks from "@/components/SpaceJoinLinks";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { useSpaceRoomClosed } from "@/lib/useSpaceRoomClosed";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
 import { db } from "@/lib/firebase";
@@ -184,6 +186,7 @@ function Inner() {
   const spaceId = params?.spaceId;
 
   const { user, profile, loading } = useUserProfile();
+  const roomClosed = useSpaceRoomClosed(spaceId, user?.uid);
   const isAdmin = useMemo(() => readIsAdmin(profile), [profile]);
 
   const [spaceTitle, setSpaceTitle] = useState<string>(() => t("fallbacks.spaceTitle"));
@@ -680,7 +683,9 @@ function Inner() {
         </div>
       </header>
 
-      {currentRoom?.acceptsAccountInvites && spaceCode ? (
+      {roomClosed ? <SpaceRoomClosedNotice teaching /> : null}
+
+      {!roomClosed && currentRoom?.acceptsAccountInvites && spaceCode ? (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
           <SpaceJoinLinks code={spaceCode} showCode />
         </div>
@@ -688,7 +693,7 @@ function Inner() {
 
       {canManageStaff && user && spaceId && (canInviteAccount || pupilCodesAllowed) ? (
         <SpaceAccessRequests key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user}
-          requests={pupilCodesAllowed ? accessRequests : []} showAccountRequests={canInviteAccount} />
+          requests={pupilCodesAllowed ? accessRequests : []} showAccountRequests={canInviteAccount} roomClosed={roomClosed} />
       ) : null}
 
       <section id="manage-students" aria-labelledby="manage-students-heading" className="mt-4 scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -706,7 +711,7 @@ function Inner() {
             className={`${fieldClass} sm:w-64`}
           />
         </div>
-        {canManageStaff ? (
+        {canManageStaff && !roomClosed ? (
           <details id="add-students" className="group/add-member mt-3 scroll-mt-6 rounded-xl border border-slate-200 bg-white">
             <summary className={`${disclosureClass} justify-start`}>
               <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -940,7 +945,7 @@ function Inner() {
                           onCodeIssued={showIssuedCode} onCodeShown={() => setIssuedCode(null)}
                           recoveryOnly={!canManageStaff}
                           pupilCodesAllowed={pupilCodesAllowed}
-                          accountLinkUser={canInviteAccount && r.data.schoolPupilRegistration === true && isActiveSpaceMember(r.data) ? user : undefined}
+                          accountLinkUser={!roomClosed && canInviteAccount && r.data.schoolPupilRegistration === true && isActiveSpaceMember(r.data) ? user : undefined}
                           accountLinked={accountLinked}
                         />
                       ) : null}

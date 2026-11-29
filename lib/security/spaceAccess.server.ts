@@ -5,6 +5,7 @@ import type { Firestore, Transaction } from "firebase-admin/firestore";
 import { isActiveSpaceMember, isCurrentSpaceSubstitute, isSchoolSpace, isSpaceStaffMember, isSpaceTeachingMember } from "./spaceAccess";
 import { hasSpaceOwnerAccess } from "./spaceOwnership";
 import { schoolAllowsPupilMembership } from "./schoolPupilAccess.server";
+import { isSpaceRoomClosed } from "../spaceRoomClosure";
 
 type SpaceAccessActor = Pick<DecodedIdToken, "uid" | "firebase">;
 
@@ -45,21 +46,21 @@ async function schoolAllowsStaffMembership(
 export async function getActiveSpaceMembership(db: Firestore, spaceId: string, uid: string, transaction?: Transaction, actor?: SpaceAccessActor) {
   const read = (path: string) => transaction ? transaction.get(db.doc(path)) : db.doc(path).get();
   const profile = (await read(`users/${uid}`)).data();
-  if (!isGloballyEnabled(profile)) return { ok: false, participantId: uid };
+  if (!isGloballyEnabled(profile)) return { ok: false, participantId: uid, roomClosed: false };
   const canonical = await read(`spaceMembers/${spaceId}_${uid}`);
   // A tombstone is authoritative; a stale legacy access must not undo revocation.
   if (canonical.exists) {
     const data = canonical.data();
     let ok = isActiveSpaceMember(data);
+    const space = ok ? (await read(`spaces/${spaceId}`)).data() : undefined;
     if (ok && (data?.role === "student" || isSpaceStaffMember(data))) {
-      const space = (await read(`spaces/${spaceId}`)).data();
       ok = await schoolAllowsStaffMembership(read, uid, space, data, profile)
         && await schoolAllowsPupilMembership(db, space?.schoolId, data, actorProvider(uid, actor), transaction);
     }
-    return { ok, participantId: typeof data?.participantId === "string" ? data.participantId : uid };
+    return { ok, participantId: typeof data?.participantId === "string" ? data.participantId : uid, roomClosed: isSpaceRoomClosed(space) };
   }
   // Firebase rules use the canonical key. Legacy rows must not grant extra API access.
-  return { ok: false, participantId: uid };
+  return { ok: false, participantId: uid, roomClosed: false };
 }
 
 export async function getSpaceAccess(db: Firestore, spaceId: string, uid: string, transaction?: Transaction, actor?: SpaceAccessActor) {

@@ -6,6 +6,7 @@ import { getAdmin } from "@/lib/firebaseAdmin";
 import { getEffectiveStudentModeForAccount } from "@/lib/studentAccessMode.server";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { currentSchoolPupilCodeSession, documentId, enterSchoolPupilWithCode, hasSchoolPupilCodeFormat,
   joinSchoolPupil, refreshSchoolPupilRooms, requestSchoolPupilRoom } from "@/lib/server/schoolSpacePupilCode";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
@@ -83,7 +84,10 @@ export async function POST(req: NextRequest) {
         if (!data || ![data.code, data.joinCode, data.join?.code].includes(code)) return { error: "space_not_found" } as const;
         return requestSchoolPupilRoom({ db, tx, spaceId: room.id, room: data, decoded, statusOnly });
       });
-      if ("error" in result) return json(result, result.error === "space_not_found" ? 404 : 403);
+      if ("error" in result) {
+        if (result.error === "space_not_found") return json(result, 404);
+        return json(result, result.error === "room_closed" ? 409 : 403);
+      }
       return json(result);
     }
     if (accountEntry) {
@@ -96,7 +100,9 @@ export async function POST(req: NextRequest) {
       });
       if ("error" in result) {
         if (result.error === "space_not_found") return json(result, 404);
-        if (result.error === "account_transfer_conflict" || result.error === "account_transfer_unavailable") return json(result, 409);
+        if (result.error === "account_transfer_conflict" || result.error === "account_transfer_unavailable" || result.error === "room_closed") {
+          return json(result, 409);
+        }
         return json(result, 403);
       }
       return json(result);
@@ -138,6 +144,7 @@ export async function POST(req: NextRequest) {
         return { ...reply, approvalRequired: false, cancelled: true };
       }
       if (existingData && !pending && !closedRequest && !isActiveSpaceMember(existingData)) return { error: "access_revoked" } as const;
+      if (isSpaceRoomClosed(data) && (!existingData || pending || closedRequest)) return { error: "room_closed" } as const;
       const decision = evaluatePupilJoin(pending || closedRequest ? null : existingData, matching.map(doc => doc.data() as JoinMember));
       if ("error" in decision) return decision;
       // A code identifies a requested pupil, but does not approve a new account.
@@ -205,7 +212,7 @@ export async function POST(req: NextRequest) {
       return { ...response, ok: true, preview: false };
     });
     if ("error" in result && result.error === "student_code_attempts") return json(result, 429);
-    if ("error" in result) return json(result, ["identity_conflict", "request_not_pending"].includes(result.error) ? 409 : 403);
+    if ("error" in result) return json(result, ["identity_conflict", "request_not_pending", "room_closed"].includes(result.error) ? 409 : 403);
     if (!result.preview && decoded.firebase?.sign_in_provider !== "anonymous") {
       const profileRef = db.collection("users").doc(uid);
       const profile = await profileRef.get();

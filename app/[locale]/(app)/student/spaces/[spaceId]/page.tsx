@@ -26,6 +26,8 @@ import { useUserProfile } from "@/lib/useUserProfile";
 import { saveLastStudentSpaceId } from "@/lib/studentLastSpace";
 import { getStudentSpaceMembership } from "@/lib/studentSpaceMembership";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { getSubmissionStatus } from "@/lib/submissions/status";
 
 const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
@@ -1067,6 +1069,7 @@ export default function StudentSpaceDetailPage() {
           ) : null}
         </div>
         <SpacePupilIdentity spaceId={spaceId} />
+        {isSpaceRoomClosed(space) ? <SpaceRoomClosedNotice /> : null}
       </header>
 
       {archiveMsg ? (

@@ -22,6 +22,7 @@ export async function POST(req: Request, ctx: RouteParams) {
     const submissionId = await db.runTransaction(async tx => {
       const membership = await getActiveSpaceMembership(db, spaceId, uid, tx, decoded);
       if (!membership.ok) throw new SubmissionWriteError("Not a member of this space");
+      if (membership.roomClosed) throw new SubmissionWriteError("room_closed", 409);
       const participantId = membership.participantId || uid;
       const submissionId = body.submissionId ?? `${spaceId}_${assignmentId}_${participantId}`;
       if (!validSubmissionPart(submissionId)) throw new SubmissionWriteError("Invalid submission id");

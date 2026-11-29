@@ -1,4 +1,6 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { SpaceNotOpenError } from "@/lib/spaceSharing";
 import { AccountAccessError, accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import "server-only";
 
@@ -213,6 +215,7 @@ export async function POST(
       const current = await getSpaceAccess(db, spaceId, uid, tx);
       assertActiveProfile(current.profile, decoded);
       if (!current.canTeach) throw new AccountAccessError("No teaching access to this room", 403, "space/teaching-access");
+      if (isSpaceRoomClosed(current.space)) throw new SpaceNotOpenError("room_closed");
       const usageSnap = await tx.get(usageRef);
       const usage = (usageSnap.exists ? (usageSnap.data() as UsageDoc) : null) ?? null;
       const usedBefore = readUsed(usage, bucket);
@@ -302,6 +305,6 @@ export async function POST(
     return json({ activityId: result.activityId, quota: result.quota }, 200);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    return json({ error: msg || "Create writing activity failed" }, (accountErrorStatus(e) ?? 500));
+    return json({ error: msg || "Create writing activity failed" }, e instanceof SpaceNotOpenError ? 409 : (accountErrorStatus(e) ?? 500));
   }
 }

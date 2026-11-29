@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus, isGloballyEnabled } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { schoolAllowsPupilCode } from "@/lib/security/schoolPupilAccess.server";
 import { schoolPupilProviderAllowed } from "@/lib/security/schoolPupilProviders";
 import { documentId } from "@/lib/server/schoolSpacePupilCode";
@@ -52,6 +53,7 @@ export async function POST(req: Request, context: Context) {
         return { ok: true, action: "reject" };
       }
       if (!current.exists || current.space?.archived === true || current.space?.status === "archived") return { error: "room_unavailable", status: 409 };
+      if (isSpaceRoomClosed(current.space)) return { error: "room_closed", status: 409 };
       if (!(await schoolAllowsPupilCode(db, current.space?.schoolId, tx))) return { error: "school_pupil_code_disabled", status: 403 };
       const schoolId = current.space?.schoolId;
       if (typeof schoolId === "string") {

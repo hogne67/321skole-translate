@@ -1,5 +1,6 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { isSpaceOpenForSharing, SpaceNotOpenError } from "@/lib/spaceSharing";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import "server-only";
 
@@ -116,7 +117,8 @@ export async function POST(
     };
 
     await db.runTransaction(async (tx) => {
-      if (!isSpaceOpenForSharing((await tx.get(db.collection("spaces").doc(spaceId))).data())) throw new SpaceNotOpenError();
+      const room = (await tx.get(db.collection("spaces").doc(spaceId))).data();
+      if (!isSpaceOpenForSharing(room)) throw new SpaceNotOpenError(isSpaceRoomClosed(room) ? "room_closed" : undefined);
       tx.set(assignedRef, payload);
       tx.set(
         db.collection("spaces").doc(spaceId),

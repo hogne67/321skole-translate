@@ -1,6 +1,7 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { AccountAccessError, accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import { isSpaceOpenForSharing, SpaceNotOpenError } from "@/lib/spaceSharing";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { PublicationAccessError } from "@/lib/security/publicationAccess.server";
 import { currentPosterAttachments } from "@/lib/learningPosters/attachmentsPolicy.server";
 // app/api/teacher/spaces/[spaceId]/assign/route.ts
@@ -344,7 +345,7 @@ export async function POST(
       const current = await getSpaceAccess(db, spaceId, uid, tx);
       assertActiveProfile(current.profile, decoded);
       if (!current.canTeach) throw new AccountAccessError("No teaching access to this room", 403, "space/teaching-access");
-      if (!isSpaceOpenForSharing(current.space)) throw new SpaceNotOpenError();
+      if (!isSpaceOpenForSharing(current.space)) throw new SpaceNotOpenError(isSpaceRoomClosed(current.space) ? "room_closed" : undefined);
       let quota:
         | {
           feature: string;

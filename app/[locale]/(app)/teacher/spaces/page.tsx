@@ -13,6 +13,7 @@ import { useUserProfile } from "@/lib/useUserProfile";
 import { auth, db } from "@/lib/firebase";
 import { collection, doc, getDocFromServer, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import type { SpaceDoc } from "@/lib/spacesClient";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { useLocale, useTranslations } from "next-intl";
 import { activeTeacherSchoolId, teacherSpaceArea, type TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
@@ -209,7 +210,7 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
       .filter(({ data }) => {
         if (teacherSpaceArea(data.schoolId, schoolId) !== selectedArea) return false;
         if (roomView === "deleted") return Boolean(data.deletedAt) && getSpaceOwnerUid(data) === user?.uid;
-        return !data.deletedAt && (data.isOpen === true) === (roomView === "open");
+        return !data.deletedAt && (data.isOpen === true && !isSpaceRoomClosed(data)) === (roomView === "open");
       })
       .sort((a, b) => asMillis(b.data.createdAt) - asMillis(a.data.createdAt));
   }, [rows, roomView, schoolId, selectedArea, user?.uid]);
@@ -385,7 +386,8 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
             memberCount={memberCount[row.id]}
             loading={Boolean(memberCountBusy[row.id])}
             canDelete={getSpaceOwnerUid(row.data) === user?.uid}
-            closed={row.data.isOpen !== true}
+            closed={row.data.isOpen !== true || isSpaceRoomClosed(row.data)}
+            canReopen={isSpaceRoomClosed(row.data) && getSpaceOwnerUid(row.data) === user?.uid}
             deleted={roomView === "deleted"}
           />
         ))}

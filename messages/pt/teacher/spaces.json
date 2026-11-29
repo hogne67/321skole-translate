@@ -1,5 +1,15 @@
 {
   "spaces": {
+    "roomClosure": {
+      "close": "Fechar sala",
+      "reopen": "Reabrir sala",
+      "saving": "A guardar…",
+      "failed": "Não foi possível alterar o estado da sala. Tente novamente.",
+      "confirmClose": "Fechar a sala? Os alunos continuam a poder consultar os trabalhos anteriores. Novas inscrições, tarefas e entregas são suspensas.",
+      "teacherNotice": "A sala está fechada. Ainda pode abrir e avaliar os trabalhos entregues.",
+      "studentNotice": "A sala está fechada. Ainda pode consultar as tarefas, os trabalhos anteriores e os comentários.",
+      "joinPaused": "A sala está fechada a novas inscrições."
+    },
     "areas": {
       "label": "Listas de salas",
       "school": "Salas da escola",

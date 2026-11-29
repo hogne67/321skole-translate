@@ -12,6 +12,7 @@ import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { getSpaceOwnerUid, hasSpaceOwnerAccess } from "@/lib/security/spaceOwnership";
 import { validSubmissionPart } from "@/lib/security/studentSubmissionPolicy";
 import { joinText } from "@/lib/spaceJoinPolicy";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { compatibleUserProfileRole, hasCompletedProfileOnboarding } from "@/lib/userProfileCompatibility";
 import { activeSchoolEnrollment, availableSchoolRoom, documentId, schoolPupilRoomRequests } from "./schoolSpacePupilCode";
 import { legacyCodeDeviceUids, planLegacySchoolSubmissionTransfer } from "./legacySchoolSubmissionTransfer";
@@ -99,12 +100,13 @@ async function roomAccountManager({ db, tx, spaceId, actor }: InvitationContext)
   if (!authorized) {
     throw new SchoolRoomInvitationError("forbidden", 403);
   }
-  return { schoolId, profile: access.profile };
+  return { schoolId, profile: access.profile, roomClosed: isSpaceRoomClosed(access.space) };
 }
 
 export async function manageSchoolRoomInvitation(context: InvitationContext, action: TeacherInvitationAction) {
   const { db, tx, spaceId, actor } = context;
-  const { schoolId } = await roomAccountManager(context);
+  const { schoolId, roomClosed } = await roomAccountManager(context);
+  if (action.type === "create" && roomClosed) throw new SchoolRoomInvitationError("room_closed", 409);
   if (action.type === "listRequests") {
     const pending = await tx.get(accountRequests(db, spaceId).where("status", "==", "pending"));
     const requests = pending.docs.map(row => ({ id: row.id, name: joinText(row.get("displayName")) }));
@@ -303,7 +305,7 @@ export async function decideRoomAccountRequest(
   context: InvitationContext, uid: string, action: "approve" | "reject", auth: Pick<Auth, "getUser">,
 ) {
   const { db, tx, spaceId, actor } = context;
-  const { schoolId, profile: ownerProfile } = await roomAccountManager(context);
+  const { schoolId, profile: ownerProfile, roomClosed } = await roomAccountManager(context);
   const ref = accountRequests(db, spaceId).doc(uid);
   const request = await tx.get(ref);
   if (request.get("status") !== "pending") throw new SchoolRoomInvitationError("request_unavailable", 409);
@@ -311,6 +313,7 @@ export async function decideRoomAccountRequest(
     closeAccountRequest(tx, ref, "rejected");
     return { ok: true, action };
   }
+  if (roomClosed) throw new SchoolRoomInvitationError("room_closed", 409);
 
   const [profile, member] = await tx.getAll(db.doc(`users/${uid}`), db.doc(`spaceMembers/${spaceId}_${uid}`));
   const pupil = profile.data();
@@ -366,7 +369,8 @@ export async function joinSchoolRoomWithAccount(
   const profileError = roomPupilProfileError(profile, uid, owner, schoolId);
   if (profileError) return { error: profileError } as const;
   const result = { ok: true as const, spaceId, title: joinText(room.title), preview: false };
-  const pending = !statusOnly && currentPendingInvitation(invite) && invite.get("schoolId") === schoolId && invite.get("email") === email;
+  const roomClosed = isSpaceRoomClosed(room);
+  const pending = !roomClosed && !statusOnly && currentPendingInvitation(invite) && invite.get("schoolId") === schoolId && invite.get("email") === email;
   if (pending && invite.get("sourceMemberId") !== undefined) {
     if (!schoolId) return { error: "account_transfer_unavailable" } as const;
     const transferred = await completeAccountTransfer({ db, tx, spaceId, room, actor, email }, schoolId, owner, invite, member);
@@ -390,6 +394,7 @@ export async function joinSchoolRoomWithAccount(
     if (pending) tx.update(invitation, accepted);
     return result;
   }
+  if (roomClosed) return { error: "room_closed" } as const;
   const waiting = { ok: true, preview: true, accountRequestPending: true } as const;
   if (!pending) {
     if (!requestAccess && !statusOnly) return { error: "account_invitation_required" } as const;

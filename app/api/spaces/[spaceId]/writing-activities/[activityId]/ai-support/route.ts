@@ -1,6 +1,7 @@
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { accountErrorStatus, assertActiveProfile } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { isWritingAiDisabled } from "@/lib/security/writingAiPolicy";
 import { isSpaceAiDisabled } from "@/lib/security/schoolAiPolicy.server";
 import { validateStoredStudentSubmission, retainedSubmissionIdentity, SubmissionWriteError } from "@/lib/security/studentSubmissionPolicy";
@@ -289,6 +290,7 @@ export async function POST(
     if (!access.canRead) {
       return json({ error: "No access to this space" }, 403);
     }
+    if (isSpaceRoomClosed(access.space)) return json({ error: "room_closed" }, 409);
     if (isWritingAiDisabled(space) || await isSpaceAiDisabled(db, space, "writing")) {
       return json({ error: "Writing AI is disabled for this space", code: "writing_ai_disabled" }, 403);
     }
@@ -421,6 +423,7 @@ export async function POST(
       if (!currentAccess.canRead || (safeString(currentAccess.member?.participantId) || uid) !== participantId) {
         throw new SubmissionWriteError("No access to this space");
       }
+      if (isSpaceRoomClosed(currentAccess.space)) throw new SubmissionWriteError("room_closed", 409);
       const current = await tx.get(submissionRef);
       validateStoredStudentSubmission(current.data(), identityContext);
       tx.set(submissionRef, {

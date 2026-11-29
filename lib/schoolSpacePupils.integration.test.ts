@@ -1684,4 +1684,145 @@ test("one school-code login opens all eligible rooms and follows drafts across b
     assert.deepEqual((await getDocFromServer(oldDraft)).data()?.answers, answers);
     assert.deepEqual((await visibleRooms(account)).map(room => room.spaceId).sort(), [foreign, foreignFollowUp, language, science].sort());
   });
+
+  await t.test("closing admissions preserves approved account and code access and reopening restores owner decisions", async () => {
+    const { PATCH: setClosure } = await import("../app/api/teacher/spaces/[spaceId]/closure/route");
+    const { POST: decide } = await import("../app/api/teacher/spaces/[spaceId]/members/[memberId]/access-request/route");
+    const { POST: invite, GET: invitations, DELETE: withdraw } = await import("../app/api/teacher/spaces/[spaceId]/members/invite-account/route");
+    const closedRoom = "closure-room-" + suffix;
+    const neighbour = "closure-neighbour-" + suffix;
+    const closedCode = roomCode("CL");
+    const neighbourCode = roomCode("CN");
+    const roomRef = db.doc("spaces/" + closedRoom);
+    const lessonPath = roomRef.path + "/lessons/history";
+    await Promise.all([
+      roomRef.set({ schoolId: school, ownerId: teacher.uid, title: "Lukking", code: closedCode, isOpen: true }),
+      db.doc("spaces/" + neighbour).set({ schoolId: school, ownerId: teacher.uid, title: "Naborom", code: neighbourCode, isOpen: true }),
+      db.doc(lessonPath).set({ status: "active", title: "Tidligere arbeid" }),
+      db.doc("spaceMembers/" + closedRoom + "_" + colleague.uid).set({
+        spaceId: closedRoom, uid: colleague.uid, role: "teacher", staffRole: "co_teacher", active: true, status: "active", archived: false,
+      }),
+    ]);
+
+    const [approvedAccount, waitingAccount, invitedAccount, codeDevice, newDevice] = await Promise.all([
+      client("closure-approved", { role: "student" }), client("closure-waiting", { role: "student" }),
+      client("closure-invited", { role: "student" }), client("closure-code-device"), client("closure-fresh-device"),
+    ]);
+    for (const pupil of [approvedAccount, waitingAccount, invitedAccount]) {
+      await getAdminAuth(adminApp).updateUser(pupil.uid, { emailVerified: true });
+      await pupil.auth.currentUser?.getIdToken(true);
+    }
+    const accountJoin = (as: Auth, code: string, statusOnly = false) => submit(as, {
+      method: "account", code, ...(statusOnly ? { statusOnly: true } : { submit: true, requestAccess: true }),
+    });
+    async function submit(as: Auth, body: object) {
+      return joinRoom(await request(as, "/api/spaces/join", body));
+    }
+    async function expectClosed(response: Response) {
+      assert.equal(response.status, 409);
+      assert.equal((await response.json()).error, "room_closed");
+    }
+    async function closure(as: Auth, action: "close" | "reopen") {
+      return setClosure(await request(as, "/api/closure", { action }, "PATCH"), room(closedRoom));
+    }
+    async function decision(kind: "account" | "school-pupil", memberId: string, action: "approve" | "reject") {
+      return decide(await request(teacher.auth, "/api/access-request", { kind, action }),
+        { params: Promise.resolve({ spaceId: closedRoom, memberId }) });
+    }
+
+    assert.equal((await accountJoin(approvedAccount.auth, closedCode)).status, 200);
+    assert.equal((await decision("account", approvedAccount.uid, "approve")).status, 200);
+    assert.equal((await accountJoin(waitingAccount.auth, closedCode)).status, 200);
+    const email = invitedAccount.auth.currentUser?.email;
+    assert.ok(email);
+    const invitation = await request(teacher.auth, "/api/invite-account", { email });
+    assert.equal((await invite(invitation, room(closedRoom))).status, 200);
+    const [pendingInvite] = (await (await invitations(await request(teacher.auth, "/api/invite-account"), room(closedRoom))).json()).invitations;
+
+    const enrolled = (await write(teacher.auth, closedRoom, { fullName: "Syntetisk kodeelev" })).member;
+    const newcomer = (await write(teacher.auth, neighbour, { fullName: "Syntetisk naboromselev" })).member;
+    const newcomerPupilId = (await db.doc("spaceMembers/" + newcomer.id).get()).get("schoolPupilId");
+    assert.equal((await submit(codeDevice.auth, { method: "school-code", schoolId: school, studentCode: newcomer.studentCode })).status, 200);
+    assert.equal((await submit(codeDevice.auth, { method: "school-room", code: closedCode, submit: true })).status, 200);
+
+    assert.equal((await closure(colleague.auth, "close")).status, 403);
+    const closed = await closure(teacher.auth, "close");
+    assert.equal(closed.status, 200);
+    assert.deepEqual(await closed.json(), { ok: true, roomClosed: true });
+    assert.equal((await roomRef.get()).get("roomClosed"), true);
+    assert.equal((await roomRef.get()).get("isOpen"), true);
+    assert.equal((await closure(teacher.auth, "close")).status, 200);
+    assert.equal((await closure(approvedAccount.auth, "reopen")).status, 403);
+
+    await expectClosed(await accountJoin(invitedAccount.auth, closedCode));
+    assert.equal((await withdraw(await request(teacher.auth, "/api/invite-account", { invitationId: pendingInvite.id }, "DELETE"), room(closedRoom))).status, 200);
+    await expectClosed(await accountJoin(invitedAccount.auth, closedCode));
+    await expectClosed(await invite(await request(teacher.auth, "/api/invite-account", { email }), room(closedRoom)));
+    await expectClosed(await decision("account", waitingAccount.uid, "approve"));
+    assert.equal((await db.doc(roomRef.path + "/accountJoinRequests/" + waitingAccount.uid).get()).get("status"), "pending");
+    assert.equal((await db.doc("spaceMembers/" + closedRoom + "_" + invitedAccount.uid).get()).exists, false);
+    assert.equal((await write(teacher.auth, closedRoom, { sourceMemberId: newcomerPupilId }, 409)).error, "room_closed");
+
+    await expectClosed(await submit(codeDevice.auth, { method: "school-room", code: closedCode, submit: true }));
+    await expectClosed(await decision("school-pupil", newcomerPupilId, "approve"));
+    assert.equal((await decision("school-pupil", newcomerPupilId, "reject")).status, 200);
+    assert.deepEqual((await visibleRooms(codeDevice)).map(row => row.spaceId), [neighbour]);
+
+    assert.equal((await accountJoin(approvedAccount.auth, closedCode, true)).status, 200);
+    assert.equal((await getDocFromServer(doc(approvedAccount.firestore, lessonPath))).exists(), true);
+    assert.equal((await submit(newDevice.auth, { method: "school-code", schoolId: school, studentCode: enrolled.studentCode })).status, 200);
+    assert.deepEqual((await visibleRooms(newDevice)).map(row => row.spaceId), [closedRoom]);
+    assert.equal((await getDocFromServer(doc(newDevice.firestore, lessonPath))).exists(), true);
+    const neighbourJoin = await accountJoin(invitedAccount.auth, neighbourCode);
+    assert.equal(neighbourJoin.status, 200);
+    assert.equal((await neighbourJoin.json()).accountRequestPending, true);
+
+    const reopened = await closure(teacher.auth, "reopen");
+    assert.equal(reopened.status, 200);
+    assert.deepEqual(await reopened.json(), { ok: true, roomClosed: false });
+    assert.equal((await roomRef.get()).get("roomClosed"), undefined);
+    assert.equal((await decision("account", waitingAccount.uid, "approve")).status, 200);
+    assert.equal((await accountJoin(waitingAccount.auth, closedCode, true)).status, 200);
+    assert.equal((await getDocFromServer(doc(waitingAccount.firestore, lessonPath))).exists(), true);
+  });
+
+  await t.test("a closed private room retains approved legacy code sessions and rejects a new device approval", async () => {
+    const { PATCH: setClosure } = await import("../app/api/teacher/spaces/[spaceId]/closure/route");
+    const { POST: decide } = await import("../app/api/teacher/spaces/[spaceId]/members/[memberId]/access-request/route");
+    const [owner, existing, newBrowser] = await Promise.all([
+      client("legacy-close-owner", { role: "teacher" }), client("legacy-close-existing"), client("legacy-close-browser"),
+    ]);
+    const roomId = "legacy-closed-" + suffix;
+    const code = roomCode("LC");
+    await db.doc("spaces/" + roomId).set({ ownerId: owner.uid, title: "Privat rom", code, isOpen: true });
+    const pupil = (await write(owner.auth, roomId, { displayName: "Syntetisk elev" })).member;
+    async function join(as: Auth) {
+      return joinRoom(await request(as, "/api/spaces/join", { code, studentCode: pupil.studentCode, confirm: true }));
+    }
+    async function decision(uid: string, confirmationCode: string, action: "approve" | "reject") {
+      return decide(await request(owner.auth, "/api/access-request", { action, confirmationCode }),
+        { params: Promise.resolve({ spaceId: roomId, memberId: roomId + "_" + uid }) });
+    }
+    const first = await join(existing.auth);
+    assert.equal(first.status, 200);
+    const firstCode = (await first.json()).approvalCode;
+    assert.equal((await decision(existing.uid, firstCode, "approve")).status, 200);
+    const waiting = await join(newBrowser.auth);
+    assert.equal(waiting.status, 200);
+    const waitingCode = (await waiting.json()).approvalCode;
+    const closed = await setClosure(await request(owner.auth, "/api/closure", { action: "close" }, "PATCH"), room(roomId));
+    assert.equal(closed.status, 200);
+    const denied = await decision(newBrowser.uid, waitingCode, "approve");
+    assert.equal(denied.status, 409);
+    assert.equal((await denied.json()).error, "room_closed");
+    const blocked = await join(newBrowser.auth);
+    assert.equal(blocked.status, 409);
+    assert.equal((await blocked.json()).error, "room_closed");
+    assert.equal((await decision(newBrowser.uid, waitingCode, "reject")).status, 200);
+    const retained = await join(existing.auth);
+    assert.equal(retained.status, 200);
+    assert.equal((await retained.json()).preview, false);
+    assert.deepEqual((await visibleRooms(existing)).map(value => value.spaceId), [roomId]);
+    assert.equal((await write(owner.auth, roomId, { displayName: "Syntetisk ny elev" }, 409)).error, "room_closed");
+  });
 });

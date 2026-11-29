@@ -55,6 +55,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
   accountJoin: boolean;
 }) {
   const t = useTranslations("join");
+  const closureText = useTranslations("spaces.roomClosure");
   const tLanding = useTranslations("landing.hero");
   const locale = useLocale();
   const router = useRouter();
@@ -136,6 +137,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
       if (!response.ok) {
         setPreview(null); // Stop polling a rejected/removed/invalid request.
         setAccountRequestPending(false);
+        if (data.error === "room_closed") throw new Error(closureText("joinPaused"));
         if (!accountJoin && ["school_pupil_code_disabled", "school_pupil_account_required"].includes(data.error)) setRecovery("code");
         if (accountJoin && data.error === "account_profile_incomplete") setRecovery("profile");
         if (data.error === "school_pupil_provider_disabled") {
@@ -182,7 +184,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
       } else setPreview(data);
     } catch (e) { if (!controller.signal.aborted) { setPreview(null); setAccountRequestPending(false); setError(e instanceof Error ? e.message : t("errors.joinFailed")); } }
     finally { if (activeRequest.current === controller) { activeRequest.current = null; setBusy(false); } }
-  }, [code, studentCode, locale, openContent, accountJoin, schoolId, schoolRoomJoin, router, t]);
+  }, [code, studentCode, locale, openContent, accountJoin, schoolId, schoolRoomJoin, router, t, closureText]);
 
   useEffect(() => () => { activeRequest.current?.abort(); activeRequest.current = null; }, []);
 

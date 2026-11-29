@@ -2,6 +2,8 @@
 import ProtectedSpaceImage from "@/components/ProtectedSpaceImage";
 import { uploadPrivateSpaceFile } from "@/lib/spaceFiles.client";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
+import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
+import { useSpaceRoomClosed } from "@/lib/useSpaceRoomClosed";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -425,6 +427,7 @@ export default function StudentWritingActivityPage() {
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
   const [uid, setUid] = useState<string | null>(null);
+  const roomClosed = useSpaceRoomClosed(spaceId, uid);
   const [participantId, setParticipantId] = useState<string | null>(null);
   const [transferredAccount, setTransferredAccount] = useState<boolean | null>(null);
   const [historyStatus, setHistoryStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -695,7 +698,7 @@ export default function StudentWritingActivityPage() {
   }
 
   async function saveDraft(status: "draft" | "planning_submitted" | "submitted" = "draft") {
-    if (!uid || !activity) return;
+    if (roomClosed || !uid || !activity) return;
 
     setSaving(true);
     setMsg(null);
@@ -731,7 +734,7 @@ export default function StudentWritingActivityPage() {
   }
 
   async function savePrintProfileData(nextPrintProfile: WritingPrintProfile, successMessage = t("messages.printSaved")) {
-    if (!uid || !activity) return;
+    if (roomClosed || !uid || !activity) return;
 
     setSavingPrintProfile(true);
     setMsg(null);
@@ -768,6 +771,7 @@ export default function StudentWritingActivityPage() {
   }
 
   async function uploadPrintImage(file: File | null) {
+    if (roomClosed) return;
     if (!file || !activity) return;
 
     setPrintImageBusy("upload");
@@ -791,6 +795,7 @@ export default function StudentWritingActivityPage() {
   }
 
   async function generatePrintImage() {
+    if (roomClosed) return;
     if (!activity || printImageBusy === "ai" || writingAiDisabled !== false) return;
 
     setPrintImageBusy("ai");
@@ -829,7 +834,7 @@ export default function StudentWritingActivityPage() {
   }
 
   async function sendSectionImprovement(section: WritingSectionTemplate) {
-    if (!uid || !activity) return;
+    if (roomClosed || !uid || !activity) return;
 
     setImprovementBusySectionId(section.id);
     setMsg(null);
@@ -864,7 +869,7 @@ export default function StudentWritingActivityPage() {
   }
 
   async function sendRoomImprovements(room: WritingRoomTemplate) {
-    if (!uid || !activity) return;
+    if (roomClosed || !uid || !activity) return;
 
     const sectionsToSend = room.sections.filter((section) => {
       const feedback = sectionFeedback?.[section.id];
@@ -926,6 +931,7 @@ export default function StudentWritingActivityPage() {
   }
 
   async function requestAiSupport(section: WritingSectionTemplate, action: WritingAiAction) {
+    if (roomClosed) return;
     if (!activity || writingAiDisabled !== false) return;
 
     const sectionText = sectionTextForAi(section, answersByFieldId, sectionDrafts);
@@ -1024,7 +1030,7 @@ export default function StudentWritingActivityPage() {
                 ? t("actions.sendRevision")
                 : t("actions.sendControl");
   const bottomPrimaryDisabled =
-    saving ||
+    roomClosed || saving ||
     roomAllApproved ||
     (activeRoom.phase === "final" && !finalText.trim());
   const bottomHint =
@@ -1045,6 +1051,7 @@ export default function StudentWritingActivityPage() {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 pb-28">
       <SpacePupilIdentity spaceId={spaceId} returnToContent={Boolean(returnHref)} />
+      {roomClosed ? <SpaceRoomClosedNotice /> : null}
       {writingAiDisabled === true ? (
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">
           {t("ai.roomDisabled")}
@@ -1252,6 +1259,7 @@ export default function StudentWritingActivityPage() {
                               <span className="text-sm font-semibold text-slate-900">{t("sourcesBuilder.fields.title")}</span>
                               <input
                                 value={sourceDraft.title}
+                                readOnly={roomClosed}
                                 onChange={(e) => setSourceDraft((current) => ({ ...current, title: e.target.value }))}
                                 placeholder={t(`sourcesBuilder.placeholders.${sourceDraft.kind}.title`)}
                                 className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
@@ -1262,6 +1270,7 @@ export default function StudentWritingActivityPage() {
                                 <span className="text-sm font-semibold text-slate-900">{t("sourcesBuilder.fields.url")}</span>
                                 <input
                                   value={sourceDraft.url}
+                                  readOnly={roomClosed}
                                   onChange={(e) => setSourceDraft((current) => ({ ...current, url: e.target.value }))}
                                   placeholder="https://..."
                                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
@@ -1273,6 +1282,7 @@ export default function StudentWritingActivityPage() {
                                 <span className="text-sm font-semibold text-slate-900">{t("sourcesBuilder.fields.site")}</span>
                                 <input
                                   value={sourceDraft.site}
+                                  readOnly={roomClosed}
                                   onChange={(e) => setSourceDraft((current) => ({ ...current, site: e.target.value }))}
                                   placeholder={t("sourcesBuilder.placeholders.site")}
                                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
@@ -1284,6 +1294,7 @@ export default function StudentWritingActivityPage() {
                                 <span className="text-sm font-semibold text-slate-900">{t("sourcesBuilder.fields.author")}</span>
                                 <input
                                   value={sourceDraft.author}
+                                  readOnly={roomClosed}
                                   onChange={(e) => setSourceDraft((current) => ({ ...current, author: e.target.value }))}
                                   placeholder={t("sourcesBuilder.placeholders.author")}
                                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
@@ -1295,6 +1306,7 @@ export default function StudentWritingActivityPage() {
                                 <span className="text-sm font-semibold text-slate-900">{t("sourcesBuilder.fields.publisher")}</span>
                                 <input
                                   value={sourceDraft.publisher}
+                                  readOnly={roomClosed}
                                   onChange={(e) => setSourceDraft((current) => ({ ...current, publisher: e.target.value }))}
                                   placeholder={t("sourcesBuilder.placeholders.publisher")}
                                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
@@ -1306,6 +1318,7 @@ export default function StudentWritingActivityPage() {
                                 <span className="text-sm font-semibold text-slate-900">{t("sourcesBuilder.fields.year")}</span>
                                 <input
                                   value={sourceDraft.year}
+                                  readOnly={roomClosed}
                                   onChange={(e) => setSourceDraft((current) => ({ ...current, year: e.target.value }))}
                                   placeholder={t("sourcesBuilder.placeholders.year")}
                                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
@@ -1316,6 +1329,7 @@ export default function StudentWritingActivityPage() {
                               <span className="text-sm font-semibold text-slate-900">{t("sourcesBuilder.fields.note")}</span>
                               <textarea
                                 value={sourceDraft.note}
+                                readOnly={roomClosed}
                                 onChange={(e) => setSourceDraft((current) => ({ ...current, note: e.target.value }))}
                                 placeholder={t("sourcesBuilder.placeholders.note")}
                                 rows={3}
@@ -1366,6 +1380,7 @@ export default function StudentWritingActivityPage() {
                           <span className="text-sm font-semibold text-slate-900">{t("sourcesBuilder.fields.check")}</span>
                           <textarea
                             value={safeString(answersByFieldId.sources_check)}
+                            readOnly={roomClosed}
                             onChange={(e) => updateField(section, "sources_check", e.target.value)}
                             placeholder={t("sourcesBuilder.placeholders.check")}
                             rows={3}
@@ -1392,6 +1407,7 @@ export default function StudentWritingActivityPage() {
                                   <span className="text-sm font-semibold text-slate-900">{t("otherCharacters.name")}</span>
                                   <input
                                     value={safeString(answersByFieldId[nameId])}
+                                    readOnly={roomClosed}
                                     onChange={(e) => updateField(section, nameId, e.target.value)}
                                     placeholder={t("otherCharacters.namePlaceholder")}
                                     className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
@@ -1401,6 +1417,7 @@ export default function StudentWritingActivityPage() {
                                   <span className="text-sm font-semibold text-slate-900">{t("otherCharacters.role")}</span>
                                   <select
                                     value={roleValue}
+                                    disabled={roomClosed}
                                     onChange={(e) => updateField(section, roleId, e.target.value)}
                                     className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
                                   >
@@ -1415,6 +1432,7 @@ export default function StudentWritingActivityPage() {
                                 <span className="text-sm font-semibold text-slate-900">{t("otherCharacters.description")}</span>
                                 <textarea
                                   value={descriptionValue}
+                                  readOnly={roomClosed}
                                   onChange={(e) => updateField(section, descriptionId, e.target.value)}
                                   placeholder={t("otherCharacters.descriptionPlaceholder")}
                                   rows={3}
@@ -1427,6 +1445,7 @@ export default function StudentWritingActivityPage() {
                         {otherCharacterCount(answersByFieldId) < OTHER_CHARACTER_MAX ? (
                           <button
                             type="button"
+                            disabled={roomClosed}
                             onClick={() => updateField(section, "other_characters_count", String(otherCharacterCount(answersByFieldId) + 1))}
                             className="w-fit rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
                           >
@@ -1449,6 +1468,7 @@ export default function StudentWritingActivityPage() {
                             <span className="text-sm font-semibold text-slate-900">{field.label}</span>
                             <select
                               value={value}
+                              disabled={roomClosed}
                               onChange={(e) => updateField(section, field.id, e.target.value)}
                               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
                             >
@@ -1476,6 +1496,7 @@ export default function StudentWritingActivityPage() {
                                   <button
                                     key={option}
                                     type="button"
+                                    disabled={roomClosed}
                                     onClick={() => updateField(section, field.id, next.join(", "))}
                                     className={[
                                       "rounded-full border px-3 py-1 text-sm font-semibold",
@@ -1500,6 +1521,7 @@ export default function StudentWritingActivityPage() {
                           {isLong ? (
                             <textarea
                               value={value}
+                              readOnly={roomClosed}
                               onChange={(e) => updateField(section, field.id, e.target.value)}
                               placeholder={field.placeholder}
                               rows={section.id === "final_text" ? 10 : 4}
@@ -1508,6 +1530,7 @@ export default function StudentWritingActivityPage() {
                           ) : (
                             <input
                               value={value}
+                              readOnly={roomClosed}
                               onChange={(e) => updateField(section, field.id, e.target.value)}
                               placeholder={field.placeholder}
                               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-emerald-500"
@@ -1568,7 +1591,7 @@ export default function StudentWritingActivityPage() {
                       <button
                         type="button"
                         onClick={() => requestAiSupport(section, aiAction)}
-                        disabled={aiBusySectionId != null || aiUses >= aiMax}
+                        disabled={roomClosed || aiBusySectionId != null || aiUses >= aiMax}
                         className="rounded-full border border-emerald-300 bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-950 hover:bg-emerald-200 disabled:opacity-60"
                       >
                         {aiBusySectionId === section.id
@@ -1612,7 +1635,7 @@ export default function StudentWritingActivityPage() {
                         <button
                           type="button"
                           onClick={() => void sendSectionImprovement(section)}
-                          disabled={improvementBusySectionId != null || !currentSectionSummary.trim() || improvementSent}
+                          disabled={roomClosed || improvementBusySectionId != null || !currentSectionSummary.trim() || improvementSent}
                           className={[
                             "mt-3 w-full rounded-xl border px-3 py-2 text-xs font-semibold disabled:opacity-70",
                             improvementSent
@@ -1675,7 +1698,7 @@ export default function StudentWritingActivityPage() {
                   <button
                     type="button"
                     onClick={() => imageInputRef.current?.click()}
-                    disabled={Boolean(printImageBusy)}
+                    disabled={roomClosed || Boolean(printImageBusy)}
                     className="rounded-full border border-emerald-200 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-400 disabled:opacity-60"
                   >
                     {printImageBusy === "upload" ? t("printProduct.uploading") : t("printProduct.uploadImage")}
@@ -1683,7 +1706,7 @@ export default function StudentWritingActivityPage() {
                   <button
                     type="button"
                     onClick={() => void generatePrintImage()}
-                    disabled={writingAiDisabled !== false || Boolean(printImageBusy) || printProfile.aiImageGenerated === true}
+                    disabled={roomClosed || writingAiDisabled !== false || Boolean(printImageBusy) || printProfile.aiImageGenerated === true}
                     className="rounded-full border border-emerald-200 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-400 disabled:opacity-60"
                   >
                     {printImageBusy === "ai"
@@ -1696,7 +1719,7 @@ export default function StudentWritingActivityPage() {
                     <button
                       type="button"
                       onClick={() => void removePrintImage()}
-                      disabled={Boolean(printImageBusy) || savingPrintProfile}
+                      disabled={roomClosed || Boolean(printImageBusy) || savingPrintProfile}
                       className="rounded-full border border-rose-200 bg-white/90 px-3 py-1 text-xs font-semibold text-rose-700 hover:border-rose-400 disabled:opacity-60"
                     >
                       {t("printProduct.removeImage")}
@@ -1717,6 +1740,7 @@ export default function StudentWritingActivityPage() {
                   {t("printProduct.studentName")}
                   <input
                     value={printProfile.studentName ?? ""}
+                    readOnly={roomClosed}
                     onChange={(e) => setPrintProfile((current) => ({ ...current, studentName: e.target.value }))}
                     className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-normal"
                   />
@@ -1725,6 +1749,7 @@ export default function StudentWritingActivityPage() {
                   {t("printProduct.school")}
                   <input
                     value={printProfile.school ?? ""}
+                    readOnly={roomClosed}
                     onChange={(e) => setPrintProfile((current) => ({ ...current, school: e.target.value }))}
                     className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-normal"
                   />
@@ -1733,6 +1758,7 @@ export default function StudentWritingActivityPage() {
                   {t("printProduct.className")}
                   <input
                     value={printProfile.className ?? ""}
+                    readOnly={roomClosed}
                     onChange={(e) => setPrintProfile((current) => ({ ...current, className: e.target.value }))}
                     className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-normal"
                   />
@@ -1742,6 +1768,7 @@ export default function StudentWritingActivityPage() {
                   <input
                     type="date"
                     value={printProfile.writtenDate ?? ""}
+                    readOnly={roomClosed}
                     onChange={(e) => setPrintProfile((current) => ({ ...current, writtenDate: e.target.value }))}
                     className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-normal"
                   />
@@ -1750,6 +1777,7 @@ export default function StudentWritingActivityPage() {
                   {t("printProduct.imageUrl")}
                   <input
                     value={printProfile.imageUrl ?? ""}
+                    readOnly={roomClosed}
                     onChange={(e) => setPrintProfile((current) => ({ ...current, imageUrl: e.target.value }))}
                     placeholder={t("printProduct.imageUrlPlaceholder")}
                     className="mt-1 w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-normal"
@@ -1759,6 +1787,7 @@ export default function StudentWritingActivityPage() {
                   {t("printProduct.imagePrompt")}
                   <textarea
                     value={printProfile.imagePrompt ?? ""}
+                    readOnly={roomClosed}
                     onChange={(e) => setPrintProfile((current) => ({ ...current, imagePrompt: e.target.value }))}
                     placeholder={t("printProduct.imagePromptPlaceholder")}
                     disabled={printProfile.aiImageGenerated === true}
@@ -1782,7 +1811,7 @@ export default function StudentWritingActivityPage() {
                 <button
                   type="button"
                   onClick={() => void savePrintProfile()}
-                  disabled={savingPrintProfile}
+                  disabled={roomClosed || savingPrintProfile}
                   className="w-fit rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
                 >
                   {savingPrintProfile ? t("actions.saving") : t("printProduct.save")}
@@ -1859,7 +1888,7 @@ export default function StudentWritingActivityPage() {
             <button
               type="button"
               onClick={() => saveDraft("draft")}
-              disabled={saving}
+              disabled={roomClosed || saving}
               className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 disabled:opacity-60"
             >
               {saving ? t("actions.saving") : t("actions.saveDraft")}

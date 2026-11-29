@@ -1,5 +1,15 @@
 {
   "spaces": {
+    "roomClosure": {
+      "close": "Close room",
+      "reopen": "Reopen room",
+      "saving": "Saving…",
+      "failed": "Could not change the room status. Try again.",
+      "confirmClose": "Close this room? Students can still read their earlier work. New enrollments, assignments, and submissions will be paused.",
+      "teacherNotice": "This room is closed. You can still open and assess work that was submitted.",
+      "studentNotice": "This room is closed. You can still read earlier assignments, work, and feedback.",
+      "joinPaused": "This room is closed to new enrollments."
+    },
     "areas": {
       "label": "Room lists",
       "school": "School rooms",

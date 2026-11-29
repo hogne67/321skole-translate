@@ -172,6 +172,7 @@ export async function POST(req: Request, ctx: RouteParams) {
 
     if (!assignmentSnap.exists) return json({ error: "Assignment not found." }, 404);
     if (!membership.ok) return json({ error: "Not a member of this space." }, 403);
+    if (membership.roomClosed) return json({ error: "room_closed" }, 409);
 
     const assignment = assignmentSnap.data() ?? {};
     const { config, source } = await readPodcastConfigForAssignment(db, assignment, uid);
@@ -258,6 +259,7 @@ export async function POST(req: Request, ctx: RouteParams) {
       if (!membership.ok || (membership.participantId || uid) !== participantId) {
         throw new SubmissionWriteError("Not a member of this space.");
       }
+      if (membership.roomClosed) throw new SubmissionWriteError("room_closed", 409);
       const [current, index] = await Promise.all([tx.get(submissionRef), tx.get(indexRef)]);
       validateStoredStudentSubmission(current.data(), identityContext);
       validateStoredSubmissionIndex(index.data(), current.data(), identityContext);

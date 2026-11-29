@@ -4,8 +4,9 @@ import Link from "next/link";
 import { ArrowUpRight, DoorOpen, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import SpaceDeletionAction from "./SpaceDeletionAction";
+import SpaceRoomClosureAction from "./SpaceRoomClosureAction";
 
-export default function SpaceRoomCard({ spaceId, title, memberCount, loading = false, canDelete = false, closed = false, deleted = false }: {
+export default function SpaceRoomCard({ spaceId, title, memberCount, loading = false, canDelete = false, closed = false, deleted = false, canReopen = false }: {
   spaceId: string;
   title: string;
   memberCount?: number;
@@ -13,6 +14,7 @@ export default function SpaceRoomCard({ spaceId, title, memberCount, loading = f
   canDelete?: boolean;
   closed?: boolean;
   deleted?: boolean;
+  canReopen?: boolean;
 }) {
   const t = useTranslations("spaces");
   const locale = useLocale();
@@ -51,6 +53,7 @@ export default function SpaceRoomCard({ spaceId, title, memberCount, loading = f
       </div>
     </Link>
     {canDelete ? <div className="absolute right-4 top-4 z-10"><SpaceDeletionAction spaceId={spaceId} title={title} compact /></div> : null}
+    {canReopen ? <div className="mt-2"><SpaceRoomClosureAction spaceId={spaceId} closed /></div> : null}
     </article>
   );
 }
