@@ -34,8 +34,10 @@ export function useUserProfile() {
 
   useEffect(() => {
     let unsubProfile: (() => void) | null = null;
+    let subscribed = true;
 
-    const unsubAuth = onAuthStateChanged(auth, async (u) => {
+    const unsubAuth = onAuthStateChanged(auth, (u) => {
+      if (!subscribed || auth.currentUser !== u) return;
       setLoading(true);
       setUser(u);
       setProfile(null);
@@ -63,10 +65,12 @@ export function useUserProfile() {
       }
 
       const ref = doc(db, "users", u.uid);
+      const isCurrent = () => subscribed && auth.currentUser === u;
 
       unsubProfile = onSnapshot(
         ref,
         async (snap) => {
+          if (!isCurrent()) return;
           try {
             if (!snap.exists()) {
               await ensureUserProfile(u);
@@ -76,13 +80,15 @@ export function useUserProfile() {
             const normalized = normalizeProfile(snap.data());
             setProfile(normalized);
           } catch (e) {
+            if (!isCurrent()) return;
             console.error("useUserProfile: ensure/read failed", e);
             setProfile(null);
           } finally {
-            setLoading(false);
+            if (isCurrent()) setLoading(false);
           }
         },
         (err) => {
+          if (!isCurrent()) return;
           console.error("useUserProfile: snapshot error", err);
           setProfile(null);
           setLoading(false);
@@ -91,6 +97,7 @@ export function useUserProfile() {
     });
 
     return () => {
+      subscribed = false;
       if (unsubProfile) unsubProfile();
       unsubAuth();
     };

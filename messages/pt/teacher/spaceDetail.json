@@ -21,6 +21,7 @@
     },
     "errors": {
       "readSubmissionsFailed": "Não foi possível carregar as respostas.",
+      "readAssignmentsFailed": "Não foi possível carregar as tarefas.",
       "noManageAccess": "Você não tem permissão para editar atividades nesta sala.",
       "updateAssignmentFailed": "Não foi possível atualizar a atividade."
     },

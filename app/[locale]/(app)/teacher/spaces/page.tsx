@@ -10,8 +10,8 @@ import { useSearchParams } from "next/navigation";
 import SpaceRoomCard from "@/components/SpaceRoomCard";
 import AuthGate from "@/components/AuthGate";
 import { useUserProfile } from "@/lib/useUserProfile";
-import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, getDocs, onSnapshot, query, where } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
+import { collection, doc, getDocFromServer, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import type { SpaceDoc } from "@/lib/spacesClient";
 import { useLocale, useTranslations } from "next-intl";
 import { activeTeacherSchoolId, teacherSpaceArea, type TeacherSpaceArea } from "@/lib/teacherSpaceArea";
@@ -119,9 +119,11 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
   }
 
   useEffect(() => {
-    if (!user?.uid || !canUseTeacherSpaces) return;
+    const uid = user?.uid;
+    if (!uid || !canUseTeacherSpaces || auth.currentUser?.uid !== uid) return;
 
-    return watchOwnedSpaceSnapshots(db, user.uid, (snap) => {
+    return watchOwnedSpaceSnapshots(db, uid, (snap) => {
+      if (auth.currentUser?.uid !== uid) return;
       const next: Row[] = snap.docs.map((d) => ({
         id: d.id,
         data: (d.data() as SpaceDocSafe) ?? ({} as SpaceDocSafe),
@@ -131,14 +133,20 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
   }, [user?.uid, canUseTeacherSpaces]);
 
   useEffect(() => {
-    if (!user?.uid || !canUseTeacherSpaces) return;
+    const uid = user?.uid;
+    if (!uid || !canUseTeacherSpaces || auth.currentUser?.uid !== uid) return;
 
-    const qy = query(collection(db, "spaceMembers"), where("uid", "==", user.uid));
+    let active = true;
+    let generation = 0;
+    const isCurrent = () => active && auth.currentUser?.uid === uid;
+    const qy = query(collection(db, "spaceMembers"), where("uid", "==", uid));
 
-    return onSnapshot(qy, async (snap) => {
+    const unsubscribe = onSnapshot(qy, async (snap) => {
+      if (!isCurrent()) return;
+      const request = ++generation;
       setSubstituteRooms(snap.docs.flatMap(member => {
         const data = member.data();
-        if (!isCurrentSpaceSubstitute(data) || typeof data.spaceId !== "string" || member.id !== `${data.spaceId}_${user.uid}`) return [];
+        if (!isCurrentSpaceSubstitute(data) || typeof data.spaceId !== "string" || member.id !== `${data.spaceId}_${uid}`) return [];
         return [{ id: data.spaceId, title: typeof data.substituteRoomTitle === "string" ? data.substituteRoomTitle : "", schoolId: data.substituteSchoolId }];
       }));
       const staffSpaceIds = snap.docs
@@ -170,18 +178,30 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
         .filter(Boolean);
 
       const uniqueSpaceIds = Array.from(new Set(staffSpaceIds));
-      const nextRows = await Promise.all(
+      const nextRows = await Promise.allSettled(
         uniqueSpaceIds.map(async (id) => {
-          const spaceSnap = await getDoc(doc(db, "spaces", id));
+          const spaceSnap = await getDocFromServer(doc(db, "spaces", id));
           if (!spaceSnap.exists()) return null;
           const data = (spaceSnap.data() as SpaceDocSafe) ?? ({} as SpaceDocSafe);
-          if (getSpaceOwnerUid(data) === user.uid) return null;
+          if (getSpaceOwnerUid(data) === uid) return null;
           return { id: spaceSnap.id, data } satisfies Row;
         })
       );
 
-      setSharedRows(nextRows.filter((row): row is Row => row !== null));
+      if (isCurrent() && request === generation) {
+        setSharedRows(nextRows.flatMap(result => result.status === "fulfilled" && result.value ? [result.value] : []));
+      }
+    }, () => {
+      generation++;
+      if (!isCurrent()) return;
+      setSharedRows([]);
+      setSubstituteRooms([]);
     });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [user?.uid, canUseTeacherSpaces]);
 
   const visibleRooms = useMemo(() => {

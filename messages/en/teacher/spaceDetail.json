@@ -21,6 +21,7 @@
     },
     "errors": {
       "readSubmissionsFailed": "Could not load submissions.",
+      "readAssignmentsFailed": "Could not load assignments.",
       "noManageAccess": "You do not have permission to edit assignments in this room.",
       "updateAssignmentFailed": "Could not update the assignment."
     },

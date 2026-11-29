@@ -8,11 +8,11 @@ import Link from "next/link";
 import { Eye } from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import { useUserProfile } from "@/lib/useUserProfile";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import {
   collection,
   doc,
-  getDoc,
+  getDocFromServer,
   limit,
   onSnapshot,
   orderBy,
@@ -177,26 +177,31 @@ function withLocale(locale: string, href: string): string {
 export default function TeacherSpaceDetailPage() {
   return (
     <AuthGate>
-      <Inner />
+      <SpaceForCurrentAccount />
     </AuthGate>
   );
 }
 
-function Inner() {
+function SpaceForCurrentAccount() {
+  const account = useUserProfile();
+  const { spaceId } = useParams<{ spaceId: string }>();
+  return <Inner key={`${account.user?.uid}:${spaceId}`} spaceId={spaceId} {...account} />;
+}
+
+function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserProfile> & { spaceId: string }) {
   const t = useTranslations("spaceDetail");
   const tCommon = useTranslations("common");
   const tSpaces = useTranslations("spaces");
   const locale = useLocale();
 
   const router = useRouter();
-  const { user, profile, loading } = useUserProfile();
-  const params = useParams<{ spaceId: string }>();
-  const spaceId = params.spaceId;
+  const uid = user?.uid;
 
   const isAdmin = useMemo(() => readIsAdmin(profile), [profile]);
-  const canOperateSpace = accessAllowedGuard(user?.uid);
+  const canOperateSpace = accessAllowedGuard(uid);
 
-  const [space, setSpace] = useState<SpaceDocSafe | null>(null);
+  const [room, setRoom] = useState<{ space: SpaceDocSafe | null; error?: "notMember" | "verifyFailed" } | null>(null);
+  const space = room?.space ?? null;
   const [spaceStaffRole, setSpaceStaffRole] = useState<string | null>(null);
 
   const [access, setAccess] = useState<AccessState>("checking");
@@ -206,6 +211,7 @@ function Inner() {
   const [saveErr, setSaveErr] = useState<string | null>(null);
 
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
+  const [assignmentListFailed, setAssignmentListFailed] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
 
   const [writingActivities, setWritingActivities] = useState<WritingActivityRow[]>([]);
@@ -219,9 +225,15 @@ function Inner() {
   const [subSummaryUnsubByAssignment, setSubSummaryUnsubByAssignment] = useState<Record<string, Unsubscribe>>({});
 
   useEffect(() => {
-    const ref = doc(db, "spaces", spaceId);
-    return onSnapshot(ref, (snap) => setSpace(snap.exists() ? (snap.data() as SpaceDocSafe) : null));
-  }, [spaceId]);
+    if (loading || !uid || auth.currentUser?.uid !== uid) return;
+    return onSnapshot(doc(db, "spaces", spaceId), { includeMetadataChanges: true }, (snap) => {
+      if (auth.currentUser?.uid !== uid || snap.metadata.fromCache) return;
+      setRoom({ space: snap.exists() ? snap.data() as SpaceDocSafe : null });
+    }, error => {
+      if (auth.currentUser?.uid !== uid) return;
+      setRoom({ space: null, error: error.code === "permission-denied" ? "notMember" : "verifyFailed" });
+    });
+  }, [loading, spaceId, uid]);
 
   useEffect(() => {
     let alive = true;
@@ -229,14 +241,14 @@ function Inner() {
     const run = async () => {
       if (loading) return;
 
-      if (!user?.uid) {
+      if (!uid) {
         if (!alive) return;
         setAccess("denied");
         setAccessReason(t("access.mustBeSignedIn"));
         return;
       }
 
-      if (!space) return;
+      if (!space || auth.currentUser?.uid !== uid) return;
 
       setAccess("checking");
       setAccessReason("");
@@ -249,16 +261,15 @@ function Inner() {
           return;
         }
 
-        if (getSpaceOwnerUid(space) === user.uid) {
+        if (getSpaceOwnerUid(space) === uid) {
           if (!alive) return;
           setSpaceStaffRole(null);
           setAccess("allowed");
           return;
         }
 
-        const memberDocId = `${spaceId}_${user.uid}`;
-        const ms = await getDoc(doc(db, "spaceMembers", memberDocId));
-        if (!alive) return;
+        const ms = await getDocFromServer(doc(db, "spaceMembers", `${spaceId}_${uid}`));
+        if (!alive || auth.currentUser?.uid !== uid) return;
 
         if (ms.exists() && isSpaceTeachingMember(ms.data())) {
           const member = ms.data() as { role?: unknown; staffRole?: unknown };
@@ -275,10 +286,10 @@ function Inner() {
           setAccess("denied");
           setAccessReason(t("access.notMember"));
         }
-      } catch (e: unknown) {
-        if (!alive) return;
+      } catch {
+        if (!alive || auth.currentUser?.uid !== uid) return;
         setAccess("denied");
-        setAccessReason(getErrorInfo(e).message || t("access.verifyFailed"));
+        setAccessReason(t("access.verifyFailed"));
       }
     };
 
@@ -286,19 +297,23 @@ function Inner() {
     return () => {
       alive = false;
     };
-  }, [loading, user?.uid, isAdmin, spaceId, space, t]);
+  }, [loading, uid, isAdmin, spaceId, space, t]);
+
+  const canReadTasks = access === "allowed" && Boolean(space) && !loading;
 
   useEffect(() => {
-    if (access !== "allowed") return;
+    if (!canReadTasks || !uid || auth.currentUser?.uid !== uid) return;
 
     const qy = query(collection(db, "spaces", spaceId, "lessons"), orderBy("assignedAt", "desc"));
     return onSnapshot(qy, (snap) => {
+      if (auth.currentUser?.uid !== uid) return;
       const next: AssignmentRow[] = snap.docs.map((d) => ({
         id: d.id,
         data: (d.data() as AssignmentDoc) ?? ({} as AssignmentDoc),
       }));
 
       setAssignments(next);
+      setAssignmentListFailed(false);
 
       setMessageDrafts((current) => {
         const copy = { ...current };
@@ -307,16 +322,21 @@ function Inner() {
         }
         return copy;
       });
+    }, () => {
+      if (auth.currentUser?.uid !== uid) return;
+      setAssignments([]);
+      setAssignmentListFailed(true);
     });
-  }, [access, spaceId, t]);
+  }, [canReadTasks, spaceId, uid]);
 
   useEffect(() => {
-    if (access !== "allowed") return;
+    if (!canReadTasks || !uid || auth.currentUser?.uid !== uid) return;
 
     const qy = query(collection(db, "spaces", spaceId, "writingActivities"), orderBy("assignedAt", "desc"));
     return onSnapshot(
       qy,
       (snap) => {
+        if (auth.currentUser?.uid !== uid) return;
         const next: WritingActivityRow[] = snap.docs.map((d) => ({
           id: d.id,
           data: (d.data() as WritingActivityDoc) ?? ({} as WritingActivityDoc),
@@ -325,12 +345,13 @@ function Inner() {
         setWritingActivities(next);
         setWritingErr(null);
       },
-      (err) => {
+      () => {
+        if (auth.currentUser?.uid !== uid) return;
         setWritingActivities([]);
-        setWritingErr(err instanceof Error ? err.message : t("writingStation.readFailed"));
+        setWritingErr(t("writingStation.readFailed"));
       }
     );
-  }, [access, spaceId, t]);
+  }, [canReadTasks, spaceId, t, uid]);
 
   const visibleAssignments = useMemo(
     () => (showArchived ? assignments : assignments.filter((a) => a.data.status !== "archived")),
@@ -363,7 +384,7 @@ function Inner() {
   }, [visibleAssignments, visibleWritingActivities]);
 
   useEffect(() => {
-    if (access !== "allowed") return;
+    if (!canReadTasks || !uid || auth.currentUser?.uid !== uid) return;
 
     const visibleIds = new Set(visibleAssignments.map((a) => a.id));
 
@@ -396,6 +417,7 @@ function Inner() {
       const unsub = onSnapshot(
         qy,
         (snap) => {
+          if (auth.currentUser?.uid !== uid) return;
           let newCount = 0;
           let total = 0;
           const includeDrafts = isPodcastWorkshopAssignment(a.data);
@@ -409,6 +431,7 @@ function Inner() {
           setSubSummaryByAssignment((m) => ({ ...m, [a.id]: { total, newCount } }));
         },
         (err: unknown) => {
+          if (auth.currentUser?.uid !== uid) return;
           const info = getErrorInfo(err);
           setSubSummaryErrByAssignment((m) => ({
             ...m,
@@ -419,7 +442,7 @@ function Inner() {
 
       setSubSummaryUnsubByAssignment((m) => ({ ...m, [a.id]: unsub }));
     });
-  }, [access, spaceId, visibleAssignments, subSummaryUnsubByAssignment, t]);
+  }, [canReadTasks, spaceId, visibleAssignments, subSummaryUnsubByAssignment, t, uid]);
 
   useEffect(() => {
     return () => {
@@ -504,10 +527,9 @@ function Inner() {
     }
   }
 
-  if (loading) return <div className="w-full py-4 text-sm text-slate-600">{tCommon("loading")}</div>;
-  if (!space) return <div className="w-full py-4 text-sm text-slate-600">{tCommon("loading")}</div>;
+  if (loading || !room) return <div className="w-full py-4 text-sm text-slate-600">{tCommon("loading")}</div>;
 
-  if (access === "checking") {
+  if (space && access === "checking") {
     return (
       <div className="mx-auto w-full max-w-5xl min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -526,13 +548,13 @@ function Inner() {
     );
   }
 
-  if (access === "denied") {
+  if (access === "denied" || !space) {
     return (
       <div className="mx-auto w-full max-w-5xl min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="m-0 break-words text-2xl font-semibold text-slate-900">{t("denied.title")}</h1>
-            <div className="mt-2 break-words text-sm text-slate-600">{accessReason || t("denied.subtitle")}</div>
+            <div className="mt-2 break-words text-sm text-slate-600">{room.error ? t(`access.${room.error}`) : accessReason || t("denied.subtitle")}</div>
             <div className="mt-2 break-words text-sm text-slate-600">{t("denied.hint")}</div>
           </div>
           <Link
@@ -603,6 +625,7 @@ function Inner() {
           </label>
         </div>
 
+        {assignmentListFailed && <p role="alert" className="text-sm text-red-700">{t("errors.readAssignmentsFailed")}</p>}
         {writingErr ? (
           <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
             {writingErr}

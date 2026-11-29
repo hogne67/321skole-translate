@@ -21,6 +21,7 @@
     },
     "errors": {
       "readSubmissionsFailed": "Kunne ikke lese besvarelsene.",
+      "readAssignmentsFailed": "Kunne ikke hente oppgavene.",
       "noManageAccess": "Du har ikke tilgang til å endre oppgaver i dette rommet.",
       "updateAssignmentFailed": "Kunne ikke oppdatere oppgaven."
     },
