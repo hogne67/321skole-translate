@@ -5,6 +5,7 @@ import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth, type DecodedIdToken } from "firebase-admin/auth";
 import { collection, doc, getDocFromServer, getDocsFromServer, query, setDoc, where, type Firestore } from "firebase/firestore";
+import { getStudentDashboardStats } from "./dashboardSubmissionStats";
 import { listStudentContentMemberships, loadStudentContentRoom, loadStudentContentRoomChoice } from "./studentContentTasks";
 
 const loopbackPort = /^127\.0\.0\.1:(\d+)$/.exec(process.env.FIRESTORE_EMULATOR_HOST ?? "")?.[1];
@@ -136,6 +137,32 @@ test("student content follows approved room identity across devices and pupil sw
     }
   });
 
+  await t.test("dashboard counts new and ongoing assignments from the same rooms as student content", async () => {
+    const db = guest(nextPupil);
+    const overview = await getStudentDashboardStats(db, nextPupil);
+    assert.equal(overview.incomplete, false);
+    assert.equal(overview.spaceCount, 2);
+    assert.deepEqual(overview.tasksByStatus.todo.map(({ id }) => id).sort(), ["letter", "reading", "writing"]);
+    assert.match(overview.tasksByStatus.todo.find(({ id }) => id === "writing")?.href ?? "", /\?sid=/);
+
+    const returning = await getStudentDashboardStats(guest(secondDevice), secondDevice);
+    assert.deepEqual(returning.tasksByStatus.submitted.map(({ id }) => id), ["letter"]);
+    assert.deepEqual(returning.tasksByStatus.todo.map(({ id }) => id), ["reading"]);
+
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "spaces", "other-room"), { roomClosed: true }, { merge: true });
+    });
+    try {
+      const closed = await getStudentDashboardStats(db, nextPupil);
+      assert.deepEqual(closed.tasksByStatus.todo.map(({ id }) => id).sort(), ["letter", "reading"]);
+      assert.equal(closed.incomplete, false);
+    } finally {
+      await env.withSecurityRulesDisabled(async (context) => {
+        await setDoc(doc(context.firestore(), "spaces", "other-room"), { roomClosed: false }, { merge: true });
+      });
+    }
+  });
+
   await t.test("teaching archive exposes only the current pupil's saved drafts and feedback", async () => {
     await env.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();
@@ -149,6 +176,10 @@ test("student content follows approved room identity across devices and pupil sw
     const classroom = (await scopes(phone, secondDevice))[0];
     const room = await loadStudentContentRoom(phone, classroom, secondDevice);
     assert.equal(room?.archived, true);
+    const dashboard = await getStudentDashboardStats(phone, secondDevice);
+    assert.equal(dashboard.incomplete, false);
+    assert.equal(dashboard.tasksByStatus.todo.length, 0);
+    assert.equal(dashboard.tasksByStatus.submitted.length, 0);
     assert.deepEqual(room?.tasks.map(({ id, status, hasFeedback }) => ({ id, status, hasFeedback }))
       .sort((a, b) => a.id.localeCompare(b.id)), [
         { id: "letter", status: "planningSubmitted", hasFeedback: true },

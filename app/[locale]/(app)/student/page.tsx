@@ -3,29 +3,31 @@
 
 import DashboardCoursesSection from "@/components/DashboardCoursesSection";
 import Link from "next/link";
-import { ensureAnonymousUser } from "@/lib/anonAuth";
+import type { User } from "firebase/auth";
 import { useContext, useEffect, useState } from "react";
 import { DashboardIntro } from "@/components/DashboardIntro";
+import { StudentDashboardAssignments } from "@/components/StudentDashboardAssignments";
 import { StudentGuestEntry } from "@/components/StudentGuestEntry";
 import { SpacePupilContext } from "@/components/SpacePupilMenu";
 import { DashboardShortcutRow } from "@/components/DashboardShortcutRow";
 import DashboardInfoLinks from "@/components/DashboardInfoLinks";
 import { QuizDashboardSection } from "@/components/QuizDashboardSection";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import {
   getBucketLimit,
   getEffectivePlan,
   type BillingSnapshot,
   type PlanKey,
 } from "@/lib/featureAccess";
+import { onStudentRoomReturn } from "@/lib/studentRoomRefresh";
 import { useUsage } from "@/lib/useUsage";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { getStudentAccessMode } from "@/lib/studentAccessMode";
 import { useLocale, useTranslations } from "next-intl";
 import {
   getStudentDashboardStats,
-  type SubmissionDashboardStats,
+  type StudentDashboardStatsResult,
 } from "@/lib/dashboardSubmissionStats";
 
 const showStudentQuizSection = false;
@@ -126,17 +128,6 @@ function formatBillingStatus(
   if (value === "incomplete") return t("billing.statuses.incomplete");
   if (value === "unpaid") return t("billing.statuses.unpaid");
   return t("billing.statuses.none");
-}
-
-function emptyStats(): SubmissionDashboardStats {
-  return {
-    total: 0,
-    draft: 0,
-    submitted: 0,
-    needsWork: 0,
-    approved: 0,
-    other: 0,
-  };
 }
 
 type StatCardProps = {
@@ -262,113 +253,10 @@ function StatCard({ title, used, limit, accent = "slate", t }: StatCardProps) {
   );
 }
 
-function StatusCard({
-  title,
-  value,
-  href,
-  tone = "neutral",
-}: {
-  title: string;
-  value: number;
-  href: string;
-  tone?: "warning" | "info" | "success" | "neutral";
-}) {
-  const style =
-    tone === "warning"
-      ? {
-        bg: "rgba(245,158,11,0.12)",
-        border: "rgba(245,158,11,0.35)",
-        color: "rgba(180,83,9,1)",
-        badgeBg: "rgba(245,158,11,1)",
-      }
-      : tone === "info"
-        ? {
-          bg: "rgba(59,130,246,0.12)",
-          border: "rgba(59,130,246,0.35)",
-          color: "rgba(37,99,235,1)",
-          badgeBg: "rgba(59,130,246,1)",
-        }
-        : tone === "success"
-          ? {
-            bg: "rgba(16,185,129,0.12)",
-            border: "rgba(16,185,129,0.35)",
-            color: "rgba(5,150,105,1)",
-            badgeBg: "rgba(16,185,129,1)",
-          }
-          : {
-            bg: "rgba(148,163,184,0.12)",
-            border: "rgba(148,163,184,0.35)",
-            color: "rgba(51,65,85,1)",
-            badgeBg: "rgba(100,116,139,1)",
-          };
-
-  return (
-    <Link
-      href={href}
-      style={{
-        display: "block",
-        textDecoration: "none",
-        borderRadius: 16,
-        padding: 14,
-        background: style.bg,
-        border: `1px solid ${style.border}`,
-        boxShadow: "0 1px 2px rgba(0,0,0,0.04)",
-        transition: "transform 120ms ease, box-shadow 120ms ease",
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.transform = "translateY(-2px)";
-        e.currentTarget.style.boxShadow = "0 6px 16px rgba(0,0,0,0.08)";
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.transform = "translateY(0)";
-        e.currentTarget.style.boxShadow = "0 1px 2px rgba(0,0,0,0.04)";
-      }}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div style={{ fontSize: 13, fontWeight: 700, color: style.color }}>{title}</div>
-
-        {value > 0 ? (
-          <span
-            style={{
-              minWidth: 24,
-              height: 24,
-              padding: "0 8px",
-              borderRadius: 999,
-              background: style.badgeBg,
-              color: "#fff",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 12,
-              fontWeight: 800,
-              lineHeight: 1,
-              boxShadow: "0 1px 3px rgba(0,0,0,0.14)",
-              flexShrink: 0,
-            }}
-          >
-            {value}
-          </span>
-        ) : null}
-      </div>
-
-      <div
-        style={{
-          marginTop: 8,
-          fontSize: 30,
-          fontWeight: 800,
-          color: "#111827",
-          lineHeight: 1,
-        }}
-      >
-        {value}
-      </div>
-    </Link>
-  );
-}
-
 export default function StudentDashboard() {
   const locale = useLocale();
   const t = useTranslations("dashboard");
+  const content = useTranslations("content.student");
 
   const { user, profile } = useUserProfile();
   const pupil = useContext(SpacePupilContext);
@@ -377,41 +265,15 @@ export default function StudentDashboard() {
   const isCodePupil = pupilName !== null;
   const needsNewCode = pupilAccess?.status === "code_changed";
 
-  const [isAnon, setIsAnon] = useState(true);
-  const [uid, setUid] = useState<string | undefined>(undefined);
-
-  const [statsLoading, setStatsLoading] = useState(true);
-  const [hasSpaces, setHasSpaces] = useState(false);
-  const [spaceCount, setSpaceCount] = useState(0);
+  const isAnon = user?.isAnonymous ?? true;
   const [isMobile, setIsMobile] = useState(false);
-  const [submissionStats, setSubmissionStats] =
-    useState<SubmissionDashboardStats>(emptyStats());
-
-  const { usage, loading: usageLoading } = useUsage(uid);
-
-  useEffect(() => {
-    let alive = true;
-
-    const run = async () => {
-      try {
-        const user = await ensureAnonymousUser();
-        if (!alive) return;
-
-        setIsAnon(Boolean(user.isAnonymous));
-        setUid(user.uid);
-      } catch {
-        if (!alive) return;
-        setIsAnon(true);
-        setUid(undefined);
-      }
-    };
-
-    void run();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const [assignmentLoad, setAssignmentLoad] = useState<{ user: User; result: StudentDashboardStatsResult | null } | null>(null);
+  const currentAssignmentLoad = assignmentLoad?.user === user && !needsNewCode ? assignmentLoad : null;
+  const dashboardStats = currentAssignmentLoad?.result;
+  const spaceCount = dashboardStats?.spaceCount ?? 0;
+  const hasSpaces = spaceCount > 0;
+  const assignmentsFailed = Boolean(currentAssignmentLoad && (!dashboardStats || dashboardStats.incomplete));
+  const { usage, loading: usageLoading } = useUsage(user?.uid);
 
   useEffect(() => {
     const update = () => setIsMobile(window.innerWidth < 720);
@@ -421,48 +283,35 @@ export default function StudentDashboard() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!user || needsNewCode) return;
+    const student = user;
+    let stopped = false;
+    let loading = false;
+    const isCurrent = () => !stopped && auth.currentUser === student;
 
-    async function loadStats() {
-      if (!uid || !db) {
-        if (!cancelled) {
-          setSubmissionStats(emptyStats());
-          setHasSpaces(false);
-          setSpaceCount(0);
-          setStatsLoading(false);
-        }
-        return;
-      }
-
+    async function loadAssignments() {
+      if (loading || !isCurrent()) return;
+      loading = true;
       try {
-        setStatsLoading(true);
-        const result = await getStudentDashboardStats(db, uid);
-
-        if (!cancelled) {
-          setSubmissionStats(result.stats);
-          setHasSpaces(result.hasSpaces);
-          setSpaceCount(result.spaceCount);
-        }
+        const result = await getStudentDashboardStats(db, student.uid);
+        if (isCurrent()) setAssignmentLoad({ user: student, result });
       } catch (error) {
-        console.error("Failed to load student dashboard stats", error);
-        if (!cancelled) {
-          setSubmissionStats(emptyStats());
-          setHasSpaces(false);
-          setSpaceCount(0);
+        if (isCurrent()) {
+          console.error("Failed to load student dashboard assignments", error);
+          setAssignmentLoad({ user: student, result: null });
         }
       } finally {
-        if (!cancelled) {
-          setStatsLoading(false);
-        }
+        loading = false;
       }
     }
 
-    void loadStats();
-
+    void loadAssignments();
+    const stopRefresh = onStudentRoomReturn(() => { void loadAssignments(); });
     return () => {
-      cancelled = true;
+      stopped = true;
+      stopRefresh();
     };
-  }, [uid]);
+  }, [user, needsNewCode]);
 
   const planValue =
     profile && typeof profile === "object" && "plan" in profile
@@ -794,7 +643,7 @@ export default function StudentDashboard() {
         </section>
       )}
 
-      {!statsLoading && (!showGuestEntry || hasSpaces) && (
+      {currentAssignmentLoad && (!showGuestEntry || hasSpaces) && (
         <section style={dashboardSectionStyle}>
           <div style={sectionInsetStyle}>
             <div style={sectionCardBlueStyle}>
@@ -808,33 +657,16 @@ export default function StudentDashboard() {
                 }}
               >
                 <div style={{ minWidth: 0, flex: "1 1 420px" }}>
-                  <div
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      border: "1px solid #bfdbfe",
-                      background: "#eff6ff",
-                      color: "#1d4ed8",
-                      borderRadius: 999,
-                      padding: "6px 10px",
-                      fontSize: 12,
-                      fontWeight: 700,
-                    }}
-                  >
-                    {t("submissions.badge")}
-                  </div>
-
                   <h2
                     style={{
-                      margin: "10px 0 0",
+                      margin: 0,
                       fontSize: 24,
                       fontWeight: 800,
                       color: "#0f172a",
                       lineHeight: 1.15,
                     }}
                   >
-                    {hasSpaces ? t("submissions.title") : t("submissions.noClassTitle")}
+                    {hasSpaces || assignmentsFailed ? t("submissions.title") : t("submissions.noClassTitle")}
                   </h2>
 
                   <p
@@ -846,9 +678,8 @@ export default function StudentDashboard() {
                       lineHeight: 1.5,
                     }}
                   >
-                    {hasSpaces
-                      ? t("submissions.description")
-                      : t("submissions.noClassText")}
+                    {assignmentsFailed ? content("loadFailed")
+                      : hasSpaces ? t("submissions.description") : t("submissions.noClassText")}
                   </p>
                 </div>
 
@@ -871,41 +702,9 @@ export default function StudentDashboard() {
                 )}
               </div>
 
-              {hasSpaces ? (
+              {hasSpaces && dashboardStats ? (
                 <>
-                  <div
-                    style={{
-                      marginTop: 16,
-                      display: "grid",
-                      gap: 12,
-                      gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                    }}
-                  >
-                    <StatusCard
-                      title={t("submissions.todo")}
-                      value={submissionStats.draft}
-                      href={`/${locale}/student/spaces`}
-                      tone="neutral"
-                    />
-                    <StatusCard
-                      title={t("submissions.submitted")}
-                      value={submissionStats.submitted}
-                      href={`/${locale}/student/spaces`}
-                      tone="info"
-                    />
-                    <StatusCard
-                      title={t("submissions.needsWork")}
-                      value={submissionStats.needsWork}
-                      href={`/${locale}/student/spaces`}
-                      tone="warning"
-                    />
-                    <StatusCard
-                      title={t("submissions.approved")}
-                      value={submissionStats.approved}
-                      href={`/${locale}/student/spaces`}
-                      tone="success"
-                    />
-                  </div>
+                  <StudentDashboardAssignments tasksByStatus={dashboardStats.tasksByStatus} />
 
                   <div style={{ marginTop: 16 }}>
                     <Link
@@ -937,7 +736,7 @@ export default function StudentDashboard() {
                     gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
                   }}
                 >
-                  {isSpaceOnly ? (
+                  {assignmentsFailed ? null : isSpaceOnly ? (
                     <Link
                       href={`/${locale}/join`}
                       style={{

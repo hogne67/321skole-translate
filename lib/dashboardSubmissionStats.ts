@@ -1,11 +1,10 @@
 // lib/dashboardSubmissionStats.ts
-import { collection, getDocs, query, where, type DocumentData, type Firestore } from "firebase/firestore";
+import { collection, getDocs, getDocsFromServer, query, where, type DocumentData, type Firestore } from "firebase/firestore";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { getOwnedSpaceSnapshots, type OwnedSpaceSnapshot } from "@/lib/security/ownedSpaces.client";
 import { getSubmissionStatus, type SubmissionStatusSource } from "@/lib/submissions/status";
-import { getOwnSubmissions } from "@/lib/security/ownSubmissions.client";
-import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
+import { listStudentContentMemberships, loadStudentContentRoom, type StudentContentTask } from "@/lib/studentContentTasks";
 
 export type SubmissionDashboardStats = {
   total: number;
@@ -16,10 +15,24 @@ export type SubmissionDashboardStats = {
   other: number;
 };
 
+export const studentDashboardTaskGroups = ["todo", "submitted", "needsWork", "approved"] as const;
+export type StudentDashboardTaskGroup = (typeof studentDashboardTaskGroups)[number];
+type StudentDashboardTask = StudentContentTask & { roomTitle: string | null };
+
 export type StudentDashboardStatsResult = {
-  stats: SubmissionDashboardStats;
-  hasSpaces: boolean;
+  tasksByStatus: Record<StudentDashboardTaskGroup, StudentDashboardTask[]>;
   spaceCount: number;
+  incomplete: boolean;
+};
+
+const dashboardGroupByTaskStatus: Record<StudentContentTask["status"], StudentDashboardTaskGroup> = {
+  todo: "todo",
+  draft: "todo",
+  planningReviewed: "todo",
+  submitted: "submitted",
+  planningSubmitted: "submitted",
+  needsWork: "needsWork",
+  reviewed: "approved",
 };
 
 export type TeacherDashboardStatsResult = {
@@ -86,10 +99,6 @@ function addStatus(stats: SubmissionDashboardStats, status: unknown) {
   stats.other += 1;
 }
 
-function isActiveMembership(data: { archived?: unknown; active?: unknown; status?: unknown }): boolean {
-  return isActiveSpaceMember(data);
-}
-
 function isActiveSpace(data: DocumentData): boolean {
   const status = typeof data.status === "string" ? data.status.trim().toLowerCase() : "";
   return !isSpaceRoomArchived(data) && data.archived !== true
@@ -145,22 +154,38 @@ async function countNestedSubmissionsForTask(
 
 export async function getStudentDashboardStats(
   db: Firestore,
-  uid: string
+  uid: string,
 ): Promise<StudentDashboardStatsResult> {
-  const [submissionsSnap, memberSnap] = await Promise.all([
-    getOwnSubmissions("spaceSubmissions", uid),
-    getDocs(query(collection(db, "spaceMembers"), where("uid", "==", uid))),
-  ]);
+  const snapshot = await getDocsFromServer(query(collection(db, "spaceMembers"), where("uid", "==", uid)));
+  const memberships = listStudentContentMemberships(snapshot.docs.filter((row) => !row.metadata.hasPendingWrites), uid);
+  const rooms = await Promise.allSettled(
+    memberships.map((membership) => loadStudentContentRoom(db, membership, uid, { includeArchived: false })),
+  );
+  const tasksByStatus: StudentDashboardStatsResult["tasksByStatus"] = { todo: [], submitted: [], needsWork: [], approved: [] };
+  let spaceCount = 0;
+  let incomplete = false;
 
-  const stats = summarizeSubmissionStatuses(submissionsSnap.docs.map((docSnap) => docSnap.data()), true);
+  for (const result of rooms) {
+    if (result.status === "rejected") {
+      incomplete = true;
+      continue;
+    }
+    const room = result.value;
+    if (!room) continue;
+    spaceCount += 1;
 
-  const activeMembershipCount = memberSnap.docs.filter((docSnap) => isActiveMembership(docSnap.data())).length;
+    for (const task of room.tasks) {
+      const group = dashboardGroupByTaskStatus[task.status];
+      if (room.closed && (group === "todo" || group === "needsWork")) continue;
+      tasksByStatus[group].push({ ...task, roomTitle: room.title });
+    }
+  }
 
-  return {
-    stats,
-    hasSpaces: activeMembershipCount > 0,
-    spaceCount: activeMembershipCount,
-  };
+  for (const tasks of Object.values(tasksByStatus)) {
+    tasks.sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) || b.updatedAt - a.updatedAt || a.href.localeCompare(b.href));
+  }
+
+  return { tasksByStatus, spaceCount, incomplete };
 }
 
 export async function getTeacherDashboardStats(

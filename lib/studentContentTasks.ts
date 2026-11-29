@@ -12,10 +12,10 @@ import {
 } from "firebase/firestore";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { getSubmissionStatus } from "@/lib/submissions/status";
-import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
+import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 
 type Membership = { spaceId: string; participantId: string };
-export type StudentContentRoomChoice = Membership & { title: string | null; archived: boolean };
+export type StudentContentRoomChoice = Membership & { title: string | null; archived: boolean; closed: boolean };
 const taskKinds = ["lessons", "writingActivities"] as const;
 type TaskKind = (typeof taskKinds)[number];
 type TaskStatus = "todo" | "draft" | "submitted" | "reviewed" | "needsWork" | "planningSubmitted" | "planningReviewed";
@@ -38,6 +38,7 @@ export type StudentContentRoom = {
   id: string;
   title: string | null;
   archived: boolean;
+  closed: boolean;
   tasks: StudentContentTask[];
 };
 
@@ -67,7 +68,7 @@ export function listStudentContentMemberships(
 
 function roomChoice(membership: Membership, room: DocumentData | undefined): StudentContentRoomChoice | null {
   if (!room || room.deletedAt || room.archived === true || text(room.status)?.toLowerCase() === "archived") return null;
-  return { ...membership, title: text(room.title), archived: isSpaceRoomArchived(room) };
+  return { ...membership, title: text(room.title), archived: isSpaceRoomArchived(room), closed: isSpaceRoomClosed(room) };
 }
 
 export async function loadStudentContentRoomChoice(db: Firestore, membership: Membership): Promise<StudentContentRoomChoice | null> {
@@ -160,6 +161,10 @@ function taskStatus(submission?: Record<string, unknown>): TaskStatus {
   }
 }
 
+function isArchivedTask(data: DocumentData) {
+  return data.archived === true || text(data.status)?.toLowerCase() === "archived";
+}
+
 async function loadTask(
   db: Firestore,
   { spaceId, participantId }: Membership,
@@ -205,14 +210,21 @@ async function loadTask(
     assignedAt: millis(data.assignedAt) || millis(data.createdAt) || null,
     dueAt: millis(data.dueAt) || null,
     updatedAt: Math.max(lastStudentSubmissionUpdate(data), latest ? lastStudentSubmissionUpdate(latest.data) : 0),
-    archived: data.archived === true || text(data.status)?.toLowerCase() === "archived",
+    archived: isArchivedTask(data),
   };
 }
 
-export async function loadStudentContentRoom(db: Firestore, membership: Membership, uid: string): Promise<StudentContentRoom | null> {
+export async function loadStudentContentRoom(
+  db: Firestore,
+  membership: Membership,
+  uid: string,
+  { includeArchived = true }: { includeArchived?: boolean } = {},
+): Promise<StudentContentRoom | null> {
   const { spaceId } = membership;
   const room = await loadStudentContentRoomChoice(db, membership);
   if (!room) return null;
+  const roomDetails = { id: spaceId, title: room.title, archived: room.archived, closed: room.closed };
+  if (room.archived && !includeArchived) return { ...roomDetails, tasks: [] };
 
   const [lessons, writing] = await Promise.all([
     getDocsFromServer(collection(db, "spaces", spaceId, "lessons")),
@@ -222,9 +234,10 @@ export async function loadStudentContentRoom(db: Firestore, membership: Membersh
     ...lessons.docs.map((activity) => ({ kind: "lessons" as const, activity })),
     ...writing.docs.map((activity) => ({ kind: "writingActivities" as const, activity })),
   ];
-  const tasks = (await loadTasks(db, membership, uid, activities)).filter((task) => !room.archived || task.hasSavedWork);
+  const relevantActivities = includeArchived ? activities : activities.filter(({ activity }) => !isArchivedTask(activity.data()));
+  const tasks = (await loadTasks(db, membership, uid, relevantActivities)).filter((task) => !room.archived || task.hasSavedWork);
   tasks.sort((a, b) => (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) || b.updatedAt - a.updatedAt);
-  return { id: spaceId, title: room.title, archived: room.archived, tasks };
+  return { ...roomDetails, tasks };
 }
 
 async function loadTasks(
