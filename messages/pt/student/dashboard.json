@@ -29,6 +29,18 @@
         "completeProfile": "Completar perfil"
       }
     },
+    "guestEntry": {
+      "roomCode": {
+        "title": "Código da sala",
+        "help": "Use o código da sala que o professor passou junto com sua conta de aluno.",
+        "action": "Usar código da sala"
+      },
+      "pupilCode": {
+        "title": "Código pessoal do aluno",
+        "help": "Digite seu código pessoal no link de acesso da escola que o professor enviou. Se também tiver um código da sala, você pode usar os dois aqui.",
+        "action": "Usar código da sala e código pessoal"
+      }
+    },
     "usage": {
       "title": "Uso",
       "subtitle": "Veja quanto você usou neste mês.",

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ensureAnonymousUser } from "@/lib/anonAuth";
 import { useContext, useEffect, useState } from "react";
 import { DashboardIntro } from "@/components/DashboardIntro";
+import { StudentGuestEntry } from "@/components/StudentGuestEntry";
 import { SpacePupilContext } from "@/components/SpacePupilMenu";
 import { DashboardShortcutRow } from "@/components/DashboardShortcutRow";
 import DashboardInfoLinks from "@/components/DashboardInfoLinks";
@@ -499,6 +500,7 @@ export default function StudentDashboard() {
     isFeideLinked: user?.providerData.some((provider) => provider.providerId === "oidc.feide") });
   const isSpaceOnly = studentAccessMode === "space_only";
   const needsOnboarding = !isAnon && profile?.onboardingComplete !== true;
+  const showGuestEntry = isAnon && !isCodePupil && !needsNewCode;
 
   const role = "student" as const;
 
@@ -563,7 +565,9 @@ export default function StudentDashboard() {
 
   return (
     <main style={dashboardShellStyle}>
-      {isCodePupil ? (
+      {showGuestEntry ? (
+        <StudentGuestEntry />
+      ) : isCodePupil ? (
         <section className="mb-3 rounded-xl border border-solid border-slate-200 bg-white p-4">
           <h1 className="m-0 break-words text-xl font-semibold text-slate-950">
             {pupilName ? t("dashboardIntro.helloUser", { name: pupilName }) : t("dashboardIntro.helloAnon")}
@@ -618,7 +622,7 @@ export default function StudentDashboard() {
 
       <InstallAppButton />
 
-      {isAnon && !isCodePupil && !needsNewCode ? (
+      {showGuestEntry ? (
         <section
           style={{
             marginTop: isMobile ? 16 : 18,
@@ -790,7 +794,7 @@ export default function StudentDashboard() {
         </section>
       )}
 
-      {!statsLoading && (
+      {!statsLoading && (!showGuestEntry || hasSpaces) && (
         <section style={dashboardSectionStyle}>
           <div style={sectionInsetStyle}>
             <div style={sectionCardBlueStyle}>

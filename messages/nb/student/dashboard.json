@@ -29,6 +29,18 @@
         "completeProfile": "Fullfør profil"
       }
     },
+    "guestEntry": {
+      "roomCode": {
+        "title": "Romkode",
+        "help": "Bruk romkoden fra læreren sammen med elevkontoen din.",
+        "action": "Bruk romkode"
+      },
+      "pupilCode": {
+        "title": "Personlig elevkode",
+        "help": "Åpne skolens elevlenke og skriv inn den personlige koden. Har du også romkode, kan du bruke begge kodene her.",
+        "action": "Bruk romkode og elevkode"
+      }
+    },
     "usage": {
       "title": "Bruk",
       "subtitle": "Se hvor mye du har brukt denne måneden.",

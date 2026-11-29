@@ -29,6 +29,18 @@
         "completeProfile": "Complete profile"
       }
     },
+    "guestEntry": {
+      "roomCode": {
+        "title": "Room code",
+        "help": "Use the room code from your teacher with your student account.",
+        "action": "Use room code"
+      },
+      "pupilCode": {
+        "title": "Personal student code",
+        "help": "Enter your personal code on the school sign-in link from your teacher. If you also have a room code, you can use both codes here.",
+        "action": "Use room and student codes"
+      }
+    },
     "usage": {
       "title": "Usage",
       "subtitle": "See how much you have used this month.",
