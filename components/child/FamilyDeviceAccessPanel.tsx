@@ -287,7 +287,7 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
-                                            {expiresSoon ? (
+                                            {device.expiresAt > now ? (
                                                 <button
                                                     type="button"
                                                     aria-label={t("renewDevice", { name })}
