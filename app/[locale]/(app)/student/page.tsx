@@ -527,18 +527,7 @@ export default function StudentDashboard() {
                   fontWeight: 700,
                 }}
               >
-                {t("anonymousCreate.draftNotice")}{" "}
-                <Link
-                  href={`/${locale}/student/spaces`}
-                  style={{
-                    color: "#047857",
-                    fontWeight: 900,
-                    textDecoration: "underline",
-                    textUnderlineOffset: 2,
-                  }}
-                >
-                  {t("anonymousCreate.draftNoticeLink")}
-                </Link>
+                {t("anonymousCreate.draftNotice")}
               </div>
             </div>
 
@@ -578,7 +567,7 @@ export default function StudentDashboard() {
                   border: "1px solid #cbd5e1",
                 }}
               >
-                {t("anonymousCreate.draftNoticeLink")}
+                {t("anonymousCreate.openSpaces")}
               </Link>
             </div>
           </div>

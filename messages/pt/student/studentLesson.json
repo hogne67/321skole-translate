@@ -38,7 +38,8 @@
       "saving": "Salvando...",
       "saveOnDevice": "Salvar neste dispositivo",
       "saveShort": "Salvar",
-      "saveToMyContent": "Salvar no Meu conteúdo"
+      "saveToMyContent": "Salvar no Meu conteúdo",
+      "saveDraft": "Salvar rascunho"
     },
     "translate": {
       "label": "Traduzir para",
@@ -112,7 +113,7 @@
       "translateButtonTitle": "Traduzir feedback",
       "translating": "Traduzindo...",
       "resultLabel": "Resultado",
-      "anonHint": "Modo anônimo: respostas salvas localmente. Entre para feedback de IA.",
+      "anonHint": "Entre na sua conta para receber feedback de IA.",
       "noFeedbackYet": "Ainda sem feedback. Envie quando estiver pronto.",
       "translatedFeedbackLabel": "Feedback traduzido",
       "translateFailed": "Falha ao traduzir feedback",
@@ -126,6 +127,7 @@
     },
     "flash": {
       "saved": "Salvo",
+      "guestDraftSaved": "Rascunho salvo. Para continuar, use o mesmo link da atividade no mesmo navegador.",
       "submitted": "Enviado",
       "answerAtLeastOne": "Responda pelo menos uma tarefa primeiro",
       "loginToGetFeedback": "Entre para obter feedback de IA",

@@ -322,12 +322,15 @@ export default function StudentPodcastWorkshopPage() {
             ),
           })
       );
-      setMsg(nextStatus === "submitted" ? t("messages.submitted") : "Kladd lagret.");
+      const message = t(nextStatus === "submitted" ? "messages.submitted" : "messages.draftSaved");
+      setMsg(message);
+      if (nextStatus === "submitted") {
+        setTimeout(() => setMsg((current) => current === message ? null : current), 2200);
+      }
     } catch (error) {
       setErr(error instanceof Error ? error.message : t("errors.submitFailed"));
     } finally {
       setSaving(false);
-      setTimeout(() => setMsg(null), 2200);
     }
   }
 
@@ -388,7 +391,10 @@ export default function StudentPodcastWorkshopPage() {
 
       <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 p-3 shadow-lg">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
-          <div className="text-sm font-semibold text-slate-700">{msg ?? footerHint}</div>
+          <div className="text-sm font-semibold text-slate-700">
+            <div role="status">{msg}</div>
+            {footerHint}
+          </div>
           <div className="flex gap-2">
             <button
               type="button"

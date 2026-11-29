@@ -1108,6 +1108,7 @@ export default function StudentLessonPage() {
   const [isMobileView, setIsMobileView] = useState(false);
 
   const [answers, setAnswers] = useState<AnswersMap>({});
+  const loadedGuestDraftLessonId = useRef<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -1337,7 +1338,7 @@ export default function StudentLessonPage() {
 
   function flash(text: string) {
     setMsg(text);
-    setTimeout(() => setMsg(null), 2600);
+    setTimeout(() => setMsg((current) => current === text ? null : current), 2600);
   }
 
   function requireAudioLogin(mode: string) {
@@ -1820,6 +1821,7 @@ export default function StudentLessonPage() {
           };
         }
 
+        if (!alive) return;
         setLesson(loadedLesson);
         setImageUrl(loadedLesson.coverImageUrl ?? null);
 
@@ -1836,6 +1838,7 @@ export default function StudentLessonPage() {
           } catch {
             setAnswers({});
           }
+          loadedGuestDraftLessonId.current = lessonId;
           setFeedback(null);
         } else {
           const stableSubId = `${user.uid}_${lessonId}`;
@@ -1884,19 +1887,19 @@ export default function StudentLessonPage() {
     run();
     return () => {
       alive = false;
+      loadedGuestDraftLessonId.current = null;
     };
   }, [lessonId, t]);
 
   useEffect(() => {
-    if (!lessonId) return;
-    if (!isAnon) return;
+    if (!isAnon || loading || !lessonId || loadedGuestDraftLessonId.current !== lessonId) return;
 
     try {
       localStorage.setItem(lsKey(lessonId), JSON.stringify({ answers, updatedAt: Date.now() }));
     } catch {
       // ignore
     }
-  }, [answers, isAnon, lessonId]);
+  }, [answers, isAnon, lessonId, loading]);
 
   useEffect(() => {
     if (!lesson?.title) return;
@@ -1967,16 +1970,11 @@ export default function StudentLessonPage() {
 
     try {
       if (isAnon) {
-        try {
-          localStorage.setItem(
-            lsKey(lessonId),
-            JSON.stringify({ answers, updatedAt: Date.now() })
-          );
-        } catch {
-          // ignore
-        }
-        flash(t("flash.saved"));
-        router.push(`/${locale}/content`);
+        localStorage.setItem(
+          lsKey(lessonId),
+          JSON.stringify({ answers, updatedAt: Date.now() })
+        );
+        setMsg(t("flash.guestDraftSaved"));
         return;
       }
 
@@ -2017,7 +2015,7 @@ export default function StudentLessonPage() {
       return;
     } catch (e: unknown) {
       const m = (e as { message?: unknown })?.message;
-      setMsg(typeof m === "string" ? m : t("errors.couldNotSave"));
+      setMsg(!isAnon && typeof m === "string" ? m : t("errors.couldNotSave"));
     } finally {
       setSaving(false);
     }
@@ -2426,6 +2424,8 @@ export default function StudentLessonPage() {
     : lesson.sourceCollection === "published_lessons"
       ? t("nav.backToLibrary")
       : t("nav.backToDashboard");
+  const showGuestSaveStatus = isAnon && !isReadingTest;
+  const saveLabel = isAnon ? t("actions.saveDraft") : t("actions.saveToMyContent");
 
   return (
     <main
@@ -2519,7 +2519,7 @@ export default function StudentLessonPage() {
         </div>
       ) : null}
 
-      {msg ? (
+      {msg && !showGuestSaveStatus ? (
         <div
           style={{
             marginTop: 12,
@@ -3508,6 +3508,14 @@ export default function StudentLessonPage() {
             backdropFilter: "blur(8px)",
           }}
         >
+          {showGuestSaveStatus ? (
+            <div
+              role="status"
+              style={{ maxWidth: 980, margin: msg ? "0 auto 6px" : "0 auto", fontSize: 13, color: "#1e3a8a" }}
+            >
+              {msg}
+            </div>
+          ) : null}
           <div
             style={{
               maxWidth: 980,
@@ -3645,8 +3653,8 @@ export default function StudentLessonPage() {
               type="button"
               onClick={saveDraft}
               disabled={saving || !uid}
-              aria-label={isCourseMode ? "Save course draft" : t("actions.saveToMyContent")}
-              title={isCourseMode ? "Save course draft" : t("actions.saveToMyContent")}
+              aria-label={!isAnon && isCourseMode ? "Save course draft" : saveLabel}
+              title={!isAnon && isCourseMode ? "Save course draft" : saveLabel}
               style={{
                 ...(isMobileView ? mobileStickySaveBtnStyle : stickySaveBtnStyle),
                 opacity: saving || !uid ? 0.6 : 1,
@@ -3655,7 +3663,7 @@ export default function StudentLessonPage() {
                 order: isMobileView ? 1 : 0,
               }}
             >
-              {saving ? t("actions.saving") : isCourseMode ? "Save draft" : isMobileView ? t("actions.saveShort") : t("actions.saveToMyContent")}
+              {saving ? t("actions.saving") : isAnon ? saveLabel : isCourseMode ? "Save draft" : isMobileView ? t("actions.saveShort") : saveLabel}
             </button>
           </div>
         </div>

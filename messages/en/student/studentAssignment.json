@@ -42,6 +42,7 @@
       "noData": "No data."
     },
     "messages": {
+      "draftSaved": "Draft saved. Choose the room in “My spaces” and open the same assignment under “Assignments”.",
       "submissionNotFound": "Could not find the submission you tried to open.",
       "submitted": "Thanks! Your submission was sent ✅",
       "resubmitted": "Updated and resubmitted ✅",

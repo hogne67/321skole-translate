@@ -42,6 +42,7 @@
       "noData": "Sem dados."
     },
     "messages": {
+      "draftSaved": "Rascunho salvo. Selecione a sala em “Meus spaces” e abra a mesma atividade na seção “Atividades”.",
       "submissionNotFound": "Não foi possível encontrar a entrega que você tentou abrir.",
       "submitted": "Obrigado! Sua entrega foi enviada ✅",
       "resubmitted": "Atualizado e reenviado ✅",

@@ -1555,7 +1555,7 @@ export default function StudentAssignmentPage() {
           setPodcastWorkshopSubmission(await resolvePodcastAudioForPlayback(persistedPodcastWorkshop));
         }
 
-        if (manual) setMsg("Kladd lagret.");
+        if (manual) setMsg(t("messages.draftSaved"));
       } catch (e: unknown) {
         if (isPermissionDenied(e)) setErr(t("errors.permissionDenied"));
         else {
@@ -2078,6 +2078,7 @@ export default function StudentAssignmentPage() {
     !isReadingTest &&
     !isApprovedLikeStatus &&
     !isSubmittedStatus;
+  const showStickyDraftButton = showDraftButton && !lock && !!uid;
 
   const showSubmitButton =
     !isApprovedLikeStatus &&
@@ -2574,13 +2575,13 @@ export default function StudentAssignmentPage() {
       </div>
 
       <AssignmentFooterActions
-        msg={msg}
+        msg={showStickyDraftButton ? null : msg}
         spaceId={spaceId}
         t={tString}
       />
 
       <StudentAssignmentAudioBar
-        visible={(((showDraftButton || showPodcastSubmitButton) && !isReadingTest && !lock && !!uid) || !!audioRef.current)}
+        visible={showStickyDraftButton || (showPodcastSubmitButton && !isReadingTest && !lock && !!uid) || !!audioRef.current}
         audioActive={!!audioRef.current}
         playbackRate={playbackRate}
         isPlaying={isPlaying}
@@ -2601,10 +2602,11 @@ export default function StudentAssignmentPage() {
           if (!a) return;
           a.currentTime = value;
         }}
-        showDraftButton={showDraftButton && !isReadingTest && !lock && !!uid}
+        showDraftButton={showStickyDraftButton}
         draftSaving={draftSaving}
         draftDisabled={draftSaving || submitting || lock || !uid}
         onSaveDraft={() => saveDraft(true)}
+        statusMessage={showStickyDraftButton ? msg : null}
         showSubmitButton={showPodcastSubmitButton && !isReadingTest && !lock && !!uid}
         submitting={submitting}
         submitLabel={submitLabel}

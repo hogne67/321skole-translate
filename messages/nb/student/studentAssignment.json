@@ -42,6 +42,7 @@
       "noData": "Ingen data."
     },
     "messages": {
+      "draftSaved": "Kladd lagret. Velg rommet i «Mine spaces» og åpne samme oppgave under «Oppgaver».",
       "submissionNotFound": "Fant ikke innleveringen du prøvde å åpne.",
       "submitted": "Takk! Innleveringen din er sendt ✅",
       "resubmitted": "Oppdatert og sendt på nytt ✅",

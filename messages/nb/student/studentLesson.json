@@ -38,7 +38,8 @@
       "saving": "Lagrer...",
       "saveOnDevice": "Lagre på denne enheten",
       "saveShort": "Lagre",
-      "saveToMyContent": "Lagre til mitt innhold"
+      "saveToMyContent": "Lagre til mitt innhold",
+      "saveDraft": "Lagre kladd"
     },
     "translate": {
       "label": "Oversett til",
@@ -112,7 +113,7 @@
       "translateButtonTitle": "Oversett tilbakemelding",
       "translating": "Oversetter...",
       "resultLabel": "Resultat",
-      "anonHint": "Anonym modus: svar lagres lokalt. Logg inn for AI-tilbakemelding.",
+      "anonHint": "Logg inn for å få AI-tilbakemelding.",
       "noFeedbackYet": "Ingen tilbakemelding ennå. Send inn når du er klar.",
       "translatedFeedbackLabel": "Oversatt tilbakemelding",
       "translateFailed": "Kunne ikke oversette tilbakemelding",
@@ -126,6 +127,7 @@
     },
     "flash": {
       "saved": "Lagret",
+      "guestDraftSaved": "Kladd lagret. Bruk samme oppgavelenke i samme nettleser for å fortsette.",
       "submitted": "Sendt inn",
       "answerAtLeastOne": "Svar på minst én oppgave først",
       "loginToGetFeedback": "Logg inn for å få AI-tilbakemelding",

@@ -718,18 +718,20 @@ export default function StudentWritingActivityPage() {
         { merge: true }
       );
 
-      setMsg(
+      const message =
         status === "submitted"
           ? t("messages.submitted")
           : status === "planning_submitted"
             ? t("messages.planningSubmitted")
-            : t("messages.saved")
-      );
+            : t("messages.saved");
+      setMsg(message);
+      if (status !== "draft") {
+        window.setTimeout(() => setMsg((current) => current === message ? null : current), 2500);
+      }
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : t("errors.save"));
     } finally {
       setSaving(false);
-      window.setTimeout(() => setMsg(null), 2500);
     }
   }
 
@@ -1881,7 +1883,7 @@ export default function StudentWritingActivityPage() {
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm text-slate-700">
             <span className="font-semibold text-slate-950">{roomTitle(activeRoom)}</span>
-            {msg ? <span className="ml-2 text-emerald-800">{msg}</span> : null}
+            <span role="status" className={msg ? "ml-2 text-emerald-800" : undefined}>{msg}</span>
             {bottomHint ? <div className="mt-1 max-w-xl text-xs font-medium leading-5 text-slate-600">{bottomHint}</div> : null}
           </div>
           <div className="flex flex-wrap gap-2">

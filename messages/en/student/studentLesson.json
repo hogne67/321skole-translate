@@ -38,7 +38,8 @@
       "saving": "Saving...",
       "saveOnDevice": "Save on this device",
       "saveShort": "Save",
-      "saveToMyContent": "Save to My content"
+      "saveToMyContent": "Save to My content",
+      "saveDraft": "Save draft"
     },
     "translate": {
       "label": "Translate to",
@@ -112,7 +113,7 @@
       "translateButtonTitle": "Translate feedback",
       "translating": "Translating...",
       "resultLabel": "Result",
-      "anonHint": "Anonymous mode: answers saved locally. Log in for AI feedback.",
+      "anonHint": "Log in to get AI feedback.",
       "noFeedbackYet": "No feedback yet. Submit when ready.",
       "translatedFeedbackLabel": "Translated feedback",
       "translateFailed": "Translate feedback failed",
@@ -126,6 +127,7 @@
     },
     "flash": {
       "saved": "Saved",
+      "guestDraftSaved": "Draft saved. Use the same assignment link in the same browser to continue.",
       "submitted": "Submitted",
       "answerAtLeastOne": "Answer at least one task first",
       "loginToGetFeedback": "Log in to get AI feedback",

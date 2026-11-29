@@ -30,6 +30,7 @@ type Props = {
     draftSaving: boolean;
     draftDisabled: boolean;
     onSaveDraft: () => void;
+    statusMessage: string | null;
     showSubmitButton: boolean;
     submitting: boolean;
     submitLabel: string;
@@ -60,6 +61,7 @@ export default function StudentAssignmentAudioBar({
     draftSaving,
     draftDisabled,
     onSaveDraft,
+    statusMessage,
     showSubmitButton,
     submitting,
     submitLabel,
@@ -94,6 +96,12 @@ export default function StudentAssignmentAudioBar({
                 backdropFilter: "blur(8px)",
             }}
         >
+            <div
+                role="status"
+                style={{ maxWidth: 980, margin: statusMessage ? "0 auto 6px" : "0 auto", fontSize: 13, color: "#1e3a8a" }}
+            >
+                {statusMessage}
+            </div>
             <div style={{ maxWidth: 980, margin: "0 auto", display: "flex", alignItems: "center", gap: isMobileView ? 6 : 8, flexWrap: "wrap" }}>
                 <button
                     type="button"
