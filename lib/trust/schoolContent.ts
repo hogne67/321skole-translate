@@ -1,4 +1,4 @@
-import { revisionLabel, SCHOOL_PROVIDER, SCHOOL_STORAGE_LOCATIONS, TRUST_SOURCES, schoolFacts as facts, sectionText, translated as t, type SectionSource, type Translated } from "./schoolFacts";
+import { revisionLabel, SCHOOL_PROVIDER, SCHOOL_STORAGE_LOCATIONS, TRUST_SOURCES, schoolFacts as facts, sectionText, translated as t, trustLocale, type SectionSource, type Translated } from "./schoolFacts";
 import { municipalAssessmentAreas, municipalAssessmentUi } from "./municipalAssessment";
 
 function paragraphs(locale: string, values: readonly Translated[]): string[] { return values.map(value => t(locale, value)); }
@@ -196,6 +196,20 @@ export function schoolDataRightsContent(locale: string) {
   };
 }
 
+const responsibleAiTitle: Translated = [
+  "Ansvarlig bruk av kunstig intelligens",
+  "Responsible use of artificial intelligence",
+  "Uso responsável da inteligência artificial",
+];
+
+const responsibleAiLead: Translated = [
+  "KI er frivillig i 321school. Læreren kan skrive egne tekster og lage oppgaver selv, eller bruke KI som støtte der det gir pedagogisk verdi. Læreren har siste ord om hva som brukes, deles og inngår i vurderingen.",
+  "Using AI in 321school is optional. Teachers can write their own texts and create their own tasks, or use AI where it adds educational value. The teacher has the final say on what is used, shared and taken into account in assessment.",
+  "Usar IA no 321school é uma escolha. O professor pode escrever seus próprios textos e criar suas próprias atividades ou recorrer à IA quando ela trouxer valor pedagógico. A decisão final sobre o que usar, compartilhar e considerar na avaliação cabe ao professor.",
+];
+
+const responsibleAiRevision = { version: "1.0", updated: "2026-11-29" };
+
 export function schoolTrustContent(locale: string) {
   return {
     back: t(locale, ["Tilbake til skolesiden", "Back to schools", "Voltar para escolas"]),
@@ -212,6 +226,11 @@ export function schoolTrustContent(locale: string) {
       ["Lærerstyrt KI-støtte. Lærere kan bruke KI til å utvikle undervisningsinnhold og få forslag til tilbakemeldinger. I skrive- og podcastverksted kan elever få avgrenset KI-hjelp underveis. Læreren kan slå hjelpen av eller på og sette bruksgrenser. Læreren vurderer forslagene før de brukes som lærerens tilbakemelding.", "Teacher-led AI support. Teachers can use AI to develop teaching content and receive feedback suggestions. Students can receive limited AI support during writing and podcast workshops. Teachers can turn support on or off and set usage limits. They review suggestions before using them as their own feedback.", "Apoio de IA orientado pelo professor. Professores podem usar IA para desenvolver conteúdo e obter sugestões de feedback. Alunos podem receber ajuda limitada nas oficinas de escrita e podcast. O professor pode ativar ou desativar a ajuda e definir limites de uso, revisando as sugestões antes de utilizá-las como seu próprio feedback."],
       ["Skoledata selges ikke til tredjepart. Opplysninger om personvern, lagring, leverandører og dataflyt er samlet i Trust Center.", "School data is not sold to third parties. Information about privacy, storage, providers and data flows is collected in the Trust Center.", "Dados escolares não são vendidos a terceiros. Informações sobre privacidade, armazenamento, fornecedores e fluxos de dados estão reunidas na Central de confiança."],
     ]),
+    responsibleAi: {
+      title: t(locale, responsibleAiTitle),
+      lead: t(locale, responsibleAiLead),
+      linkLabel: t(locale, ["Les prinsipper og veiledning", "Read our principles and guidance", "Leia os princípios e as orientações"]),
+    },
     audienceTitle: t(locale, ["Informasjon for ulike roller", "Information by role", "Informação por papel"]),
     audience: [
       { title: t(locale, ["Skoleeier og kommune", "School owner and municipality", "Mantenedora e município"]), text: t(locale, ["Vurder behandling, avtale, leverandører, Feide, sikkerhet og åpne avklaringer.", "Assess processing, contract, providers, Feide, security and open points.", "Avalie tratamento, contrato, fornecedores, Feide, segurança e pendências."]) },
@@ -248,23 +267,57 @@ export function schoolTrustContent(locale: string) {
 
 export function schoolAiContent(locale: string) {
   const labels = municipalAssessmentUi(locale).labels;
+  const { version, updated } = responsibleAiRevision;
+  const date = new Intl.DateTimeFormat(trustLocale(locale), { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${updated}T12:00:00Z`));
   return {
     back: t(locale, ["Tilbake til Trust Center", "Back to Trust Center", "Voltar à central"]),
-    eyebrow: t(locale, ["KI og skoledata", "AI and school data", "IA e dados escolares"]),
-    title: t(locale, ["KI i undervisningen", "AI in teaching", "IA no ensino"]),
-    lead: t(locale, ["KI i 321skole støtter lærerens arbeid med undervisningsinnhold og tilbakemeldinger. Elevens KI-bruk i skolemodellen er knyttet til språkstøtte og avgrenset hjelp i lærerstyrte læringsaktiviteter.", "AI in 321school supports teachers in developing teaching content and feedback. In the school-use model, student AI use is linked to language support and limited help in teacher-led learning activities.", "IA no 321school apoia o professor na elaboração de conteúdo e feedback. No modelo escolar, o uso pelos alunos está ligado ao apoio linguístico e à ajuda delimitada em atividades orientadas pelo professor."]),
-    updated: revisionLabel(locale),
+    eyebrow: t(locale, ["KI og undervisning", "AI and teaching", "IA e ensino"]),
+    title: t(locale, responsibleAiTitle),
+    lead: t(locale, responsibleAiLead),
+    updated: t(locale, [
+      `Prinsipper v${version} · Sist revidert ${date}`,
+      `Principles v${version} · Last revised ${date}`,
+      `Princípios v${version} · Última revisão em ${date}`,
+    ]),
     noticeTitle: t(locale, ["Elevens KI-støtte", "AI support for students", "Apoio de IA para alunos"]),
     noticeText: t(locale, ["I skolemodellen brukes KI til oversettelse, ordstøtte og opplesing, og til avgrenset hjelp i prosessorienterte aktiviteter som skrive- og podcastverksted. Formålet er å støtte elevens forståelse, læring og eget arbeid.", "In the school-use model, AI provides translation, vocabulary support and reading aloud, alongside limited help in process-oriented activities such as writing and podcast workshops. Its purpose is to support students' understanding, learning and their own work.", "No modelo escolar, IA oferece tradução, vocabulário e leitura em voz alta, além de ajuda delimitada em atividades orientadas por processo, como oficinas de escrita e podcast. O objetivo é apoiar a compreensão, aprendizagem e trabalho próprio dos alunos."]),
     municipalStatus: t(locale, ["Læreren bestemmer om KI-hjelp skal brukes i verkstedene og kan slå den av eller på og sette bruksgrenser. Språkstøtte og lærerstyrt hjelp er ulike bruksområder, med egne dataflyter.", "Teachers decide whether to use workshop AI support and can turn it on or off and set usage limits. Language support and teacher-led help are different uses with their own data flows.", "O professor decide se usará ajuda de IA nas oficinas, podendo ativá-la, desativá-la e definir limites. Apoio linguístico e ajuda orientada são usos distintos, com fluxos de dados próprios."]),
     assessmentCta: t(locale, ["Se funksjoner og mulige tilpasninger", "Explore features and possible adaptations", "Veja funções e possíveis adaptações"]),
-    principlesTitle: t(locale, ["Grunnprinsipper for skolebruk", "School-use principles", "Princípios de uso escolar"]),
+    principlesTitle: t(locale, ["Våre prinsipper", "Our principles", "Nossos princípios"]),
     principles: paragraphs(locale, [
-      ["KI er faglig og pedagogisk støtte. Forslag kan inneholde feil og erstatter ikke lærerens vurdering.", "AI is subject and teaching support. Suggestions may contain errors and do not replace the teacher's judgement.", "IA é apoio didático e pedagógico. Sugestões podem conter erros e não substituem o julgamento do professor."],
-      ["Læreren skal kontrollere fakta, kilder, språk, oppgaver og fasit og godkjenne innholdet før videre bruk, deling eller publisering.", "Teachers must check facts, sources, language, tasks and answer keys and approve content before further use, sharing or publication.", "O professor deve conferir fatos, fontes, linguagem, atividades e gabaritos e aprovar o conteúdo antes de utilizá-lo, compartilhá-lo ou publicá-lo."],
-      ["Forslag til lærerfeedback skal gjennomgås, tilpasses og godkjennes av læreren før de brukes som lærerens tilbakemelding.", "Suggested teacher feedback must be reviewed, adapted and approved by the teacher before being used as their feedback.", "Sugestões de feedback docente devem ser revisadas, adaptadas e aprovadas pelo professor antes de serem usadas como seu feedback."],
-      ["Bruk bare relevante opplysninger i KI-grunnlaget. Læreren må ta hensyn til elevenes alder, læringsmål og personvern.", "Use only relevant information as AI input. Teachers must consider students' age, learning goals and privacy.", "Use apenas informações pertinentes na entrada de IA. O professor deve considerar idade, objetivos de aprendizagem e privacidade dos alunos."],
+      [
+        "KI-forslag kan inneholde feil og skjeve framstillinger. Før et forslag brukes eller deles, gjennomgår læreren fakta, kilder, språk, nivå, oppgaver og fasit.",
+        "AI suggestions can contain errors and bias. Before using or sharing a suggestion, teachers review the facts, sources, language, level, tasks and answer keys.",
+        "Sugestões da IA podem conter erros e vieses. Antes de usar ou compartilhar uma sugestão, o professor revisa os fatos, as fontes, a linguagem, o nível, as atividades e os gabaritos.",
+      ],
+      [
+        "Læreren gjennomgår, tilpasser og godkjenner forslag til tilbakemeldinger. Ved formell vurdering tar læreren avgjørelsen ut fra elevens eget arbeid og læringsmålene.",
+        "Teachers review, adapt and approve feedback suggestions. In formal assessment, the teacher makes the decision based on the student's own work and the learning objectives.",
+        "O professor revisa, adapta e aprova as sugestões de feedback. Na avaliação formal, cabe ao professor decidir com base no trabalho do próprio aluno e nos objetivos de aprendizagem.",
+      ],
+      [
+        "Oversettelse, opplesing og nivåtilpasning kan gjøre undervisningen tilgjengelig for flere. Målet er å styrke elevenes forståelse og støtte deres selvstendige arbeid.",
+        "Translation, reading aloud and adapting content to different levels can make teaching more accessible. The aim is to build students' understanding and support independent work.",
+        "Tradução, leitura em voz alta e adaptação a diferentes níveis podem tornar o ensino mais acessível. O objetivo é fortalecer a compreensão e apoiar o trabalho autônomo dos alunos.",
+      ],
+      [
+        "Vi bruker KI i utviklingen av 321school og i deler av undervisningsinnholdet, blant annet tekst, bilder og lyd. Vi vil være tydelige om KI-bidraget, særlig når en generert illustrasjon kan forveksles med et dokumentarfoto.",
+        "We use AI in the development of 321school and in some teaching materials, including text, images and audio. We aim to be clear about AI's contribution, especially where a generated illustration could be mistaken for a documentary photograph.",
+        "Usamos IA no desenvolvimento do 321school e em parte dos materiais didáticos, incluindo textos, imagens e áudios. Buscamos deixar clara a contribuição da IA, especialmente quando uma ilustração gerada pode ser confundida com uma fotografia documental.",
+      ],
+      [
+        "Vi respekterer opphavsretten og arbeidet til forfattere, kunstnere og andre skapere. Bruk materiale du har rett til å laste opp, bearbeide eller dele.",
+        "We respect copyright and the work of authors, artists and other creators. Use material that you have the right to upload, adapt or share.",
+        "Respeitamos os direitos autorais e o trabalho de autores, artistas e outros criadores. Use materiais que você tenha o direito de enviar, adaptar ou compartilhar.",
+      ],
+      [
+        "Bruk bare opplysninger som er nødvendige for oppgaven. Ta hensyn til elevenes alder og læringsmål, og følg skoleeiers rammer for KI-bruk.",
+        "Use only the information needed for the task. Consider students' age and learning objectives and follow the school owner's rules for AI use.",
+        "Use apenas as informações necessárias para a atividade. Considere a idade e os objetivos de aprendizagem dos alunos e siga as orientações da mantenedora sobre o uso de IA.",
+      ],
     ]),
+    guidanceTitle: t(locale, ["KI i praksis", "AI in practice", "IA na prática"]),
+    guidanceUpdated: revisionLabel(locale),
     sections: [...sectionText(locale, [
       { id: "teacher-content", title: ["Innhold og kvalitetssikring", "Content and quality assurance", "Conteúdo e revisão de qualidade"], body: ["Læreren kan bruke KI til å utvikle tekst, oppgaver og annet undervisningsinnhold. Prompter, innlimt tekst og relevant undervisningskontekst kan sendes til KI-tjenesten. Unødvendige elevnavn og private opplysninger skal utelates.", "Teachers can use AI to develop texts, tasks and other teaching content. Prompts, pasted text and relevant teaching context may be sent to the AI service. Unnecessary student names and private information must be omitted.", "Professores podem usar IA para desenvolver textos, atividades e outros conteúdos. Prompts, textos inseridos e contexto pertinente podem ser enviados ao serviço de IA. Nomes de alunos e informações privadas desnecessárias devem ser omitidos."], points: [
         ["Tekstgeneratoren har en gjennomgang der læreren godkjenner teksten før oppgaver lages. Innhold og fasit må også kontrolleres etter at oppgavene er generert.", "The text generator includes a review step where teachers approve the text before tasks are created. Content and answer keys must also be checked after task generation.", "O gerador de textos inclui uma etapa em que o professor aprova o texto antes de criar atividades. Conteúdo e gabaritos também devem ser conferidos após a geração."],
@@ -290,14 +343,17 @@ export function schoolAiContent(locale: string) {
       ] },
       { id: "security", title: ["Tilgang og produksjonsstatus", "Access and production status", "Acesso e estado em produção"], body: facts.securityStatus, points: [facts.publicationAccessStatus, facts.participantAccessStatus, facts.schoolSpaceAccessStatus, facts.spaceSubstituteAccessStatus, facts.spaceAiControlsStatus, facts.spaceAccessVerification, facts.plannerStatus, facts.regionStatus,facts.schoolAdmin] },
     ]), ...municipalAssessmentAreas(locale).filter(area => ["learning-support", "podcast", "writing"].includes(area.id)).map(area => ({ id: area.id === "podcast" ? "podcast-data" : area.id === "writing" ? "writing-data" : "learning-support", title: area.title, body: area.data, points: [`${labels.controls}: ${area.controls}`, ...(area.proposal ? [`${labels.proposal}: ${area.proposal}`] : [])] }))],
-    footerTitle: t(locale, ["Ansvarlig bruk av KI","Responsible use of AI","Uso responsável de IA"]),
-    footerText: t(locale, ["KI-forslag er arbeidsgrunnlag som læreren må vurdere, kvalitetssikre og godkjenne. Dataflyt, leverandørbehandling og eventuelle skoleeiertilpasninger avklares for skolens bruk og beskrives i personverndokumentasjonen og avtalen.", "AI suggestions are working material for teacher review, quality assurance and approval. Data flows, provider processing and any school-owner adaptations are assessed for school use and described in the privacy documentation and agreement.", "Sugestões de IA são material de trabalho para revisão, controle de qualidade e aprovação do professor. Fluxos, tratamento do fornecedor e adaptações são definidos para o uso escolar e descritos na documentação e acordo."]),
+    footerTitle: t(locale, ["Personvern, sikkerhet og leverandører", "Privacy, security and providers", "Privacidade, segurança e fornecedores"]),
+    footerText: t(locale, ["Les hvilke opplysninger som kan behandles når KI brukes, hvordan tilgang styres, og hvilke leverandører som inngår. Skoleeier avklarer rammene for skolens bruk.", "Read what data may be processed when AI is used, how access is managed and which providers are involved. The school owner determines the scope for school use.", "Saiba quais dados podem ser tratados com IA, como o acesso é controlado e quais fornecedores estão envolvidos. A mantenedora define o escopo do uso escolar."]),
+    documentationLinks: [
+      { href: "/school/privacy#ai-data-flow", label: t(locale, ["KI og elevopplysninger", "AI and student data", "IA e dados de alunos"]) },
+      { href: "/school/dpa#annex-b", label: t(locale, ["Sikkerhet og drift", "Security and operations", "Segurança e operação"]) },
+      { href: "/school/subprocessors", label: t(locale, ["Leverandører og overføringer", "Providers and transfers", "Fornecedores e transferências"]) },
+    ],
     sourceLinks: [
       { href: TRUST_SOURCES.schoolAiAdvice, label: t(locale, ["Udir: råd om KI i skolen", "Udir: advice on AI in schools", "Udir: orientações sobre IA na escola"]) },
       { href: TRUST_SOURCES.schoolResponsibility, label: t(locale, ["Udir: skoleeiers personvernansvar", "Udir: school-owner privacy responsibilities", "Udir: responsabilidade de privacidade da mantenedora"]) },
     ],
-    privacyCta: t(locale, ["Personvern for skoler", "School privacy", "Privacidade escolar"]),
-    subprocessorsCta: t(locale, ["Leverandører og overføringer", "Providers and transfers", "Fornecedores e transferências"]),
   };
 }
 

@@ -11,6 +11,7 @@ import {
   KeyRound,
   LockKeyhole,
   ShieldCheck,
+  Sparkles,
   UserRoundCheck,
 } from "lucide-react";
 import { getLocale } from "next-intl/server";
@@ -30,6 +31,7 @@ type Copy = {
   updated: string;
   promisesTitle: string;
   promises: string[];
+  responsibleAi: { title: string; lead: string; linkLabel: string };
   audienceTitle: string;
   audience: Array<{ title: string; text: string }>;
   sections: Section[];
@@ -64,7 +66,7 @@ export default async function SchoolTrustPage() {
   const text = copyFor(locale);
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
+    <main lang={locale} className="min-h-screen bg-slate-50 text-slate-950">
       <TrustNavigation locale={locale} currentPath="/school/trust" />
 
       <section className="bg-white">
@@ -89,6 +91,23 @@ export default async function SchoolTrustPage() {
               ))}
             </ul>
           </div>
+        </div>
+      </section>
+
+      <section id="responsible-ai" aria-labelledby="responsible-ai-title" className="mx-auto max-w-6xl scroll-mt-6 px-6 pt-8">
+        <div className="flex flex-col gap-5 rounded-2xl border border-sky-200 bg-white p-5 shadow-sm md:flex-row md:items-center md:justify-between md:p-6">
+          <div className="flex items-start gap-3">
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 id="responsible-ai-title" className="text-2xl font-black">{text.responsibleAi.title}</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">{text.responsibleAi.lead}</p>
+            </div>
+          </div>
+          <Link href={localizedPath(locale, "/school/ai-guidelines")} className="inline-flex shrink-0 justify-center self-start rounded-xl bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 md:self-center">
+            {text.responsibleAi.linkLabel}
+          </Link>
         </div>
       </section>
 

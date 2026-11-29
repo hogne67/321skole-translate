@@ -42,7 +42,7 @@ export default async function SchoolAiGuidelinesPage() {
   const text = copyFor(locale);
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-950">
+    <main lang={locale} className="min-h-screen bg-slate-50 text-slate-950">
       <TrustNavigation locale={locale} currentPath="/school/ai-guidelines" />
 
       <section className="bg-white">
@@ -82,10 +82,14 @@ export default async function SchoolAiGuidelinesPage() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-4 px-6 py-8 md:grid-cols-2">
-        {text.sections.map((section) => (
-          <GuidelineCard key={section.title} section={section} />
-        ))}
+      <section aria-labelledby="ai-guidance-title" className="mx-auto max-w-6xl px-6 py-8">
+        <h2 id="ai-guidance-title" className="text-2xl font-black">{text.guidanceTitle}</h2>
+        <p className="mt-2 text-sm text-slate-600">{text.guidanceUpdated}</p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {text.sections.map((section) => (
+            <GuidelineCard key={section.id ?? section.title} section={section} />
+          ))}
+        </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-6 pb-14">
@@ -95,13 +99,12 @@ export default async function SchoolAiGuidelinesPage() {
           </div>
           <h2 className="mt-4 text-2xl font-black">{text.footerTitle}</h2>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-white/80">{text.footerText}</p>
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-            <Link href={localizedPath(locale, "/school/privacy")} className="inline-flex justify-center rounded-xl bg-white px-5 py-3 text-sm font-black text-slate-950 hover:bg-slate-100">
-              {text.privacyCta}
-            </Link>
-            <Link href={localizedPath(locale, "/school/subprocessors")} className="inline-flex justify-center rounded-xl border border-white/25 px-5 py-3 text-sm font-black text-white hover:bg-white/10">
-              {text.subprocessorsCta}
-            </Link>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {text.documentationLinks.map(link => (
+              <Link key={link.href} href={localizedPath(locale, link.href)} className="inline-flex justify-center rounded-xl border border-white/25 px-5 py-3 text-sm font-black text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                {link.label}
+              </Link>
+            ))}
           </div>
           <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3">
             {text.sourceLinks.map(link => (
@@ -122,7 +125,7 @@ function GuidelineCard({ section }: { section: Section }) {
           {section.icon}
         </div>
         <div>
-          <h2 className="text-xl font-black">{section.title}</h2>
+          <h3 className="text-xl font-black">{section.title}</h3>
           <p className="mt-2 text-sm leading-6 text-slate-700">{section.body}</p>
         </div>
       </div>

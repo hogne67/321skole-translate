@@ -36,9 +36,12 @@ export function trustPrintDocuments(locale: string): PrintDocument[] {
       ...sections(rights.sections), { title: rights.noteTitle, paragraphs: [rights.noteText], points: [], links: rights.sourceLinks },
     ] },
     { id: "ai", title: ai.title, lead: ai.lead, path: "/school/ai-guidelines", sections: [
-      { title: ai.noticeTitle, paragraphs: [ai.noticeText, ai.municipalStatus], points: [] },
-      { title: ai.principlesTitle, paragraphs: [], points: ai.principles },
-      ...sections(ai.sections), { title: ai.footerTitle, paragraphs: [ai.footerText], points: [], links: ai.sourceLinks },
+      { title: ai.principlesTitle, paragraphs: [ai.updated], points: ai.principles },
+      { title: ai.noticeTitle, paragraphs: [ai.guidanceUpdated, ai.noticeText, ai.municipalStatus], points: [] },
+      ...sections(ai.sections), { title: ai.footerTitle, paragraphs: [ai.footerText], points: [], links: [
+        ...ai.documentationLinks.map(link => ({ ...link, href: trustDocumentUrl(locale, link.href) })),
+        ...ai.sourceLinks,
+      ] },
     ] },
     { id: "privacy", title: privacy.title, lead: privacy.intro, path: "/privacy", sections: [
       { title: privacy.controllerTitle, paragraphs: [privacy.controllerText, `${privacy.company}, ${privacy.org}`, privacy.address, privacy.email], points: [] },
