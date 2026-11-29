@@ -59,7 +59,7 @@ test("invalid settings cannot create empty, unsupported or unbounded worksheets"
 });
 test("single-task worksheets can still produce each comparison sign", () => {
   const randoms = [() => 0, () => .9, (() => { let call = 0; return () => call++ === 5 ? .5 : 0; })()];
-  const signs = new Set(randoms.map(random => generateComparisonWorksheet({ ...DEFAULT_COMPARISON_SETTINGS, taskCount: 1 }, "nb", false, random).tasks[0].answer));
+  const signs = new Set(randoms.map(random => generateComparisonWorksheet({ ...DEFAULT_COMPARISON_SETTINGS, mode: "mixed", taskCount: 1 }, "nb", false, random).tasks[0].answer));
   assert.equal(signs.size, 3);
 });
 test("sanitization recomputes answers and rejects damaged tasks", () => {

@@ -44,7 +44,7 @@ for (const quadrants of ["positive", "all"] as const) test(`${quadrants}: all va
 });
 
 test("invalid settings fail early, including impossible figure sizes, overly dense grids and positive-only reflection", () => {
-  for (const patch of [{ taskType: "rotation" }, { quadrants: "none" }, { extent: 6 }, { extent: 20, step: 1 }, { step: "1" }, { step: 0 }, { step: 2 }, { pointCount: 2 }, { pointCount: 6 }, { pointCount: 3.5 }, { reflectionAxis: "z" }, { taskType: "reflect", quadrants: "positive" }, { taskCount: 0 }, { taskCount: 61 }, { taskCount: 1.5 }, { showSupport: "yes" }]) assert.throws(() => normalizeCoordinatesSettings({ ...defaults, ...patch }), /INVALID_/);
+  for (const patch of [{ taskType: "rotation" }, { quadrants: "none" }, { extent: 6 }, { extent: 20, step: 1 }, { step: "1" }, { step: 0 }, { step: 2 }, { taskType: "draw_figure", pointCount: 2 }, { pointCount: 6 }, { pointCount: 3.5 }, { reflectionAxis: "z" }, { taskType: "reflect", quadrants: "positive" }, { taskCount: 0 }, { taskCount: 61 }, { taskCount: 1.5 }, { showSupport: "yes" }]) assert.throws(() => normalizeCoordinatesSettings({ ...defaults, ...patch }), /INVALID_/);
   assert.deepEqual(coordinatesSteps(20, "all"), [2, 5]);
   assert.deepEqual(coordinatesSteps(10, "positive"), [1, 2]);
 });
@@ -54,7 +54,7 @@ test("deterministic random sources have bounded retries and valid polygons, and 
     const sheet = generateCoordinatesWorksheet({ ...defaults, taskType, taskCount: 60 }, "en", false, random);
     assert.equal(sheet.tasks.length, 60); assert.ok(sanitizeCoordinatesWorksheet(sheet));
   }
-  const sheet = generateCoordinatesWorksheet({ ...defaults, taskType: "reflect", taskCount: 17 });
+  const sheet = generateCoordinatesWorksheet({ ...defaults, taskType: "reflect", reflectionAxis: "mixed", taskCount: 17 });
   assert.deepEqual(new Set(sheet.tasks.map(t => t.type === "reflect" ? t.axis : null)), new Set(["x", "y"]));
 });
 

@@ -21,7 +21,7 @@ export type ComparisonWorksheet = {
   showAnswerKey: boolean; tasks: ComparisonTask[];
 };
 export const DEFAULT_COMPARISON_SETTINGS: ComparisonSettings = {
-  forms: ["fraction", "decimal", "percent"], mode: "mixed", denominators: [2, 4, 5, 10, 20], visualSupport: false, taskCount: comparisonPageCapacity(false).first,
+  forms: ["fraction", "decimal", "percent"], mode: "same", denominators: [2, 4, 5, 10, 20], visualSupport: false, taskCount: comparisonPageCapacity(false).first,
 };
 export function normalizeComparisonSettings(value: unknown): ComparisonSettings {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("INVALID_SETTINGS");

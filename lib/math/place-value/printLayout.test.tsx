@@ -12,15 +12,16 @@ require.extensions[".css"] = () => {};
 const View = require("../../../components/generators/math/place-value/PlaceValueWorksheetView").default as typeof import("../../../components/generators/math/place-value/PlaceValueWorksheetView").default;
 
 test("full sheets adapt to table width, marked digits and the first-page header", () => {
-  assert.equal(DEFAULT_PLACE_VALUE_SETTINGS.taskCount, 7);
+  assert.equal(DEFAULT_PLACE_VALUE_SETTINGS.taskCount, 8);
   const options = { ...DEFAULT_PLACE_VALUE_SETTINGS };
-  assert.deepEqual(placeValuePageCapacity(options), { first: 7, following: 8 });
-  assert.deepEqual(placeValuePageCapacity({ ...options, integerDigits: 6, decimalPlaces: 3 }), { first: 6, following: 7 });
+  assert.deepEqual(placeValuePageCapacity(options), { first: 8, following: 10 });
+  assert.deepEqual(placeValuePageCapacity({ ...options, taskType: "mixed" }), { first: 7, following: 8 });
+  assert.deepEqual(placeValuePageCapacity({ ...options, integerDigits: 6, decimalPlaces: 3 }), { first: 7, following: 9 });
   assert.deepEqual(placeValuePageCapacity({ ...options, taskType: "expand" }), { first: 8, following: 10 });
   assert.deepEqual(placeValuePageCapacity({ ...options, taskType: "expand", integerDigits: 6, decimalPlaces: 3 }), { first: 7, following: 9 });
-  assert.deepEqual(placeValuePageCapacity({ ...options, showPlaceValueTable: false }), { first: 12, following: 14 });
+  assert.deepEqual(placeValuePageCapacity({ ...options, showPlaceValueTable: false }), { first: 18, following: 20 });
   assert.deepEqual(placeValuePageCapacity({ ...options, taskType: "expand", showPlaceValueTable: false }), { first: 18, following: 20 });
-  assert.deepEqual(placeValueFullPageCounts(options).slice(0, 4), [7, 15, 23, 31]);
+  assert.deepEqual(placeValueFullPageCounts(options).slice(0, 4), [8, 18, 28, 38]);
   assert.deepEqual(placeValuePrintPages([], options), []);
   for (const taskType of PLACE_VALUE_MODES) for (const integerDigits of [1, 3, 6] as const) for (const decimalPlaces of [0, 3] as const) for (const showPlaceValueTable of [false, true]) {
     const next = { taskType, integerDigits, decimalPlaces, showPlaceValueTable }, capacity = placeValuePageCapacity(next);
@@ -35,7 +36,7 @@ test("full sheets adapt to table width, marked digits and the first-page header"
       assert.equal(pages[0].tasks.length, capacity.first);
       assert.ok(pages.slice(1).every(page => page.tasks.length === capacity.following));
     }
-    assert.equal(placeValueCountAfterOptionsChange(15, options, next, false), placeValueFullPageCounts(next)[1]);
+    assert.equal(placeValueCountAfterOptionsChange(18, options, next, false), placeValueFullPageCounts(next)[1]);
     assert.equal(placeValueCountAfterOptionsChange(8, options, next, true), 8);
     assert.equal(placeValueCountAfterOptionsChange(4, options, next, false), 4);
   }

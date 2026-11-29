@@ -25,8 +25,8 @@ export type StatisticsWorksheet = {
   version: 1; kind: "statistics"; language: MathWorksheetLanguage; title: string; instructions: string;
   settings: StatisticsSettings; tasks: StatisticsTask[]; showAnswerKey: boolean;
 };
-export const STATISTICS_TASKS_PER_PAGE = statisticsPageCapacity({ taskType: "mixed", showSupport: false }).first;
-export const DEFAULT_STATISTICS_SETTINGS: StatisticsSettings = { taskType: "mixed", chartType: "bar", difficulty: "easy", taskCount: STATISTICS_TASKS_PER_PAGE, showSupport: false };
+export const STATISTICS_TASKS_PER_PAGE = statisticsPageCapacity({ taskType: "read_chart", showSupport: false }).first;
+export const DEFAULT_STATISTICS_SETTINGS: StatisticsSettings = { taskType: "read_chart", chartType: "bar", difficulty: "easy", taskCount: STATISTICS_TASKS_PER_PAGE, showSupport: false };
 const levels = { easy: { categories: 4, maximum: 5, start: 2 }, medium: { categories: 5, maximum: 8, start: 4 }, hard: { categories: 6, maximum: 10, start: 8 } };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const themes = ["books", "goals", "siblings"] as const;

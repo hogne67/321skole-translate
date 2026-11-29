@@ -12,8 +12,9 @@ require.extensions[".css"] = () => {};
 const View = require("../../../components/generators/math/factorization/FactorizationWorksheetView").default as typeof import("../../../components/generators/math/factorization/FactorizationWorksheetView").default;
 
 test("full sheets account for pair-list size, drawing space, support and the first-page header", () => {
-  assert.equal(defaults.taskCount, 6);
-  assert.deepEqual(factorizationFullPageCounts(defaults), [6, 14, 22, 30, 38, 46, 54]);
+  assert.equal(defaults.taskCount, 12);
+  assert.deepEqual(factorizationFullPageCounts(defaults), [12, 26, 40, 54]);
+  assert.deepEqual(factorizationFullPageCounts({ ...defaults, taskType: "mixed" }), [6, 14, 22, 30, 38, 46, 54]);
   assert.deepEqual(factorizationPageCapacity({ ...defaults, maximum: 1000 }), { first: 4, following: 6 });
   assert.deepEqual(factorizationPageCapacity({ ...defaults, taskType: "missing_factor" }), { first: 24, following: 30 });
   assert.deepEqual(factorizationPageCapacity({ ...defaults, taskType: "missing_factor", showSupport: true }), { first: 20, following: 24 });
@@ -36,8 +37,8 @@ test("full sheets account for pair-list size, drawing space, support and the fir
       assert.equal(pages[0].tasks.length, capacity.first);
       assert.ok(pages.slice(1).every(page => page.tasks.length === capacity.following));
     }
-    assert.equal(factorizationCountAfterOptionsChange(14, defaults, options, false), counts[1]);
-    assert.equal(factorizationCountAfterOptionsChange(54, defaults, options, false), counts[Math.min(6, counts.length - 1)]);
+    assert.equal(factorizationCountAfterOptionsChange(26, defaults, options, false), counts[1]);
+    assert.equal(factorizationCountAfterOptionsChange(54, defaults, options, false), counts[Math.min(3, counts.length - 1)]);
     assert.equal(factorizationCountAfterOptionsChange(13, defaults, options, true), 13);
     assert.equal(factorizationCountAfterOptionsChange(3, defaults, options, false), 3);
   }

@@ -8,8 +8,8 @@ export type FactorizationSettings = { taskType: typeof FACTORIZATION_MODES[numbe
 export type FactorizationTask = { id: string; type: typeof FACTORIZATION_TASK_TYPES[number]; number: number; givenFactor: number | null };
 export type FactorizationAnswer = { value: string; pairs: { left: string; right: string }[]; nodes: Record<string, string> };
 export type FactorizationWorksheet = { version: 1; kind: "factorization"; language: MathWorksheetLanguage; title: string; instructions: string; settings: FactorizationSettings; tasks: FactorizationTask[]; showAnswerKey: boolean };
-export const FACTORIZATION_TASKS_PER_PAGE = factorizationPageCapacity({ taskType: "mixed", maximum: 100, showSupport: false }).first;
-export const DEFAULT_FACTORIZATION_SETTINGS: FactorizationSettings = { taskType: "mixed", maximum: 100, taskCount: FACTORIZATION_TASKS_PER_PAGE, showSupport: false, showPowers: false };
+export const FACTORIZATION_TASKS_PER_PAGE = factorizationPageCapacity({ taskType: "factor_pairs", maximum: 100, showSupport: false }).first;
+export const DEFAULT_FACTORIZATION_SETTINGS: FactorizationSettings = { taskType: "factor_pairs", maximum: 100, taskCount: FACTORIZATION_TASKS_PER_PAGE, showSupport: false, showPowers: false };
 export const MAX_FACTOR_TREE_DEPTH = 8;
 export const MAX_FACTOR_TREE_INPUTS = 24;
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);

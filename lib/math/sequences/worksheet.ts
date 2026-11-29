@@ -7,14 +7,15 @@ export const SEQUENCES_TASK_TYPES = ["continue", "missing", "rule", "figures"] a
 export const SEQUENCES_MODES = [...SEQUENCES_TASK_TYPES, "mixed"] as const;
 export const SEQUENCES_LEVELS = ["steps", "multiply", "advanced"] as const;
 export const SEQUENCES_NUMBER_TYPES = ["whole", "negative", "decimal", "fraction", "roman", "letters"] as const;
+export const SEQUENCES_NUMBER_RANGES = ["standard", "hundreds", "thousands"] as const;
 export type SequencesNumberType = typeof SEQUENCES_NUMBER_TYPES[number];
-export type SequencesSettings = { taskType: typeof SEQUENCES_MODES[number]; level: typeof SEQUENCES_LEVELS[number]; numberType: SequencesNumberType; taskCount: number; showSupport: boolean };
+export type SequencesSettings = { taskType: typeof SEQUENCES_MODES[number]; level: typeof SEQUENCES_LEVELS[number]; numberType: SequencesNumberType; numberRange?: typeof SEQUENCES_NUMBER_RANGES[number]; taskCount: number; showSupport: boolean };
 export type Rational = { n: number; d: number };
 export type SequenceRule = { kind: "add" | "multiply" | "alternate" | "growing"; a: Rational; b: Rational };
 export type SequencesTask = { id: string; type: typeof SEQUENCES_TASK_TYPES[number]; notation: SequencesNumberType; alphabet: string; start: Rational; rule: SequenceRule; hidden: number[]; figure: "rows" | "doubling" | "squares" | "triangles" | null; size: number };
 export type SequencesAnswer = { fields: Record<string, string>; cells: number[]; working: string };
 export type SequencesWorksheet = { version: 1; kind: "sequences"; language: MathWorksheetLanguage; title: string; instructions: string; settings: SequencesSettings; tasks: SequencesTask[]; showAnswerKey: boolean };
-export const DEFAULT_SEQUENCES_SETTINGS: SequencesSettings = { taskType: "mixed", level: "steps", numberType: "whole", taskCount: sequencesPageCapacity("mixed", false).first, showSupport: false };
+export const DEFAULT_SEQUENCES_SETTINGS: SequencesSettings = { taskType: "continue", level: "steps", numberType: "whole", numberRange: "standard", taskCount: sequencesPageCapacity("continue", false).first, showSupport: false };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const gcd = (a: number, b: number): number => b ? gcd(b, a % b) : a;
 export function rational(n: number, d = 1): Rational {
@@ -34,7 +35,8 @@ export function sequencesValues(task: Pick<SequencesTask, "start" | "rule" | "ty
 }
 export function normalizeSequencesSettings(v: unknown): SequencesSettings {
   if (!record(v) || !SEQUENCES_MODES.includes(v.taskType as SequencesSettings["taskType"]) || !SEQUENCES_LEVELS.includes(v.level as SequencesSettings["level"]) || !SEQUENCES_NUMBER_TYPES.includes(v.numberType as SequencesNumberType) || typeof v.showSupport !== "boolean" || !Number.isInteger(v.taskCount) || Number(v.taskCount) < 1 || Number(v.taskCount) > SEQUENCES_MAX_TASK_COUNT) throw new Error("INVALID_SETTINGS");
-  return { taskType: v.taskType as SequencesSettings["taskType"], level: v.level as SequencesSettings["level"], numberType: v.numberType as SequencesNumberType, showSupport: v.showSupport, taskCount: Number(v.taskCount) };
+  if (v.numberRange !== undefined && !SEQUENCES_NUMBER_RANGES.includes(v.numberRange as NonNullable<SequencesSettings["numberRange"]>)) throw new Error("INVALID_SETTINGS");
+  return { taskType: v.taskType as SequencesSettings["taskType"], level: v.level as SequencesSettings["level"], numberType: v.numberType as SequencesNumberType, numberRange: v.numberRange as SequencesSettings["numberRange"] ?? "standard", showSupport: v.showSupport, taskCount: Number(v.taskCount) };
 }
 export function sequencesAlphabet(language: string) { return `ABCDEFGHIJKLMNOPQRSTUVWXYZ${language === "nb" ? "ÆØÅ" : ""}`; }
 export function romanNumeral(n: number): string {
@@ -61,10 +63,17 @@ function matches(value: string, expected: Rational, task: SequencesTask, ruleFie
   if (!ruleField && (task.notation === "roman" || task.notation === "letters")) return value.trim().toUpperCase() === (task.notation === "roman" ? romanNumeral(expected.n / expected.d) : task.alphabet[expected.n / expected.d - 1]);
   const parsed = parseSequencesNumber(value); return !!parsed && equal(parsed, expected);
 }
+function numberRange(settings: SequencesSettings) {
+  const numeric = ["whole", "negative", "decimal"].includes(settings.numberType);
+  return numeric && settings.numberRange === "hundreds" ? { factor: 10, maximum: 100, minimum: 20, stride: 1 }
+    : numeric && settings.numberRange === "thousands" ? { factor: 100, maximum: 1000, minimum: 100, stride: 10 } : null;
+}
 function ruleOptions(settings: SequencesSettings): SequenceRule[] {
+  const range = numberRange(settings);
+  const factor = range ? range.factor / (settings.level === "advanced" ? 5 : 1) : 1;
   const units = settings.numberType === "fraction" ? [2,3,4,5,8] : [settings.numberType === "decimal" ? 10 : 1];
   const options = units.flatMap((unit): SequenceRule[] => {
-  const rule = (kind: SequenceRule["kind"], a: number, b = 0) => ({ kind, a: rational(a, kind === "multiply" ? 1 : unit), b: rational(b, unit) });
+  const rule = (kind: SequenceRule["kind"], a: number, b = 0) => ({ kind, a: rational(a * (kind === "multiply" ? 1 : factor), kind === "multiply" ? 1 : unit), b: rational(b * factor, unit) });
   if (settings.level === "steps") return [1,2,3,4,-1,-2,-3].map(n => rule("add", n));
   if (settings.level === "multiply") return settings.numberType === "letters" ? [2,3,4,-2,-3,-4].map(n => rule("add", n)) : [rule("multiply",2),rule("multiply",3),{kind:"multiply",a:rational(1,2),b:rational(0)}];
   return [rule("alternate",1,2),rule("alternate",2,3),rule("alternate",3,-1),rule("alternate",-1,-2),rule("growing",1,1),rule("growing",2,1),rule("growing",1,2),rule("growing",-1,-1)];
@@ -82,17 +91,28 @@ function validValues(task: SequencesTask) {
 }
 function candidates(settings: SequencesSettings, language: string): SequencesTask[] {
   const denominator = settings.numberType === "decimal" ? 10 : settings.numberType === "fraction" ? 4 : 1;
-  const starts = settings.numberType === "letters" ? Array.from({length:sequencesAlphabet(language).length},(_,i)=>i+1) : [...Array.from({length:41},(_,i)=>i-20),32,64,96,128,-32,-64,-96];
+  const range = numberRange(settings);
+  const largerStarts = range ? Array.from({ length: range.maximum / range.stride + 1 }, (_, i) => i * range.stride * denominator)
+    .flatMap(n => settings.numberType === "decimal" ? [n, n + 3] : [n]) : [];
+  const starts = range ? settings.numberType === "negative" ? [...largerStarts.map(n => -n), ...largerStarts] : largerStarts
+    : settings.numberType === "letters" ? Array.from({length:sequencesAlphabet(language).length},(_,i)=>i+1) : [...Array.from({length:41},(_,i)=>i-20),32,64,96,128,-32,-64,-96];
   const out: SequencesTask[] = [];
-  for (const start of starts) for (const rule of ruleOptions(settings)) {
+  const rules = ruleOptions(settings);
+  for (const start of starts) for (const rule of rules) {
     if(settings.numberType==="fraction"&&settings.level!=="multiply"&&start>12)continue;
     const denominators=settings.numberType==="fraction"?(rule.kind==="multiply"?[2,3,4,5,8]:[rule.a.d*rule.b.d/gcd(rule.a.d,rule.b.d)]):[denominator];
     for(const d of denominators){
     const task: SequencesTask = {id:"candidate",type:"continue",notation:settings.numberType,alphabet:sequencesAlphabet(language),start:rational(start,d),rule,hidden:[4,5],figure:null,size:1};
-    if (validValues(task)) out.push(task);
+    if (validValues(task) && withinNumberRange(task, settings)) out.push(task);
     }
   }
   return out;
+}
+function withinNumberRange(task: SequencesTask, settings: SequencesSettings) {
+  const range = numberRange(settings);
+  if (!range) return true;
+  const magnitudes = sequencesValues(task).map(v => Math.abs(v.n / v.d));
+  return magnitudes.every(n => n <= range.maximum) && magnitudes.some(n => n >= range.minimum);
 }
 export function figureTask(id: string, figure: NonNullable<SequencesTask["figure"]>, size: number, language: string): SequencesTask {
   const rule: SequenceRule = figure === "doubling" ? {kind:"multiply",a:rational(2),b:rational(0)} : figure === "squares" || figure === "triangles" ? {kind:"growing",a:rational(figure === "squares" ? 3 : 2),b:rational(figure === "squares" ? 2 : 1)} : {kind:"add",a:rational(size),b:rational(0)};
@@ -134,7 +154,7 @@ export function sanitizeSequencesWorksheet(value: unknown): SequencesWorksheet |
         if(JSON.stringify(task.start)!==JSON.stringify(canonical.start)||JSON.stringify(task.rule)!==JSON.stringify(canonical.rule)||JSON.stringify(task.hidden)!=="[3,4]")throw new Error("figure relation");
         return canonical;
       }
-      if(task.notation!==settings.numberType||task.figure!==null||task.size!==1||!ruleOptions(settings).some(r=>r.kind===task.rule.kind&&equal(r.a,task.rule.a)&&equal(r.b,task.rule.b))||!validValues(task))throw new Error("values");
+      if(task.notation!==settings.numberType||task.figure!==null||task.size!==1||!ruleOptions(settings).some(r=>r.kind===task.rule.kind&&equal(r.a,task.rule.a)&&equal(r.b,task.rule.b))||!validValues(task)||!withinNumberRange(task,settings))throw new Error("values");
       const hidden=JSON.stringify(task.hidden);
       if(task.type==="rule"?hidden!=="[]":task.type==="continue"?hidden!=="[4,5]":!['[1,4]','[2,4]'].includes(hidden))throw new Error("hidden");
       return task;

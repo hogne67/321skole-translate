@@ -24,7 +24,7 @@ export type NumberLineWorksheet = {
 };
 export const NUMBER_LINE_TASKS_PER_PAGE = NUMBER_LINE_FIRST_PAGE_COUNT;
 export const DEFAULT_NUMBER_LINE_SETTINGS: NumberLineSettings = {
-  taskType: "mixed", form: "integers", minimum: 0, maximum: 20,
+  taskType: "read", form: "integers", minimum: 0, maximum: 20,
   step: "1", intervals: 10, taskCount: NUMBER_LINE_FIRST_PAGE_COUNT, showSupport: false,
 };
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);

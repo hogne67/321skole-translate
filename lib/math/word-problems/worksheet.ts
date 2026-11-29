@@ -9,7 +9,7 @@ export type WordProblemsTask = { id: string; type: WordProblemsTemplate; context
 export type WordProblemsAnswer = { value: string; unit: string; working: string };
 export type WordProblemsWorksheet = { version: 1; kind: "word_problems"; language: MathWorksheetLanguage; title: string; instructions: string; settings: WordProblemsSettings; tasks: WordProblemsTask[]; showAnswerKey: boolean };
 export const WORD_PROBLEMS_TASKS_PER_PAGE = 3;
-export const DEFAULT_WORD_PROBLEMS_SETTINGS: WordProblemsSettings = { operation: "mixed", steps: "mixed", theme: "mixed", maximum: 100, taskCount: 5, showSupport: false };
+export const DEFAULT_WORD_PROBLEMS_SETTINGS: WordProblemsSettings = { operation: "add", steps: 1, theme: "objects", maximum: 100, taskCount: 5, showSupport: false };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const templates: WordProblemsTemplate[] = ["add", "subtract", "multiply", "divide", "add_add", "subtract_subtract", "multiply_multiply", "divide_divide", "multiply_subtract", "add_divide", "subtract_multiply", "divide_add"];
 export const wordProblemsSymbols = { add: "+", subtract: "−", multiply: "×", divide: "÷" };

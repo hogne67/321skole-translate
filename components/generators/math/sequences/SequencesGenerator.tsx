@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { getMeasurementCopy } from "@/lib/math/measurement/worksheet";
-import { DEFAULT_SEQUENCES_SETTINGS, getSequencesCopy, SEQUENCES_MODES, SEQUENCES_LEVELS, SEQUENCES_NUMBER_TYPES, normalizeSequencesSettings, sanitizeSequencesWorksheet, type SequencesSettings, type SequencesWorksheet } from "@/lib/math/sequences/worksheet";
+import { DEFAULT_SEQUENCES_SETTINGS, getSequencesCopy, SEQUENCES_MODES, SEQUENCES_LEVELS, SEQUENCES_NUMBER_TYPES, SEQUENCES_NUMBER_RANGES, normalizeSequencesSettings, sanitizeSequencesWorksheet, type SequencesSettings, type SequencesWorksheet } from "@/lib/math/sequences/worksheet";
 import { SEQUENCES_MAX_TASK_COUNT, sequencesFullPageCounts, sequencesPageCapacity } from "@/lib/math/sequences/printLayout";
 import MathGeneratorBackLink from "../MathGeneratorBackLink";
 import MathGeneratorActions from "../MathGeneratorActions";
@@ -56,6 +56,7 @@ export default function SequencesGenerator() {
       <label className="length-field">{copy.taskType}<select disabled={busy} value={settings.taskType} onChange={event => changeType(event.target.value as SequencesSettings["taskType"])}>{SEQUENCES_MODES.map(type => <option key={type} value={type}>{copy[type]}</option>)}</select></label>
       <label className="length-field">{copy.level}<select disabled={busy} value={settings.level} onChange={event => change({ level: event.target.value as SequencesSettings["level"] })}>{SEQUENCES_LEVELS.map(level => <option key={level} value={level}>{copy[level]}</option>)}</select></label>
       <label className="length-field">{copy.numberType}<select disabled={busy} value={settings.numberType} onChange={event => change({ numberType: event.target.value as SequencesSettings["numberType"] })}>{SEQUENCES_NUMBER_TYPES.map(type => <option key={type} value={type}>{copy[type]}</option>)}</select></label>
+      {settings.taskType !== "figures" && ["whole", "negative", "decimal"].includes(settings.numberType) ? <label className="length-field">{copy.numberRange}<select disabled={busy} value={settings.numberRange ?? "standard"} onChange={event => change({ numberRange: event.target.value as SequencesSettings["numberRange"] })}>{SEQUENCES_NUMBER_RANGES.map(range => <option key={range} value={range}>{copy[range]}</option>)}</select></label> : null}
       <p>{copy.note}</p>
       <label className="length-field">{common.pageCount}<select disabled={busy} aria-describedby="sequences-page-hint" value={countMode === "custom" ? "custom" : settings.taskCount} onChange={event => {
         if (event.target.value === "custom") setCountMode("custom");

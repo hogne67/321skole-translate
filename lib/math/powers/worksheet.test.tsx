@@ -47,7 +47,7 @@ for (const taskType of POWERS_MODES) test(`${taskType}: ranges, zero option, ope
 
 test("mixed rules balance multiplication and division and do not repeat a pool before exhausting it", () => {
   for (const taskType of ["mixed", "power_rules"] as const) {
-    const sheet = generatePowersWorksheet({ ...defaults, taskType, taskCount: 60 }, "en");
+    const sheet = generatePowersWorksheet({ ...defaults, taskType, ruleOperation: "mixed", taskCount: 60 }, "en");
     const rules = sheet.tasks.filter(t => t.type === "power_rules");
     assert.ok(Math.abs(rules.filter(t => t.operation === "multiply").length - rules.filter(t => t.operation === "divide").length) <= 1);
     for (const type of POWERS_TASK_TYPES) for (const operation of [null, "multiply", "divide"]) {

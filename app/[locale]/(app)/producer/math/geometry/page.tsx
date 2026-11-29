@@ -140,7 +140,7 @@ export default function ProducerMathGeometryPage() {
   const [language, setLanguage] = useState<WorksheetLanguage>(initialLanguage);
   // Retain legacy metadata when opening existing worksheets, not as a task setting.
   const [level, setLevel] = useState<GeometryLevel>("grade_5_7");
-  const [topic, setTopic] = useState<GeometryTopic>("all");
+  const [topic, setTopic] = useState<GeometryTopic>("perimeter");
   const [difficulty, setDifficulty] = useState<Difficulty>("easy");
   const [taskCount, setTaskCount] = useState<number>(geometryPageCapacity(DEFAULT_GEOMETRY_PRINT_OPTIONS).first);
   const [countMode, setCountMode] = useState<"pages" | "custom">("pages");

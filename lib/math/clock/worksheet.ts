@@ -23,7 +23,7 @@ export type ClockWorksheet = {
 };
 export const CLOCK_TASKS_PER_PAGE = CLOCK_FIRST_PAGE_COUNT;
 export const DEFAULT_CLOCK_SETTINGS: ClockSettings = {
-  taskType: "mixed", minuteStep: 15, timeFormat: "12h", taskCount: CLOCK_FIRST_PAGE_COUNT,
+  taskType: "read_analog", minuteStep: 15, timeFormat: "12h", taskCount: CLOCK_FIRST_PAGE_COUNT,
   showSupport: false, allowMidnight: false, maxDuration: 180,
 };
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);

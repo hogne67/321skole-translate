@@ -7,8 +7,8 @@ export type PlaceValueSettings = { taskType: typeof PLACE_VALUE_MODES[number]; i
 export type PlaceValueTask = { id: string; type: typeof PLACE_VALUE_TASK_TYPES[number]; scaledValue: number; targetExponent: number | null };
 export type PlaceValueAnswer = { value: string; table: string[] };
 export type PlaceValueWorksheet = { version: 1; kind: "place_value"; language: MathWorksheetLanguage; title: string; instructions: string; settings: PlaceValueSettings; tasks: PlaceValueTask[]; showAnswerKey: boolean };
-export const PLACE_VALUE_TASKS_PER_PAGE = placeValuePageCapacity({ taskType: "mixed", integerDigits: 3, decimalPlaces: 0, showPlaceValueTable: true }).first;
-export const DEFAULT_PLACE_VALUE_SETTINGS: PlaceValueSettings = { taskType: "mixed", integerDigits: 3, decimalPlaces: 0, taskCount: PLACE_VALUE_TASKS_PER_PAGE, showPlaceValueTable: true };
+export const PLACE_VALUE_TASKS_PER_PAGE = placeValuePageCapacity({ taskType: "expand", integerDigits: 3, decimalPlaces: 0, showPlaceValueTable: true }).first;
+export const DEFAULT_PLACE_VALUE_SETTINGS: PlaceValueSettings = { taskType: "expand", integerDigits: 3, decimalPlaces: 0, taskCount: PLACE_VALUE_TASKS_PER_PAGE, showPlaceValueTable: true };
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 export function normalizePlaceValueSettings(value: unknown): PlaceValueSettings {
   if (!record(value) || !PLACE_VALUE_MODES.includes(value.taskType as PlaceValueSettings["taskType"]) || typeof value.integerDigits !== "number" || ![1, 2, 3, 4, 5, 6].includes(value.integerDigits) || typeof value.decimalPlaces !== "number" || ![0, 1, 2, 3].includes(value.decimalPlaces) || !Number.isInteger(value.taskCount) || Number(value.taskCount) < 1 || Number(value.taskCount) > PLACE_VALUE_MAX_TASK_COUNT || typeof value.showPlaceValueTable !== "boolean") throw new Error("INVALID_SETTINGS");

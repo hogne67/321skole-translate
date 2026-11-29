@@ -23,7 +23,7 @@ export type VolumeWorksheet = {
   settings: VolumeSettings; tasks: VolumeTask[]; showAnswerKey: boolean;
 };
 export const DEFAULT_VOLUME_SETTINGS: VolumeSettings = {
-  taskType: "mixed", shapes: ["cube", "cuboid"], lengthUnit: "cm", maximum: 10,
+  taskType: "count_cubes", shapes: ["cube", "cuboid"], lengthUnit: "cm", maximum: 10,
   allowDecimals: false, taskCount: volumePageCapacity(false).first, showSupport: false,
 };
 export const VOLUME_PI = 3.14;

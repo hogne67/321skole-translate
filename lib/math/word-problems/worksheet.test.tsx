@@ -37,7 +37,7 @@ for (const operation of WORD_PROBLEMS_OPERATIONS) test(`${operation}: all step c
 
 test("mixed mode includes all twelve templates, both lengths and all five themes without unbounded retries", () => {
   for (const random of [() => 0, () => .4, () => .99999]) {
-    const sheet = generateWordProblemsWorksheet({ ...defaults, taskCount: 32 }, "en", false, random);
+    const sheet = generateWordProblemsWorksheet({ ...defaults, operation: "mixed", steps: "mixed", theme: "mixed", taskCount: 32 }, "en", false, random);
     assert.equal(new Set(sheet.tasks.map(t => t.type)).size, 12);
     assert.ok(sanitizeWordProblemsWorksheet(sheet));
     assert.equal(sheet.tasks.filter(t => t.values.length === 2).length, 16);
@@ -53,7 +53,7 @@ test("names and contexts are drawn without replacement before their pools repeat
       const available = wordProblemsContextsForTheme(theme);
       assert.equal(new Set(sheet.tasks.slice(0, available.length).map(t => t.context)).size, available.length);
     }
-    const mixed = generateWordProblemsWorksheet({ ...defaults, taskCount: 31 }, "nb", false, random);
+    const mixed = generateWordProblemsWorksheet({ ...defaults, theme: "mixed", taskCount: 31 }, "nb", false, random);
     const counts = WORD_PROBLEMS_THEMES.filter(t => t !== "mixed").map(theme => mixed.tasks.filter(t => WORD_PROBLEMS_CONTEXTS[t.context].theme === theme).length);
     assert.equal(Math.max(...counts) - Math.min(...counts), 1);
   }
@@ -79,7 +79,7 @@ test("every context works in all twelve stories and all languages, with valid un
   for (const context of Object.keys(WORD_PROBLEMS_CONTEXTS) as WordProblemsContext[]) for (const [type, values] of fixtures) {
     const task: WordProblemsTask = { id: "variety", type, values, context, name: "Fatima" }, info = WORD_PROBLEMS_CONTEXTS[context];
     for (const language of ["nb", "en", "pt"]) {
-      const sheet = { ...generateWordProblemsWorksheet({ ...defaults, steps: values.length === 3 ? 2 : 1, theme: info.theme, taskCount: 1 }, language), tasks: [task] };
+      const sheet = { ...generateWordProblemsWorksheet({ ...defaults, operation: "mixed", steps: values.length === 3 ? 2 : 1, theme: info.theme, taskCount: 1 }, language), tasks: [task] };
       const text = wordProblemsTaskPrompt(task, language);
       assert.doesNotMatch(text, /\{|undefined|NaN/); assert.match(text, /Fatima/);
       for (const value of values) assert.ok(text.includes(String(value)));

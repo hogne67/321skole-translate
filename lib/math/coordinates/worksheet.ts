@@ -20,7 +20,7 @@ export type CoordinatesWorksheet = {
   settings: CoordinatesSettings; tasks: CoordinatesTask[]; showAnswerKey: boolean;
 };
 export const COORDINATES_TASKS_PER_PAGE = COORDINATES_FIRST_PAGE_COUNT;
-export const DEFAULT_COORDINATES_SETTINGS: CoordinatesSettings = { taskType: "mixed", quadrants: "all", extent: 5, step: 1, pointCount: 3, reflectionAxis: "mixed", taskCount: COORDINATES_FIRST_PAGE_COUNT, showSupport: false };
+export const DEFAULT_COORDINATES_SETTINGS: CoordinatesSettings = { taskType: "read_points", quadrants: "all", extent: 5, step: 1, pointCount: 3, reflectionAxis: "x", taskCount: COORDINATES_FIRST_PAGE_COUNT, showSupport: false };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const labels = "ABCDE";
 export function coordinatesSteps(extent: number, quadrants: "positive" | "all"): number[] {

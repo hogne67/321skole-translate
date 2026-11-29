@@ -103,7 +103,7 @@ test("Spaces snapshots retain settings and grading in student and teacher reader
 });
 
 test("students get empty labeled answers, clickable placement marks and no early feedback or saved key", () => {
-  const sheet = generateNumberLineWorksheet({ ...defaults, taskCount: 6 }, "nb", true);
+  const sheet = generateNumberLineWorksheet({ ...defaults, taskType: "mixed", taskCount: 6 }, "nb", true);
   const $ = load(renderToStaticMarkup(<View worksheet={sheet} onAnswerChange={() => {}} />));
   assert.equal($("input").length, 6);
   assert.ok($("input").toArray().every(el => $(el).attr("aria-label") && $(el).attr("value") === ""));

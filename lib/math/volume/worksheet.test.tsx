@@ -87,7 +87,7 @@ test("page presets and explicit custom counts preserve every task once with cont
 });
 
 for (const language of ["nb", "en", "pt"] as const) test(`print, student answers and figures have correct boundaries and accessible labels (${language})`, () => {
-  const sheet = generateVolumeWorksheet({ ...DEFAULT_VOLUME_SETTINGS, taskCount: 14, shapes: ["cube", "cuboid", "cylinder"], allowDecimals: true }, language, true, random(99));
+  const sheet = generateVolumeWorksheet({ ...DEFAULT_VOLUME_SETTINGS, taskType: "mixed", taskCount: 14, shapes: ["cube", "cuboid", "cylinder"], allowDecimals: true }, language, true, random(99));
   const printed = load(renderToStaticMarkup(<View worksheet={sheet} printMode />));
   assert.equal(printed(".length-page").length, 2);
   assert.equal(printed(".length-page").first().find(".length-task").length, 6);

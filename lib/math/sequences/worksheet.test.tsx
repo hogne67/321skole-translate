@@ -70,6 +70,36 @@ test("shape rules match actual square counts, and pupil drawings do not change a
  }
  assert.deepEqual(readSequencesAnswer({fields:{a:"test",injected:"bad"},cells:[-1,0,0,35,36,1.5],working:"ok"}),{fields:{a:"test"},cells:[0,35],working:"ok"});
 });
+test("larger numeric ranges preserve exact answers, saved settings and paper/student content",()=>{
+ for(const numberRange of ["hundreds","thousands"] as const)for(const numberType of ["whole","negative","decimal"] as const)for(const level of SEQUENCES_LEVELS)for(const taskType of SEQUENCES_MODES){
+  const sheet=generateSequencesWorksheet({...DEFAULT_SEQUENCES_SETTINGS,numberRange,numberType,level,taskType,taskCount:12},"nb",false,seeded(41));
+  assert.deepEqual(sanitizeSequencesWorksheet(JSON.parse(JSON.stringify(sheet))),sheet);
+  const maximum=numberRange==="hundreds"?100:1000,minimum=numberRange==="hundreds"?20:100;
+  for(const task of sheet.tasks.filter(t=>t.type!=="figures")){
+   const magnitudes=sequencesValues(task).map(v=>Math.abs(v.n/v.d));
+   assert.ok(magnitudes.every(n=>n<=maximum));assert.ok(magnitudes.some(n=>n>=minimum));
+   assert.equal(gradeSequencesTask(task,fullAnswer(task,"nb")).points,1);
+   if(numberType==="negative")assert.ok(sequencesValues(task).some(v=>v.n<0));
+  }
+ }
+ const sheet=generateSequencesWorksheet({...DEFAULT_SEQUENCES_SETTINGS,numberRange:"thousands",showSupport:true,taskCount:6},"nb",false,seeded(9));
+ const paper=load(renderToStaticMarkup(<View worksheet={sheet} printMode/>)),pupil=load(renderToStaticMarkup(<View worksheet={sheet}/>));
+ assert.equal(paper(".sequences-task").length,6);assert.equal(paper(".length-page").length,1);assert.equal(paper(".length-key").length,0);
+ assert.equal(pupil(".sequences-slot input").length,12);assert.equal(pupil(".length-key,.length-result").length,0);
+ assert.deepEqual(paper(".sequences-given").map((_,e)=>paper(e).text()).get(),pupil(".sequences-given").map((_,e)=>pupil(e).text()).get());
+});
+
+test("legacy saved mixed worksheets keep their tasks and use the original numeric range",()=>{
+ const original=generateSequencesWorksheet({...DEFAULT_SEQUENCES_SETTINGS,taskType:"mixed",taskCount:6},"pt",false,seeded(24));
+ delete original.settings.numberRange;
+ const restored=sanitizeSequencesWorksheet(JSON.parse(JSON.stringify(original)));
+ assert.ok(restored);assert.equal(restored.settings.numberRange,"standard");assert.equal(restored.settings.taskType,"mixed");assert.equal(restored.settings.taskCount,6);
+ assert.deepEqual(restored.tasks,original.tasks);
+ for(const numberRange of [null,"invalid",100,{}])assert.throws(()=>normalizeSequencesSettings({...DEFAULT_SEQUENCES_SETTINGS,numberRange}));
+ const larger=generateSequencesWorksheet({...DEFAULT_SEQUENCES_SETTINGS,numberRange:"thousands"});
+ assert.equal(sanitizeSequencesWorksheet({...larger,settings:{...larger.settings,numberRange:"hundreds"}}),null);
+});
+
 test("saved data rejects damaged rules, level mismatches, hidden positions and duplicate ids",()=>{
  for(const patch of [{level:"bad"},{numberType:"bad"},{taskCount:61},{taskCount:1.5},{showSupport:0}])assert.throws(()=>normalizeSequencesSettings({...DEFAULT_SEQUENCES_SETTINGS,...patch}));
  const sheet=generateSequencesWorksheet({...DEFAULT_SEQUENCES_SETTINGS,taskType:"continue"},"nb",false,seeded(3));
@@ -88,7 +118,7 @@ test("full-sheet choices and custom counts keep every task once with consecutive
  }
 });
 for(const language of ["nb","en","pt"]as const)test(`print, accessible fields, support and Space type recognition (${language})`,()=>{
- const sheet=generateSequencesWorksheet({...DEFAULT_SEQUENCES_SETTINGS,level:"advanced",numberType:"fraction",taskCount:12,showSupport:true},language,true,seeded(19));
+ const sheet=generateSequencesWorksheet({...DEFAULT_SEQUENCES_SETTINGS,taskType:"mixed",level:"advanced",numberType:"fraction",taskCount:12,showSupport:true},language,true,seeded(19));
  const printed=load(renderToStaticMarkup(<View worksheet={sheet} printMode/>));assert.equal(printed(".length-page").length,2);assert.equal(printed(".length-key").length,1);assert.equal(printed("input,textarea,button").length,0);
  assert.deepEqual(printed(".length-number").map((_,e)=>Number(printed(e).text())).get(),Array.from({length:12},(_,i)=>i+1));
  const pupil=load(renderToStaticMarkup(<View worksheet={sheet} readOnly/>));assert.equal(pupil(".length-key,.length-result").length,0);assert.equal(pupil("textarea[readonly]").length,12);assert.ok(pupil("input,textarea,button").toArray().every(e=>!!pupil(e).attr("aria-label")));

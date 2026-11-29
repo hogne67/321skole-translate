@@ -19,7 +19,7 @@ export type ScaleSimilarTask = {
 export type ScaleTask = ScaleMeasurementTask | ScaleSimilarTask;
 export type ScaleAnswer = { value: string; unit: string; ratioLeft: string; ratioRight: string; working: string };
 export type ScaleWorksheet = { version: 1; kind: "scale"; language: MathWorksheetLanguage; title: string; instructions: string; settings: ScaleSettings; tasks: ScaleTask[]; showAnswerKey: boolean };
-export const DEFAULT_SCALE_SETTINGS: ScaleSettings = { taskType: "mixed", level: "whole", taskCount: scalePageCapacity(false).first, showSupport: false };
+export const DEFAULT_SCALE_SETTINGS: ScaleSettings = { taskType: "real_length", level: "whole", taskCount: scalePageCapacity(false).first, showSupport: false };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-7;
 export const roundScale = (v: number) => Math.round((v + Number.EPSILON) * 100) / 100;

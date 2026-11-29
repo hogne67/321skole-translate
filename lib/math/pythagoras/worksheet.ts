@@ -22,7 +22,7 @@ export type PythagorasWorksheet = {
   settings: PythagorasSettings; tasks: PythagorasTask[]; showAnswerKey: boolean;
 };
 export const DEFAULT_PYTHAGORAS_SETTINGS: PythagorasSettings = {
-  taskType: "mixed", level: "whole", lengthUnit: "cm", maximum: 20,
+  taskType: "hypotenuse", level: "whole", lengthUnit: "cm", maximum: 20,
   taskCount: pythagorasPageCapacity(false).first, showSupport: false, rotateFigures: true,
 };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);

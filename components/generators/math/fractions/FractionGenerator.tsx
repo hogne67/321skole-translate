@@ -57,7 +57,7 @@ export default function FractionGenerator({ mode = "visual" }: { mode?: "visual"
     const [denominatorRelation, setDenominatorRelation] = useState<"same" | "different">("same");
     const [requireReduced, setRequireReduced] = useState(false);
     const [level, setLevel] = useState<FractionLevel>("grade_2_4");
-    const [topic, setTopic] = useState<FractionTopic>("mixed");
+    const [topic, setTopic] = useState<FractionTopic>("part_of_whole");
     const [denominatorMin, setDenominatorMin] = useState(2);
     const [denominatorMax, setDenominatorMax] = useState(8);
     const difficulty: FractionDifficulty = denominatorMax <= 5 ? "easy" : denominatorMax <= 8 ? "medium" : "hard";

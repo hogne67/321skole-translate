@@ -2,7 +2,7 @@ import type { FractionTopic, FractionVisualKind } from "./types";
 
 export type FractionVisualPrintOptions = { topic: FractionTopic; visualKinds: readonly FractionVisualKind[]; showHints: boolean; denominatorMax: number };
 export const FRACTION_VISUAL_MAX_TASK_COUNT = 60;
-export const DEFAULT_FRACTION_VISUAL_PRINT_OPTIONS: FractionVisualPrintOptions = { topic: "mixed", visualKinds: ["bar"], showHints: true, denominatorMax: 8 };
+export const DEFAULT_FRACTION_VISUAL_PRINT_OPTIONS: FractionVisualPrintOptions = { topic: "part_of_whole", visualKinds: ["bar"], showHints: true, denominatorMax: 8 };
 
 export function fractionVisualPageCapacity(options: FractionVisualPrintOptions) {
   const circle = options.visualKinds.includes("circle");

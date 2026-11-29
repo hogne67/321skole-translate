@@ -8,9 +8,9 @@ export type PowersSettings = { taskType: typeof POWERS_MODES[number]; maxBase: n
 export type PowersTask = { id: string; type: typeof POWERS_TASK_TYPES[number]; base: number; exponent: number; operation: "multiply" | "divide" | null; otherExponent: number | null };
 export type PowersAnswer = { base: string; exponent: string; value: string };
 export type PowersWorksheet = { version: 1; kind: "powers"; language: MathWorksheetLanguage; title: string; instructions: string; settings: PowersSettings; tasks: PowersTask[]; showAnswerKey: boolean };
-export const POWERS_TASKS_PER_PAGE = powersPageCapacity({ taskType: "mixed", showSupport: false }).first;
+export const POWERS_TASKS_PER_PAGE = powersPageCapacity({ taskType: "write_power", showSupport: false }).first;
 export function powersTasksPerPage(settings: PowersSettings): number { return powersPageCapacity(settings).first; }
-export const DEFAULT_POWERS_SETTINGS: PowersSettings = { taskType: "mixed", maxBase: 10, maxExponent: 4, taskCount: POWERS_TASKS_PER_PAGE, includeZeroExponent: false, ruleOperation: "mixed", showSupport: false };
+export const DEFAULT_POWERS_SETTINGS: PowersSettings = { taskType: "write_power", maxBase: 10, maxExponent: 4, taskCount: POWERS_TASKS_PER_PAGE, includeZeroExponent: false, ruleOperation: "multiply", showSupport: false };
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 const integerIn = (value: unknown, min: number, max: number): value is number => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
 
