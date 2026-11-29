@@ -3,7 +3,7 @@ import test from "node:test";
 import { createRequire } from "node:module";
 import { renderToStaticMarkup } from "react-dom/server";
 import { load } from "cheerio";
-import { arithmeticPrintPages, arithmeticTasksPerPage, defaultArithmeticTaskCount, maxArithmeticTaskCount } from "./printLayout";
+import { arithmeticCountAfterLayoutChange, arithmeticFullPageCounts, arithmeticPrintPages, arithmeticTasksPerPage, defaultArithmeticTaskCount, maxArithmeticTaskCount } from "./printLayout";
 import { sanitizeArithmeticWorksheet } from "./sanitize";
 import type { ArithmeticLayout, ArithmeticTask, ArithmeticWorksheet } from "./types";
 const require = createRequire(import.meta.url);
@@ -13,8 +13,30 @@ const makeSheet = (layout: ArithmeticLayout, taskCount = defaultArithmeticTaskCo
 
 test("each layout starts with a full-page default and preserves supported custom count limits", () => {
   assert.equal(defaultArithmeticTaskCount("grid"), 100); assert.equal(defaultArithmeticTaskCount("vertical"), 32); assert.equal(defaultArithmeticTaskCount("visual"), 8);
-  assert.deepEqual(["grid", "vertical", "visual"].map(layout => maxArithmeticTaskCount(layout as ArithmeticLayout)), [120, 36, 18]);
+  assert.deepEqual(["grid", "vertical", "visual"].map(layout => maxArithmeticTaskCount(layout as ArithmeticLayout)), [500, 160, 40]);
   assert.deepEqual(arithmeticPrintPages([], "grid"), []);
+});
+
+test("page choices fill one through five sheets and retain the chosen page count after switching layout", () => {
+  for (const layout of ["grid", "vertical", "visual"] as const) {
+    const choices = arithmeticFullPageCounts(layout);
+    assert.deepEqual(choices, [1, 2, 3, 4, 5].map(pages => pages * arithmeticTasksPerPage(layout)));
+    for (const next of ["grid", "vertical", "visual"] as const) {
+      choices.forEach((count, index) => {
+        assert.equal(arithmeticCountAfterLayoutChange(count, layout, next, false), (index + 1) * arithmeticTasksPerPage(next));
+      });
+    }
+  }
+  assert.equal(arithmeticCountAfterLayoutChange(17, "vertical", "grid", true), 17);
+  assert.equal(arithmeticCountAfterLayoutChange(200, "grid", "visual", true), 40);
+});
+
+test("stacked problems have an equals sign and an empty result without revealing the answer", () => {
+  const $ = load(renderToStaticMarkup(<View worksheet={makeSheet("vertical")} />));
+  assert.equal($(".arithmetic-vertical-result").length, 32);
+  assert.equal($(".arithmetic-vertical-result > span").first().text(), "=");
+  assert.equal($(".arithmetic-vertical-answer").text(), "");
+  assert.equal($(".arithmetic-answer-key").length, 0);
 });
 
 for (const layout of ["grid", "vertical", "visual"] as const) test(`${layout}: custom overflow pages keep every task exactly once with consecutive numbering`, () => {
@@ -32,6 +54,27 @@ test("all default layouts render on one task page and keys contain every answer 
   for (const layout of ["grid", "vertical", "visual"] as const) {
     const sheet = { ...makeSheet(layout), showAnswerKey: true }, $ = load(renderToStaticMarkup(<View worksheet={sheet} />));
     assert.equal($(".arithmetic-task-page").length, 1); assert.equal($(".arithmetic-answer-key").length, 1); assert.equal($(".arithmetic-answer-key > div > div").length, sheet.taskCount);
+  }
+});
+
+test("exactly full sheets never create an empty continuation, with or without a separate key", () => {
+  for (const layout of ["grid", "vertical", "visual"] as const) {
+    for (const sheetCount of [1, 2, 5]) {
+      const count = arithmeticTasksPerPage(layout) * sheetCount;
+      for (const showAnswerKey of [false, true]) {
+        const sheet = { ...makeSheet(layout, count), showAnswerKey };
+        const restored = sanitizeArithmeticWorksheet(JSON.parse(JSON.stringify(sheet)));
+        assert.ok(restored);
+        const $ = load(renderToStaticMarkup(<View worksheet={restored} />));
+        assert.equal($(".arithmetic-task-page").length, sheetCount);
+        assert.equal($(".arithmetic-continuation").length, sheetCount - 1);
+        $(".arithmetic-task-page").each((_, page) => {
+          assert.equal($(page).find(".arithmetic-grid-task, .arithmetic-vertical-task, .arithmetic-visual-task").length, arithmeticTasksPerPage(layout));
+        });
+        assert.equal($(".arithmetic-answer-key").length, Number(showAnswerKey));
+        assert.equal($(".arithmetic-answer-key > div > div").length, showAnswerKey ? count : 0);
+      }
+    }
   }
 });
 
@@ -59,7 +102,7 @@ test("maximum add and subtract visuals retain forty dots in each operand", () =>
 
 test("reopening saved worksheets retains their original task count and settings", () => {
   for (const layout of ["grid", "vertical", "visual"] as const) {
-    const original = makeSheet(layout, maxArithmeticTaskCount(layout)), restored = sanitizeArithmeticWorksheet(JSON.parse(JSON.stringify(original)));
+    const original = makeSheet(layout, layout === "grid" ? 120 : layout === "vertical" ? 36 : 18), restored = sanitizeArithmeticWorksheet(JSON.parse(JSON.stringify(original)));
     assert.ok(restored); assert.equal(restored.taskCount, original.taskCount); assert.equal(restored.layout, layout); assert.deepEqual(restored.tasks, original.tasks);
     assert.equal(arithmeticPrintPages(restored.tasks, layout).flat().length, original.taskCount);
   }

@@ -1,5 +1,37 @@
+.arithmetic-vertical-line { border-bottom: 1.5px solid #0f172a; }
+.arithmetic-vertical-result { border-bottom: 3px double #0f172a; padding-bottom: 2px; }
+
 @media print {
+  @page { size: A4; margin: 12mm; }
+
+  html:has(.arithmetic-print-root), body:has(.arithmetic-print-root) {
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  /* Hidden siblings must leave the print flow, including the app's tall controls. */
+  body:has(.arithmetic-print-root) :not(:has(.arithmetic-print-root)):not(.arithmetic-print-root):not(.arithmetic-print-root *) {
+    display: none !important;
+  }
+
+  body:has(.arithmetic-print-root) :has(.arithmetic-print-root) {
+    display: block !important;
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    overflow: visible !important;
+  }
+
   .arithmetic-print-root {
+    position: static !important;
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
@@ -116,13 +148,13 @@
   }
 
   .arithmetic-vertical-head {
-    margin-bottom: 4px !important;
+    margin-bottom: 2px !important;
     gap: 6px !important;
   }
 
   .arithmetic-vertical-index {
-    width: 18px !important;
-    height: 18px !important;
+    width: 14px !important;
+    height: 14px !important;
     font-size: 8px !important;
   }
 
@@ -132,17 +164,19 @@
 
   .arithmetic-vertical-stack {
     gap: 2px !important;
-    font-size: 18px !important;
+    font-size: 16px !important;
     line-height: 1 !important;
   }
 
   .arithmetic-vertical-line {
     padding-bottom: 3px !important;
-    border-bottom-width: 1.5px !important;
+    border-bottom: 1.5px solid #0f172a !important;
   }
 
+  .arithmetic-vertical-result { border-bottom: 3px double #0f172a !important; }
+
   .arithmetic-vertical-answer {
-    height: 24px !important;
+    height: 22px !important;
   }
 
   .arithmetic-visual-grid {

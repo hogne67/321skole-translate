@@ -15,6 +15,7 @@ export const UI_COPY = {
     layout: "Oppsett",
     type: "Oppgavetype",
     taskCount: "Antall oppgaver",
+    pageHint: "Hvert ark har plass til {tasks} oppgaver. Fasit kommer i tillegg.",
     operandA: "Første tall",
     operandB: "Andre tall",
     operandHint:
@@ -103,6 +104,7 @@ export const UI_COPY = {
     layout: "Layout",
     type: "Problem type",
     taskCount: "Number of problems",
+    pageHint: "Each sheet has room for {tasks} problems. The answer key is separate.",
     operandA: "First number",
     operandB: "Second number",
     operandHint:
@@ -191,6 +193,7 @@ export const UI_COPY = {
     layout: "Formato",
     type: "Tipo de tarefa",
     taskCount: "Número de tarefas",
+    pageHint: "Cada ficha tem espaço para {tasks} tarefas. As soluções são apresentadas à parte.",
     operandA: "Primeiro número",
     operandB: "Segundo número",
     operandHint:
@@ -280,6 +283,7 @@ export const UI_COPY = {
     layout: string;
     type: string;
     taskCount: string;
+    pageHint: string;
     operandA: string;
     operandB: string;
     operandHint: string;

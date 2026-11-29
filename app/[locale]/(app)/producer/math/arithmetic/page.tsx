@@ -21,7 +21,8 @@ import {
 } from "@/lib/math/arithmetic/presets";
 import { UI_COPY, copyValue } from "@/lib/math/arithmetic/uiCopy";
 import { clampVisualRange, constrainVisualConfig, visualOperandLimits } from "@/lib/math/arithmetic/visualLimits";
-import { defaultArithmeticTaskCount as defaultTaskCount, maxArithmeticTaskCount as maxTaskCount } from "@/lib/math/arithmetic/printLayout";
+import { defaultArithmeticTaskCount as defaultTaskCount, maxArithmeticTaskCount as maxTaskCount, arithmeticFullPageCounts, arithmeticTasksPerPage, arithmeticCountAfterLayoutChange } from "@/lib/math/arithmetic/printLayout";
+import { getMeasurementCopy } from "@/lib/math/measurement/worksheet";
 import { alignDividendRange } from "@/lib/math/arithmetic/ranges";
 import type {
   ArithmeticConcreteOperation,
@@ -62,6 +63,7 @@ export default function ProducerMathArithmeticPage() {
   const [taskType, setTaskType] = useState<ArithmeticTaskType>("standard");
   const [layout, setLayout] = useState<ArithmeticLayout>("grid");
   const [taskCount, setTaskCount] = useState(defaultTaskCount("grid"));
+  const [countMode, setCountMode] = useState<"pages" | "custom">("pages");
   const [showAnswerKey, setShowAnswerKey] = useState(false);
   const [operandA, setOperandA] = useState<ArithmeticNumberRange>({
     min: 0,
@@ -87,6 +89,7 @@ export default function ProducerMathArithmeticPage() {
     if (!result) return false;
     setWorksheet(result); setLanguage(result.language); setLevel(result.level); setDifficulty(result.difficulty);
     setOperation(result.operation); setLayout(result.layout); setTaskCount(result.tasks.length); setShowAnswerKey(result.showAnswerKey);
+    setCountMode(arithmeticFullPageCounts(result.layout).includes(result.tasks.length) ? "pages" : "custom");
     const config = result.generatorConfig;
     setTaskType(config?.taskType ?? (result.tasks.some(task => !!task.unknownPosition) ? "missing_number" : "standard"));
     setOperandA(config?.operandA ?? { min: Math.min(...result.tasks.map(task => task.left)), max: Math.max(...result.tasks.map(task => task.left)) });
@@ -98,6 +101,8 @@ export default function ProducerMathArithmeticPage() {
   });
 
   const copy = UI_COPY[language];
+  const common = getMeasurementCopy(language);
+  const pageCounts = arithmeticFullPageCounts(layout);
   const taskMax = maxTaskCount(layout);
   const safeTaskCount = Math.max(4, Math.min(taskMax, taskCount));
 
@@ -307,7 +312,7 @@ export default function ProducerMathArithmeticPage() {
   const previewCopy = worksheet ? UI_COPY[worksheet.language] : copy;
 
   return (
-    <main className="min-h-screen bg-slate-50 pb-32">
+    <main className="arithmetic-generator min-h-screen bg-slate-50 pb-32">
       <div className="mx-auto grid max-w-7xl gap-5 px-4 py-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <aside className="h-fit rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
           <MathGeneratorBackLink />
@@ -363,12 +368,7 @@ export default function ProducerMathArithmeticPage() {
                       setLayout(nextLayout);
                       applyLayoutDefaults(nextLayout);
                       setTaskCount((current) =>
-                        Math.min(
-                          current === defaultTaskCount(layout)
-                            ? defaultTaskCount(nextLayout)
-                            : current,
-                          maxTaskCount(nextLayout)
-                        )
+                        arithmeticCountAfterLayoutChange(current, layout, nextLayout, countMode === "custom")
                       );
                     }}
                     className={`rounded-2xl border px-3 py-2 text-left text-sm font-bold ${
@@ -435,8 +435,22 @@ export default function ProducerMathArithmeticPage() {
 
               <label className="mt-4 block">
                 <span className="mb-1.5 block text-xs font-bold text-slate-600">
-                  {copy.taskCount}
+                  {common.pageCount}
                 </span>
+                <select
+                  value={countMode === "custom" ? "custom" : taskCount}
+                  onChange={event => {
+                    if (event.target.value === "custom") setCountMode("custom");
+                    else { setCountMode("pages"); setTaskCount(Number(event.target.value)); }
+                  }}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  {pageCounts.map((count, page) => <option key={count} value={count}>{common.pageOption.replace("{pages}", String(page + 1)).replace("{tasks}", String(count))}</option>)}
+                  <option value="custom">{common.customCount}</option>
+                </select>
+              </label>
+              {countMode === "custom" ? <label className="mt-4 block">
+                <span className="mb-1.5 block text-xs font-bold text-slate-600">{copy.taskCount}</span>
                 <input
                   type="number"
                   min={4}
@@ -445,7 +459,8 @@ export default function ProducerMathArithmeticPage() {
                   onChange={(event) => setTaskCount(Number(event.target.value))}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                 />
-              </label>
+              </label> : null}
+              <p className="mt-2 text-xs leading-5 text-slate-500">{copy.pageHint.replace("{tasks}", String(arithmeticTasksPerPage(layout)))}</p>
 
               <div className="mt-4 grid gap-3">
                 <div>
@@ -653,53 +668,7 @@ export default function ProducerMathArithmeticPage() {
       </div>
 
       {persistence.sharing && savedId && worksheet ? <MathSpacePicker worksheetId={savedId} title={worksheet.title} language={worksheet.language} onClose={() => persistence.setSharing(false)} onShared={persistence.shared} /> : null}
-      <style jsx global>{`
-        @page {
-          size: A4;
-          margin: 12mm;
-        }
 
-        @media print {
-          body * {
-            visibility: hidden !important;
-          }
-
-          body {
-            background: #fff !important;
-          }
-
-          aside,
-          header,
-          nav,
-          .sectionHeader,
-          .libraryWrap,
-          .print\\:hidden {
-            display: none !important;
-          }
-
-          main {
-            padding: 0 !important;
-            background: #fff !important;
-          }
-
-          main > div {
-            display: block !important;
-            max-width: none !important;
-            padding: 0 !important;
-          }
-
-          section {
-            border: 0 !important;
-            box-shadow: none !important;
-            padding: 0 !important;
-          }
-
-          .arithmetic-print-root {
-            position: absolute !important;
-            inset: 0 auto auto 0 !important;
-          }
-        }
-      `}</style>
     </main>
   );
 }

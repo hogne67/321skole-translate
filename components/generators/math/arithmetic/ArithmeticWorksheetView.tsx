@@ -74,7 +74,7 @@ function MissingVerticalPrintStack({ task }: { task: ArithmeticTask }) {
           )}
         </span>
       </div>
-      <div className="grid grid-cols-[1.5ch_1fr] gap-1">
+      <div className="arithmetic-vertical-result grid grid-cols-[1.5ch_1fr] gap-1">
         <span>=</span>
         <span className="text-right">{result}</span>
       </div>
@@ -173,7 +173,10 @@ function VerticalTask({ task, index }: { task: ArithmeticTask; index: number }) 
             <span>{symbol}</span>
             <span className="text-right">{task.right}</span>
           </div>
-          <div className="arithmetic-vertical-answer h-10 border-b border-dashed border-slate-300" />
+          <div className="arithmetic-vertical-result grid grid-cols-[1.5ch_1fr] gap-1">
+            <span aria-hidden="true">=</span>
+            <div className="arithmetic-vertical-answer h-10" />
+          </div>
         </div>
       )}
     </article>
