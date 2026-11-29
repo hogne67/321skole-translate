@@ -98,12 +98,13 @@ function publicStatus(access: RoomAccess | null): FamilyDeviceStatus {
         inviteExpiresAt: access?.invite?.expiresAt ?? null,
         ...(inviteName ? { inviteName } : {}),
         ...(replacesDeviceId ? { inviteReplacesDeviceId: replacesDeviceId } : {}),
-        devices: access?.devices.map(({ id, createdAt, expiresAt, name, lastUsedAt }) => {
+        devices: access?.devices.map(({ id, createdAt, expiresAt, name, lastUsedAt, renewed }) => {
             const label = deviceName(name);
             return {
                 id, createdAt, expiresAt,
                 ...(label ? { name: label } : {}),
                 ...(typeof lastUsedAt === "number" && Number.isFinite(lastUsedAt) ? { lastUsedAt } : {}),
+                ...(renewed === true ? { renewed } : {}),
             };
         }) ?? [],
     };
@@ -238,6 +239,7 @@ export async function connectFamilyDevice(req: NextRequest, spaceId: string) {
             expiresAt: now + SESSION_AGE * 1000,
             ...(name ? { name } : {}),
             ...(replacement?.lastUsedAt === undefined ? {} : { lastUsedAt: replacement.lastUsedAt }),
+            ...(replacesDeviceId ? { renewed: true } : {}),
         };
         if (replacement) access.devices[replacementIndex] = device;
         else access.devices.push(device);

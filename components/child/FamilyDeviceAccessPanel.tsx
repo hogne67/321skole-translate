@@ -263,31 +263,44 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                             const defaultName = t("device", { number: index + 1 });
                             const name = device.name ?? defaultName;
                             const draft = editing?.id === device.id ? editing : null;
+                            const active = device.expiresAt > now;
                             const daysLeft = Math.ceil((device.expiresAt - now) / 86_400_000);
-                            const expiresSoon = daysLeft > 0 && daysLeft <= RENEWAL_WINDOW_DAYS;
+                            const expiresSoon = active && daysLeft <= RENEWAL_WINDOW_DAYS;
+                            const renewalConfirmed = active && device.renewed === true && status.inviteReplacesDeviceId !== device.id;
+                            const expiryDate = date(device.expiresAt);
                             return (
                                 <li key={device.id} className="min-w-0 py-3">
                                     <div className="flex flex-wrap items-center justify-between gap-3">
                                         <div className="min-w-0 text-sm text-slate-700">
                                             <p className="m-0 break-words font-bold text-slate-900">{name}</p>
                                             <p className="m-0 mt-0.5">
-                                                {t("connected", { date: date(device.createdAt) })} ·{" "}
+                                                {t("connected", { date: date(device.createdAt) })}
                                                 {expiresSoon ? (
-                                                    <time
-                                                        dateTime={new Date(device.expiresAt).toISOString()}
-                                                        title={t("expires", { date: date(device.expiresAt) })}
-                                                        className="font-semibold text-amber-800"
-                                                    >
-                                                        {t("expiresSoon", { days: daysLeft })}
-                                                    </time>
-                                                ) : t("expires", { date: date(device.expiresAt) })}
+                                                    <> ·{" "}
+                                                        <time
+                                                            dateTime={new Date(device.expiresAt).toISOString()}
+                                                            title={t("expires", { date: expiryDate })}
+                                                            className="font-semibold text-amber-800"
+                                                        >
+                                                            {t("expiresSoon", { days: daysLeft })}
+                                                        </time>
+                                                    </>
+                                                ) : !renewalConfirmed ? " · " + t("expires", { date: expiryDate }) : null}
                                             </p>
+                                            <div role="status" aria-atomic="true">
+                                                {renewalConfirmed ? (
+                                                    <p className="m-0 mt-2 flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2 font-semibold text-emerald-950">
+                                                        <span aria-hidden="true" className="shrink-0">✓</span>
+                                                        <span className="min-w-0 break-words">{t("renewalConfirmed", { name, date: expiryDate })}</span>
+                                                    </p>
+                                                ) : null}
+                                            </div>
                                             <p className="m-0 mt-1 font-semibold text-slate-700">
                                                 {device.lastUsedAt === undefined ? t("unused") : t("lastUsed", { date: date(device.lastUsedAt) })}
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
-                                            {device.expiresAt > now ? (
+                                            {active ? (
                                                 <button
                                                     type="button"
                                                     aria-label={t("renewDevice", { name })}

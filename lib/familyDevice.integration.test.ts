@@ -371,7 +371,7 @@ test("a reconnect link renews only the selected device when it is used", async (
     assert.equal(renewed.inviteExpiresAt, null);
     assert.equal(renewed.inviteReplacesDeviceId, undefined);
     assert.deepEqual(renewed.devices, [
-        { ...device, createdAt: now, expiresAt: device.expiresAt + 60_000, lastUsedAt: now, name: "Nettbrettet hjemme" },
+        { ...device, createdAt: now, expiresAt: device.expiresAt + 60_000, lastUsedAt: now, name: "Nettbrettet hjemme", renewed: true },
         otherDevice,
     ]);
     assert.equal((await room.GET(request({ cookie: oldCookie }), context(spaceId))).status, 401);

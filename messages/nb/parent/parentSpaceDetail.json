@@ -133,6 +133,7 @@
       "renew": "Koble til på nytt",
       "renewDevice": "Koble til {name} på nytt",
       "renewHint": "Den nye lenken erstatter tilkoblingen når den brukes på barnets enhet.",
+      "renewalConfirmed": "«{name}» er koblet til på nytt. Tilgangen varer til {date}.",
       "lastUsed": "Sist brukt {date}",
       "unused": "Ingen bruk registrert ennå",
       "revoke": "Koble fra",

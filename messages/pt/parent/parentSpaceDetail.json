@@ -133,6 +133,7 @@
       "renew": "Reconectar",
       "renewDevice": "Reconectar {name}",
       "renewHint": "O novo link substitui a conexão quando for usado no dispositivo da criança.",
+      "renewalConfirmed": "“{name}” foi reconectado. O acesso vai até {date}.",
       "lastUsed": "Último uso em {date}",
       "unused": "Nenhum uso registrado ainda",
       "revoke": "Desconectar",

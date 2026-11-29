@@ -133,6 +133,7 @@
       "renew": "Reconnect",
       "renewDevice": "Reconnect {name}",
       "renewHint": "The new link replaces the connection when it is used on your child’s device.",
+      "renewalConfirmed": "“{name}” was reconnected. Access lasts until {date}.",
       "lastUsed": "Last used {date}",
       "unused": "No use recorded yet",
       "revoke": "Disconnect",
