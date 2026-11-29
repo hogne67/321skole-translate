@@ -9,6 +9,7 @@ import { auth, db } from "@/lib/firebase";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, getDoc, type Firestore } from "firebase/firestore";
 import { listMySpaceIds } from "@/lib/spaceMembership";
+import { refreshSchoolStudentRooms } from "@/lib/studentRoomRefresh";
 import type { SpaceDoc } from "@/lib/spacesClient";
 
 function requireDb(x: Firestore | null | undefined): Firestore {
@@ -75,6 +76,7 @@ export default function StudentSpacesPage() {
 
   useEffect(() => {
     let alive = true;
+    const roomRefresh = new AbortController();
 
     async function run() {
       setErr(null);
@@ -91,6 +93,8 @@ export default function StudentSpacesPage() {
 
       try {
         const dbx = requireDb(db);
+        if (user.isAnonymous) await refreshSchoolStudentRooms(user, roomRefresh.signal).catch(() => {});
+        if (!alive) return;
         const ids = await listMySpaceIds(dbx, user.uid);
 
         if (!ids.length) {
@@ -120,6 +124,7 @@ export default function StudentSpacesPage() {
     void run();
     return () => {
       alive = false;
+      roomRefresh.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, collatorLocale]);

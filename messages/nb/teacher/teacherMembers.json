@@ -32,6 +32,8 @@
       "retry": "Prøv igjen"
     },
     "schoolPupil": {
+      "copyEntry": "Kopier skolens elevlenke",
+      "entryCopied": "Skolens elevlenke er kopiert.",
       "accountLinked": "Eleven bruker elevkonto i dette rommet.",
       "fullName": "Fullt navn (lærere)",
       "displayName": "Fornavn eller alias",
@@ -69,6 +71,7 @@
         "pupil_code_unavailable": "Kunne ikke lage kode akkurat nå. Prøv igjen.",
         "pupil_code_read_failed": "Kunne ikke hente elevkoden akkurat nå. Prøv igjen.",
         "pupil_code_copy_failed": "Kunne ikke kopiere elevkoden.",
+        "pupil_link_copy_failed": "Kunne ikke kopiere skolens elevlenke.",
         "pupil_code_print_failed": "Kunne ikke åpne utskrift av elevkortet."
       }
     },
@@ -222,6 +225,7 @@
       "roomDetails": "Romdetaljer"
     },
     "approval": {
+      "schoolPupil": "Personlig elevkode",
       "title": "Innmeldinger",
       "description": "Kontroller hvem forespørselen gjelder før du godkjenner.",
       "studentAccount": "Elevkonto",

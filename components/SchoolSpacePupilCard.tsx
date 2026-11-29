@@ -58,11 +58,11 @@ async function requestPupil(endpoint: string, init?: RequestInit): Promise<Schoo
 }
 
 export default function SchoolSpacePupilCard({
-  spaceId, roomTitle, roomCode, memberId, registered, viewerUid, onCodeIssued, onCodeShown, recoveryOnly = false, pupilCodesAllowed = true,
+  spaceId, schoolEntryHref, roomCode, memberId, registered, viewerUid, onCodeIssued, onCodeShown, recoveryOnly = false, pupilCodesAllowed = true,
   accountLinkUser, accountLinked = false,
 }: {
   spaceId: string;
-  roomTitle: string;
+  schoolEntryHref: string;
   roomCode: string;
   memberId: string;
   registered: boolean;
@@ -83,7 +83,7 @@ export default function SchoolSpacePupilCard({
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [shownCode, setShownCode] = useState<{ value: string; displayName: string } | null>(null);
-  const [codeFeedback, setCodeFeedback] = useState<"legacyCode" | "copied" | null>(null);
+  const [codeFeedback, setCodeFeedback] = useState<"legacyCode" | "copied" | "entryCopied" | null>(null);
   const codeId = useId();
   const pendingCodeRequest = useRef<AbortController | null>(null);
   const printFrame = useRef<HTMLIFrameElement | null>(null);
@@ -168,27 +168,25 @@ export default function SchoolSpacePupilCard({
     }
   }
 
-  async function copyCode() {
+  async function copyCode(entryLink = false) {
     if (!visibleCode || auth.currentUser?.uid !== viewerUid) return;
     setError("");
     try {
-      await navigator.clipboard.writeText(visibleCode.value);
-      setCodeFeedback("copied");
+      await navigator.clipboard.writeText(entryLink ? new URL(schoolEntryHref, window.location.origin).href : visibleCode.value);
+      setCodeFeedback(entryLink ? "entryCopied" : "copied");
     } catch {
-      setError("pupil_code_copy_failed");
+      setError(entryLink ? "pupil_link_copy_failed" : "pupil_code_copy_failed");
     }
   }
 
   function printCode() {
-    if (!visibleCode || !roomCode || auth.currentUser?.uid !== viewerUid) return;
+    if (!visibleCode || !schoolEntryHref || auth.currentUser?.uid !== viewerUid) return;
     setError("");
     printFrame.current?.remove();
     try {
       printFrame.current = printSchoolPupilCard(locale, t("print.title"), visibleCode.displayName, [
-        { label: t("print.room"), value: roomTitle },
-        { label: t("print.roomCode"), value: roomCode, code: true },
         { label: t("issued"), value: visibleCode.value, code: true },
-        { label: t("print.address"), value: new URL(`/${locale}/join?next=content`, window.location.origin).href },
+        { label: t("print.address"), value: new URL(schoolEntryHref, window.location.origin).href },
       ]);
     } catch {
       setError("pupil_code_print_failed");
@@ -249,7 +247,10 @@ export default function SchoolSpacePupilCard({
                   <button type="button" disabled={busy} className={buttonClass} onClick={() => void copyCode()}>
                     {codeCopy("actions.copy")}
                   </button>
-                  <button type="button" disabled={busy || !roomCode} className={buttonClass} onClick={printCode}>
+                  <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={() => void copyCode(true)}>
+                    {t("copyEntry")}
+                  </button>
+                  <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={printCode}>
                     {t("print.action")}
                   </button>
                 </>

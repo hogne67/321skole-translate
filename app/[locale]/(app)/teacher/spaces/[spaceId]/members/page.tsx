@@ -192,6 +192,7 @@ function Inner() {
   const currentRoom = roomDetails?.spaceId === spaceId ? roomDetails : null;
   const schoolId = currentRoom?.schoolId || null;
   const schoolRoom = Boolean(schoolId);
+  const schoolEntryHref = schoolId ? withLocale(locale, `/join?school=${encodeURIComponent(schoolId)}`) : "";
   const pupilCodesAllowed = useTeacherSpaceSchool(user, schoolId)?.allowPupilCodeAccess !== false;
   const [pupilNames, setPupilNames] = useState({ fullName: "", displayName: "" });
   const [issuedCode, setIssuedCode] = useState<{ spaceId: string; uid: string; value: string } | null>(null);
@@ -438,12 +439,12 @@ function Inner() {
     if (spaceId && user) setIssuedCode({ spaceId, uid: user.uid, value: code });
   }
 
-  async function copyIssuedCode(code: string) {
+  async function copyIssuedCode(code: string, entryLink = false) {
     try {
       await navigator.clipboard.writeText(code);
-      setInviteMessage(t("schoolPupil.copied"));
+      setInviteMessage(t(entryLink ? "schoolPupil.entryCopied" : "schoolPupil.copied"));
     } catch {
-      setInviteError(t("studentCode.messages.copyFailed"));
+      setInviteError(t(entryLink ? "schoolPupil.errors.pupil_link_copy_failed" : "studentCode.messages.copyFailed"));
     }
   }
 
@@ -794,6 +795,11 @@ function Inner() {
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(visibleCode)}>{t("studentCode.actions.copy")}</button>
+              {schoolEntryHref ? (
+                <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(new URL(schoolEntryHref, window.location.origin).href, true)}>
+                  {t("schoolPupil.copyEntry")}
+                </button>
+              ) : null}
               <button type="button" className={secondaryButton} onClick={() => setIssuedCode(null)}>{t("schoolPupil.closeCode")}</button>
             </div>
           </div>
@@ -901,7 +907,7 @@ function Inner() {
                         && r.data.schoolPupilRegistration === true && isActiveSpaceMember(r.data))) ? (
                         <SchoolSpacePupilCard
                           key={JSON.stringify([user.uid, r.id, r.data.schoolPupilId, canManageStaff])}
-                          spaceId={spaceId} roomTitle={spaceTitle} roomCode={spaceCode}
+                          spaceId={spaceId} schoolEntryHref={schoolEntryHref} roomCode={spaceCode}
                           memberId={r.id} registered={schoolPupil} viewerUid={user.uid}
                           onCodeIssued={showIssuedCode} onCodeShown={() => setIssuedCode(null)}
                           recoveryOnly={!canManageStaff}

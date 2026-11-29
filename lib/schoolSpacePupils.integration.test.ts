@@ -541,6 +541,95 @@ test("one school-code login opens all eligible rooms and follows drafts across b
     await enterAccount(pupil.auth, roomCode("AC"), "account_invitation_required");
   });
 
+  await t.test("one school entry code restores pupil work and new school rooms require one owner decision", async () => {
+    const { GET: list } = await import("../app/api/teacher/spaces/[spaceId]/members/invite-account/route");
+    const { POST: decide } = await import("../app/api/teacher/spaces/[spaceId]/members/[memberId]/access-request/route");
+    const schoolId = "personal-code-" + suffix;
+    const schoolRef = db.doc(`schools/${schoolId}`);
+    await schoolRef.set({ status: "active", teacherSeatLimit: 2, allowPupilCodeAccess: true });
+    const [owner, secondTeacher, firstDevice, secondDevice, signedIn] = await Promise.all([
+      client("code-owner", { role: "teacher", schoolId }), client("code-second-owner", { role: "teacher", schoolId }),
+      client("code-first-device"), client("code-second-device"), client("code-student-account", { role: "student" }),
+    ]);
+    const first = "code-first-" + suffix, second = "code-second-" + suffix;
+    const third = "code-third-" + suffix, fourth = "code-fourth-" + suffix;
+    await Promise.all([[first, owner.uid, "Første rom", "LF"], [second, secondTeacher.uid, "Andre rom", "LS"],
+      [third, secondTeacher.uid, "Nytt rom", "LT"], [fourth, secondTeacher.uid, "Senere rom", "LN"]].map(([spaceId, ownerId, title, prefix]) =>
+      db.doc(`spaces/${spaceId}`).set({ ownerId, schoolId, title, code: roomCode(prefix), isOpen: false })));
+    const firstRegistration = (await write(owner.auth, first, { fullName: "Lise Syntetisk", displayName: "Lise" })).member;
+    const pupilId = (await db.doc(`spaceMembers/${firstRegistration.id}`).get()).get("schoolPupilId");
+    const secondRegistration = (await write(secondTeacher.auth, second, { sourceMemberId: pupilId })).member;
+    const personalCode = firstRegistration.studentCode;
+    const submit = async (as: Auth, body: object) => joinRoom(await request(as, "/api/spaces/join", body));
+    const enterSchool = async (as: Auth, studentCode: string, scope = schoolId) => submit(as, { method: "school-code", schoolId: scope, studentCode });
+    const join = async (as: Auth, code: string, statusOnly = false) => submit(as, {
+      method: "school-room", code, ...(statusOnly ? { statusOnly: true } : { submit: true }),
+    });
+    const choose = async (as: Auth, spaceId: string, action = "approve") => decide(await request(as, "/api/access-request", {
+      kind: "school-pupil", action,
+    }), { params: Promise.resolve({ spaceId, memberId: pupilId }) });
+    const requests = async (as: Auth, spaceId: string) => list(await request(as, "/api/invite-account?requests=1"), room(spaceId));
+
+    assert.equal((await enterSchool(signedIn.auth, personalCode)).status, 403);
+    assert.equal((await enterSchool(firstDevice.auth, personalCode, otherSchool)).status, 403);
+    const entered = await enterSchool(firstDevice.auth, personalCode);
+    assert.equal(entered.status, 200);
+    assert.deepEqual(await entered.json(), { ok: true, preview: false });
+    assert.deepEqual((await visibleRooms(firstDevice)).map(row => row.spaceId).sort(), [first, second].sort());
+    await assert.rejects(getDocFromServer(doc(firstDevice.firestore, `spacePupilSessions/${firstDevice.uid}`)), /permission/i);
+
+    await db.doc(`spaces/${second}/lessons/fixture`).set({ title: "Syntetisk oppgave", status: "active" });
+    const draft = await saveDraft(await request(firstDevice.auth, "/api/draft", { payload: {
+      uid: firstDevice.uid, participantId: secondRegistration.participantId, status: "draft", title: "Syntetisk oppgave", answers: { test: "Samme svar" },
+    } }), { params: Promise.resolve({ spaceId: second, assignmentId: "fixture" }) });
+    const saved = await draft.json();
+    assert.equal(draft.status, 200, JSON.stringify(saved));
+    assert.equal((await enterSchool(secondDevice.auth, personalCode)).status, 200);
+    const secondDeviceRooms = await visibleRooms(secondDevice);
+    assert.deepEqual(secondDeviceRooms.map(row => row.spaceId).sort(), [first, second].sort());
+    assert.equal(secondDeviceRooms.find(row => row.spaceId === second)?.participantId, secondRegistration.participantId);
+    assert.deepEqual((await getDocFromServer(doc(secondDevice.firestore,
+      `spaces/${second}/lessons/fixture/submissions/${saved.submissionId}`))).data()?.answers, { test: "Samme svar" });
+
+    assert.equal((await join(firstDevice.auth, roomCode("FR"))).status, 403);
+    assert.equal((await join(firstDevice.auth, roomCode("LT"), true)).status, 403);
+    for (const pending of await Promise.all([join(firstDevice.auth, roomCode("LT")), join(secondDevice.auth, roomCode("LT"))])) {
+      assert.equal(pending.status, 200);
+      assert.deepEqual(await pending.json(), { ok: true, preview: true, accountRequestPending: true });
+    }
+    await assert.rejects(getDocFromServer(doc(firstDevice.firestore, `spaces/${third}`)), /permission/i);
+    const listed = await requests(secondTeacher.auth, third);
+    assert.equal(listed.status, 200);
+    assert.deepEqual((await listed.json()).schoolRequests, [{ id: pupilId, name: "Lise" }]);
+    assert.equal((await choose(owner.auth, third)).status, 403);
+    assert.equal((await choose(secondTeacher.auth, third)).status, 200);
+    assert.equal((await choose(secondTeacher.auth, third)).status, 409);
+    const admitted = await join(firstDevice.auth, roomCode("LT"), true);
+    assert.equal(admitted.status, 200);
+    assert.equal((await admitted.json()).spaceId, third);
+    assert.equal(await refresh(secondDevice.auth), 1);
+    assert.equal((await visibleRooms(firstDevice)).find(row => row.spaceId === third)?.participantId,
+      (await visibleRooms(secondDevice)).find(row => row.spaceId === third)?.participantId);
+    const closed = (await db.doc(`spaces/${third}/schoolPupilJoinRequests/${pupilId}`).get()).data();
+    assert.equal(closed?.status, "approved");
+    assert.deepEqual(Object.keys(closed ?? {}).sort(), ["status", "updatedAt"]);
+
+    assert.equal((await join(firstDevice.auth, roomCode("LN"))).status, 200);
+    const next = (await write(owner.auth, first, { action: "rotate_code", targetMemberId: firstRegistration.id })).studentCode;
+    assert.equal((await choose(secondTeacher.auth, fourth)).status, 409);
+    assert.equal((await join(firstDevice.auth, roomCode("LN"))).status, 403);
+    assert.equal((await enterSchool(firstDevice.auth, personalCode)).status, 403);
+    await assert.rejects(getDocFromServer(doc(secondDevice.firestore, `spaces/${second}`)), /permission/i);
+    assert.equal((await enterSchool(firstDevice.auth, next)).status, 200);
+    assert.deepEqual((await visibleRooms(firstDevice)).map(row => row.spaceId).sort(), [first, second, third].sort());
+    assert.equal((await join(firstDevice.auth, roomCode("LN"))).status, 200);
+    await schoolRef.update({ allowPupilCodeAccess: false });
+    assert.equal((await choose(secondTeacher.auth, fourth)).status, 403);
+    assert.equal((await enterSchool(secondDevice.auth, next)).status, 403);
+    assert.equal((await join(firstDevice.auth, roomCode("LN"))).status, 403);
+    await assert.rejects(getDocFromServer(doc(firstDevice.firestore, `spaces/${third}`)), /permission/i);
+  });
+
   await t.test("room-code requests use the account name and grant one membership only after owner approval", async () => {
     const { GET: list } = await import("../app/api/teacher/spaces/[spaceId]/members/invite-account/route");
     const { POST: decide } = await import("../app/api/teacher/spaces/[spaceId]/members/[memberId]/access-request/route");

@@ -23,17 +23,20 @@ function roomEntryHref(locale: string, code: string, accountJoin: boolean, openC
 
 export default function JoinClient() {
   const params = useSearchParams();
-  const initialCode = params.get("code") ?? "";
-  const initialStudentCode = params.get("studentCode") ?? "";
+  const school = params.get("school") ?? "";
+  const schoolId = /^[A-Za-z0-9_-]{1,128}$/.test(school) ? school : "";
+  const initialCode = schoolId ? "" : params.get("code") ?? "";
+  const initialStudentCode = schoolId ? "" : params.get("studentCode") ?? "";
   const method = params.get("method");
   const signedOut = params.get("signedOut") === "1";
   const openContent = params.get("next") === "content";
   // Keep the printed pupil links, dedicated code entry and shared-PC sign-out flow.
   const codeEntry = method === "code" || (method !== "account" && (openContent || signedOut));
-  const accountJoin = !initialStudentCode && !codeEntry;
+  const accountJoin = !schoolId && !initialStudentCode && !codeEntry;
   return (
     <JoinForm
-      key={JSON.stringify([initialCode, initialStudentCode, signedOut, openContent, accountJoin])}
+      key={JSON.stringify([schoolId, initialCode, initialStudentCode, signedOut, openContent, accountJoin])}
+      schoolId={schoolId}
       initialCode={initialCode}
       initialStudentCode={initialStudentCode}
       signedOut={signedOut}
@@ -43,7 +46,8 @@ export default function JoinClient() {
   );
 }
 
-function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, accountJoin }: {
+function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openContent, accountJoin }: {
+  schoolId: string;
   initialCode: string;
   initialStudentCode: string;
   signedOut: boolean;
@@ -60,18 +64,43 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
   const [accountRequestPending, setAccountRequestPending] = useState(false);
   const [busy, setBusy] = useState(Boolean(initialCode.trim() && initialStudentCode.trim()));
   const [error, setError] = useState<string | null>(null);
-  const [recovery, setRecovery] = useState<"code" | "provider" | "profile" | null>(null);
+  const [recovery, setRecovery] = useState<"code" | "provider" | "profile" | "schoolAccount" | null>(null);
   const [accountUser, setAccountUser] = useState<User | null>();
+  const waitingForSchoolAuth = Boolean(schoolId) && accountUser === undefined;
+  const [schoolSession, setSchoolSession] = useState<{ user: User; active: boolean } | null>(null);
   const automaticCheckStarted = useRef(false);
   const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (!accountJoin) return;
+    if (!accountJoin && !schoolId) return;
     return onAuthStateChanged(auth, user => {
       setAccountUser(user);
       setAccountRequestPending(false);
     });
-  }, [accountJoin]);
+  }, [accountJoin, schoolId]);
+
+  useEffect(() => {
+    if (!accountJoin || !accountUser?.isAnonymous) return;
+    const controller = new AbortController();
+    async function checkSession(user: User) {
+      let active = false;
+      try {
+        const response = await fetch("/api/spaces/join", {
+          method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+          body: JSON.stringify({ schoolCodeSession: true }), signal: controller.signal,
+        });
+        active = response.ok && (await response.json()).active === true;
+      } catch {
+        // Keep the standard join options when a session check is unavailable.
+      }
+      if (!controller.signal.aborted) setSchoolSession({ user, active });
+    }
+    void checkSession(accountUser);
+    return () => controller.abort();
+  }, [accountJoin, accountUser]);
+
+  const schoolRoomJoin = Boolean(accountUser?.isAnonymous && schoolSession?.user === accountUser && schoolSession.active);
+  const checkingSchoolSession = Boolean(accountUser?.isAnonymous && schoolSession?.user !== accountUser);
 
   const request = useCallback(async ({ confirm, switchPupil, renew, cancel, submit, statusOnly }: JoinAction = {}) => {
     if (activeRequest.current) return;
@@ -83,16 +112,23 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
         clearLastStudentSpaceId();
       }
       await auth.authStateReady();
-      if (accountJoin && (!auth.currentUser || auth.currentUser.isAnonymous)) {
+      if (schoolId && auth.currentUser && !auth.currentUser.isAnonymous) {
+        setRecovery("schoolAccount");
+        throw new Error(t("errors.schoolCodeGuestRequired"));
+      }
+      if (accountJoin && (!auth.currentUser || (auth.currentUser.isAnonymous && !schoolRoomJoin))) {
         if (!statusOnly) router.push(roomEntryHref(locale, code, accountJoin, openContent));
         return;
       }
       const user = auth.currentUser ?? await ensureAnonymousUser();
+      let payload;
+      if (schoolId) payload = { method: "school-code", schoolId, studentCode: studentCode.trim() };
+      else if (schoolRoomJoin) payload = { method: "school-room", code: code.trim(), submit, statusOnly };
+      else if (accountJoin) payload = { method: "account", code: code.trim(), submit, requestAccess: !statusOnly, statusOnly };
+      else payload = { code: code.trim(), studentCode: studentCode.trim(), confirm, renew, cancel, submit };
       const response = await fetch("/api/spaces/join", {
-        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken(accountJoin && !statusOnly)}` },
-        body: JSON.stringify(accountJoin
-          ? { method: "account", code: code.trim(), submit, requestAccess: !statusOnly, statusOnly }
-          : { code: code.trim(), studentCode: studentCode.trim(), confirm, renew, cancel, submit }),
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken(accountJoin && !schoolRoomJoin && !statusOnly)}` },
+        body: JSON.stringify(payload),
         signal: controller.signal,
       });
       const data = await response.json();
@@ -124,6 +160,8 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
           school_pupil_code_disabled: "schoolPupilCodeDisabled",
           school_pupil_provider_disabled: "schoolProviderDisabled",
           school_pupil_account_required: "schoolPupilAccountRequired",
+          school_code_guest_required: "schoolCodeGuestRequired",
+          school_code_session_required: "schoolCodeSessionRequired",
           account_transfer_conflict: "accountTransferConflict",
           account_transfer_unavailable: "accountTransferUnavailable",
         };
@@ -133,12 +171,18 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
       else if (data.cancelled) setPreview(null);
       else if (!data.preview) {
         setAccountRequestPending(false);
-        saveLastStudentSpaceId(data.spaceId);
-        router.replace(openContent || (accountJoin && !statusOnly) ? `/${locale}/content` : `/${locale}/student/spaces/${data.spaceId}`);
+        if (schoolId) {
+          clearLastStudentSpaceId();
+          // Start the authenticated view with the persisted anonymous session.
+          window.location.replace(`/${locale}/student/spaces`);
+        } else {
+          saveLastStudentSpaceId(data.spaceId);
+          router.replace(openContent || (accountJoin && !schoolRoomJoin && !statusOnly) ? `/${locale}/content` : `/${locale}/student/spaces/${data.spaceId}`);
+        }
       } else setPreview(data);
     } catch (e) { if (!controller.signal.aborted) { setPreview(null); setAccountRequestPending(false); setError(e instanceof Error ? e.message : t("errors.joinFailed")); } }
     finally { if (activeRequest.current === controller) { activeRequest.current = null; setBusy(false); } }
-  }, [code, studentCode, locale, openContent, accountJoin, router, t]);
+  }, [code, studentCode, locale, openContent, accountJoin, schoolId, schoolRoomJoin, router, t]);
 
   useEffect(() => () => { activeRequest.current?.abort(); activeRequest.current = null; }, []);
 
@@ -148,7 +192,8 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
     try {
       await signOut(auth);
       clearLastStudentSpaceId();
-      window.location.replace(roomEntryHref(locale, code, accountJoin, openContent));
+      if (schoolId) window.location.reload();
+      else window.location.replace(roomEntryHref(locale, code, accountJoin, openContent));
     } catch {
       setError(t("errors.switchSignInFailed"));
       setBusy(false);
@@ -181,7 +226,7 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
     return <div>
       <label htmlFor={id} className="text-sm font-medium">{t(`fields.${field}.label`)}</label>
       <input id={id} value={value} onChange={e => { setValue(e.target.value.toUpperCase()); setPreview(null); }}
-        required disabled={busy || Boolean(preview) || accountRequestPending} maxLength={12} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+        required disabled={busy || waitingForSchoolAuth || Boolean(preview) || accountRequestPending} maxLength={12} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-50" />
     </div>;
   }
@@ -190,18 +235,18 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
   if (code.trim()) alternateParams.set("code", code.trim());
   if (openContent) alternateParams.set("next", "content");
   if (signedOut) alternateParams.set("signedOut", "1");
-  const alternateEntry = !busy && !preview && !accountRequestPending && (recovery === "code" || !initialStudentCode) ? (
+  const alternateEntry = !schoolId && !schoolRoomJoin && !checkingSchoolSession && !busy && !preview && !accountRequestPending && (recovery === "code" || !initialStudentCode) ? (
     <Link href={`/${locale}/join?${alternateParams}`}
       className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-800 underline">
       {t(accountJoin ? "account.useCode" : "account.title")}
     </Link>
   ) : null;
   return <div className="mx-auto max-w-md p-4">
-    <h1 className="text-2xl font-semibold">{!accountJoin && openContent ? tLanding("ctaStudentCode") : t("title")}</h1>
-    <p className="mt-2 text-sm text-slate-600">{t(accountJoin ? "account.help" : "subtitle")}</p>
+    <h1 className="text-2xl font-semibold">{schoolId ? t("school.title") : !accountJoin && openContent ? tLanding("ctaStudentCode") : t("title")}</h1>
+    <p className="mt-2 text-sm text-slate-600">{t(schoolId ? "school.help" : accountJoin ? "account.help" : "subtitle")}</p>
     {signedOut ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-slate-800">{t("session.signedOut")}</p> : null}
     <form autoComplete="off" onSubmit={e => { e.preventDefault(); if (!preview && !accountRequestPending) void request({ submit: true }); }} className="mt-4 grid gap-4 rounded-2xl border bg-white p-4 shadow-sm">
-      {codeInput("space-code", "spaceCode", code, setCode)}
+      {!schoolId ? codeInput("space-code", "spaceCode", code, setCode) : null}
       {accountJoin ? (
         <>
           {useAccount ? (
@@ -220,9 +265,9 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
               className="min-h-10 font-semibold text-emerald-800 underline disabled:opacity-50">
               {t("approval.check")}
             </button>
-          </div> : <button type="submit" disabled={busy || accountUser === undefined}
+          </div> : <button type="submit" disabled={busy || accountUser === undefined || checkingSchoolSession}
             className="rounded-xl bg-slate-950 px-3 py-3 font-semibold text-white disabled:opacity-50">
-            {t(busy ? "actions.joining" : useAccount ? "account.request" : "account.login")}
+            {t(busy || checkingSchoolSession ? "actions.joining" : useAccount || schoolRoomJoin ? "account.request" : "account.login")}
           </button>}
         </>
       ) : (
@@ -238,14 +283,14 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
         </button>
         <button type="button" disabled={busy} onClick={() => void cancelPreview()} className="ml-2 rounded-xl border bg-white px-3 py-3 text-sm">{t("confirmation.cancel")}</button>
       </div> : preview ? <div aria-live="polite" className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-        <p className="m-0 text-sm font-semibold">{t("confirmation.identity", { name: preview.displayName ?? "", room: preview.title })}</p>
+        <p className="m-0 text-sm font-semibold">{schoolId ? t("school.identity", { name: preview.displayName ?? "" }) : t("confirmation.identity", { name: preview.displayName ?? "", room: preview.title })}</p>
         {preview.switchRequired ? <p className="m-0 text-sm">{t("confirmation.switch", { name: preview.currentDisplayName ?? "" })}</p> : null}
         {preview.switchRequired && preview.signedInAccount ? <p className="m-0 text-sm">{t("confirmation.signOut")}</p> : null}
         <button type="button" disabled={busy} onClick={() => void request({ confirm: true, switchPupil: Boolean(preview.switchRequired) })} className="w-full rounded-xl bg-emerald-700 px-3 py-3 font-semibold text-white disabled:opacity-50">
           {busy ? t("actions.joining") : t("confirmation.continue", { name: preview.displayName ?? "" })}
         </button>
         <button type="button" disabled={busy} onClick={() => void cancelPreview()} className="w-full rounded-xl border bg-white px-3 py-2 text-sm">{t("confirmation.cancel")}</button>
-          </div> : <button type="submit" disabled={busy} className="rounded-xl bg-slate-950 px-3 py-3 font-semibold text-white disabled:opacity-50">{busy ? t("actions.checking") : t("actions.check")}</button>}
+          </div> : <button type="submit" disabled={busy || waitingForSchoolAuth} className="rounded-xl bg-slate-950 px-3 py-3 font-semibold text-white disabled:opacity-50">{t(busy ? "actions.checking" : schoolId ? "school.open" : "actions.check")}</button>}
         </>
       )}
       {error ? <p role="alert" className="m-0 text-sm text-red-700">{error}</p> : null}
@@ -256,6 +301,12 @@ function JoinForm({ initialCode, initialStudentCode, signedOut, openContent, acc
         </Link>
       ) : null}
       {recovery === "provider" && !useAccount ? (
+        <button type="button" disabled={busy} onClick={() => void switchSignIn()}
+          className="min-h-11 rounded-xl border border-solid border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900">
+          {t("actions.switchSignIn")}
+        </button>
+      ) : null}
+      {recovery === "schoolAccount" ? (
         <button type="button" disabled={busy} onClick={() => void switchSignIn()}
           className="min-h-11 rounded-xl border border-solid border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900">
           {t("actions.switchSignIn")}

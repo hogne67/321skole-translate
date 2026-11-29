@@ -2,6 +2,12 @@
   "join": {
     "title": "Bli med",
     "subtitle": "Bruk QR-koden på elevkortet, eller skriv inn romkoden og den personlige elevkoden.",
+    "school": {
+      "title": "Skolens elevinngang",
+      "help": "Skriv inn den personlige elevkoden du fikk av læreren.",
+      "open": "Vis mine rom",
+      "identity": "Koden tilhører {name}."
+    },
     "account": {
       "providers": { "email": "e-post", "feide": "Feide", "google": "Google" },
       "title": "Bli med med konto",
@@ -41,6 +47,8 @@
       "body": "Bruk romkoden og den nye personlige elevkoden fra læreren. Du finner igjen arbeidet du har lagret."
     },
     "errors": {
+      "schoolCodeGuestRequired": "Bytt til en økt uten vanlig konto for å bruke elevkoden.",
+      "schoolCodeSessionRequired": "Åpne skolens elevlenke og skriv inn din nåværende elevkode.",
       "schoolPupilAccountRequired": "Denne eleven bruker elevkonto i dette rommet. Velg «Bli med med konto» og logg inn med adressen læreren inviterte.",
       "accountTransferConflict": "Denne kontoen har allerede en annen elevtilknytning i rommet. Be læreren avklare hvilken registrering som skal brukes.",
       "accountTransferUnavailable": "Koblingen til elevkortet er ikke lenger tilgjengelig. Be læreren sjekke invitasjonen.",

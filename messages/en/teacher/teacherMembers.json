@@ -32,6 +32,8 @@
       "retry": "Try again"
     },
     "schoolPupil": {
+      "copyEntry": "Copy school pupil link",
+      "entryCopied": "The school pupil link was copied.",
       "accountLinked": "The student uses their account in this room.",
       "fullName": "Full name (teachers)",
       "displayName": "First name or alias",
@@ -69,6 +71,7 @@
         "pupil_code_unavailable": "Could not issue a code right now. Try again.",
         "pupil_code_read_failed": "Could not retrieve the student code right now. Try again.",
         "pupil_code_copy_failed": "Could not copy the student code.",
+        "pupil_link_copy_failed": "Could not copy the school pupil link.",
         "pupil_code_print_failed": "Could not open the student card for printing."
       }
     },
@@ -222,6 +225,7 @@
       "roomDetails": "Room details"
     },
     "approval": {
+      "schoolPupil": "Personal pupil code",
       "title": "Requests to join",
       "description": "Check who is asking to join before approving the request.",
       "studentAccount": "Student account",

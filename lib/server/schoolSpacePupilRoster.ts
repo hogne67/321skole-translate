@@ -8,7 +8,8 @@ import { validSubmissionPart } from "@/lib/security/studentSubmissionPolicy";
 import { joinText } from "@/lib/spaceJoinPolicy";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
 import {
-  availableSchoolRoom, createSchoolPupilCode, documentId, hasSchoolPupilCodeFormat, schoolPupilCodeHash, schoolPupilRegistrationId,
+  activeSchoolEnrollment, availableSchoolRoom, createSchoolPupilCode, documentId, hasSchoolPupilCodeFormat,
+  schoolPupilCodeHash, schoolPupilRegistrationId, schoolPupilRoomRequests,
 } from "@/lib/server/schoolSpacePupilCode";
 
 export class SchoolPupilError extends Error {
@@ -41,6 +42,16 @@ function pupilNames(fullValue: unknown, displayValue: unknown) {
 
 function roomParticipant(row: FirebaseFirestore.DocumentSnapshot) {
   return joinText(row.get("participantId")) || joinText(row.get("uid")) || joinText(row.get("userId")) || row.id;
+}
+
+function setSchoolRoomRegistration(a: RoomActor, tx: Transaction, registration: FirebaseFirestore.DocumentSnapshot,
+  participantId: string, identity: FirebaseFirestore.DocumentData) {
+  tx.set(registration.ref, {
+    spaceId: a.spaceId, participantId, role: "student", ...identity,
+    schoolPupilRegistration: true, teacherManaged: true, isAnon: true,
+    active: true, archived: false, status: "active",
+    ...(!registration.exists ? { createdAt: identity.updatedAt, createdByUid: a.uid } : {}),
+  }, { merge: true });
 }
 
 async function authorizeSchoolRoomTeacher(
@@ -282,6 +293,37 @@ export async function rotateSchoolPupilCode(a: RoomActor, targetMemberId: unknow
   });
 }
 
+export async function decideSchoolPupilRoomRequest(a: RoomActor, tx: Transaction, pupilId: string, action: "approve" | "reject") {
+  const { school, schoolId, schoolActive, pupilCodesAllowed } = await authorizeSchoolRoomTeacher(a, tx, {});
+  const ref = schoolPupilRoomRequests(a.db, a.spaceId).doc(pupilId);
+  const request = await tx.get(ref);
+  if (request.get("schoolId") !== schoolId || request.get("status") !== "pending") {
+    throw new SchoolPupilError("request_unavailable", 409);
+  }
+  const updatedAt = FieldValue.serverTimestamp();
+  if (action === "reject") {
+    tx.set(ref, { status: "rejected", updatedAt });
+    return { ok: true, action };
+  }
+  if (!schoolActive || !pupilCodesAllowed) throw new SchoolPupilError("school_pupil_code_disabled", 403);
+  const [pupil, registration] = await tx.getAll(school.collection("spacePupils").doc(pupilId),
+    a.db.doc(`spaceMembers/${schoolPupilRegistrationId(a.spaceId, pupilId)}`));
+  const displayName = joinText(pupil.get("displayName"));
+  const codeHash = joinText(pupil.get("codeHash"));
+  if (!displayName || !codeHash || request.get("codeHash") !== codeHash) throw new SchoolPupilError("request_expired", 409);
+  if (registration.exists) {
+    const current = activeSchoolEnrollment(registration, schoolId, pupilId);
+    if (!current || current.accountUid) throw new SchoolPupilError("request_unavailable", 409);
+  } else {
+    setSchoolRoomRegistration(a, tx, registration, "participant_" + randomUUID(), {
+      schoolPupilId: pupilId, schoolPupilSchoolId: schoolId, teacherStudentId: pupilId,
+      displayName, studentName: displayName, updatedAt, approvedByUid: a.uid, approvedAt: updatedAt,
+    });
+  }
+  tx.set(ref, { status: "approved", updatedAt });
+  return { ok: true, action };
+}
+
 export async function writeSchoolPupil(
   a: SchoolRoomTeacher,
   body: SchoolPupilInput,
@@ -353,12 +395,7 @@ export async function writeSchoolPupil(
       schoolPupilId: pupilRef.id, schoolPupilSchoolId: a.schoolId, teacherStudentId,
       displayName: names.displayName, studentName: names.displayName, updatedAt,
     };
-    tx.set(registration.ref, {
-      spaceId: a.spaceId, participantId, role: "student", ...identity,
-      schoolPupilRegistration: true, teacherManaged: true, isAnon: true,
-      active: true, archived: false, status: "active",
-      ...(!registration.exists ? { createdAt: updatedAt, createdByUid: a.uid } : {}),
-    }, { merge: true });
+    setSchoolRoomRegistration(a, tx, registration, participantId, identity);
     for (const member of legacy?.docs ?? []) {
       if (member.id === registration.id || member.get("role") !== "student" || roomParticipant(member) !== participantId) continue;
       tx.update(member.ref, {

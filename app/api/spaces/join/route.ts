@@ -6,7 +6,8 @@ import { getAdmin } from "@/lib/firebaseAdmin";
 import { getEffectiveStudentModeForAccount } from "@/lib/studentAccessMode.server";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
-import { documentId, hasSchoolPupilCodeFormat, joinSchoolPupil, refreshSchoolPupilRooms } from "@/lib/server/schoolSpacePupilCode";
+import { currentSchoolPupilCodeSession, documentId, enterSchoolPupilWithCode, hasSchoolPupilCodeFormat,
+  joinSchoolPupil, refreshSchoolPupilRooms, requestSchoolPupilRoom } from "@/lib/server/schoolSpacePupilCode";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
 import { evaluatePupilJoin, isActivePupil, joinText, type JoinMember } from "@/lib/spaceJoinPolicy";
 import { invitationEmail, joinSchoolRoomWithAccount } from "@/lib/server/schoolRoomAccountInvitations";
@@ -34,10 +35,22 @@ export async function POST(req: NextRequest) {
       const added = await runCapacityTransaction(db, tx => refreshSchoolPupilRooms(db, tx, decoded));
       return json({ ok: true, added });
     }
+    if (body.schoolCodeSession === true) {
+      const session = await runCapacityTransaction(db, tx => currentSchoolPupilCodeSession(db, tx, decoded));
+      return json({ active: session !== null });
+    }
     const code = joinText(body.code).toUpperCase();
     const studentCode = joinText(body.studentCode).toUpperCase();
+    if (body.method === "school-code") {
+      const schoolId = documentId(body.schoolId);
+      if (!schoolId || !hasSchoolPupilCodeFormat(studentCode)) return json({ error: "invalid_student_code" }, 400);
+      const result = await runCapacityTransaction(db, tx => enterSchoolPupilWithCode({ db, tx, schoolId, decoded, studentCode }));
+      if ("error" in result) return json(result, result.error === "student_code_attempts" ? 429 : 403);
+      return json(result);
+    }
     if (!/^[A-Z0-9]{4,12}$/.test(code)) return json({ error: "space_not_found" }, 404);
     const accountEntry = body.method === "account";
+    const schoolRoomEntry = body.method === "school-room";
     const statusOnly = body.statusOnly === true;
     let verifiedEmail = "";
     if (accountEntry) {
@@ -50,6 +63,9 @@ export async function POST(req: NextRequest) {
         return json({ error: "account_email_unverified" }, 403);
       }
       verifiedEmail = email;
+    } else if (schoolRoomEntry) {
+      if (decoded.firebase?.sign_in_provider !== "anonymous") return json({ error: "school_code_session_required" }, 403);
+      if (body.submit !== true && !statusOnly) return json({ error: "invalid_request" }, 400);
     } else if (!/^[A-Z0-9]{4,12}$/.test(studentCode)) {
       return json({ error: "student_code_required" }, 400);
     }
@@ -61,6 +77,15 @@ export async function POST(req: NextRequest) {
     if (!spaceRef) return json({ error: "space_not_found" }, 404);
     const uid = decoded.uid;
     const room = spaceRef;
+    if (schoolRoomEntry) {
+      const result = await runCapacityTransaction(db, async tx => {
+        const data = (await tx.get(room)).data();
+        if (!data || ![data.code, data.joinCode, data.join?.code].includes(code)) return { error: "space_not_found" } as const;
+        return requestSchoolPupilRoom({ db, tx, spaceId: room.id, room: data, decoded, statusOnly });
+      });
+      if ("error" in result) return json(result, result.error === "space_not_found" ? 404 : 403);
+      return json(result);
+    }
     if (accountEntry) {
       const result = await runCapacityTransaction(db, async tx => {
         const data = (await tx.get(room)).data();

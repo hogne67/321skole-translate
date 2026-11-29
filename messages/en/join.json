@@ -2,6 +2,12 @@
   "join": {
     "title": "Join",
     "subtitle": "Use the QR code on your pupil card, or enter the room code and your personal student code.",
+    "school": {
+      "title": "School pupil sign-in",
+      "help": "Enter the personal pupil code your teacher gave you.",
+      "open": "Show my rooms",
+      "identity": "This code belongs to {name}."
+    },
     "account": {
       "providers": { "email": "email", "feide": "Feide", "google": "Google" },
       "title": "Join with an account",
@@ -41,6 +47,8 @@
       "body": "Use the room code and the new personal student code from your teacher. You'll find your saved work when you return."
     },
     "errors": {
+      "schoolCodeGuestRequired": "Switch to a session without a regular account to use your pupil code.",
+      "schoolCodeSessionRequired": "Open your school’s pupil link and enter your current pupil code.",
       "schoolPupilAccountRequired": "This student uses an account in this room. Choose “Join with an account” and sign in with the address your teacher invited.",
       "accountTransferConflict": "This account already has a different student registration in the room. Ask your teacher to check which registration should be used.",
       "accountTransferUnavailable": "The link to the pupil card is no longer available. Ask your teacher to check the invitation.",

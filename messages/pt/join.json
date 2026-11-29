@@ -2,6 +2,12 @@
   "join": {
     "title": "Entrar",
     "subtitle": "Use o código QR do cartão de aluno ou introduza o código da sala e o seu código pessoal de aluno.",
+    "school": {
+      "title": "Acesso dos alunos da escola",
+      "help": "Introduza o código pessoal de aluno que recebeu do professor.",
+      "open": "Ver as minhas salas",
+      "identity": "Este código pertence a {name}."
+    },
     "account": {
       "providers": { "email": "e-mail", "feide": "Feide", "google": "Google" },
       "title": "Entrar com uma conta",
@@ -41,6 +47,8 @@
       "body": "Use o código da sala e o novo código pessoal de aluno fornecido pelo professor. Vai encontrar o trabalho que guardou."
     },
     "errors": {
+      "schoolCodeGuestRequired": "Mude para uma sessão sem conta normal para usar o código de aluno.",
+      "schoolCodeSessionRequired": "Abra a ligação de acesso da escola e introduza o seu código de aluno atual.",
       "schoolPupilAccountRequired": "Este aluno usa uma conta nesta sala. Selecione «Entrar com uma conta» e inicie sessão com o endereço convidado pelo professor.",
       "accountTransferConflict": "Esta conta já tem outro registo de aluno nesta sala. Peça ao professor para verificar qual registo deve ser usado.",
       "accountTransferUnavailable": "A ligação à ficha do aluno já não está disponível. Peça ao professor para verificar o convite.",

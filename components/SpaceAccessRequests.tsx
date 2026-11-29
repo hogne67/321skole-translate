@@ -5,15 +5,16 @@ import { useTranslations } from "next-intl";
 import type { User } from "firebase/auth";
 
 export type SpaceAccessRequest = { id: string; name: string; isAnon: boolean };
-type AccountRequest = { id: string; name: string };
-type RequestRow = SpaceAccessRequest & { kind: "code" } | AccountRequest & { kind: "account" };
+type NamedRequest = { id: string; name: string };
+type AccountOrPupilRequest = NamedRequest & { kind: "account" | "school-pupil" };
+type RequestRow = SpaceAccessRequest & { kind: "code" } | AccountOrPupilRequest;
 
 export default function SpaceAccessRequests({ spaceId, user, requests, showAccountRequests }: {
   spaceId: string; user: User; requests: SpaceAccessRequest[]; showAccountRequests: boolean;
 }) {
   const t = useTranslations("teacherMembers.approval");
   const [codes, setCodes] = useState<Record<string, string>>({});
-  const [accountRequests, setAccountRequests] = useState<AccountRequest[]>([]);
+  const [namedRequests, setNamedRequests] = useState<AccountOrPupilRequest[]>([]);
   const [listFailed, setListFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,14 +31,17 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
           headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
         });
         if (!response.ok) throw new Error("list_failed");
-        const { requests }: { requests: AccountRequest[] } = await response.json();
+        const { requests, schoolRequests }: { requests: NamedRequest[]; schoolRequests?: NamedRequest[] } = await response.json();
         if (!controller.signal.aborted) {
-          setAccountRequests(requests);
+          setNamedRequests([
+            ...requests.map(row => ({ ...row, kind: "account" as const })),
+            ...(schoolRequests ?? []).map(row => ({ ...row, kind: "school-pupil" as const })),
+          ]);
           setListFailed(false);
         }
       } catch {
         if (!controller.signal.aborted) {
-          setAccountRequests([]);
+          setNamedRequests([]);
           setListFailed(true);
         }
       } finally {
@@ -55,7 +59,7 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
     try {
       const response = await fetch(`/api/teacher/spaces/${encodeURIComponent(spaceId)}/members/${encodeURIComponent(id)}/access-request`, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-        body: JSON.stringify(kind === "account" ? { action, kind } : { action, confirmationCode: codes[id] ?? "" }),
+        body: JSON.stringify(kind === "code" ? { action, confirmationCode: codes[id] ?? "" } : { action, kind }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -65,13 +69,13 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
         };
         throw new Error(t(reason[data.error] ?? "failed"));
       }
-      if (kind === "account") setAccountRequests(current => current.filter(row => row.id !== id));
+      if (kind !== "code") setNamedRequests(current => current.filter(row => row.id !== id || row.kind !== kind));
       else setCodes(current => { const next = { ...current }; delete next[id]; return next; });
     } catch (cause) { setError(cause instanceof Error ? cause.message : t("failed")); }
     finally { setBusy(null); }
   }
   const rows: RequestRow[] = [
-    ...(showAccountRequests ? accountRequests.map(row => ({ ...row, kind: "account" as const })) : []),
+    ...(showAccountRequests ? namedRequests : []),
     ...requests.map(row => ({ ...row, kind: "code" as const })),
   ];
   if (!showAccountRequests && !rows.length) return null;
@@ -83,7 +87,7 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
       {rows.map(row => <li key={`${row.kind}:${row.id}`} className="rounded-xl border bg-white p-3">
         <form onSubmit={event => { event.preventDefault(); void decide(row, "approve"); }}>
           <h3 className="font-semibold">{row.name || t("unknown")}</h3>
-          <p className="text-xs text-slate-600">{t(row.kind === "account" ? "studentAccount" : row.isAnon ? "anonymous" : "account")}</p>
+          <p className="text-xs text-slate-600">{t(row.kind === "code" ? row.isAnon ? "anonymous" : "account" : row.kind === "account" ? "studentAccount" : "schoolPupil")}</p>
           {row.kind === "code" ? <>
             <label htmlFor={`access-code-${row.id}`} className="mt-2 block text-sm">{t("codeLabel")}</label>
             <input id={`access-code-${row.id}`} inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} value={codes[row.id] ?? ""}

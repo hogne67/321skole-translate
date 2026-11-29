@@ -32,6 +32,8 @@
       "retry": "Tentar novamente"
     },
     "schoolPupil": {
+      "copyEntry": "Copiar ligação de acesso da escola",
+      "entryCopied": "A ligação de acesso da escola foi copiada.",
       "accountLinked": "O aluno usa a conta nesta sala.",
       "fullName": "Nome completo (professores)",
       "displayName": "Primeiro nome ou apelido",
@@ -69,6 +71,7 @@
         "pupil_code_unavailable": "Não foi possível gerar um código agora. Tente novamente.",
         "pupil_code_read_failed": "Não foi possível consultar o código do aluno agora. Tente novamente.",
         "pupil_code_copy_failed": "Não foi possível copiar o código do aluno.",
+        "pupil_link_copy_failed": "Não foi possível copiar a ligação de acesso da escola.",
         "pupil_code_print_failed": "Não foi possível abrir o cartão do aluno para impressão."
       }
     },
@@ -222,6 +225,7 @@
       "roomDetails": "Detalhes da sala"
     },
     "approval": {
+      "schoolPupil": "Código pessoal de aluno",
       "title": "Pedidos de entrada",
       "description": "Confirme quem está a pedir para entrar antes de aprovar o pedido.",
       "studentAccount": "Conta de aluno",

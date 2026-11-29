@@ -8,6 +8,7 @@ import { schoolAllowsPupilCode } from "@/lib/security/schoolPupilAccess.server";
 import { schoolPupilProviderAllowed } from "@/lib/security/schoolPupilProviders";
 import { documentId } from "@/lib/server/schoolSpacePupilCode";
 import { decideRoomAccountRequest, SchoolRoomInvitationError } from "@/lib/server/schoolRoomAccountInvitations";
+import { decideSchoolPupilRoomRequest, SchoolPupilError } from "@/lib/server/schoolSpacePupilRoster";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
 import { evaluatePupilJoin, isActivePupil, joinText, type JoinMember } from "@/lib/spaceJoinPolicy";
 
@@ -32,6 +33,11 @@ export async function POST(req: Request, context: Context) {
     if (body.kind === "account") {
       if (documentId(spaceId) !== spaceId || documentId(memberId) !== memberId) return json({ error: "invalid_request" }, 400);
       return json(await runCapacityTransaction(db, tx => decideRoomAccountRequest({ db, tx, spaceId, actor: decoded }, memberId, action, auth)));
+    }
+    if (body.kind === "school-pupil") {
+      if (decoded.firebase?.sign_in_provider === "anonymous") return json({ error: "forbidden" }, 403);
+      if (documentId(spaceId) !== spaceId || documentId(memberId) !== memberId) return json({ error: "invalid_request" }, 400);
+      return json(await runCapacityTransaction(db, tx => decideSchoolPupilRoomRequest({ db, spaceId, uid: decoded.uid }, tx, memberId, action)));
     }
     const access = await getSpaceAccess(db, spaceId, decoded.uid);
     if (!access.owner && !adminProfile(access.profile)) return json({ error: "forbidden" }, 403);
@@ -75,7 +81,7 @@ export async function POST(req: Request, context: Context) {
     });
     return "error" in result ? json({ error: result.error }, result.status) : json(result);
   } catch (error) {
-    if (error instanceof SchoolRoomInvitationError) return json({ error: error.message }, error.status);
+    if (error instanceof SchoolRoomInvitationError || error instanceof SchoolPupilError) return json({ error: error.message }, error.status);
     return json({ error: "access_request_failed" }, accountErrorStatus(error) ?? 500);
   }
 }

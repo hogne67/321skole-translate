@@ -4,7 +4,7 @@ import { createHash, randomInt } from "node:crypto";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { assertActiveProfile } from "@/lib/security/accountAccess.server";
-import { isActiveSpaceMember, isSpaceTeachingMember, pupilMembershipRequiresCode } from "@/lib/security/spaceAccess";
+import { isActiveSpaceMember, isSchoolSpace, isSpaceTeachingMember, pupilMembershipRequiresCode } from "@/lib/security/spaceAccess";
 import { schoolPupilProviderAllowed } from "@/lib/security/schoolPupilProviders";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { joinText } from "@/lib/spaceJoinPolicy";
@@ -62,6 +62,10 @@ type SchoolRoomEnrollment = {
 
 type SchoolRoomAccess = { enrollment: SchoolRoomEnrollment; membership: FirebaseFirestore.DocumentSnapshot };
 type SchoolPupilIdentity = { schoolId: string; pupilId: string; uid: string; isAnonymous: boolean; displayName: string };
+type SchoolPupilCodeSession = SchoolPupilIdentity & { codeHash: string };
+type VerifiedSchoolPupilCode = Pick<SchoolPupilCodeSession, "pupilId" | "displayName" | "codeHash"> & {
+  attempt: FirebaseFirestore.DocumentReference | null;
+};
 
 export function activeSchoolEnrollment(
   snapshot: FirebaseFirestore.DocumentSnapshot,
@@ -118,7 +122,7 @@ async function readSchoolRoomMemberships(
 
   return enrollments.flatMap((enrollment, index) => {
     const room = rooms[index].data();
-    if (!availableSchoolRoom(room) || room?.schoolId !== schoolId || getSpaceOwnerUid(room) === uid) return [];
+    if (!availableSchoolRoom(room) || !isSchoolSpace(room, schoolId) || getSpaceOwnerUid(room) === uid) return [];
     return [{ enrollment, membership: existing[index] }];
   });
 }
@@ -188,9 +192,9 @@ function grantSchoolRoomAccess(tx: Transaction, target: SchoolRoomAccess, identi
   }, { merge: true });
 }
 
-export async function joinSchoolPupil(input: JoinSchoolPupilInput) {
-  const { db, tx, schoolId, spaceId, room, uid, isAnonymous, studentCode, enter } = input;
-  if (!availableSchoolRoom(room) || room.schoolId !== schoolId) return { error: "room_unavailable" } as const;
+async function schoolPupilCredential({ db, tx, schoolId, uid, studentCode }:
+  Pick<JoinSchoolPupilInput, "db" | "tx" | "schoolId" | "uid" | "studentCode">
+): Promise<VerifiedSchoolPupilCode | { error: "student_code_attempts" | "invalid_student_code" }> {
   const school = db.collection("schools").doc(schoolId);
   const attempt = school.collection("spacePupilAttempts").doc(uid);
   const attemptData = (await tx.get(attempt)).data();
@@ -203,18 +207,24 @@ export async function joinSchoolPupil(input: JoinSchoolPupilInput) {
   const hash = schoolPupilCodeHash(schoolId, studentCode);
   const code = await tx.get(school.collection("spacePupilCodes").doc(hash));
   const pupilId = documentId(code.get("pupilId"));
-  if (!pupilId) {
+  const pupil = pupilId ? await tx.get(school.collection("spacePupils").doc(pupilId)) : null;
+  const displayName = joinText(pupil?.get("displayName"));
+  if (!pupilId || pupil?.get("codeHash") !== hash || !displayName) {
     tx.set(attempt, { failures: failures + 1, windowStartedAt: currentWindow ? start : now });
     return { error: "invalid_student_code" } as const;
   }
+  return { pupilId, displayName, codeHash: hash, attempt: attemptData ? attempt : null };
+}
 
-  const [pupil, registration] = await tx.getAll(
-    school.collection("spacePupils").doc(pupilId),
-    db.collection("spaceMembers").doc(schoolPupilRegistrationId(spaceId, pupilId)),
-  );
+export async function joinSchoolPupil(input: JoinSchoolPupilInput) {
+  const { db, tx, schoolId, spaceId, room, uid, isAnonymous, enter } = input;
+  if (!availableSchoolRoom(room) || room.schoolId !== schoolId) return { error: "room_unavailable" } as const;
+  const credential = await schoolPupilCredential(input);
+  if ("error" in credential) return credential;
+  const { pupilId, displayName, codeHash, attempt } = credential;
+  const registration = await tx.get(db.collection("spaceMembers").doc(schoolPupilRegistrationId(spaceId, pupilId)));
   const enrollment = activeSchoolEnrollment(registration, schoolId, pupilId);
-  const displayName = joinText(pupil.get("displayName"));
-  if (pupil.get("codeHash") !== hash || !enrollment || enrollment.spaceId !== spaceId || !displayName) {
+  if (!enrollment || enrollment.spaceId !== spaceId) {
     return { error: "invalid_student_code" } as const;
   }
   if (enrollment.accountUid) return { error: "school_pupil_account_required" } as const;
@@ -260,7 +270,7 @@ export async function joinSchoolPupil(input: JoinSchoolPupilInput) {
 
   const targets = [{ enrollment, membership: priorMembership }, ...otherMemberships];
   if (!priorBinding.exists || isAnonymous) {
-    tx.set(binding, { schoolId, pupilId }, { merge: true });
+    tx.set(binding, { schoolId, pupilId, ...(isAnonymous ? { codeHash } : {}) }, { merge: true });
   } else if (!boundPupil) {
     tx.set(binding, { accountPupilIdsBySchool: { [schoolId]: pupilId } }, { merge: true });
   }
@@ -269,8 +279,94 @@ export async function joinSchoolPupil(input: JoinSchoolPupilInput) {
       grantSchoolRoomAccess(tx, target, identity);
     }
   }
-  if (attemptData) tx.delete(attempt);
+  if (attempt) tx.set(attempt, { failures: 0, windowStartedAt: Date.now() });
   return response;
+}
+
+export async function enterSchoolPupilWithCode(
+  input: Pick<JoinSchoolPupilInput, "db" | "tx" | "schoolId" | "studentCode"> & { decoded: DecodedIdToken },
+) {
+  const { db, tx, schoolId, decoded } = input;
+  const { uid } = decoded;
+  if (decoded.firebase?.sign_in_provider !== "anonymous") return { error: "school_code_guest_required" } as const;
+  const school = await tx.get(db.doc(`schools/${schoolId}`));
+  if (school.get("status") !== "active") return { error: "room_unavailable" } as const;
+  if (school.get("allowPupilCodeAccess") === false) return { error: "school_pupil_code_disabled" } as const;
+  const credential = await schoolPupilCredential({ ...input, uid });
+  if ("error" in credential) return credential;
+  const { pupilId, displayName, codeHash, attempt } = credential;
+  const binding = db.doc(`spacePupilSessions/${uid}`);
+  const [prior, profile, memberships, targets] = await Promise.all([
+    tx.get(binding), tx.get(db.doc(`users/${uid}`)),
+    tx.get(db.collection("spaceMembers").where("uid", "==", uid)),
+    readSchoolRoomMemberships({ db, tx, schoolId, uid }, pupilId),
+  ]);
+  assertActiveProfile(profile.data(), decoded);
+  const identity = { schoolId, pupilId, uid, displayName, isAnonymous: true };
+  const otherIdentity = conflictingMembership(memberships, identity);
+  const conflict = targets.find(({ enrollment, membership }) =>
+    isActiveSpaceMember(membership.data()) && !canUseMembership(membership.data(), enrollment, schoolId, pupilId));
+  if ((prior.exists && (prior.get("schoolId") !== schoolId || prior.get("pupilId") !== pupilId))
+    || otherIdentity || conflict || hasConflictingAccountRole(profile)) {
+    return { ok: true, preview: true, displayName, switchRequired: true,
+      currentDisplayName: joinText(otherIdentity?.get("displayName") ?? conflict?.membership.get("displayName")) || null } as const;
+  }
+  tx.set(binding, { schoolId, pupilId, codeHash }, { merge: true });
+  for (const target of targets) {
+    if (canUseMembership(target.membership.data(), target.enrollment, schoolId, pupilId)) grantSchoolRoomAccess(tx, target, identity);
+  }
+  if (attempt) tx.set(attempt, { failures: 0, windowStartedAt: Date.now() });
+  return { ok: true, preview: false } as const;
+}
+
+export async function currentSchoolPupilCodeSession(db: Firestore, tx: Transaction, decoded: DecodedIdToken): Promise<SchoolPupilCodeSession | null> {
+  if (decoded.firebase?.sign_in_provider !== "anonymous") return null;
+  const { uid } = decoded;
+  const binding = await tx.get(db.doc(`spacePupilSessions/${uid}`));
+  const schoolId = documentId(binding.get("schoolId"));
+  const pupilId = documentId(binding.get("pupilId"));
+  const codeHash = joinText(binding.get("codeHash"));
+  if (!schoolId || !pupilId || !/^[0-9a-f]{64}$/.test(codeHash)) return null;
+  const [school, pupil, profile] = await tx.getAll(db.doc(`schools/${schoolId}`),
+    db.doc(`schools/${schoolId}/spacePupils/${pupilId}`), db.doc(`users/${uid}`));
+  assertActiveProfile(profile.data(), decoded);
+  const displayName = joinText(pupil.get("displayName"));
+  if (school.get("status") !== "active" || school.get("allowPupilCodeAccess") === false
+    || pupil.get("codeHash") !== codeHash || !displayName || hasConflictingAccountRole(profile)) return null;
+  return { schoolId, pupilId, codeHash, displayName, uid, isAnonymous: true };
+}
+
+export function schoolPupilRoomRequests(db: Firestore, spaceId: string) {
+  return db.doc(`spaces/${spaceId}`).collection("schoolPupilJoinRequests");
+}
+
+export async function requestSchoolPupilRoom({ db, tx, spaceId, room, decoded, statusOnly }:
+  Pick<JoinSchoolPupilInput, "db" | "tx" | "spaceId" | "room"> & { decoded: DecodedIdToken; statusOnly: boolean }) {
+  const session = await currentSchoolPupilCodeSession(db, tx, decoded);
+  if (!session) return { error: "school_code_session_required" } as const;
+  const { schoolId, pupilId, codeHash, displayName, uid } = session;
+  if (!availableSchoolRoom(room) || !isSchoolSpace(room, schoolId) || !getSpaceOwnerUid(room) || getSpaceOwnerUid(room) === uid) {
+    return { error: "room_unavailable" } as const;
+  }
+  const requestRef = schoolPupilRoomRequests(db, spaceId).doc(pupilId);
+  const [registration, membership, request] = await tx.getAll(
+    db.doc(`spaceMembers/${schoolPupilRegistrationId(spaceId, pupilId)}`), db.doc(`spaceMembers/${spaceId}_${uid}`), requestRef,
+  );
+  const enrollment = activeSchoolEnrollment(registration, schoolId, pupilId);
+  if (enrollment) {
+    if (enrollment.accountUid || !canUseMembership(membership.data(), enrollment, schoolId, pupilId)) {
+      return { error: "access_revoked" } as const;
+    }
+    if (!isActiveSpaceMember(membership.data())) grantSchoolRoomAccess(tx, { enrollment, membership }, session);
+    return { ok: true, spaceId, title: joinText(room.title), preview: false } as const;
+  }
+  if (registration.exists || request.get("status") === "approved") return { error: "access_revoked" } as const;
+  if (request.get("status") === "rejected") return { error: "account_request_rejected" } as const;
+  if (statusOnly && (request.get("status") !== "pending" || request.get("codeHash") !== codeHash)) {
+    return { error: "account_request_unavailable" } as const;
+  }
+  if (!statusOnly) tx.set(requestRef, { schoolId, displayName, codeHash, status: "pending", verifiedAt: FieldValue.serverTimestamp() });
+  return { ok: true, preview: true, accountRequestPending: true } as const;
 }
 
 export async function refreshSchoolPupilRooms(db: Firestore, tx: Transaction, decoded: DecodedIdToken) {
@@ -292,6 +388,8 @@ export async function refreshSchoolPupilRooms(db: Firestore, tx: Transaction, de
     const school = (await tx.get(schoolRef)).data();
     if (school?.allowPupilCodeAccess === false || (!isAnonymous && !schoolPupilProviderAllowed(school, decoded.firebase?.sign_in_provider))) return [];
     const pupil = await tx.get(schoolRef.collection("spacePupils").doc(pupilId));
+    const codeHash = isAnonymous ? joinText(binding.get("codeHash")) : "";
+    if (codeHash && (school?.status !== "active" || pupil.get("codeHash") !== codeHash)) return [];
     const displayName = joinText(pupil.get("displayName"));
     const identity = { schoolId, pupilId, uid, displayName, isAnonymous };
     if (!displayName || conflictingMembership(memberships, identity)) return [];
@@ -304,7 +402,7 @@ export async function refreshSchoolPupilRooms(db: Firestore, tx: Transaction, de
         && current.schoolPupilId === pupilId && current.schoolPupilSchoolId === schoolId
         && isActiveSpaceMember(current) && canUseMembership(current, enrollment, schoolId, pupilId);
     });
-    if (!hasCurrentCodeAccess) return [];
+    if (!codeHash && !hasCurrentCodeAccess) return [];
 
     return targets.filter(({ enrollment, membership }) => {
       const prior = membership.data();

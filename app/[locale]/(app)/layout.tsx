@@ -55,6 +55,9 @@ function isAnonymousAllowedPath(pathname: string | null): boolean {
     pathname.startsWith("/en/student/lesson/") ||
     pathname.startsWith("/pt/student/lesson/") ||
 
+    pathname === "/nb/student/spaces" ||
+    pathname === "/en/student/spaces" ||
+    pathname === "/pt/student/spaces" ||
     pathname.startsWith("/nb/student/spaces/") ||
     pathname.startsWith("/en/student/spaces/") ||
     pathname.startsWith("/pt/student/spaces/")

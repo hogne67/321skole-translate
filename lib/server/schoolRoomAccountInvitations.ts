@@ -13,7 +13,7 @@ import { getSpaceOwnerUid, hasSpaceOwnerAccess } from "@/lib/security/spaceOwner
 import { validSubmissionPart } from "@/lib/security/studentSubmissionPolicy";
 import { joinText } from "@/lib/spaceJoinPolicy";
 import { compatibleUserProfileRole, hasCompletedProfileOnboarding } from "@/lib/userProfileCompatibility";
-import { activeSchoolEnrollment, availableSchoolRoom, documentId } from "./schoolSpacePupilCode";
+import { activeSchoolEnrollment, availableSchoolRoom, documentId, schoolPupilRoomRequests } from "./schoolSpacePupilCode";
 import { legacyCodeDeviceUids, planLegacySchoolSubmissionTransfer } from "./legacySchoolSubmissionTransfer";
 import { availableTeacherRosterSlot, readTeacherRosterRooms, teacherRosterLimit } from "./teacherPupilCapacity";
 
@@ -107,7 +107,12 @@ export async function manageSchoolRoomInvitation(context: InvitationContext, act
   const { schoolId } = await roomAccountManager(context);
   if (action.type === "listRequests") {
     const pending = await tx.get(accountRequests(db, spaceId).where("status", "==", "pending"));
-    return { requests: pending.docs.map(row => ({ id: row.id, name: joinText(row.get("displayName")) })) };
+    const requests = pending.docs.map(row => ({ id: row.id, name: joinText(row.get("displayName")) }));
+    if (!schoolId || !await schoolAllowsPupilCode(db, schoolId, tx)) return { requests };
+    const schoolPending = await tx.get(schoolPupilRoomRequests(db, spaceId).where("status", "==", "pending"));
+    const schoolRequests = schoolPending.docs.filter(row => row.get("schoolId") === schoolId)
+      .map(row => ({ id: row.id, name: joinText(row.get("displayName")) }));
+    return { requests, schoolRequests };
   }
   const invitations = invitationCollection(db, spaceId);
   if (action.type === "list") {
