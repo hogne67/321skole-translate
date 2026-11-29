@@ -3,6 +3,7 @@ import type { FamilyGoalProgress } from "./parentGoals";
 
 export const FAMILY_INVITE_MINUTES = 30;
 export const FAMILY_DEVICE_DAYS = 90;
+export const FAMILY_DEVICE_RENEWAL_WINDOW_DAYS = 7;
 export const FAMILY_DEVICE_LIMIT = 12;
 export const FAMILY_DEVICE_NAME_MAX_LENGTH = 40;
 export const FAMILY_LINK_TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -26,7 +27,7 @@ export type FamilyRoomSummary = { title?: string; activeLessonId?: string; activ
 export type FamilyGreetingStatus = "waiting" | "opened" | null;
 export type FamilyRoomData = {
     room: FamilyRoomSummary;
-    device: { number: number; name?: string };
+    device: { number: number; name?: string; expiresAt: number };
     goals: FamilyGoalProgress[];
     assignments: Array<{
         id: string;
@@ -58,6 +59,10 @@ export function childRoomHref(spaceId: string, assignmentId?: string, preview = 
     const room = "/child/spaces/" + encodeURIComponent(spaceId);
     const path = assignmentId ? room + "/assignments/" + encodeURIComponent(assignmentId) : room;
     return preview ? path + "?" + CHILD_PREVIEW_PARAM + "=parent" : path;
+}
+
+export function familyDeviceDaysLeft(expiresAt: number, now: number) {
+    return Math.ceil((expiresAt - now) / 86_400_000);
 }
 
 export function familyDeviceApi(spaceId: string) {

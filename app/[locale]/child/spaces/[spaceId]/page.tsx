@@ -4,12 +4,20 @@ import { useEffect, useMemo, useState } from "react";
 import { MonitorSmartphone } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useParams, useSearchParams } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { db } from "@/lib/firebase";
 import { useChildRoomAccess } from "@/components/child/ChildRoomAccess";
 import FamilyRoomShortcut from "@/components/child/FamilyRoomShortcut";
 import { isDelivered } from "@/lib/familyAssignments";
-import { CHILD_PREVIEW_PARAM, childRoomHref, FAMILY_GREETING_ID, rememberChildRoom } from "@/lib/familyDevice";
+import {
+    CHILD_PREVIEW_PARAM,
+    FAMILY_DEVICE_RENEWAL_WINDOW_DAYS,
+    FAMILY_GREETING_ID,
+    childRoomHref,
+    familyDeviceDaysLeft,
+    rememberChildRoom,
+    type FamilyRoomData,
+} from "@/lib/familyDevice";
 
 import {
     collection,
@@ -307,6 +315,40 @@ function CompletedGoals({ goals, activeGoalId }: { goals: FamilyGoalProgress[]; 
                 ))}
             </ul>
         </section>
+    );
+}
+
+function ChildDeviceDetails({ device }: { device: FamilyRoomData["device"] }) {
+    const t = useTranslations("childSpace.device");
+    const format = useFormatter();
+    const now = useNow({ updateInterval: 60_000 });
+    const expiry = Number.isFinite(device.expiresAt) ? new Date(device.expiresAt) : null;
+    const daysLeft = expiry ? familyDeviceDaysLeft(device.expiresAt, now.getTime()) : 0;
+    const expiresSoon = daysLeft > 0 && daysLeft <= FAMILY_DEVICE_RENEWAL_WINDOW_DAYS;
+
+    return (
+        <div className="mt-3 inline-flex max-w-full items-start gap-3 rounded-xl border border-emerald-200 bg-white/80 px-3 py-2 text-emerald-950">
+            <MonitorSmartphone aria-hidden="true" size={18} className="mt-0.5 shrink-0 text-emerald-700" />
+            <div className="min-w-0 break-words">
+                <dl className="m-0">
+                    <dt className="text-xs font-semibold text-emerald-800">{t("label")}</dt>
+                    <dd className="m-0 text-sm font-bold">{device.name ?? t("number", { number: device.number })}</dd>
+                </dl>
+                {expiry ? (
+                    <p className="mb-0 mt-1 text-xs leading-5 text-slate-700">
+                        {t.rich("expires", {
+                            date: format.dateTime(expiry, { dateStyle: "long" }),
+                            time: (chunks) => <time dateTime={expiry.toISOString()}>{chunks}</time>,
+                        })}
+                    </p>
+                ) : null}
+                {expiresSoon ? (
+                    <p role="status" className="mb-0 mt-2 rounded-lg bg-amber-100 px-2 py-1 text-xs font-semibold leading-5 text-amber-950">
+                        {t("renewalHint")}
+                    </p>
+                ) : null}
+            </div>
+        </div>
     );
 }
 
@@ -630,15 +672,7 @@ export default function ChildSpacePage() {
                     <div className="min-w-0">
                         <p className="m-0 text-sm font-bold text-emerald-800">{t("fallbacks.spaceTitle")}</p>
                         <h1 className="mb-0 mt-2 break-words text-3xl font-extrabold tracking-tight text-emerald-950 sm:text-4xl">{spaceTitle}</h1>
-                        {device ? (
-                            <div className="mt-3 inline-flex max-w-full items-center gap-3 rounded-xl border border-emerald-200 bg-white/80 px-3 py-2 text-emerald-950">
-                                <MonitorSmartphone aria-hidden="true" size={18} className="shrink-0 text-emerald-700" />
-                                <dl className="m-0 min-w-0 break-words">
-                                    <dt className="text-xs font-semibold text-emerald-800">{t("device.label")}</dt>
-                                    <dd className="m-0 text-sm font-bold">{device.name ?? t("device.number", { number: device.number })}</dd>
-                                </dl>
-                            </div>
-                        ) : null}
+                        {device ? <ChildDeviceDetails device={device} /> : null}
                     </div>
 
                     <div className="flex min-w-0 flex-col items-start gap-2 sm:items-end">

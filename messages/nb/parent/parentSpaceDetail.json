@@ -6,6 +6,10 @@
       "kind": "Type",
       "code": "Kode"
     },
+    "tabs": {
+      "label": "Visninger i familierommet",
+      "assignments": "Oppgaver"
+    },
     "kinds": {
       "family": "Familierom",
       "parentGroup": "Foreldregruppe",

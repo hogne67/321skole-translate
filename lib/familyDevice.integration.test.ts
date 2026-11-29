@@ -128,7 +128,7 @@ test("a one-time link grants an independent device session scoped to its room an
 
     const home = await (await room.GET(request({ cookie }), context(spaceId))).json();
     assert.equal(home.room.title, "Reading room");
-    assert.deepEqual(home.device, { number: 1 });
+    assert.deepEqual(home.device, { number: 1, expiresAt: (await deviceStatus(spaceId)).devices[0].expiresAt });
     assert.equal(home.goals[0].data.title, "Complete a task");
     assert.equal(home.goals[0].done, 0);
     assert.deepEqual(home.assignments.map(({ id }: { id: string }) => id), ["reading"]);
@@ -197,7 +197,7 @@ test("a one-time link grants an independent device session scoped to its room an
     assert.equal(revoked.status, 200);
     assert.equal((await room.GET(request({ cookie }), context(spaceId))).status, 401);
     assert.equal((await assignment.GET(request({ cookie: secondCookie }), context(spaceId))).status, 200);
-    assert.deepEqual((await deviceRoom(spaceId, secondCookie)).device, { number: 1 });
+    assert.deepEqual((await deviceRoom(spaceId, secondCookie)).device, { number: 1, expiresAt: (await deviceStatus(spaceId)).devices[0].expiresAt });
 });
 
 test("an invitation transfers the parent's optional name to the device when redeemed", async () => {
@@ -231,7 +231,7 @@ test("an invitation transfers the parent's optional name to the device when rede
     assert.equal(status.inviteName, undefined);
     assert.deepEqual(status.devices.map((device) => device.name), ["Nettbrettet hjemme"]);
     const namedRoom = await deviceRoom(spaceId, sessionCookie(connected, spaceId));
-    assert.deepEqual(namedRoom.device, { number: 1, name: "Nettbrettet hjemme" });
+    assert.deepEqual(namedRoom.device, { number: 1, name: "Nettbrettet hjemme", expiresAt: status.devices[0].expiresAt });
 
     const blank = await inviteWithName("  ");
     assert.equal(blank.status, 200);
@@ -239,9 +239,10 @@ test("an invitation transfers the parent's optional name to the device when rede
     assert.equal(unnamed.inviteName, undefined);
     const unnamedDevice = await redeem(spaceId, unnamed.secret);
     assert.equal(unnamedDevice.status, 200);
-    assert.deepEqual((await deviceStatus(spaceId)).devices.map((device) => device.name), ["Nettbrettet hjemme", undefined]);
+    const unnamedStatus = await deviceStatus(spaceId);
+    assert.deepEqual(unnamedStatus.devices.map((device) => device.name), ["Nettbrettet hjemme", undefined]);
     const unnamedRoom = await deviceRoom(spaceId, sessionCookie(unnamedDevice, spaceId));
-    assert.deepEqual(unnamedRoom.device, { number: 2 });
+    assert.deepEqual(unnamedRoom.device, { number: 2, expiresAt: unnamedStatus.devices[1].expiresAt });
     assert.ok(!JSON.stringify(unnamedRoom).includes("Nettbrettet hjemme"));
 });
 
@@ -268,20 +269,20 @@ test("a parent can name, rename and clear a linked device without changing its a
     const after = await renamed.json();
     assert.deepEqual(after, { ...before, devices: [{ ...device, name: "Nettbrettet hjemme" }] });
     assert.deepEqual(await status(), after);
-    assert.deepEqual((await deviceRoom(spaceId, cookie)).device, { number: 1, name: "Nettbrettet hjemme" });
+    assert.deepEqual((await deviceRoom(spaceId, cookie)).device, { number: 1, name: "Nettbrettet hjemme", expiresAt: device.expiresAt });
     assert.equal((await redeem(spaceId, pendingSecret)).status, 200);
 
     assert.equal((await rename("Nettbrettet på kjøkkenet", "owner")).status, 200);
     const updated = await status();
     assert.equal(updated.devices[0].name, "Nettbrettet på kjøkkenet");
-    assert.deepEqual((await deviceRoom(spaceId, cookie)).device, { number: 1, name: "Nettbrettet på kjøkkenet" });
+    assert.deepEqual((await deviceRoom(spaceId, cookie)).device, { number: 1, name: "Nettbrettet på kjøkkenet", expiresAt: device.expiresAt });
     assert.ok(updated.devices[1]);
     assert.equal(updated.devices[1].name, undefined);
     assert.equal((await rename("", "owner")).status, 200);
     const { lastUsedAt, ...cleared } = (await status()).devices[0];
     assert.ok(lastUsedAt);
     assert.deepEqual(cleared, device);
-    assert.deepEqual((await deviceRoom(spaceId, cookie)).device, { number: 1 });
+    assert.deepEqual((await deviceRoom(spaceId, cookie)).device, { number: 1, expiresAt: device.expiresAt });
 
     const revoked = await access.POST(request({ bearer: "owner", body: { action: "revoke", deviceId: device.id } }), context(spaceId));
     assert.equal(revoked.status, 200);
@@ -308,7 +309,7 @@ test("device activity records each device's latest minute of use and preserves a
 
     now += 1000;
     const childRoom = await deviceRoom(spaceId, firstCookie);
-    assert.deepEqual(childRoom.device, { number: 1 });
+    assert.deepEqual(childRoom.device, { number: 1, expiresAt: first.expiresAt });
     assert.ok(!JSON.stringify(childRoom).includes("lastUsedAt"));
     const firstUse = now;
     const afterOpening = await deviceStatus(spaceId);
@@ -362,7 +363,7 @@ test("a reconnect link renews only the selected device when it is used", async (
     assert.equal(invitation.inviteName, "Nettbrettet hjemme");
     assert.equal(invitation.inviteReplacesDeviceId, device.id);
     assert.deepEqual(invitation.devices, [device, otherDevice]);
-    await deviceRoom(spaceId, oldCookie);
+    assert.equal((await deviceRoom(spaceId, oldCookie)).device.expiresAt, device.expiresAt);
 
     const redeemed = await redeem(spaceId, invitation.secret);
     assert.equal(redeemed.status, 200);
@@ -375,15 +376,15 @@ test("a reconnect link renews only the selected device when it is used", async (
         otherDevice,
     ]);
     assert.equal((await room.GET(request({ cookie: oldCookie }), context(spaceId))).status, 401);
-    assert.deepEqual((await deviceRoom(spaceId, renewedCookie)).device, { number: 1, name: "Nettbrettet hjemme" });
-    assert.deepEqual((await deviceRoom(spaceId, otherCookie)).device, { number: 2 });
+    assert.deepEqual((await deviceRoom(spaceId, renewedCookie)).device, { number: 1, name: "Nettbrettet hjemme", expiresAt: renewed.devices[0].expiresAt });
+    assert.deepEqual((await deviceRoom(spaceId, otherCookie)).device, { number: 2, expiresAt: otherDevice.expiresAt });
 
     const pending = await (await renew()).json();
     const revoked = await access.POST(request({ bearer: "owner", body: { action: "revoke", deviceId: device.id } }), context(spaceId));
     assert.equal(revoked.status, 200);
     assert.equal((await redeem(spaceId, pending.secret)).status, 401);
     assert.equal((await room.GET(request({ cookie: renewedCookie }), context(spaceId))).status, 401);
-    assert.deepEqual((await deviceRoom(spaceId, otherCookie)).device, { number: 1 });
+    assert.deepEqual((await deviceRoom(spaceId, otherCookie)).device, { number: 1, expiresAt: otherDevice.expiresAt });
 });
 
 test("a new goal shows its reward and counts recent deliveries even after an assignment is archived", async () => {

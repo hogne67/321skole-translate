@@ -7,7 +7,9 @@
     },
     "device": {
       "label": "Denne enheten",
-      "number": "Enhet {number}"
+      "number": "Enhet {number}",
+      "expires": "Tilgangen varer til <time>{date}</time>.",
+      "renewalHint": "Be en voksen om å koble til denne enheten på nytt."
     },
     "errors": {
       "title": "Noe gikk galt",

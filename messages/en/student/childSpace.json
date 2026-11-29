@@ -7,7 +7,9 @@
     },
     "device": {
       "label": "This device",
-      "number": "Device {number}"
+      "number": "Device {number}",
+      "expires": "You can use this device until <time>{date}</time>.",
+      "renewalHint": "Ask a grown-up to reconnect this device."
     },
     "errors": {
       "title": "Something went wrong",

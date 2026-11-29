@@ -6,6 +6,10 @@
       "kind": "Tipo",
       "code": "Código"
     },
+    "tabs": {
+      "label": "Secções da sala familiar",
+      "assignments": "Tarefas"
+    },
     "kinds": {
       "family": "Sala familiar",
       "parentGroup": "Grupo de pais",

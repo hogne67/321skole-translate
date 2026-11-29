@@ -7,7 +7,9 @@
     },
     "device": {
       "label": "Este dispositivo",
-      "number": "Dispositivo {number}"
+      "number": "Dispositivo {number}",
+      "expires": "Podes usar este dispositivo até <time>{date}</time>.",
+      "renewalHint": "Pede a um adulto para ligar este dispositivo novamente."
     },
     "errors": {
       "title": "Algo deu errado",

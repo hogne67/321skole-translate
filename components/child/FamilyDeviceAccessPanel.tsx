@@ -4,13 +4,20 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { User } from "firebase/auth";
 import Image from "next/image";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { FAMILY_DEVICE_DAYS, FAMILY_DEVICE_LIMIT, FAMILY_DEVICE_NAME_MAX_LENGTH, FAMILY_INVITE_MINUTES, type FamilyDeviceStatus } from "@/lib/familyDevice";
+import {
+    FAMILY_DEVICE_DAYS,
+    FAMILY_DEVICE_LIMIT,
+    FAMILY_DEVICE_NAME_MAX_LENGTH,
+    FAMILY_DEVICE_RENEWAL_WINDOW_DAYS,
+    FAMILY_INVITE_MINUTES,
+    familyDeviceDaysLeft,
+    type FamilyDeviceStatus,
+} from "@/lib/familyDevice";
 import FamilyRoomShortcut from "./FamilyRoomShortcut";
 
 type Action = "invite" | "cancel" | "revoke" | "rename";
 type Invitation = { url: string; qr: string | null; expiresAt: number };
 type InviteDraft = { name: string; replacesDeviceId?: string };
-const RENEWAL_WINDOW_DAYS = 7;
 
 export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: string; user: User }) {
     const t = useTranslations("parentSpaceDetail.childAccess");
@@ -264,8 +271,8 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                             const name = device.name ?? defaultName;
                             const draft = editing?.id === device.id ? editing : null;
                             const active = device.expiresAt > now;
-                            const daysLeft = Math.ceil((device.expiresAt - now) / 86_400_000);
-                            const expiresSoon = active && daysLeft <= RENEWAL_WINDOW_DAYS;
+                            const daysLeft = familyDeviceDaysLeft(device.expiresAt, now);
+                            const expiresSoon = active && daysLeft <= FAMILY_DEVICE_RENEWAL_WINDOW_DAYS;
                             const renewalConfirmed = active && device.renewed === true && status.inviteReplacesDeviceId !== device.id;
                             const expiryDate = date(device.expiresAt);
                             return (

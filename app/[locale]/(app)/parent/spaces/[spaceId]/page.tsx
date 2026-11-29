@@ -6,9 +6,9 @@ import FamilyDeviceAccessPanel from "@/components/child/FamilyDeviceAccessPanel"
 import { childRoomHref } from "@/lib/familyDevice";
 import { isDelivered } from "@/lib/familyAssignments";
 import { Link } from "@/i18n/navigation";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowLeft, BookOpen, Plus } from "lucide-react";
+import { ArrowLeft, BookOpen, ClipboardList, MonitorSmartphone, Plus, Target } from "lucide-react";
 import { db } from "@/lib/firebase";
 import {
   collection,
@@ -207,6 +207,7 @@ function Badge({
 
 export default function ParentSpaceDetailPage() {
   const { spaceId } = useParams<{ spaceId: string }>();
+  const requestedTab = useSearchParams().get("tab");
   const t = useTranslations("parentSpaceDetail");
   const locale = useLocale();
 
@@ -700,6 +701,15 @@ export default function ParentSpaceDetailPage() {
     return <div className="w-full py-4 text-sm text-slate-600">{tx("loading", "Loading…")}</div>;
   }
 
+  const canManageDevices = spaceKind === "family" && canAssign;
+  const roomHref = "/parent/spaces/" + encodeURIComponent(spaceId);
+  const tabs = [
+    { id: "assignments", label: t("tabs.assignments"), Icon: ClipboardList },
+    { id: "goals", label: t("goals.sectionTitle"), Icon: Target },
+    ...(canManageDevices ? [{ id: "access", label: t("childAccess.title"), Icon: MonitorSmartphone }] : []),
+  ];
+  const activeTab = tabs.find(({ id }) => id === requestedTab)?.id ?? "assignments";
+
   return (
     <main className="mx-auto box-border w-full max-w-5xl min-w-0 space-y-3 sm:space-y-4">
       <Link href="/parent/spaces" className="inline-flex items-center gap-2 text-sm font-semibold text-emerald-900 hover:underline">
@@ -707,7 +717,7 @@ export default function ParentSpaceDetailPage() {
         {t("actions.backToMySpaces")}
       </Link>
       <header className="box-border w-full min-w-0 rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-5 shadow-sm sm:p-6">
-        <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1">
             <p className="mb-1 mt-0 text-sm font-semibold text-emerald-800">{kindLabel(spaceKind, t)}</p>
             <h1 className="m-0 break-words text-3xl font-extrabold tracking-tight text-emerald-950">{spaceTitle}</h1>
@@ -719,28 +729,44 @@ export default function ParentSpaceDetailPage() {
             ) : null}
           </div>
 
-          <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row lg:w-auto lg:justify-end">
-            {canAssign ? (
-              <Link href={addAssignmentHref} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-bold text-white no-underline hover:bg-emerald-900">
-                <Plus size={17} aria-hidden="true" />
-                {t("actions.addAssignment")}
-              </Link>
-            ) : null}
-
-            <Link href={childRoomHref(spaceId, undefined, true)} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-950 no-underline hover:bg-emerald-50">
-              <BookOpen size={17} aria-hidden="true" />
-              {t("childRoomCard.button")}
-            </Link>
-          </div>
+          <Link href={childRoomHref(spaceId, undefined, true)} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-950 no-underline hover:bg-emerald-50">
+            <BookOpen size={17} aria-hidden="true" />
+            {t("childRoomCard.button")}
+          </Link>
         </div>
       </header>
 
-      {user && spaceKind === "family" && canAssign ? (
-        <FamilyDeviceAccessPanel key={spaceId + user.uid} spaceId={spaceId} user={user} />
-      ) : null}
+      <nav
+        aria-label={t("tabs.label")}
+        className={"grid gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm sm:gap-2 " + (canManageDevices ? "grid-cols-3" : "grid-cols-2")}
+      >
+        {tabs.map(({ id, label, Icon }) => (
+          <Link
+            key={id}
+            href={id === "assignments" ? roomHref : { pathname: roomHref, query: { tab: id } }}
+            scroll={false}
+            aria-current={activeTab === id ? "page" : undefined}
+            className={[
+              "flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-2 text-center text-xs font-bold leading-tight no-underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-emerald-700 sm:text-sm",
+              activeTab === id ? "bg-emerald-100 text-emerald-950" : "text-slate-700 hover:bg-slate-100",
+            ].join(" ")}
+          >
+            <Icon size={17} aria-hidden="true" className="hidden shrink-0 sm:block" />
+            {label}
+          </Link>
+        ))}
+      </nav>
 
-      <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
-        <h2 className="m-0 text-lg font-bold text-slate-900">{t("all.title")}</h2>
+      <section hidden={activeTab !== "assignments"} aria-labelledby="family-assignments" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="family-assignments" className="m-0 text-lg font-bold text-slate-900">{t("all.title")}</h2>
+          {canAssign ? (
+            <Link href={addAssignmentHref} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2 text-sm font-bold text-white no-underline hover:bg-emerald-900">
+              <Plus size={17} aria-hidden="true" />
+              {t("actions.addAssignment")}
+            </Link>
+          ) : null}
+        </div>
         {assignErr ? (
           <p role="alert" className="mb-0 mt-4 whitespace-pre-wrap text-sm text-red-700">{assignErr}</p>
         ) : activeAssignments.length === 0 ? (
@@ -754,7 +780,16 @@ export default function ParentSpaceDetailPage() {
         )}
       </section>
 
-      <section className="box-border w-full min-w-0 max-w-full rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm sm:p-5" aria-labelledby="family-goals">
+      {archivedAssignments.length > 0 ? (
+        <details hidden={activeTab !== "assignments"} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <summary className="cursor-pointer font-semibold text-slate-900">{t("archive.title")}</summary>
+          <div className="mt-4 grid min-w-0 gap-3">
+            {archivedAssignments.map((it) => renderAssignmentCard(it, true))}
+          </div>
+        </details>
+      ) : null}
+
+      <section hidden={activeTab !== "goals"} className="box-border w-full min-w-0 max-w-full rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm sm:p-5" aria-labelledby="family-goals">
         <h2 id="family-goals" className="m-0 text-lg font-bold text-sky-950">{t("goals.sectionTitle")}</h2>
         {goalLoadFailed ? <p role="alert" className="mb-0 mt-2 text-sm font-semibold text-red-800">{t("goals.readFailed")}</p> : null}
 
@@ -884,13 +919,11 @@ export default function ParentSpaceDetailPage() {
         ) : null}
       </section>
 
-      {archivedAssignments.length > 0 ? (
-        <details className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-          <summary className="cursor-pointer font-semibold text-slate-900">{t("archive.title")}</summary>
-          <div className="mt-4 grid min-w-0 gap-3">
-            {archivedAssignments.map((it) => renderAssignmentCard(it, true))}
-          </div>
-        </details>
+      {/* Preserve the one-time link when the parent visits another tab. */}
+      {user && canManageDevices ? (
+        <div hidden={activeTab !== "access"}>
+          <FamilyDeviceAccessPanel key={spaceId + user.uid} spaceId={spaceId} user={user} />
+        </div>
       ) : null}
     </main>
   );

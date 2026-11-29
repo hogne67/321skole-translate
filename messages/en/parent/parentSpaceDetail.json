@@ -6,6 +6,10 @@
       "kind": "Type",
       "code": "Code"
     },
+    "tabs": {
+      "label": "Family room sections",
+      "assignments": "Assignments"
+    },
     "kinds": {
       "family": "Family room",
       "parentGroup": "Parent group",

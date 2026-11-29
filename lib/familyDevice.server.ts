@@ -280,7 +280,7 @@ export async function requireFamilyDevice(req: NextRequest, db: Firestore, space
     return {
         ...owner,
         ownerUid: access.ownerUid,
-        device: { number: deviceIndex + 1, ...(name ? { name } : {}) },
+        device: { number: deviceIndex + 1, expiresAt: device.expiresAt, ...(name ? { name } : {}) },
         recordUse: () => recordFamilyDeviceUse(ref, access.ownerUid, device),
     };
 }
