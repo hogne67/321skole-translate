@@ -1,12 +1,12 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 
 const buttonClass = "inline-flex min-h-10 items-center justify-center rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 
-export default function SpaceJoinLinks({ code, showCode = false }: { code: string; showCode?: boolean }) {
+export default function SpaceJoinLinks({ code, showCode = false, children }: { code: string; showCode?: boolean; children?: ReactNode }) {
   const t = useTranslations("spaces");
   const detail = useTranslations("spaceDetail.administration");
   const locale = useLocale();
@@ -49,6 +49,7 @@ export default function SpaceJoinLinks({ code, showCode = false }: { code: strin
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
+        {children}
         {showCode && <>
           <div className="mr-2">
             <div className="text-xs font-semibold text-slate-700">{detail("roomCode")}</div>

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, Copy, Link2, Pencil, Printer, Settings2, Users } from "lucide-react";
+import { ArrowLeft, ChevronDown, Copy, Pencil, Printer, Settings2, Users } from "lucide-react";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
 import SpaceJoinLinks from "./SpaceJoinLinks";
@@ -14,7 +14,6 @@ import type { SpaceDoc } from "@/lib/spacesClient";
 import type { TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 
 const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
-const summaryClass = "flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 [&::-webkit-details-marker]:hidden";
 type Notice = { area: "code" | "name" | "ai"; text: string; error?: boolean };
 
 export default function SpaceAdministration({ spaceId, space, area, canControl, canSetLessonAiFeedbackPolicy }: {
@@ -165,53 +164,42 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
         {renderNotice("code")}
       </header>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-0 border-t border-solid border-slate-200 pt-4">
-        <Link href={`${basePath}/members`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-          <Users aria-hidden="true" className="h-4 w-4" />
-          {detail("members")}
-        </Link>
-        <Link href={`${basePath}/print`} className={actionClass}>
-          <Printer aria-hidden="true" className="h-4 w-4" />
-          {t("list.printRoom")}
-        </Link>
+      <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-4">
+        <SpaceJoinLinks code={code}>
+          <Link href={`${basePath}/members`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+            <Users aria-hidden="true" className="h-4 w-4" />
+            {detail("members")}
+          </Link>
+          <Link href={`${basePath}/print`} className={actionClass}>
+            <Printer aria-hidden="true" className="h-4 w-4" />
+            {t("list.printRoom")}
+          </Link>
+        </SpaceJoinLinks>
+        <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p>
       </div>
 
-      <div className="mt-3 grid gap-2">
-        <details className="group rounded-xl border border-solid border-slate-200 bg-slate-50">
-          <summary className={summaryClass}>
-            <Link2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-800" />
-            {detail("accessTitle")}
-            <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 shrink-0 group-open:rotate-180" />
+      {canSetLessonAiFeedbackPolicy ? (
+        <details className="group mt-3">
+          <summary className={actionClass + " w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
+            <Settings2 aria-hidden="true" className="h-4 w-4 text-emerald-800" />
+            {detail("aiSettings")}
+            <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180" />
           </summary>
-          <div className="border-0 border-t border-solid border-slate-200 p-3">
-            <p className="mb-3 mt-0 text-sm text-slate-700">{detail("sharedEntrance")}</p>
-            <SpaceJoinLinks code={code} />
+          <div className="mt-2 grid gap-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+              <input type="checkbox" checked={lessonAiFeedbackDisabled} disabled={busy}
+                onChange={(event) => void save({ lessonAiFeedbackDisabled: event.target.checked })} />
+              {detail("disableLessonAiFeedback")}
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+              <input type="checkbox" checked={writingAiDisabled} disabled={busy}
+                onChange={(event) => void save({ writingAiDisabled: event.target.checked })} />
+              {detail("disableWritingAi")}
+            </label>
+            {renderNotice("ai")}
           </div>
         </details>
-
-        {canSetLessonAiFeedbackPolicy ? (
-          <details className="group">
-            <summary className={actionClass + " w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
-              <Settings2 aria-hidden="true" className="h-4 w-4 text-emerald-800" />
-              {detail("aiSettings")}
-              <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180" />
-            </summary>
-            <div className="mt-2 grid gap-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
-              <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                <input type="checkbox" checked={lessonAiFeedbackDisabled} disabled={busy}
-                  onChange={(event) => void save({ lessonAiFeedbackDisabled: event.target.checked })} />
-                {detail("disableLessonAiFeedback")}
-              </label>
-              <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                <input type="checkbox" checked={writingAiDisabled} disabled={busy}
-                  onChange={(event) => void save({ writingAiDisabled: event.target.checked })} />
-                {detail("disableWritingAi")}
-              </label>
-              {renderNotice("ai")}
-            </div>
-          </details>
-        ) : null}
-      </div>
+      ) : null}
     </section>
   );
 }
