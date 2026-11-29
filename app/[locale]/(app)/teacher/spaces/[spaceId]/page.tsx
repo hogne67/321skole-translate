@@ -593,7 +593,7 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
     <div className="mx-auto w-full max-w-5xl min-w-0 space-y-3 sm:space-y-4">
       <SpaceAdministration key={spaceId} spaceId={spaceId} space={space}
         area={teacherSpaceArea(space.schoolId, activeTeacherSchoolId(profile))}
-        canControl={canControlSpace} canSetLessonAiFeedbackPolicy={isAdmin} canDelete={isSpaceOwnerNow} />
+        canControl={canControlSpace} canSetLessonAiFeedbackPolicy={isAdmin} />
 
       {saveErr && (
         <div role="alert" className="w-full min-w-0 rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">

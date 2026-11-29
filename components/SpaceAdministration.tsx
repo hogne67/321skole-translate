@@ -1,12 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, Copy, Link2, Printer, Settings2, Users } from "lucide-react";
+import { ArrowLeft, ChevronDown, Copy, Link2, Pencil, Printer, Settings2, Users } from "lucide-react";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
-import SpaceDeletionAction from "./SpaceDeletionAction";
 import SpaceJoinLinks from "./SpaceJoinLinks";
 import { db } from "@/lib/firebase";
 import { getSpaceJoinCode } from "@/lib/spaceCode";
@@ -17,20 +15,19 @@ import type { TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 
 const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 const summaryClass = "flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 [&::-webkit-details-marker]:hidden";
-type Notice = { area: "code" | "settings"; text: string; error?: boolean };
+type Notice = { area: "code" | "name" | "ai"; text: string; error?: boolean };
 
-export default function SpaceAdministration({ spaceId, space, area, canControl, canSetLessonAiFeedbackPolicy, canDelete = false }: {
+export default function SpaceAdministration({ spaceId, space, area, canControl, canSetLessonAiFeedbackPolicy }: {
   spaceId: string;
   space: SpaceDoc;
   area: TeacherSpaceArea;
   canControl: boolean;
   canSetLessonAiFeedbackPolicy: boolean;
-  canDelete?: boolean;
 }) {
   const t = useTranslations("spaces");
   const detail = useTranslations("spaceDetail.administration");
   const locale = useLocale();
-  const router = useRouter();
+  const editNameButton = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,22 +40,34 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
   const basePath = `/${locale}/teacher/spaces/${spaceId}`;
   const spacesHref = `/${locale}/teacher/spaces?area=${area}`;
 
-  function cancelEditing() {
+  function startEditing() {
+    setTitleDraft(roomName);
+    setNotice(null);
+    setEditing(true);
+  }
+
+  function finishEditing() {
     setEditing(false);
+    requestAnimationFrame(() => editNameButton.current?.focus());
+  }
+
+  function cancelEditing() {
+    finishEditing();
     setNotice(null);
   }
 
   async function save(fields: Partial<Pick<SpaceDoc, "title" | "lessonAiFeedbackDisabled" | "writingAiDisabled">>) {
     if (!canControl || busy) return false;
 
+    const noticeArea = fields.title === undefined ? "ai" : "name";
     setBusy(true);
     setNotice(null);
     try {
       await updateDoc(doc(db, "spaces", spaceId), { ...fields, updatedAt: serverTimestamp() });
-      setNotice({ area: "settings", text: detail(fields.title === undefined ? "saved" : "nameSaved") });
+      setNotice({ area: noticeArea, text: detail(noticeArea === "name" ? "nameSaved" : "saved") });
       return true;
     } catch {
-      setNotice({ area: "settings", text: detail("saveFailed"), error: true });
+      setNotice({ area: noticeArea, text: detail("saveFailed"), error: true });
       return false;
     } finally {
       setBusy(false);
@@ -69,11 +78,11 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
     if (!canControl || busy) return;
     const title = titleDraft.trim();
     if (!title) {
-      setNotice({ area: "settings", text: t("list.editTitleRequired"), error: true });
+      setNotice({ area: "name", text: t("list.editTitleRequired"), error: true });
       return;
     }
 
-    if (await save({ title })) setEditing(false);
+    if (await save({ title })) finishEditing();
   }
 
   async function copyCode() {
@@ -105,7 +114,42 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1 basis-64">
             <p className="mb-1 mt-0 text-sm font-semibold text-slate-700">{t(space.schoolId == null ? "areas.privateRoom" : "areas.schoolRoom")}</p>
-            <h1 className="m-0 break-words text-2xl font-semibold text-slate-950 sm:text-3xl">{title}</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="m-0 min-w-0 break-words text-2xl font-semibold text-slate-950 sm:text-3xl">{title}</h1>
+              {canControl ? (
+                <button
+                  ref={editNameButton}
+                  type="button"
+                  aria-label={detail("editRoomName")}
+                  aria-expanded={editing}
+                  title={detail("editRoomName")}
+                  disabled={busy}
+                  onClick={editing ? cancelEditing : startEditing}
+                  className={actionClass + " w-10 shrink-0 !p-0"}
+                >
+                  <Pencil aria-hidden="true" className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
+            {canControl && editing ? (
+              <form onSubmit={(event) => { event.preventDefault(); void saveTitle(); }} className="mt-3 space-y-2">
+                <label htmlFor="space-title" className="block text-sm font-semibold text-slate-900">{t("list.editTitleLabel")}</label>
+                <input
+                  id="space-title"
+                  value={titleDraft}
+                  onChange={(event) => setTitleDraft(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === "Escape" && !busy) cancelEditing(); }}
+                  disabled={busy}
+                  autoFocus
+                  className="box-border min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-emerald-700 sm:max-w-sm"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" disabled={busy} className={actionClass}>{t(busy ? "list.savingTitle" : "list.saveTitle")}</button>
+                  <button type="button" disabled={busy} onClick={cancelEditing} className={actionClass}>{t("list.cancelEditTitle")}</button>
+                </div>
+              </form>
+            ) : null}
+            {renderNotice("name")}
           </div>
           <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-solid border-emerald-200 bg-emerald-50 px-3 py-2">
             <div className="min-w-0">
@@ -145,61 +189,25 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
           </div>
         </details>
 
-        {canControl || canSetLessonAiFeedbackPolicy || canDelete ? (
-          <details className="group rounded-xl border border-solid border-slate-200 bg-slate-50">
-            <summary className={summaryClass}>
-              <Settings2 aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-800" />
-              {detail("title")}
-              <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 shrink-0 group-open:rotate-180" />
+        {canSetLessonAiFeedbackPolicy ? (
+          <details className="group">
+            <summary className={actionClass + " w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
+              <Settings2 aria-hidden="true" className="h-4 w-4 text-emerald-800" />
+              {detail("aiSettings")}
+              <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180" />
             </summary>
-            <div className="border-0 border-t border-solid border-slate-200 p-3">
-              {canControl ? (
-                editing ? (
-                  <form onSubmit={(event) => { event.preventDefault(); void saveTitle(); }} className="space-y-2">
-                    <label htmlFor="space-title" className="block text-sm font-semibold text-slate-900">{t("list.editTitleLabel")}</label>
-                    <input
-                      id="space-title"
-                      value={titleDraft}
-                      onChange={(event) => setTitleDraft(event.target.value)}
-                      onKeyDown={(event) => { if (event.key === "Escape" && !busy) cancelEditing(); }}
-                      disabled={busy}
-                      autoFocus
-                      className="box-border min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-emerald-700 sm:max-w-sm"
-                    />
-                    <div className="flex flex-wrap gap-2">
-                      <button type="submit" disabled={busy} className={actionClass}>{t(busy ? "list.savingTitle" : "list.saveTitle")}</button>
-                      <button type="button" disabled={busy} onClick={cancelEditing} className={actionClass}>{t("list.cancelEditTitle")}</button>
-                    </div>
-                  </form>
-                ) : (
-                  <button type="button" onClick={() => { setTitleDraft(roomName); setEditing(true); setNotice(null); }} className={actionClass}>
-                    {detail("editRoomName")}
-                  </button>
-                )
-              ) : null}
-
-              {canSetLessonAiFeedbackPolicy ? (
-                <div className="grid gap-2 pt-3">
-                  <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                    <input type="checkbox" checked={lessonAiFeedbackDisabled} disabled={busy}
-                      onChange={(event) => void save({ lessonAiFeedbackDisabled: event.target.checked })} />
-                    {detail("disableLessonAiFeedback")}
-                  </label>
-                  <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-                    <input type="checkbox" checked={writingAiDisabled} disabled={busy}
-                      onChange={(event) => void save({ writingAiDisabled: event.target.checked })} />
-                    {detail("disableWritingAi")}
-                  </label>
-                </div>
-              ) : null}
-
-              {canDelete ? (
-                <div className={`flex flex-wrap items-center justify-between gap-3 ${canControl ? "mt-3 border-0 border-t border-solid border-slate-200 pt-3" : ""}`}>
-                  <p className="m-0 text-sm text-slate-600">{t("deletion.requirement")}</p>
-                  <SpaceDeletionAction spaceId={spaceId} title={title} onChanged={() => router.push(spacesHref)} />
-                </div>
-              ) : null}
-              {renderNotice("settings")}
+            <div className="mt-2 grid gap-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                <input type="checkbox" checked={lessonAiFeedbackDisabled} disabled={busy}
+                  onChange={(event) => void save({ lessonAiFeedbackDisabled: event.target.checked })} />
+                {detail("disableLessonAiFeedback")}
+              </label>
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                <input type="checkbox" checked={writingAiDisabled} disabled={busy}
+                  onChange={(event) => void save({ writingAiDisabled: event.target.checked })} />
+                {detail("disableWritingAi")}
+              </label>
+              {renderNotice("ai")}
             </div>
           </details>
         ) : null}

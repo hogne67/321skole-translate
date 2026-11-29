@@ -161,7 +161,7 @@
     "administration": {
       "disableLessonAiFeedback": "Turn off AI feedback suggestions for Lessons submissions in this Space",
       "disableWritingAi": "Turn off AI help and AI suggestions for writing activities in this Space",
-      "title": "Room settings",
+      "aiSettings": "AI settings",
       "accessTitle": "Share room",
       "acceptNewStudents": "Allow new students to join",
       "ownerOnly": "Only the owner or an administrator can change the name and access settings.",

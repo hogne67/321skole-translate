@@ -161,7 +161,7 @@
     "administration": {
       "disableLessonAiFeedback": "Slå av KI-forslag på Lessons-besvarelser i dette rommet",
       "disableWritingAi": "Slå av KI-hjelp og KI-forslag for skriveaktiviteter i dette rommet",
-      "title": "Rominnstillinger",
+      "aiSettings": "KI-innstillinger",
       "accessTitle": "Del rommet",
       "acceptNewStudents": "Tillat nye elever å bli med",
       "ownerOnly": "Bare eieren eller en administrator kan endre navn og tilgang.",
