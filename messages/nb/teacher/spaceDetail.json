@@ -159,8 +159,11 @@
       "label": "Frist"
     },
     "administration": {
-      "disableLessonAiFeedback": "Slå av KI-forslag på Lessons-besvarelser i dette rommet",
-      "disableWritingAi": "Slå av KI-hjelp og KI-forslag for skriveaktiviteter i dette rommet",
+      "lessonAiFeedback": "KI-forslag til Lessons-besvarelser",
+      "writingAi": "KI-hjelp og KI-forslag i skriveaktiviteter",
+      "aiOn": "På",
+      "aiOff": "Av",
+      "aiSchoolPolicy": "Valgene gjelder dette rommet. Skolens KI-innstillinger kan fortsatt begrense bruken.",
       "aiSettings": "KI-innstillinger",
       "accessTitle": "Del rommet",
       "acceptNewStudents": "Tillat nye elever å bli med",

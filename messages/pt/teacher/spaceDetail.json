@@ -159,8 +159,11 @@
       "label": "Prazo"
     },
     "administration": {
-      "disableLessonAiFeedback": "Desativar sugestões de feedback por IA para entregas do Lessons neste espaço",
-      "disableWritingAi": "Desativar a ajuda e as sugestões de IA para atividades de escrita neste espaço",
+      "lessonAiFeedback": "Sugestões de feedback por IA para entregas do Lessons",
+      "writingAi": "Ajuda e sugestões de IA para atividades de escrita",
+      "aiOn": "Ligado",
+      "aiOff": "Desligado",
+      "aiSchoolPolicy": "Estas definições aplicam-se a este espaço. As definições de IA da escola podem limitar a sua utilização.",
       "aiSettings": "Definições de IA",
       "accessTitle": "Compartilhar sala",
       "acceptNewStudents": "Permitir a entrada de novos alunos",

@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronDown, Copy, Pencil, Printer, Settings2, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Copy, Pencil, Printer, Settings2, Users } from "lucide-react";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
 import SpaceJoinLinks from "./SpaceJoinLinks";
@@ -18,6 +18,50 @@ import type { TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 
 const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 type Notice = { area: "code" | "name" | "ai"; text: string; error?: boolean };
+
+function RoomAiSetting({ label, settingDisabled, busy, onChange }: {
+  label: string;
+  settingDisabled: boolean;
+  busy: boolean;
+  onChange: (disabled: boolean) => void;
+}) {
+  const detail = useTranslations("spaceDetail.administration");
+  const name = useId();
+  const options = [
+    { label: detail("aiOn"), value: false, selectedClass: "border-emerald-800 bg-emerald-800 text-white" },
+    { label: detail("aiOff"), value: true, selectedClass: "border-slate-800 bg-slate-800 text-white" },
+  ];
+
+  return (
+    <fieldset aria-disabled={busy} className="m-0 flex min-w-0 flex-col justify-end rounded-lg border border-solid border-slate-200 bg-white px-3 pb-3 pt-1.5">
+      <legend className="px-1 text-sm font-semibold text-slate-900">{label}</legend>
+      <div className="grid w-full max-w-52 grid-cols-2 gap-2">
+        {options.map(({ label: optionLabel, value, selectedClass }) => {
+          const selected = settingDisabled === value;
+          return (
+            <label key={optionLabel} className={busy ? "cursor-wait" : "cursor-pointer"}>
+              <input
+                className="peer sr-only"
+                type="radio"
+                name={name}
+                checked={selected}
+                onClick={(event) => { if (busy) event.preventDefault(); }}
+                onChange={() => onChange(value)}
+              />
+              <span className={
+                "flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-solid px-2 py-1 text-sm font-semibold peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-700 "
+                + (selected ? selectedClass : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100")
+              }>
+                <Check aria-hidden="true" className={selected ? "h-4 w-4" : "invisible h-4 w-4"} />
+                {optionLabel}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 export default function SpaceAdministration({ spaceId, space, area, canControl, canSetLessonAiFeedbackPolicy, isOwner }: {
   spaceId: string;
@@ -200,17 +244,24 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
             {detail("aiSettings")}
             <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180" />
           </summary>
-          <div className="mt-2 grid gap-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-              <input type="checkbox" checked={lessonAiFeedbackDisabled} disabled={busy}
-                onChange={(event) => void save({ lessonAiFeedbackDisabled: event.target.checked })} />
-              {detail("disableLessonAiFeedback")}
-            </label>
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
-              <input type="checkbox" checked={writingAiDisabled} disabled={busy}
-                onChange={(event) => void save({ writingAiDisabled: event.target.checked })} />
-              {detail("disableWritingAi")}
-            </label>
+          <div className="mt-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+            {space.schoolId != null ? (
+              <p className="mb-3 mt-0 text-sm text-slate-700">{detail("aiSchoolPolicy")}</p>
+            ) : null}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <RoomAiSetting
+                label={detail("lessonAiFeedback")}
+                settingDisabled={lessonAiFeedbackDisabled}
+                busy={busy}
+                onChange={(disabled) => void save({ lessonAiFeedbackDisabled: disabled })}
+              />
+              <RoomAiSetting
+                label={detail("writingAi")}
+                settingDisabled={writingAiDisabled}
+                busy={busy}
+                onChange={(disabled) => void save({ writingAiDisabled: disabled })}
+              />
+            </div>
             {renderNotice("ai")}
           </div>
         </details>

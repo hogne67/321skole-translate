@@ -159,8 +159,11 @@
       "label": "Due date"
     },
     "administration": {
-      "disableLessonAiFeedback": "Turn off AI feedback suggestions for Lessons submissions in this Space",
-      "disableWritingAi": "Turn off AI help and AI suggestions for writing activities in this Space",
+      "lessonAiFeedback": "AI feedback suggestions for Lessons submissions",
+      "writingAi": "AI help and suggestions for writing activities",
+      "aiOn": "On",
+      "aiOff": "Off",
+      "aiSchoolPolicy": "These settings apply to this room. The school's AI settings can still restrict use.",
       "aiSettings": "AI settings",
       "accessTitle": "Share room",
       "acceptNewStudents": "Allow new students to join",
