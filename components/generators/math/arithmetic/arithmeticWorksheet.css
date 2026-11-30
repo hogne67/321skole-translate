@@ -251,5 +251,5 @@
   .arithmetic-grid-task, .arithmetic-vertical-task, .arithmetic-visual-task, .arithmetic-answer-key > div > div { break-inside: avoid; }
   .arithmetic-answer-key { break-before: page; margin-top: 0 !important; }
   .arithmetic-answer-key > div { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px 8px !important; }
-  .arithmetic-answer-key > div > div { padding: 4px 6px !important; font-size: 10px !important; line-height: 1.2 !important; border-radius: 4px !important; }
+  .arithmetic-answer-key > div > div { padding: 3px 6px !important; font-size: 10px !important; line-height: 1.2 !important; border-radius: 4px !important; }
 }
