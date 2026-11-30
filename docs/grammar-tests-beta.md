@@ -2,13 +2,15 @@
 
 Entry: `/{locale}/tools/grammar-tests`, linked from the assessment overview.
 
-The separate **Grammatikkøving** card on `/{locale}/tools` opens the same editor with `?preset=og-aa`. This directly opens a fresh, editable Bokmål set of ten **Og eller å** sentences (five of each answer), with explanations and no generation request. It uses the normal save, print, Space and submission format. Existing `?edit=` links take precedence over the preset. An open set is never reset by the ready-set choice: a fresh copy opens in a new tab. Theme-based AI generation remains a separate, expandable choice with all existing levels and task modes. See [the local preview acceptance note](prosjekt/kartlegging-og-prover.md).
+The **Grammatikk og rettskriving** card on `/{locale}/tools` opens the existing editor's controls. Choose practice language, area, topic, level and item count; then **Hent oppgaveark** or **Lag med KI**. No sentences open automatically, including through older `?preset=og-aa` links. Existing `?edit=` links still restore saved content. A new worksheet opens in a separate tab to preserve the current draft. See [local version 2 acceptance](prosjekt/grammatikk-rettskriving-lokal-v2.md).
 
-The first version generates exactly ten Norwegian Bokmål gap sentences. Choose mixed og/å and den/det (five of each), either word pair alone, verb forms, or noun forms. A1 Start–C2 changes vocabulary and surrounding syntax; these focused exercises do not establish a learner's CEFR level.
+The default is twelve Norwegian Bokmål gap sentences, with ten and fifteen also supported. Spelling offers og/å; grammar offers den/det, verb forms, noun forms and mixed word choices. Ready worksheets are explicitly A2; other levels use AI rather than relabelling an A2 worksheet. A1 Start–C2 changes vocabulary and surrounding syntax; these focused exercises do not establish a learner's CEFR level. Bokmål is currently the only available content-language package, independently of whether the interface uses Norwegian, English or Portuguese. Further languages require their own rules, targets and reviewed content; punctuation is not offered yet.
+
+The item-count allowlist is shared within grammar validation. Generation schemas, target banks, reconstruction and independent review all use the exact requested count. Existing clients which omit `count` retain ten; the new editor explicitly sends twelve by default. Mixed sets have ceil(count/2) og/å items and floor(count/2) den/det items. Saved data retains the existing `grammar_test`, version 1 and MCQ structure.
 
 `lib/grammarTests/targets.ts` supplies reviewed forms and grammatical frames. Generation writes context and explanations. A separate semantic review must accept every item, including all distractors and explanations. Invalid structures, duplicate sentences and failed reviews are rejected. The request has a 110-second total deadline and at most two attempts. Only accepted generation consumes the existing assessment quota.
 
-The teacher can edit all ten items, preview dropdowns, and print a learner sheet and separate key. Teacher edits require teacher review. Learner-preview answers stay in component state.
+The teacher can edit every item, preview dropdowns, and print a learner sheet and separate key. Teacher edits require teacher review. Learner-preview answers stay in component state.
 
 Optional audio is off for existing and newly generated tests. The teacher enables it before saving and sharing. `grammarAudioEnabled` is copied into the Space assignment snapshot; changing the original requires saving and sharing again. The teacher's submission view shows whether audio was allowed.
 
@@ -25,7 +27,10 @@ To collect answers: save → share to Space → pupil selects answers → Send t
 Verification:
 
 - `node --import tsx --test lib/grammarTests/grammar.test.tsx lib/readingTests/print.test.tsx lib/listeningTests/listening.test.tsx lib/listeningTests/start.test.tsx`
+- Version 2 count/catalogue coverage: `node --import tsx --test lib/grammarTests/practice.test.tsx`.
 - Integration tests require an isolated Firestore emulator on `127.0.0.1:8286`, `GOOGLE_CLOUD_PROJECT=demo-grammar-beta-local` and `node --conditions=react-server --import tsx --test lib/grammarTests/spaces.integration.test.ts`.
 - Browser QA covers generation, save/reopen, sharing controls, dropdown marking, mobile width and print output. Synthetic live-generation checks cover all three modes and A1 Start/C2.
 
 To extend: add a focus, its labels, a target bank and validation rules; retain a unique answer and independent review. Additional languages need their own grammar rules and target banks.
+
+Rollback for version 2 must retain a reader accepting twelve and fifteen items. The local compatibility revision is `65154ac053ff8d7e763503f5c1b1ceb9e50a33fb`; reverting directly to `e4ee950` would leave new sets unreadable in the editor. Select an equivalent verified compatibility point before any eventual production rollout.

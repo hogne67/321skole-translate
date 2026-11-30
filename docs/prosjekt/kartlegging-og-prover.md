@@ -1,5 +1,7 @@
 # Kartlegging og prøver – lokal forhåndsvisning av Grammatikkøving
 
+Dette notatet gjelder første lokale versjon. [Andre lokale versjon: Grammatikk og rettskriving](grammatikk-rettskriving-lokal-v2.md) erstatter direkteåpningen og ti som standard med valg av innhold og tolv oppgaver.
+
 Ansvarlig spor: Kartlegging og prøver. Avgrenset eierleveranse 30. november 2026, koordinert av hovedsporet. Grunnlag: verifisert GitHub-master `e4ee950bcc4152530e50a16f9efb414409175851`. Egen arbeidskopi og gren `codex/grammar-practice-preview-20261130`. Endringen er bare en lokal forhåndsvisning; ingen push eller produksjonssetting inngår.
 
 ## Leveranse og aksept

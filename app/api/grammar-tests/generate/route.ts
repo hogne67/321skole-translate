@@ -6,8 +6,8 @@ import { getRequestUserContext } from "@/lib/readingTests/generate.server";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { emailVerificationRequiredWebResponse } from "@/lib/emailVerificationGuard";
 import { getFeatureStatusAdmin,consumeFeatureAdmin } from "@/lib/featureGuardAdmin";
-import { GRAMMAR_FOCUSES,GRAMMAR_LEVELS,type GrammarFocus,type GrammarLevel } from "@/lib/grammarTests/types";
-import { GENERATION_SCHEMA,GENERATION_INSTRUCTIONS,LEVEL_GUIDANCE,REVIEW_SCHEMA,REVIEW_INSTRUCTIONS,parseGenerated,reviewAccepted } from "@/lib/grammarTests/generation";
+import { GRAMMAR_FOCUSES,GRAMMAR_LEVELS,validGrammarTaskCount,type GrammarFocus,type GrammarLevel } from "@/lib/grammarTests/types";
+import { generationSchema,generationInstructions,LEVEL_GUIDANCE,reviewSchema,REVIEW_INSTRUCTIONS,parseGenerated,reviewAccepted } from "@/lib/grammarTests/generation";
 export const runtime="nodejs";
 export const maxDuration=120;
 export async function POST(req:Request){
@@ -17,17 +17,20 @@ export async function POST(req:Request){
     if(!(await getFeatureStatusAdmin({...user,feature:"producer_create_reading_test"})).allowed)return Response.json({error:"Prøvegeneratoren er ikke tilgjengelig for kontoen nå."},{status:403});
     const raw=await req.text();if(raw.length>8000)return Response.json({error:"For lang forespørsel."},{status:413});
     let body;try{body=JSON.parse(raw);}catch{return Response.json({error:"Ugyldig forespørsel."},{status:400});}
-    if(!body||!GRAMMAR_LEVELS.includes(body.level)||!GRAMMAR_FOCUSES.includes(body.focus)||typeof body.topic!=="string"||body.topic.length>1500)return Response.json({error:"Velg nivå og oppgavetype."},{status:400});
+    if(!body||!GRAMMAR_LEVELS.includes(body.level)||!GRAMMAR_FOCUSES.includes(body.focus)||typeof body.topic!=="string"||body.topic.length>1500||body.language!==undefined&&body.language!=="nb")return Response.json({error:"Velg bokmål, nivå og emne."},{status:400});
+    // Requests from an older editor omit count; preserve their ten-item contract.
+    const count=body.count===undefined?10:body.count;
+    if(!validGrammarTaskCount(count))return Response.json({error:"Velg 10, 12 eller 15 oppgaver."},{status:400});
     const level=body.level as GrammarLevel,focus=body.focus as GrammarFocus,topic=body.topic.trim();
     if(!process.env.OPENAI_API_KEY)return Response.json({error:"Generatoren er midlertidig utilgjengelig."},{status:503});
     deadline=AbortSignal.timeout(110_000);const signal=AbortSignal.any([req.signal,deadline]),client=new OpenAI({maxRetries:0});
     let correction="",previousDraft:unknown=null;
     for(let attempt=0;attempt<2;attempt++){
-      const generated=await client.responses.create({store:false,model:"gpt-5-mini",reasoning:{effort:"low"},max_output_tokens:6500,text:{format:{type:"json_schema",name:"grammar_test",strict:true,schema:GENERATION_SCHEMA}},input:[{role:"system",content:GENERATION_INSTRUCTIONS},{role:"user",content:JSON.stringify({level,levelGuidance:LEVEL_GUIDANCE[level],focus,topic,targets:grammarTargets(level,focus),previousDraft,correction})}]},{signal,timeout:45_000,maxRetries:0});
+      const generated=await client.responses.create({store:false,model:"gpt-5-mini",reasoning:{effort:"low"},max_output_tokens:Math.ceil(6500*count/10),text:{format:{type:"json_schema",name:"grammar_test",strict:true,schema:generationSchema(count)}},input:[{role:"system",content:generationInstructions(count)},{role:"user",content:JSON.stringify({level,levelGuidance:LEVEL_GUIDANCE[level],focus,topic,count,targets:grammarTargets(level,focus,count),previousDraft,correction})}]},{signal,timeout:45_000,maxRetries:0});
       let packet;try{packet=JSON.parse(generated.output_text);}catch{correction="Return complete valid JSON.";continue;}
       previousDraft=packet;
-      const test=parseGenerated(packet,level,focus,topic);if(!test){correction="Copy each exact supplied frame into its matching sentence, including the ___ gap. Return ten distinct complete sentences in target order.";continue;}
-      const reviewed=await client.responses.create({store:false,model:"gpt-5-mini",reasoning:{effort:"low"},max_output_tokens:8500,text:{format:{type:"json_schema",name:"grammar_review",strict:true,schema:REVIEW_SCHEMA}},input:[{role:"system",content:REVIEW_INSTRUCTIONS},{role:"user",content:JSON.stringify({test,levelGuidance:LEVEL_GUIDANCE[level]})}]},{signal,timeout:55_000,maxRetries:0});
+      const test=parseGenerated(packet,level,focus,topic,count);if(!test){correction=`Copy each exact supplied frame into its matching sentence, including the ___ gap. Return ${count} distinct complete sentences in target order.`;continue;}
+      const reviewed=await client.responses.create({store:false,model:"gpt-5-mini",reasoning:{effort:"low"},max_output_tokens:Math.ceil(8500*count/10),text:{format:{type:"json_schema",name:"grammar_review",strict:true,schema:reviewSchema(count)}},input:[{role:"system",content:REVIEW_INSTRUCTIONS},{role:"user",content:JSON.stringify({test,levelGuidance:LEVEL_GUIDANCE[level]})}]},{signal,timeout:55_000,maxRetries:0});
       let audit;try{audit=JSON.parse(reviewed.output_text);}catch{audit=null;}
       if(!reviewAccepted(audit,test.tasks.map(task=>task.id))){correction=`Fix every problem found by the independent reviewer: ${reviewed.output_text}`;continue;}
       signal.throwIfAborted();await consumeFeatureAdmin({uid:user.uid,feature:"producer_create_reading_test"});

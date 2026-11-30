@@ -1,10 +1,24 @@
 .grammar-entry-links { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:baseline; }
-.grammar-source-choices > article { background:white; padding:18px; border:1px solid #c5d7e8; border-radius:11px; }
-.grammar-source-choices > article p { margin:8px 0 16px; font-size:14px; color:#52647b; }
-.grammar-ai-settings { margin-top:20px; padding-top:20px; border-top:1px solid #c5d7e8; }
+.grammar-tool:has(.grammar-workbench) { max-width:1400px; }
+.grammar-workbench { display:grid; grid-template-columns:minmax(290px,350px) minmax(0,1fr); gap:24px; align-items:start; }
+.grammar-tool .grammar-workbench .grammar-panel { margin:0 0 20px; }
+.grammar-settings { position:sticky; top:20px; }
+.grammar-selection { border:0; padding:0; margin:0; min-width:0; }
+.grammar-selection > label,.grammar-selection .grammar-grid { margin-top:16px; }
+.grammar-selection select,.grammar-selection textarea { width:100%; }
+.grammar-selection .grammar-help { margin:8px 0; }
+.grammar-source-actions { display:grid; gap:10px; }
+.grammar-open-status { margin-top:18px; font-size:14px; }
+.grammar-empty { text-align:center; min-height:260px; display:flex; flex-direction:column; justify-content:center; }
+.grammar-work-area { min-width:0; }
+.grammar-tool .grammar-settings .grammar-grid { gap:12px; }
+@media(max-width:900px) { .grammar-workbench { grid-template-columns:1fr; gap:0; } .grammar-settings { position:static; } }
 @media print {
   /* The shared Space picker hides app headers; retain the worksheet's own header. */
   .grammar-test-print-sheet .reading-test-sheet-header { display:block !important; }
-  .grammar-test-print-sheet[data-sheet="key"] .reading-test-sheet-header { padding-bottom:4mm; margin-bottom:4mm; }
-  .grammar-test-print-sheet[data-sheet="key"] .reading-test-sheet-task > td { padding-bottom:2mm; }
+  .grammar-test-print-sheet .reading-test-sheet-header { padding-bottom:4mm; margin-bottom:4mm; }
+  .grammar-test-print-sheet .reading-test-sheet-task > td { padding-bottom:2mm; }
+  .grammar-test-print-sheet[data-sheet="key"] { font-size:10pt; line-height:1.3; }
+  .grammar-test-print-sheet[data-sheet="key"] .reading-test-sheet-prompt { margin-bottom:1mm; }
+  .grammar-test-print-sheet[data-sheet="key"] .reading-test-sheet-task > td { padding-bottom:1.5mm; }
 }

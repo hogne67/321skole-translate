@@ -1,6 +1,8 @@
-import type { GrammarTest } from "./types";
+import {validGrammarTaskCount,type GrammarFocus,type GrammarTask,type GrammarTest} from "./types";
+import type { PracticeSelection } from "./catalog";
+import { PRACTICE_BANK } from "./practiceBank";
 
-export const GRAMMAR_PRACTICE_HREF = "/tools/grammar-tests?preset=og-aa";
+export { GRAMMAR_PRACTICE_HREF } from "./catalog";
 
 const OG_AA_SENTENCES = [
   { prompt: "Mina liker ___ lese før hun legger seg.", answer: "å", explanation: "Etter liker bruker vi her å foran infinitiven lese." },
@@ -13,14 +15,20 @@ const OG_AA_SENTENCES = [
   { prompt: "Barna gleder seg til ___ besøke bestemor.", answer: "å", explanation: "I uttrykket gleder seg til å besøke bruker vi infinitivsmerket å." },
   { prompt: "Jeg tar på meg jakken ___ går ut.", answer: "og", explanation: "Og binder sammen de to handlingene tar på meg jakken og går ut." },
   { prompt: "Både Sara ___ Amir kommer på besøk.", answer: "og", explanation: "Det faste uttrykket både … og binder sammen de to navnene." },
+  { prompt: "Det er hyggelig ___ spise sammen.", answer: "å", explanation: "Å står foran infinitiven spise." },
+  { prompt: "Vi trenger brød ___ melk til frokost.", answer: "og", explanation: "Og binder sammen varene brød og melk." },
+  { prompt: "Han prøver ___ åpne døren med nøkkelen.", answer: "å", explanation: "Etter prøver bruker vi her å foran infinitiven åpne." },
+  { prompt: "Søsteren min synger ___ spiller gitar.", answer: "og", explanation: "Og binder sammen handlingene synger og spiller gitar." },
+  { prompt: "De har lyst til ___ gå en tur.", answer: "å", explanation: "I uttrykket har lyst til å gå bruker vi infinitivsmerket å." },
 ] as const;
 
 /** A fresh editable copy in the ordinary grammar format; opening never generates or saves content. */
-export function createOgAaPractice(): GrammarTest {
+export function createOgAaPractice(count=12): GrammarTest {
+  if(!validGrammarTaskCount(count))throw Error("Ugyldig antall oppgaver.");
   return {
     version: 1, title: "Og eller å", language: "nb", level: "A2", focus: "og_aa",
     topic: "Og eller å i hverdagen", audioEnabled: false,
-    tasks: OG_AA_SENTENCES.map((sentence, index) => ({
+    tasks: OG_AA_SENTENCES.slice(0,count).map((sentence, index) => ({
       id: `og-aa-${index + 1}`, order: index + 1, type: "mcq", focus: "og_aa",
       prompt: sentence.prompt, options: index % 3 === 1 ? ["å", "og"] : ["og", "å"],
       correctAnswer: sentence.answer, explanation: sentence.explanation,
@@ -28,7 +36,14 @@ export function createOgAaPractice(): GrammarTest {
   };
 }
 
-export function initialGrammarPractice(params: Pick<URLSearchParams, "get">): GrammarTest | null {
-  // A saved-content link always wins, even if it also contains a preset parameter.
-  return !params.get("edit") && params.get("preset") === "og-aa" ? createOgAaPractice() : null;
+export function createPracticeWorksheet(selection: PracticeSelection): GrammarTest | null {
+  if(selection.language!=="nb"||selection.level!=="A2"||!validGrammarTaskCount(selection.count))return null;
+  if(selection.focus==="og_aa")return createOgAaPractice(selection.count);
+  const makeTasks=(focus:Exclude<GrammarFocus,"og_aa"|"mixed_words">):GrammarTask[]=>PRACTICE_BANK[focus].map(([prompt,correctAnswer,explanation,...distractors],index)=>{
+    const options=focus==="den_det"?["den","det"]:[correctAnswer,...distractors],offset=[1,0,2,1,2,0,0,2,1,2,0,1,0,1,2][index]%options.length;
+    return {id:`${focus}-${index+1}`,order:index+1,type:"mcq",focus,prompt,correctAnswer,explanation,options:[...options.slice(offset),...options.slice(0,offset)]};
+  });
+  const bank=selection.focus==="mixed_words"?[...createOgAaPractice().tasks.slice(0,Math.ceil(selection.count/2)),...makeTasks("den_det").slice(0,Math.floor(selection.count/2))]:makeTasks(selection.focus).slice(0,selection.count);
+  const titles:Record<GrammarFocus,string>={og_aa:"Og eller å",den_det:"Den eller det",verb:"Riktig form av verbet",noun:"Riktig form av substantivet",mixed_words:"Blandet ordvalg"};
+  return {version:1,title:titles[selection.focus],language:"nb",level:"A2",focus:selection.focus,topic:"Hverdag",audioEnabled:false,tasks:bank.map((task,index)=>({...task,order:index+1}))};
 }
