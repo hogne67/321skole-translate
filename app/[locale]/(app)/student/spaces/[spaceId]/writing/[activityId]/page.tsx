@@ -26,7 +26,7 @@ import { ensureAnonymousUser } from "@/lib/anonAuth";
 import { authedPost } from "@/lib/authedPost";
 import { getStudentSpaceMembership } from "@/lib/studentSpaceMembership";
 import { SubmissionWriteError, validateStoredStudentSubmission, writingClientIdentity } from "@/lib/security/studentSubmissionPolicy";
-import { lastStudentSubmissionUpdate } from "@/lib/studentContentTasks";
+import { lastStudentSubmissionUpdate, watchStudentTaskSubmissions } from "@/lib/studentContentTasks";
 import { readEffectiveSpaceAiPolicy } from "@/lib/security/spaceAiPolicy.client";
 import type {
   WritingActivity,
@@ -588,8 +588,17 @@ export default function StudentWritingActivityPage() {
     const activeParticipantId = participantId || uid;
     if (!uid || !activeParticipantId || transferredAccount === null) return;
 
-    const canonicalId = `${spaceId}_${activityId}_${activeParticipantId}`;
-    const legacyOwnId = `${spaceId}_${activityId}_${uid}`;
+    const ownsSubmission = (id: string, data: Record<string, unknown>) => {
+      try {
+        validateStoredStudentSubmission(data, {
+          kind: "writingActivities", spaceId, activityId, submissionId: id, uid, participantId: activeParticipantId,
+        });
+        return true;
+      } catch (error) {
+        if (error instanceof SubmissionWriteError) return false;
+        throw error;
+      }
+    };
     setSubmissionBinding(null);
     if (transferredAccount) {
       setHistoryStatus("loading");
@@ -599,17 +608,7 @@ export default function StudentWritingActivityPage() {
         { includeMetadataChanges: true },
         (snapshot) => {
           if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
-          const owned = snapshot.docs.filter(row => {
-            try {
-              validateStoredStudentSubmission(row.data(), {
-                kind: "writingActivities", spaceId, activityId, submissionId: row.id, uid, participantId: activeParticipantId,
-              });
-              return true;
-            } catch (error) {
-              if (error instanceof SubmissionWriteError) return false;
-              throw error;
-            }
-          });
+          const owned = snapshot.docs.filter((row) => ownsSubmission(row.id, row.data()));
           const latest = owned.sort((a, b) =>
             lastStudentSubmissionUpdate(b.data()) - lastStudentSubmissionUpdate(a.data()))[0];
           if (latest) applySubmissionData(latest.data() as WritingSubmissionDoc, latest.id);
@@ -618,29 +617,10 @@ export default function StudentWritingActivityPage() {
         () => setHistoryStatus("error"),
       );
     }
-    const ids = Array.from(new Set([canonicalId, legacyOwnId]));
-    const snaps = new Map<string, WritingSubmissionDoc | null>();
-
-    const applyBest = () => {
-      const data = snaps.get(canonicalId) ?? snaps.get(legacyOwnId);
-      if (data) applySubmissionData(data, snaps.get(canonicalId) ? canonicalId : legacyOwnId);
-    };
-
-    const unsubs = ids.map((submissionId) => {
-      const ref = doc(db, "spaces", spaceId, "writingActivities", activityId, "submissions", submissionId);
-      return onSnapshot(
-        ref,
-        (snap) => {
-          snaps.set(submissionId, snap.exists() ? (snap.data() as WritingSubmissionDoc) : null);
-          applyBest();
-        },
-        () => {
-          // Draft loading should not block writing.
-        }
-      );
+    return watchStudentTaskSubmissions(db, { spaceId, participantId: activeParticipantId }, uid, "writingActivities", activityId, (submissions) => {
+      const latest = submissions.find(({ id, data }) => ownsSubmission(id, data));
+      if (latest) applySubmissionData(latest.data as WritingSubmissionDoc, latest.id);
     });
-
-    return () => unsubs.forEach((unsub) => unsub());
   }, [activityId, participantId, spaceId, transferredAccount, uid]);
 
   const rooms = activity?.rooms ?? EMPTY_ROOMS;

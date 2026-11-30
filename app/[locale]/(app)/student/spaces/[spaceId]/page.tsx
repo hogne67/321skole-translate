@@ -28,7 +28,13 @@ import { getStudentSpaceMembership } from "@/lib/studentSpaceMembership";
 import SpacePupilIdentity from "@/components/SpacePupilIdentity";
 import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
-import { hasStudentWorkFeedback } from "@/lib/studentContentTasks";
+import {
+  getStudentTaskActionKey,
+  getStudentTaskStatus,
+  hasStudentWorkFeedback,
+  watchStudentTaskSubmissions,
+  type StudentContentTask,
+} from "@/lib/studentContentTasks";
 import { getSubmissionStatus } from "@/lib/submissions/status";
 
 const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
@@ -189,14 +195,16 @@ function assignmentSnippet(d: AssignmentDoc) {
   return s.length > 140 ? `${s.slice(0, 140)}…` : s;
 }
 
-function isArchived(d: AssignmentDoc) {
-  return d.archived === true || String(d.status ?? "").toLowerCase() === "archived";
+function isArchivedTask(task: SpaceTaskItem) {
+  return String(task.data.status ?? "").toLowerCase() === "archived" ||
+    (task.kind === "assignment" && task.data.archived === true);
 }
 
 type SpaceSubRow = {
   id: string;
   assignmentId: string;
   status: ReturnType<typeof normalizeStatus>;
+  taskStatus: StudentContentTask["status"];
   updatedAtMs: number;
   createdAtMs: number;
   title: string | null;
@@ -211,6 +219,7 @@ type WritingSubRow = {
   id: string;
   activityId: string;
   status: string;
+  taskStatus: StudentContentTask["status"];
   updatedAtMs: number;
   createdAtMs: number;
   hasTeacherMessage: boolean;
@@ -257,6 +266,7 @@ function writingSubRowFromData(
     id,
     activityId,
     status: normalizeWritingStatus(data.status),
+    taskStatus: getStudentTaskStatus(data),
     updatedAtMs: toMillisAny(data.updatedAt) || toMillisAny(data.createdAt),
     createdAtMs: toMillisAny(data.createdAt),
     hasTeacherMessage: hasStudentWorkFeedback(data),
@@ -272,11 +282,13 @@ function spaceSubRowFromData(
 
   const assignmentId = safeString(data.assignmentId) ?? "";
   if (!assignmentId) return null;
+  const status = getSubmissionStatus(data);
 
   return {
     id,
     assignmentId,
-    status: normalizeStatus(getSubmissionStatus(data)),
+    status: normalizeStatus(status),
+    taskStatus: getStudentTaskStatus({ status, submittedAt: data.submittedAt }),
     updatedAtMs: toMillisAny(data.updatedAt) || toMillisAny(data.createdAt),
     createdAtMs: toMillisAny(data.createdAt),
     title: safeString(data.title) ?? null,
@@ -291,6 +303,7 @@ function spaceSubRowFromData(
 export default function StudentSpaceDetailPage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const t = useTranslations("studentspaceDetail");
+  const allMessages = useTranslations();
   const locale = useLocale();
 
   const { user } = useUserProfile();
@@ -309,8 +322,8 @@ export default function StudentSpaceDetailPage() {
   const [subsLoading, setSubsLoading] = useState(true);
   const [subsErr, setSubsErr] = useState<string | null>(null);
   const [subs, setSubs] = useState<SpaceSubRow[]>([]);
-  const [nestedSubs, setNestedSubs] = useState<SpaceSubRow[]>([]);
-  const [writingSubs, setWritingSubs] = useState<WritingSubRow[]>([]);
+  const [nestedSubs, setNestedSubs] = useState<ReadonlyMap<string, SpaceSubRow[]>>(new Map());
+  const [writingSubs, setWritingSubs] = useState<ReadonlyMap<string, WritingSubRow[]>>(new Map());
   const [loadedIdentity, setLoadedIdentity] = useState<{ uid: string; spaceId: string; participantId: string } | null>(null);
   const currentParticipantId = loadedIdentity?.uid === uid && loadedIdentity.spaceId === spaceId
     ? loadedIdentity.participantId : null;
@@ -498,7 +511,7 @@ export default function StudentSpaceDetailPage() {
     if (!uid) {
       setSubsLoading(false);
       setSubs([]);
-      setNestedSubs([]);
+      setNestedSubs(new Map());
       setLoadedIdentity(null);
       return () => { };
     }
@@ -584,128 +597,59 @@ export default function StudentSpaceDetailPage() {
   }, [spaceId, uid, t]);
 
   useEffect(() => {
-    setNestedSubs([]);
+    setNestedSubs(new Map());
 
     if (!uid || !currentParticipantId || assignments.length === 0) {
       return () => { };
     }
 
-    let cancelled = false;
-    const buckets = new Map<string, SpaceSubRow>();
+    const buckets = new Map<string, SpaceSubRow[]>();
     const unsubs: Array<() => void> = [];
 
     try {
       const dbx = requireDb(db);
-      const identityIds = Array.from(new Set([currentParticipantId, uid].filter(Boolean)));
-
-      const applyBuckets = () => {
-        if (cancelled) return;
-        const out = Array.from(buckets.values()).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
-        setNestedSubs(out);
-      };
-
+      const membership = { spaceId, participantId: currentParticipantId };
       for (const assignment of assignments) {
-        for (const identityId of identityIds) {
-          const subId = `${spaceId}_${assignment.id}_${identityId}`;
-          const ref = doc(dbx, "spaces", spaceId, "lessons", assignment.id, "submissions", subId);
-
-          unsubs.push(
-            onSnapshot(
-              ref,
-              (snap) => {
-                if (!snap.exists()) {
-                  buckets.delete(subId);
-                  applyBuckets();
-                  return;
-                }
-
-                const row = spaceSubRowFromData(
-                  snap.id,
-                  ((snap.data() as unknown) as Record<string, unknown>) ?? {},
-                  spaceId
-                );
-                if (row) buckets.set(subId, row);
-                else buckets.delete(subId);
-                applyBuckets();
-              },
-              () => {
-                buckets.delete(subId);
-                applyBuckets();
-              }
-            )
-          );
-        }
+        unsubs.push(watchStudentTaskSubmissions(dbx, membership, uid, "lessons", assignment.id, (submissions) => {
+          const rows = submissions.flatMap(({ id, data }) => {
+            const row = spaceSubRowFromData(id, { ...data, spaceId, assignmentId: assignment.id }, spaceId);
+            return row ? [row] : [];
+          });
+          buckets.set(assignment.id, rows);
+          setNestedSubs(new Map(buckets));
+        }));
       }
     } catch {
-      setNestedSubs([]);
+      setNestedSubs(new Map());
     }
 
-    return () => {
-      cancelled = true;
-      unsubs.forEach((fn) => fn());
-    };
+    return () => unsubs.forEach((unsubscribe) => unsubscribe());
   }, [spaceId, uid, currentParticipantId, assignments]);
 
   useEffect(() => {
-    setWritingSubs([]);
+    setWritingSubs(new Map());
 
     if (!uid || !currentParticipantId || writingActivities.length === 0) {
       return () => { };
     }
 
-    let cancelled = false;
-    const buckets = new Map<string, WritingSubRow>();
+    const buckets = new Map<string, WritingSubRow[]>();
     const unsubs: Array<() => void> = [];
 
     try {
       const dbx = requireDb(db);
-      const identityIds = Array.from(new Set([currentParticipantId, uid].filter(Boolean)));
-
-      const applyBuckets = () => {
-        if (cancelled) return;
-        const out = Array.from(buckets.values()).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
-        setWritingSubs(out);
-      };
-
+      const membership = { spaceId, participantId: currentParticipantId };
       for (const activity of writingActivities) {
-        for (const identityId of identityIds) {
-          const subId = `${spaceId}_${activity.id}_${identityId}`;
-          const ref = doc(dbx, "spaces", spaceId, "writingActivities", activity.id, "submissions", subId);
-
-          unsubs.push(
-            onSnapshot(
-              ref,
-              (snap) => {
-                if (!snap.exists()) {
-                  buckets.delete(subId);
-                  applyBuckets();
-                  return;
-                }
-
-                const row = writingSubRowFromData(
-                  snap.id,
-                  activity.id,
-                  ((snap.data() as unknown) as Record<string, unknown>) ?? {}
-                );
-                buckets.set(subId, row);
-                applyBuckets();
-              },
-              () => {
-                buckets.delete(subId);
-                applyBuckets();
-              }
-            )
-          );
-        }
+        unsubs.push(watchStudentTaskSubmissions(dbx, membership, uid, "writingActivities", activity.id, (submissions) => {
+          buckets.set(activity.id, submissions.map(({ id, data }) => writingSubRowFromData(id, activity.id, data)));
+          setWritingSubs(new Map(buckets));
+        }));
       }
     } catch {
-      setWritingSubs([]);
+      setWritingSubs(new Map());
     }
 
-    return () => {
-      cancelled = true;
-      unsubs.forEach((fn) => fn());
-    };
+    return () => unsubs.forEach((unsubscribe) => unsubscribe());
   }, [spaceId, uid, currentParticipantId, writingActivities]);
 
   const sortedAssignments = useMemo(() => {
@@ -772,17 +716,14 @@ export default function StudentSpaceDetailPage() {
     const activeTasks: SpaceTaskItem[] = [];
     const archivedTasks: SpaceTaskItem[] = [];
     for (const task of items) {
-      const archived = task.kind === "assignment"
-        ? isArchived(task.data)
-        : String(task.data.status ?? "").toLowerCase() === "archived";
-      (archived ? archivedTasks : activeTasks).push(task);
+      (isArchivedTask(task) ? archivedTasks : activeTasks).push(task);
     }
     return { activeTasks, archivedTasks };
   }, [sortedAssignments, sortedWritingActivities]);
 
   const latestByAssignment = useMemo(() => {
     const m = new Map<string, SpaceSubRow>();
-    for (const r of [...subs, ...nestedSubs].sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0))) {
+    for (const r of [...subs, ...[...nestedSubs.values()].flat()].sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0))) {
       if (!m.has(r.assignmentId)) m.set(r.assignmentId, r);
     }
     return m;
@@ -790,7 +731,7 @@ export default function StudentSpaceDetailPage() {
 
   const latestWritingByActivity = useMemo(() => {
     const m = new Map<string, WritingSubRow>();
-    for (const r of [...writingSubs].sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0))) {
+    for (const r of [...writingSubs.values()].flat().sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0))) {
       if (!m.has(r.activityId)) m.set(r.activityId, r);
     }
     return m;
@@ -928,6 +869,7 @@ export default function StudentSpaceDetailPage() {
   if (!space) return <div className="w-full py-4 text-sm text-slate-600">{t("loading")}</div>;
 
   const roomArchived = isSpaceRoomArchived(space);
+  const roomReadOnly = roomArchived || isSpaceRoomClosed(space);
   const historyTasks = roomArchived && currentParticipantId ? [...activeTasks, ...archivedTasks].filter((task) =>
     task.kind === "writing" ? latestWritingByActivity.has(task.id) : latestByAssignment.has(task.id)) : [];
   const studentTasks = roomArchived ? historyTasks : activeTasks;
@@ -936,8 +878,8 @@ export default function StudentSpaceDetailPage() {
     const writing = task.kind === "writing" ? task.data : null;
     const lesson = task.kind === "assignment" ? task.data : null;
     const title = safeString(task.data.title) ?? t(writing ? "writingStation.fallbackTitle" : "all.untitled");
-    const mine = lesson && uid ? latestByAssignment.get(task.id) : null;
-    const mineWriting = writing && uid ? latestWritingByActivity.get(task.id) : null;
+    const mine = lesson && currentParticipantId ? latestByAssignment.get(task.id) : null;
+    const mineWriting = writing && currentParticipantId ? latestWritingByActivity.get(task.id) : null;
     const latest = mine ?? mineWriting;
     const latestDate = latest ? fmtDate(latest.updatedAtMs || latest.createdAtMs) : null;
     const status = mine
@@ -949,9 +891,12 @@ export default function StudentSpaceDetailPage() {
             hint: writingStatusHint(locale, mineWriting.status),
           }
         : null;
-    const href = writing
-      ? `/student/spaces/${spaceId}/writing/${task.id}`
-      : `/student/spaces/${spaceId}/assignments/${task.id}${mine ? `?sid=${mine.id}` : ""}`;
+    const taskPath = `/student/spaces/${encodeURIComponent(spaceId)}/${writing ? "writing" : "assignments"}/${encodeURIComponent(task.id)}`;
+    const href = mine ? `${taskPath}?sid=${encodeURIComponent(mine.id)}` : taskPath;
+    const workLoaded = writing ? writingSubs.has(task.id) : nestedSubs.has(task.id) && !subsLoading && !subsErr;
+    const canWork = !roomReadOnly && !isArchivedTask(task) && !mine?.studentArchived &&
+      Boolean(currentParticipantId && (latest || workLoaded));
+    const action = allMessages(getStudentTaskActionKey(latest?.taskStatus ?? "todo", latest?.hasTeacherMessage ?? false, canWork));
     const note = lesson ? safeString(lesson.studentMessage) : null;
     const snippet = lesson ? assignmentSnippet(lesson) : null;
     const deadline = !roomArchived && lesson ? fmtDueDate(lesson.dueAt) : null;
@@ -983,8 +928,9 @@ export default function StudentSpaceDetailPage() {
               ) : null}
             </div>
           </div>
-          <Link href={href} aria-label={t("actions.openNamed", { title })} className={openTaskClass}>
-            {t("actions.openTask")}
+          <Link href={href} className={openTaskClass}>
+            {action}
+            <span className="sr-only"> {title}</span>
             <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
           </Link>
         </div>
@@ -1057,7 +1003,7 @@ export default function StudentSpaceDetailPage() {
           ) : null}
         </div>
         <SpacePupilIdentity spaceId={spaceId} />
-        {isSpaceRoomClosed(space) || roomArchived ? <SpaceRoomClosedNotice archived={roomArchived} /> : null}
+        {roomReadOnly ? <SpaceRoomClosedNotice archived={roomArchived} /> : null}
       </header>
 
       {archiveMsg ? (
@@ -1107,10 +1053,11 @@ export default function StudentSpaceDetailPage() {
             <div className="grid min-w-0 gap-3">
               {archivedSubs.map(({ assignmentId, latest: row }) => {
                 const title = row.title ?? t("all.untitled");
-                const href = `/student/spaces/${spaceId}/assignments/${assignmentId}?sid=${row.id}`;
+                const href = `/student/spaces/${encodeURIComponent(spaceId)}/assignments/${encodeURIComponent(assignmentId)}?sid=${encodeURIComponent(row.id)}`;
                 const date = fmtDate(row.studentArchivedAtMs || row.updatedAtMs || row.createdAtMs);
                 const metadata = metaForRow(row);
                 const ui = statusUi(row.status);
+                const action = allMessages(getStudentTaskActionKey(row.taskStatus, row.hasTeacherMessage, false));
 
                 return (
                   <article key={assignmentId} className={taskCardClass}>
@@ -1125,8 +1072,9 @@ export default function StudentSpaceDetailPage() {
                         </div>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        <Link href={href} aria-label={t("actions.openNamed", { title })} className={secondaryAction}>
-                          {t("actions.openTask")}
+                        <Link href={href} className={secondaryAction}>
+                          {action}
+                          <span className="sr-only"> {title}</span>
                         </Link>
                         <button
                           type="button"

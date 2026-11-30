@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { getStudentTaskActionKey } from "@/lib/studentContentTasks";
 import {
   studentDashboardTaskGroups,
   type StudentDashboardStatsResult,
@@ -14,6 +15,7 @@ export function StudentDashboardAssignments({ tasksByStatus }: {
 }) {
   const t = useTranslations("dashboard.submissions");
   const content = useTranslations("content.student");
+  const allMessages = useTranslations();
   const locale = useLocale();
   const [group, setGroup] = useState<StudentDashboardTaskGroup>("todo");
   const tasks = tasksByStatus[group];
@@ -45,10 +47,7 @@ export function StudentDashboardAssignments({ tasksByStatus }: {
           {tasks.map((task) => {
             const title = task.title ?? content("untitledTask");
             const roomTitle = task.roomTitle ?? content("untitledRoom");
-            const canContinue = task.status === "draft" || task.status === "needsWork" || task.status === "planningReviewed";
-            const action = task.status === "todo" ? t("startTask")
-              : canContinue ? content("continueTask")
-              : task.hasFeedback ? t("viewFeedback") : content("viewWork");
+            const action = allMessages(getStudentTaskActionKey(task.status, task.hasFeedback));
 
             return (
               <li key={task.href} className="flex min-w-0 flex-col items-start gap-2 rounded-lg border border-solid border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">

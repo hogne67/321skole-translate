@@ -132,7 +132,7 @@ export function hasStudentWorkFeedback(data: Record<string, unknown> | undefined
     !!section && typeof section === "object" && "text" in section && !!text(section.text));
 }
 
-function taskStatus(submission?: Record<string, unknown>): TaskStatus {
+export function getStudentTaskStatus(submission?: Record<string, unknown>): TaskStatus {
   if (!submission) return "todo";
   switch (getSubmissionStatus(submission).toLowerCase()) {
     case "needs_work":
@@ -161,33 +161,47 @@ function taskStatus(submission?: Record<string, unknown>): TaskStatus {
   }
 }
 
+export function getStudentTaskActionKey(status: TaskStatus, hasFeedback: boolean, canWork = true) {
+  if (canWork && status === "todo") return "dashboard.submissions.startTask";
+  if (canWork && (status === "draft" || status === "needsWork" || status === "planningReviewed")) {
+    return "content.student.continueTask";
+  }
+  if (hasFeedback) return "dashboard.submissions.viewFeedback";
+  return status === "todo" ? "studentspaceDetail.actions.openTask" : "content.student.viewWork";
+}
+
 function isArchivedTask(data: DocumentData) {
   return data.archived === true || text(data.status)?.toLowerCase() === "archived";
 }
 
-async function loadTask(
+function taskSubmissionQueries(
   db: Firestore,
   { spaceId, participantId }: Membership,
   uid: string,
   kind: TaskKind,
-  activity: QueryDocumentSnapshot,
-): Promise<StudentContentTask> {
-  const { id } = activity;
-  const data = activity.data();
+  id: string,
+) {
   const submissions = collection(db, "spaces", spaceId, kind, id, "submissions");
   const isLesson = kind === "lessons";
   const accountField = isLesson ? "uid" : "studentUid";
-  const activityField = isLesson ? "assignmentId" : "activityId";
-  const lookups = [
-    getDocsFromServer(query(submissions, where("participantId", "==", participantId))),
-    getDocsFromServer(query(submissions, where(accountField, "==", uid))),
+  const queries = [
+    query(submissions, where("participantId", "==", participantId)),
+    query(submissions, where(accountField, "==", uid)),
   ];
   if (!isLesson && participantId !== uid) {
-    lookups.push(getDocsFromServer(query(submissions, where("studentUid", "==", participantId))));
+    queries.push(query(submissions, where("studentUid", "==", participantId)));
   }
+  return queries;
+}
 
-  const matches = (await Promise.all(lookups))
-    .flatMap((snapshot) => snapshot.docs.map((record) => ({ id: record.id, data: record.data() })))
+function matchingTaskSubmissions(
+  rows: QueryDocumentSnapshot[],
+  { spaceId, participantId }: Membership,
+  kind: TaskKind,
+  id: string,
+) {
+  const activityField = kind === "lessons" ? "assignmentId" : "activityId";
+  return rows.map((record) => ({ id: record.id, data: record.data() }))
     .filter(({ data }) => {
       const storedParticipant = text(data.participantId);
       return (data.spaceId === undefined || data.spaceId === spaceId)
@@ -195,16 +209,56 @@ async function loadTask(
         && (!storedParticipant || storedParticipant === participantId);
     })
     .sort((a, b) => lastStudentSubmissionUpdate(b.data) - lastStudentSubmissionUpdate(a.data));
+}
 
+export function watchStudentTaskSubmissions(
+  db: Firestore,
+  membership: Membership,
+  uid: string,
+  kind: TaskKind,
+  taskId: string,
+  update: (submissions: ReturnType<typeof matchingTaskSubmissions>) => void,
+) {
+  const queries = taskSubmissionQueries(db, membership, uid, kind, taskId);
+  const buckets = new Map<number, QueryDocumentSnapshot[]>();
+  let stopped = false;
+  const receive = (index: number, rows: QueryDocumentSnapshot[]) => {
+    if (stopped) return;
+    buckets.set(index, rows);
+    if (buckets.size === queries.length) {
+      update(matchingTaskSubmissions([...buckets.values()].flat(), membership, kind, taskId));
+    }
+  };
+  const stop = queries.map((lookup, index) => onSnapshot(lookup, { includeMetadataChanges: true }, (snapshot) => {
+    if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) receive(index, snapshot.docs);
+  }, () => receive(index, [])));
+  return () => {
+    stopped = true;
+    stop.forEach((unsubscribe) => unsubscribe());
+  };
+}
+
+async function loadTask(
+  db: Firestore,
+  membership: Membership,
+  uid: string,
+  kind: TaskKind,
+  activity: QueryDocumentSnapshot,
+): Promise<StudentContentTask> {
+  const { id } = activity;
+  const data = activity.data();
+  const snapshots = await Promise.all(taskSubmissionQueries(db, membership, uid, kind, id).map((lookup) => getDocsFromServer(lookup)));
+  const matches = matchingTaskSubmissions(snapshots.flatMap((snapshot) => snapshot.docs), membership, kind, id);
   const latest = matches[0];
-  const roomPath = `/student/spaces/${encodeURIComponent(spaceId)}`;
+  const roomPath = `/student/spaces/${encodeURIComponent(membership.spaceId)}`;
+  const isLesson = kind === "lessons";
   const taskPath = `${roomPath}/${isLesson ? "assignments" : "writing"}/${encodeURIComponent(id)}`;
   return {
     id,
     kind,
     title: text(data.title),
     href: latest && isLesson ? `${taskPath}?sid=${encodeURIComponent(latest.id)}` : taskPath,
-    status: taskStatus(latest?.data),
+    status: getStudentTaskStatus(latest?.data),
     hasSavedWork: Boolean(latest),
     hasFeedback: hasStudentWorkFeedback(latest?.data),
     assignedAt: millis(data.assignedAt) || millis(data.createdAt) || null,
