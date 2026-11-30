@@ -1,4 +1,26 @@
-import type { GrammarFocus,GrammarTest } from "./types";
+import type { GrammarFocus,GrammarTask,GrammarTest } from "./types";
+
+export function acceptedReviewFixture(tasks:GrammarTask[]){
+  return {distinct:true,items:tasks.map(task=>({id:task.id,completedSentence:task.prompt.replace("___",task.correctAnswer),reason:"Én riktig form og en naturlig, korrekt setning uten svarhint.",uniqueAnswer:true,correctKey:true,focusMatches:true,levelAppropriate:true,explanationCorrect:true,naturalWordOrder:true,spellingCorrect:true,answerNotRevealed:true}))};
+}
+
+export function languageDraftFixture(){
+  const prompts=[
+    "I kantina har Maria allerede ___ lunsj.",
+    "Etter timen skal Jonas ___ kapitlet til norsktimen.",
+    "Læreren sier at vi kan ___ et sammendrag på tavla.",
+    "Vi planlegger å ___ nye bøker til klasserommet.",
+    "Før timen begynte, hadde Nina allerede ___ juice.",
+    "Nå må alle elever ___ til gymsalen.",
+    "I dag har vi ___ en spennende film på skolen.",
+    "I friminuttet liker flere å ___ spill på nettbrettet.",
+    "Neste uke vil klassen ___ på studietur til nabobyen.",
+    "Skolens bibliotek har ___ åpent siden august.",
+    "Før en viktig prøve bør du ___ godt gjennom oppgaven.",
+    "Familien hennes har ___ til et annet fylke.",
+  ];
+  return {title:"Verb i en skolehverdag",tasks:prompts.map(prompt=>({prompt,explanation:"Ordene foran tomrommet bestemmer hvilken verbform som passer."}))};
+}
 const words:[string,string,string,"og_aa"|"den_det"][]=[
   ["Jeg liker ___ lese bøker.","å","Å står foran verbet i infinitiv.","og_aa"],
   ["Vi spiser brød ___ ost.","og","Og binder sammen brød og ost.","og_aa"],

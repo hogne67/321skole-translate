@@ -8,6 +8,7 @@ import {grammarTargets} from "./targets";
 import {generationInstructions,generationSchema,reviewSchema,parseGenerated,reviewAccepted} from "./generation";
 import GrammarTestPlayer from "../../components/assessments/GrammarTestPlayer";
 import ReadingTestWorksheet from "../../components/assessments/ReadingTestWorksheet";
+import {acceptedReviewFixture} from "./fixtures";
 
 test("catalogue exposes Bokmål as available and twelve items as the default",()=>{
   assert.equal(DEFAULT_PRACTICE_SELECTION.count,12);assert.equal(DEFAULT_PRACTICE_SELECTION.language,"nb");
@@ -38,9 +39,9 @@ test("all generation and independent review contracts require exactly the reques
     const draft={title:"Oppgaveark",tasks:targets.map((target,index)=>({prompt:`Eksempel ${index+1}: ${target.frame}.`,explanation:"Formen styres av ordene rundt tomrommet.",correctAnswer:"injected",options:["injected"]}))};
     const parsed=parseGenerated(draft,level,topic.id,"Hverdag",count)!;assert.ok(parsed);assert.equal(parsed.tasks.length,count);assert.equal(parsed.tasks[0].correctAnswer,targets[0].correctAnswer);
     assert.equal(parseGenerated({...draft,tasks:draft.tasks.slice(1)},level,topic.id,"",count),null);
-    const ids=parsed.tasks.map(task=>task.id),review={distinct:true,items:ids.map(id=>({id,uniqueAnswer:true,correctKey:true,focusMatches:true,levelAppropriate:true,explanationCorrect:true,reason:"Én riktig form."}))};
-    assert.equal(reviewAccepted(review,ids),true);assert.equal(reviewAccepted({...review,items:review.items.slice(1)},ids),false);
-    assert.equal(reviewAccepted({...review,items:[review.items[0],...review.items.slice(0,-1)]},ids),false);
+    const review=acceptedReviewFixture(parsed.tasks);
+    assert.equal(reviewAccepted(review,parsed.tasks),true);assert.equal(reviewAccepted({...review,items:review.items.slice(1)},parsed.tasks),false);
+    assert.equal(reviewAccepted({...review,items:[review.items[0],...review.items.slice(0,-1)]},parsed.tasks),false);
     assert.equal(generationSchema(count).properties.tasks.minItems,count);assert.equal(reviewSchema(count).properties.items.items.properties.id.enum.length,count);assert.ok(generationInstructions(count).startsWith(`Create exactly ${count}`));
   }
 });

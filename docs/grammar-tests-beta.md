@@ -1,4 +1,4 @@
-# Setninger og grammatikk (beta)
+# Grammatikk og rettskriving (beta)
 
 Entry: `/{locale}/tools/grammar-tests`, linked from the assessment overview.
 
@@ -9,6 +9,8 @@ The default is twelve Norwegian Bokmål gap sentences, with ten and fifteen also
 The item-count allowlist is shared within grammar validation. Generation schemas, target banks, reconstruction and independent review all use the exact requested count. Existing clients which omit `count` retain ten; the new editor explicitly sends twelve by default. Mixed sets have ceil(count/2) og/å items and floor(count/2) den/det items. Saved data retains the existing `grammar_test`, version 1 and MCQ structure.
 
 `lib/grammarTests/targets.ts` supplies reviewed forms and grammatical frames. Generation writes context and explanations. A separate semantic review must accept every item, including all distractors and explanations. Invalid structures, duplicate sentences and failed reviews are rejected. The request has a 110-second total deadline and at most two attempts. Only accepted generation consumes the existing assessment quota.
+
+Language quality has a separate gate. Before review, local checks reject malformed capitalization of common Bokmål function words (such as `FØr`) and verb/noun answer forms copied elsewhere in the prompt. Legitimate names, acronyms, and recurring conjunctions/pronouns are preserved. The independent review must explicitly approve natural word order, spelling/capitalization and absence of answer hints, in addition to the existing grammatical checks. It must return the literal completed sentence; silently rewriting a defective sentence in the audit cannot approve the original. Known local defects and any missing/false review check trigger repair of the draft within the same bounded attempt budget. Two failed attempts return 422 with no worksheet and no worksheet quota consumption. These generation gates do not alter the saved content format or retroactively reject teacher-edited or older saved worksheets. See [the language-control acceptance note](prosjekt/grammatikk-sprakkontroll-20261130.md).
 
 The teacher can edit every item, preview dropdowns, and print a learner sheet and separate key. Teacher edits require teacher review. Learner-preview answers stay in component state.
 
@@ -28,6 +30,8 @@ Verification:
 
 - `node --import tsx --test lib/grammarTests/grammar.test.tsx lib/readingTests/print.test.tsx lib/listeningTests/listening.test.tsx lib/listeningTests/start.test.tsx`
 - Version 2 count/catalogue coverage: `node --import tsx --test lib/grammarTests/practice.test.tsx`.
+- Language regressions: `node --import tsx --test lib/grammarTests/languageQuality.test.ts`.
+- Language route/repair/usage coverage: isolated `FIRESTORE_EMULATOR_HOST=127.0.0.1:8314`, `GOOGLE_CLOUD_PROJECT=demo-grammar-practice-v2-20261130`, then `node --conditions=react-server --import tsx --test lib/grammarTests/languageReview.integration.test.ts`. The provider is mocked; this test uses only its own synthetic profile and usage document and never clears the emulator.
 - Integration tests require an isolated Firestore emulator on `127.0.0.1:8286`, `GOOGLE_CLOUD_PROJECT=demo-grammar-beta-local` and `node --conditions=react-server --import tsx --test lib/grammarTests/spaces.integration.test.ts`.
 - Browser QA covers generation, save/reopen, sharing controls, dropdown marking, mobile width and print output. Synthetic live-generation checks cover all three modes and A1 Start/C2.
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { grammarFixture } from "./fixtures";
+import { grammarFixture,acceptedReviewFixture } from "./fixtures";
 import { GRAMMAR_LEVELS,gradeGrammar,parseGrammarTest } from "./types";
 import { LEVEL_GUIDANCE,parseGenerated,reviewAccepted } from "./generation";
 import {grammarTargets} from "./targets";
@@ -40,12 +40,12 @@ test("curated targets prevent ambiguous tense slots and model-supplied answer ke
   }
 });
 test("independent review needs ten distinct matching ids and every check",()=>{
-  const ids=grammarFixture().tasks.map(task=>task.id),review={distinct:true,items:ids.map(id=>({id,uniqueAnswer:true,correctKey:true,focusMatches:true,levelAppropriate:true,explanationCorrect:true,reason:"Bare ett alternativ gir grammatisk riktig setning."}))};
-  assert.ok(reviewAccepted(review,ids));
-  for(const key of ["uniqueAnswer","correctKey","focusMatches","levelAppropriate","explanationCorrect"]){const copy=structuredClone(review);Object.assign(copy.items[3],{[key]:false});assert.equal(reviewAccepted(copy,ids),false);}
-  assert.equal(reviewAccepted({...review,items:review.items.slice(1)},ids),false);
-  assert.equal(reviewAccepted({...review,items:[review.items[0],...review.items.slice(0,9)]},ids),false);
-  assert.equal(reviewAccepted({...review,distinct:false},ids),false);
+  const tasks=grammarFixture().tasks,review=acceptedReviewFixture(tasks);
+  assert.ok(reviewAccepted(review,tasks));
+  for(const key of ["uniqueAnswer","correctKey","focusMatches","levelAppropriate","explanationCorrect","naturalWordOrder","spellingCorrect","answerNotRevealed"]){const copy=structuredClone(review);Object.assign(copy.items[3],{[key]:false});assert.equal(reviewAccepted(copy,tasks),false);}
+  assert.equal(reviewAccepted({...review,items:review.items.slice(1)},tasks),false);
+  assert.equal(reviewAccepted({...review,items:[review.items[0],...review.items.slice(0,9)]},tasks),false);
+  assert.equal(reviewAccepted({...review,distinct:false},tasks),false);
 });
 test("grading separates wrong and missing answers and ignores injected scores or keys",()=>{
   const {tasks}=grammarFixture(),answers={"grammar-1":"å","grammar-2":"å","grammar-3":{correctAnswer:"å"},"grammar-4":"unknown",auto:{percentAuto:100},correctAnswer:"å"};
