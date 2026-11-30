@@ -38,3 +38,24 @@ Oppsett, MCQ-/`grammar_test`-format, 10/12/15-støtte, lagring, utskrift, Spaces
 Firestore-blob `e01955a6fb8666e46ba73b929a43f457b85dcbb1` og Storage-blob `21498da82ceb0821f2a66bb8e66fcbb9ee129f1c` er uendret. Ingen identitets-, medlemskaps-, regel- eller tilgangsendringer. KI-granskingens interne svarformat er skjerpet; det lagrede oppgave-/innleveringsformatet er beholdt.
 
 Språkkontrollcommitten kan reverseres til denne grenens foregående `1e7cf5b` (samme funksjon som lokal versjon 2 `34365a3`) med 12/15-lesestøtten beholdt. Ved eventuell senere produksjonsintegrering må hovedsporet bevare et kompatibelt tilbakeføringspunkt; `e4ee950` alene godtar bare 10. Eierprøve og integrerings-/produksjonsbeslutning gjenstår. Språklig KI-kontroll gir ingen garanti for at alle framtidige språkfeil oppdages.
+
+## Lokal tegnsettingskandidat – oppfølging 30. november 2026
+
+Ansvarlig spor: Kartlegging og prøver. Egen arbeidskopi/gren `codex/grammar-punctuation-review-20261130`, fra ferskt verifisert master `e4ee950bcc4152530e50a16f9efb414409175851` med språkkontrollen `8650603` og prøvenotatet `26091c3` som grunnlag. Baseline i denne grenen er `2b554eb151860a327c527f06000e3123c574e5c6` med identisk innhold fra den tidligere kandidaten. Sluttcommit registreres i leveransen og lokal rapport.
+
+Tegnsetting er et eget, obligatorisk sjekkpunkt i hele-setningsgjennomgangen (`punctuationCorrect`). Det kreves også når alle øvrige sjekkpunkter er positive. Granskeren skal sjekke setningsgrenser, komma, avslutningstegn og anførselstegn i den nøyaktige utfylte setningen og forklaringen. Manglende eller negativt punkt utløser det eksisterende rettingsforsøket eller avvisning.
+
+En avgrenset fast regel stopper den dokumenterte regresjonen «Vi må ___ til timen nå ellers blir vi forsinket.» selv om granskeren gir alle punktene positivt svar. Den krever en enkel utsagnssetning med pronomen og modalverb (`må`/`skal`/`bør`) foran en avsluttende følge med `ellers blir … forsinket` eller flertallsformen. Komma eller annet eksplisitt skilletegn hindrer treff. Spørsmål, sitater, innskutte/underordnede setninger og usikre prefikser klassifiseres ikke av denne regelen; de går til den ordinære granskingen. Dette er en regresjonssperre, ikke en generell kommaparser.
+
+Faktiske lokale prøver:
+
+- 38/38 grammatikk-, språk-, tegnsettings- og utskriftstester bestått. Den dokumenterte kommafeilen avvises; den nøyaktige motprøven med komma godtas. «Det går ellers bra», «Hvor ellers blir vi forsinket?» og siterte spørsmål avvises ikke av den faste regelen. Eksplisitte skilletegn, mellomrom/linjeskift og fravær av et obligatorisk sjekkpunkt er prøvd.
+- 13/13 tester av genereringsruten med lokal modellstandin og isolert Firestore-emulator bestått. Kommafeil utløser retting før gransking. To fortsatt feilaktige forsøk gir 422 uten oppgaveark og uten oppgavekvotetrekk. Gyldig komma, ordinær adverbbruk og et sitert «Hvor ellers …?»-spørsmål passerer i ett forsøk. Et negativt tegnsettingspunkt for en annen setningsgrense utløser retting. En gammel gransking uten `punctuationCorrect` blir avvist.
+- Testene bruker en egen syntetisk testlærer og bare dens midlertidige profil-/kvotedokumenter. Modellkall er erstattet lokalt, og HTTP-kall er blokkert i testprosessen. Ingen felles emulatorinnhold tømmes, og ingen leverandørkall eller nøkler brukes i dette oppdraget.
+- Typekontroll (`tsc --noEmit`) og målrettet ESLint bestått, begge med exit 0. `git diff --check` bestått. Samlet 51 lokale tester bestått; ingen leverandørkall.
+
+Begrensning: andre setningsmønstre og usikre tilfeller avhenger fortsatt av KI-granskeren. Den nye modellen/instruksen er ikke prøvd mot en ekstern leverandør i denne runden. Eksisterende ferdigark, manuelt redigerte/lagrede sett, ordlyd, MCQ-format, lagring, utskrift og Spaces er ikke endret. Antall 10/12/15, tidsrammen og antallet rettingsforsøk beholdes.
+
+Lærerfanen og appen på 3122 står uendret på `26091c3` (appkode `8650603`). Kandidaten er ikke aktivert der. Det eksisterende øvingsmiljøet og tidligere arbeidskopier er bevart. Ingen ny appserver er startet. Firestore `e01955a6fb8666e46ba73b929a43f457b85dcbb1` og Storage `21498da82ceb0821f2a66bb8e66fcbb9ee129f1c` er uendret. Ingen identitets-, tilgangs-, medlemskaps- eller innleveringsendringer.
+
+Tilbakeføring av tegnsettingsendringen til denne grenens `2b554eb` bevarer både den tidligere språkkontrollen og støtten for lagrede 12/15-sett. Ingen migrering er nødvendig. Ingen push eller produksjonssetting inngår.
