@@ -18,6 +18,17 @@ Ansvarlig spor: Kartlegging og prøver. Oppdrag 30. november 2026: fange språkf
 - Typekontroll og målrettet ESLint bestått. Nettleserprøven av lokal lærerflate bestod: ingen oppgaver før valg, et kontrollert 422-svar viser ingen utkast, og eksisterende ferdigark med 12 oppgaver samt lagrings-/utskriftsknapper fungerer. Nettleserens KI-feilsvar var en lokal testdobbel; selve reparasjonsruten er prøvd separat mot emulatoren.
 - Detaljerte logger, syntetiske utkast og eventuelle senere prøver ligger kun i testmiljøets lokale rapportmappe; sluttcommit og endelig prøvestatus registreres ved levering.
 
+### Én ny genereringsprøve etter uttrykkelig godkjenning
+
+Produkteier ba 30. november hovedagenten sende dette sporet én ny prøve. Prøven ble kjørt mot apprevisjon `8650603c5ea62a841462bda8f8dc2821f1d62a8b` på port 3122 i en separat, skjult nettleserøkt som øvingslærer. Lærerfanen for produkteiers egen testing ble ikke navigert eller endret.
+
+- Én faktisk POST til genereringsruten, med den ordinære genererings-/granskerflyten og eventuelle innebygde rettingsforsøk. Ingen flere genereringer er kjørt.
+- HTTP 200 og automatisk godkjent ark: bokmål, B1, verb, 12 oppgaver. Temaet var en vanlig skolehverdag med oppdiktede personer. Målt fra knappen til svar: 65,2 sekunder. API-loggen oppga ca. 50 sekunder for ruten; dette er to ulike målepunkter. Antall interne leverandørkall er ikke instrumentert.
+- Manuell gjennomgang: naturlig ordstilling i alle 12 setninger, ingen feil av typen «FØr» og ingen fasitform røpet ellers i oppgaveteksten. Alle 12 fasiter er entydige blant alternativene, og forklaringene støtter fasiten.
+- Ett gjenværende tegnsettingsfunn: oppgave 6 mangler komma foran «ellers». Oppgaven er dermed automatisk godkjent, med et konkret manuelt forbedringspunkt. [Ordnetts kommaveiledning](https://ihs.ordnett.no/sprakverktoy/sprakvett/komma/) omtaler komma foran «ellers» ved uønsket følge. Arket er ikke omskrevet, lagret eller delt som del av denne prøven.
+
+Konklusjon: den avtalte enkeltprøven er gjennomført og funksjonsflyten bestod. Den manuelle gjennomgangen viser fortsatt en tegnsettingsfeil som kontrollen overså. Dette registreres som videre kvalitetsarbeid, uten kodeendring eller ny generering i dette oppdraget.
+
 Den lokale appen står på `http://127.0.0.1:3122/nb/tools/grammar-tests`. Den bruker det eksisterende syntetiske demo-miljøet fra versjon 2 på portene 9314/8314/9414. Tidligere forhåndsvisninger på 3118 og 3120 er bevart. Rolle/dataomfang: øvingslærer, genererte syntetiske setninger og lærerens lokale oppgavekvote. Eksisterende, godkjent KI-tilkobling brukes; ingen ekte elevdata inngår.
 
 ## Versjoner og reversering
