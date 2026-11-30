@@ -4,6 +4,12 @@
     "subtitle": "Læringsressurser for skole og hjem.",
     "open": "Åpne verktøy",
     "loginOpen": "Logg inn for å åpne",
+    "grammarPractice": {
+      "title": "Grammatikkøving",
+      "language": "Bokmål",
+      "description": "Øv på ordvalg og grammatikk. Åpne et ferdig sett med ti setninger om og/å, tilpass innholdet og bruk det på papir eller i Spaces. Du kan også lage et tematilpasset sett med KI.",
+      "open": "Åpne Grammatikkøving"
+    },
     "badges": {
       "NEW": "Ny",
       "POPULAR": "Populær",

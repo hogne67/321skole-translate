@@ -1,0 +1,10 @@
+.grammar-entry-links { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:baseline; }
+.grammar-source-choices > article { background:white; padding:18px; border:1px solid #c5d7e8; border-radius:11px; }
+.grammar-source-choices > article p { margin:8px 0 16px; font-size:14px; color:#52647b; }
+.grammar-ai-settings { margin-top:20px; padding-top:20px; border-top:1px solid #c5d7e8; }
+@media print {
+  /* The shared Space picker hides app headers; retain the worksheet's own header. */
+  .grammar-test-print-sheet .reading-test-sheet-header { display:block !important; }
+  .grammar-test-print-sheet[data-sheet="key"] .reading-test-sheet-header { padding-bottom:4mm; margin-bottom:4mm; }
+  .grammar-test-print-sheet[data-sheet="key"] .reading-test-sheet-task > td { padding-bottom:2mm; }
+}

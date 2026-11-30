@@ -1,5 +1,11 @@
 {
   "toolsIndex": {
+    "grammarPractice": {
+      "title": "Prática de gramática",
+      "language": "Norueguês bokmål",
+      "description": "Pratique a escolha de palavras e a gramática. Abra dez frases prontas com og/å, adapte-as e utilize-as em papel ou nos Spaces. Também pode criar um conjunto temático com IA.",
+      "open": "Abrir prática de gramática"
+    },
     "title": "Ferramentas",
     "subtitle": "Recursos de aprendizagem para escola e casa.",
     "open": "Abrir ferramenta",

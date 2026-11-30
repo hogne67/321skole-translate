@@ -2,6 +2,8 @@
 
 Entry: `/{locale}/tools/grammar-tests`, linked from the assessment overview.
 
+The separate **Grammatikkøving** card on `/{locale}/tools` opens the same editor with `?preset=og-aa`. This directly opens a fresh, editable Bokmål set of ten **Og eller å** sentences (five of each answer), with explanations and no generation request. It uses the normal save, print, Space and submission format. Existing `?edit=` links take precedence over the preset. An open set is never reset by the ready-set choice: a fresh copy opens in a new tab. Theme-based AI generation remains a separate, expandable choice with all existing levels and task modes. See [the local preview acceptance note](prosjekt/kartlegging-og-prover.md).
+
 The first version generates exactly ten Norwegian Bokmål gap sentences. Choose mixed og/å and den/det (five of each), either word pair alone, verb forms, or noun forms. A1 Start–C2 changes vocabulary and surrounding syntax; these focused exercises do not establish a learner's CEFR level.
 
 `lib/grammarTests/targets.ts` supplies reviewed forms and grammatical frames. Generation writes context and explanations. A separate semantic review must accept every item, including all distractors and explanations. Invalid structures, duplicate sentences and failed reviews are rejected. The request has a 110-second total deadline and at most two attempts. Only accepted generation consumes the existing assessment quota.

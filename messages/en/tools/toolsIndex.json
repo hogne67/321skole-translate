@@ -1,5 +1,11 @@
 {
   "toolsIndex": {
+    "grammarPractice": {
+      "title": "Grammar practice",
+      "language": "Norwegian Bokmål",
+      "description": "Practise word choice and grammar. Open ten ready-made og/å sentences, edit them and use them on paper or in Spaces. You can also create a topic-based set with AI.",
+      "open": "Open grammar practice"
+    },
     "title": "Tools",
     "subtitle": "Learning resources for school and home.",
     "open": "Open tool",
