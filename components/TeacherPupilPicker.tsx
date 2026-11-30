@@ -5,8 +5,8 @@ import { useTranslations } from "next-intl";
 import { auth } from "@/lib/firebase";
 
 type Pupil = { id: string; sourceMemberId: string; fullName?: string; displayName: string; restoreAccount?: boolean; spaces: { spaceId: string; title: string; displayName: string }[] };
-export default function TeacherPupilPicker({ spaceId, targetMemberId, targetName, schoolRoom, accountRestoreOnly = false }: {
-  spaceId: string; targetMemberId?: string; targetName?: string; schoolRoom?: boolean; accountRestoreOnly?: boolean;
+export default function TeacherPupilPicker({ spaceId, targetMemberId, targetName, schoolRoom, accountRestoreOnly = false, codeOnly = false }: {
+  spaceId: string; targetMemberId?: string; targetName?: string; schoolRoom?: boolean; accountRestoreOnly?: boolean; codeOnly?: boolean;
 }) {
   const t = useTranslations("teacherMembers.roster");
   const panelId = useId();
@@ -28,7 +28,7 @@ export default function TeacherPupilPicker({ spaceId, targetMemberId, targetName
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || t("failed"));
       setPupils(data.students.filter((pupil: Pupil) => !pupil.spaces.some(s => s.spaceId === spaceId)
-        && (!targetMemberId || !pupil.restoreAccount) && (!accountRestoreOnly || pupil.restoreAccount)));
+        && (!(targetMemberId || codeOnly) || !pupil.restoreAccount) && (!accountRestoreOnly || pupil.restoreAccount)));
     } catch (e) { setError(e instanceof Error ? e.message : t("failed")); }
     finally { setBusy(false); }
   }

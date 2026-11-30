@@ -77,7 +77,7 @@
     },
     "roster": {
       "schoolDescription": "Hent elever som allerede er registrert på skolen, og legg dem til i dette rommet.",
-      "title": "Hent eksisterende elever",
+      "title": "Finn eksisterende elev",
       "schoolSummary": "Velg fra skolens elevliste.",
       "summary": "Velg elever fra dine andre rom.",
       "restoreTitle": "Legg tilbake elev med konto",
@@ -134,6 +134,9 @@
       "removingStaff": "Fjerner…"
     },
     "staff": {
+      "substitute": "Vikartilgang",
+      "manageSubstitutes": "Administrer tidsavgrenset vikartilgang",
+      "substituteViaSchool": "Kontakt skolens administrator for tidsavgrenset vikartilgang.",
       "email": "E-post",
       "accountHint": "Tilgangen gis med én gang til en eksisterende lærerkonto med bekreftet e-postadresse.",
       "invite": "Gi tilgang",
@@ -161,7 +164,7 @@
     },
     "createStudent": {
       "summary": "Eleven får en personlig elevkode uten å måtte lage konto.",
-      "checkExisting": "Sjekk om eleven allerede finnes under «Hent eksisterende elever».",
+      "checkExisting": "Sjekk under «Finn eksisterende elev» før du registrerer en ny.",
       "description": "Opprett en elev i dette spacet og få elevkode/lenke før eleven logger inn.",
       "placeholder": "Elevnavn",
       "actions": {
@@ -227,9 +230,12 @@
       "suffix": "på medlemmer."
     },
     "sections": {
+      "accountRequired": "Eleven logger inn med skolegodkjent konto, bruker romkoden og ber om å bli med. Romeieren godkjenner under «Innmeldinger».",
+      "pupilCodes": "Lag eller finn elevkode",
+      "moreOptions": "Flere valg",
       "addTitle": "Legg til medlem",
-      "createCodePupil": "Inviter elev uten konto",
-      "inviteStaff": "Legg til medlærer eller observatør",
+      "createCodePupil": "Registrer ny elev",
+      "inviteStaff": "Gi lærertilgang",
       "manageTitle": "Medlemsliste",
       "memberDetails": "Tekniske detaljer",
       "roomDetails": "Romdetaljer"

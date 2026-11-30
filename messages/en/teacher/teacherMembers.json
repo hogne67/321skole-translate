@@ -83,7 +83,7 @@
       "restoreLabel": "Re-add with the same pupil account",
       "restoreEmpty": "There are no removed pupils with accounts to re-add.",
       "restoreFailed": "Could not re-add the pupil with the same account.",
-      "title": "Add existing pupils",
+      "title": "Find an existing student",
       "schoolSummary": "Choose from the school’s pupil list.",
       "summary": "Choose pupils from your other rooms.",
       "description": "Choose pupils already in your other rooms. They get separate pupil codes here and still use just one pupil place with you.",
@@ -134,6 +134,9 @@
       "removingStaff": "Removing…"
     },
     "staff": {
+      "substitute": "Substitute teacher access",
+      "manageSubstitutes": "Manage time-limited substitute access",
+      "substituteViaSchool": "Contact your school administrator for time-limited substitute access.",
       "email": "Email",
       "accountHint": "Access is granted immediately to an existing teacher account with a verified email address.",
       "invite": "Grant access",
@@ -161,7 +164,7 @@
     },
     "createStudent": {
       "summary": "The student gets a personal pupil code without having to create an account.",
-      "checkExisting": "Check under “Add existing pupils” before creating a new student.",
+      "checkExisting": "Check “Find an existing student” before registering a new one.",
       "description": "Create a student in this space and get a student code/link before the student signs in.",
       "placeholder": "Student name",
       "actions": {
@@ -227,9 +230,12 @@
       "suffix": "on members."
     },
     "sections": {
+      "accountRequired": "The student signs in with an account approved by the school, enters the room code, and asks to join. The room owner approves under “Requests to join”.",
+      "pupilCodes": "Create or find a student code",
+      "moreOptions": "More options",
       "addTitle": "Add member",
-      "createCodePupil": "Invite a student without an account",
-      "inviteStaff": "Add a co-teacher or observer",
+      "createCodePupil": "Register a new student",
+      "inviteStaff": "Give teacher access",
       "manageTitle": "Member list",
       "memberDetails": "Technical details",
       "roomDetails": "Room details"

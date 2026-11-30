@@ -83,7 +83,7 @@
       "restoreLabel": "Readicionar com a mesma conta do aluno",
       "restoreEmpty": "Não há alunos removidos com conta para readicionar.",
       "restoreFailed": "Não foi possível readicionar o aluno com a mesma conta.",
-      "title": "Adicionar alunos existentes",
+      "title": "Encontrar aluno já cadastrado",
       "schoolSummary": "Escolha na lista de alunos da escola.",
       "summary": "Escolha alunos das suas outras salas.",
       "description": "Escolha alunos que já estão nas suas outras salas. Recebem códigos próprios nesta sala e continuam a ocupar apenas uma vaga consigo.",
@@ -134,6 +134,9 @@
       "removingStaff": "Removendo…"
     },
     "staff": {
+      "substitute": "Acesso para professor substituto",
+      "manageSubstitutes": "Gerenciar acesso temporário para substitutos",
+      "substituteViaSchool": "Peça à administração da escola acesso temporário para o professor substituto.",
       "email": "E-mail",
       "accountHint": "O acesso é concedido imediatamente a uma conta de professor com e-mail verificado.",
       "invite": "Conceder acesso",
@@ -161,7 +164,7 @@
     },
     "createStudent": {
       "summary": "O aluno recebe um código pessoal sem precisar criar uma conta.",
-      "checkExisting": "Confira se o aluno já está cadastrado em “Adicionar alunos existentes”.",
+      "checkExisting": "Consulte “Encontrar aluno já cadastrado” antes de cadastrar um novo.",
       "description": "Crie um aluno neste space e gere código/link antes de o aluno entrar.",
       "placeholder": "Nome do aluno",
       "actions": {
@@ -227,9 +230,12 @@
       "suffix": "nos membros."
     },
     "sections": {
+      "accountRequired": "O aluno entra com uma conta aceita pela escola, digita o código da sala e pede para participar. O responsável pela sala aprova em “Pedidos de entrada”.",
+      "pupilCodes": "Criar ou localizar código de aluno",
+      "moreOptions": "Mais opções",
       "addTitle": "Adicionar membro",
-      "createCodePupil": "Convidar aluno sem conta",
-      "inviteStaff": "Adicionar professor auxiliar ou observador",
+      "createCodePupil": "Cadastrar novo aluno",
+      "inviteStaff": "Dar acesso a professores",
       "manageTitle": "Lista de membros",
       "memberDetails": "Detalhes técnicos",
       "roomDetails": "Detalhes da sala"

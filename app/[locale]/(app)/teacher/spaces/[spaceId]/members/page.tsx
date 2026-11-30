@@ -17,6 +17,7 @@ import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
 import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
+import { canAccessSchoolAdmin } from "@/lib/schools/access";
 import { db } from "@/lib/firebase";
 import { getSpaceJoinCode } from "@/lib/spaceCode";
 import { collection, doc, getDoc, onSnapshot, orderBy, query, where } from "firebase/firestore";
@@ -198,7 +199,9 @@ function Inner() {
   const schoolId = currentRoom?.schoolId || null;
   const schoolRoom = Boolean(schoolId);
   const schoolEntryHref = schoolId ? withLocale(locale, `/join?school=${encodeURIComponent(schoolId)}`) : "";
-  const pupilCodesAllowed = useTeacherSpaceSchool(user, schoolId)?.allowPupilCodeAccess !== false;
+  const schoolPolicy = useTeacherSpaceSchool(user, schoolId);
+  const pupilCodesAllowed = !schoolRoom || schoolPolicy?.allowPupilCodeAccess === true;
+  const canOpenSubstitutes = schoolRoom && profile?.schoolId === schoolId && canAccessSchoolAdmin(profile);
   const [pupilNames, setPupilNames] = useState({ fullName: "", displayName: "" });
   const [issuedCode, setIssuedCode] = useState<{ spaceId: string; uid: string; value: string } | null>(null);
   const canManageStaff = Boolean(user && currentRoom && (isAdmin || currentRoom.ownerId === user.uid));
@@ -228,6 +231,8 @@ function Inner() {
   const [expandedMemberId, setExpandedMemberId] = useState<string | null>(null);
   const [inviteMessage, setInviteMessage] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [additionFeedback, setAdditionFeedback] = useState<{ uid: string; spaceId: string; message: string; error?: true } | null>(null);
+  const visibleAdditionFeedback = additionFeedback?.uid === user?.uid && additionFeedback?.spaceId === spaceId ? additionFeedback : null;
   const [removingUid, setRemovingUid] = useState<string | null>(null);
   const [removingMemberId, setRemovingMemberId] = useState<string | null>(null);
   const [studentCodeBusyId, setStudentCodeBusyId] = useState<string | null>(null);
@@ -402,8 +407,7 @@ function Inner() {
     if (!spaceId || !user || !email || !inviteRole || !canManageStaff) return;
 
     setInviteBusy(true);
-    setInviteMessage(null);
-    setInviteError(null);
+    setAdditionFeedback(null);
 
     try {
       const token = await user.getIdToken();
@@ -427,9 +431,9 @@ function Inner() {
 
       setInviteEmail("");
       setInviteRole("");
-      setInviteMessage(t("staff.added", { name: data.member?.displayName || data.member?.email || email }));
+      setAdditionFeedback({ uid: user.uid, spaceId, message: t("staff.added", { name: data.member?.displayName || data.member?.email || email }) });
     } catch (error: unknown) {
-      setInviteError(error instanceof Error ? error.message : String(error));
+      setAdditionFeedback({ uid: user.uid, spaceId, message: error instanceof Error ? error.message : String(error), error: true });
     } finally {
       setInviteBusy(false);
     }
@@ -457,8 +461,7 @@ function Inner() {
     if (!spaceId || !user || !canManageStaff || !(schoolRoom ? pupilNames.fullName.trim() : displayName)) return;
 
     setStudentBusy(true);
-    setInviteMessage(null);
-    setInviteError(null);
+    setAdditionFeedback(null);
 
     try {
       const token = await user.getIdToken();
@@ -488,14 +491,16 @@ function Inner() {
       }
 
       setStudentName("");
-      setInviteMessage(
-        t("createStudent.messages.created", {
+      setAdditionFeedback({
+        uid: user.uid,
+        spaceId,
+        message: t("createStudent.messages.created", {
           name: member?.displayName || displayName,
           code: member?.studentCode || "",
-        })
-      );
+        }),
+      });
     } catch (error: unknown) {
-      setInviteError(error instanceof Error ? error.message : String(error));
+      setAdditionFeedback({ uid: user.uid, spaceId, message: error instanceof Error ? error.message : String(error), error: true });
     } finally {
       setStudentBusy(false);
     }
@@ -702,110 +707,23 @@ function Inner() {
             <h2 id="manage-students-heading" className="m-0 text-lg font-semibold text-slate-950">{t("sections.manageTitle")}</h2>
             <p className="mb-0 mt-1 text-sm text-slate-600">{t("memberCount", { count: filtered.length })}</p>
           </div>
-          <input
-            type="search"
-            aria-label={t("search.label")}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("search.placeholder")}
-            className={`${fieldClass} sm:w-64`}
-          />
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <input
+              type="search"
+              aria-label={t("search.label")}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t("search.placeholder")}
+              className={`${fieldClass} min-w-40 flex-1 sm:w-56`}
+            />
+            {canManageStaff && !roomClosed ? (
+              <a href="#add-students" className={secondaryButton}>
+                <Plus aria-hidden="true" className="h-4 w-4" />
+                {t("sections.addTitle")}
+              </a>
+            ) : null}
+          </div>
         </div>
-        {canManageStaff && !roomClosed ? (
-          <details id="add-students" className="group/add-member mt-3 scroll-mt-6 rounded-xl border border-slate-200 bg-white">
-            <summary className={`${disclosureClass} justify-start`}>
-              <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
-              <span className="flex-1">{t("sections.addTitle")}</span>
-              <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/add-member:rotate-180" />
-            </summary>
-            <div className="border-0 border-t border-solid border-slate-200 p-3">
-              <div className="grid gap-2">
-                {pupilCodesAllowed || (schoolRoom && canInviteAccount) ? (
-                  <TeacherPupilPicker key={`${user?.uid}:${spaceId}:${pupilCodesAllowed}`}
-                    spaceId={spaceId} schoolRoom={schoolRoom} accountRestoreOnly={!pupilCodesAllowed} />
-                ) : null}
-                {user && canInviteAccount ? (
-                  <SchoolRoomAccountInvitations key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user} roomCode={spaceCode} />
-                ) : null}
-                {pupilCodesAllowed ? (
-                  <details id="create-code-pupil" className="group rounded-xl border border-solid border-slate-200 bg-slate-50">
-                    <summary className={`${disclosureClass} min-h-14 gap-3`}>
-                      <KeyRound aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block">{t("sections.createCodePupil")}</span>
-                        <span className="block text-xs font-normal text-slate-600">{t("createStudent.summary")}</span>
-                      </span>
-                      <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
-                    </summary>
-                    <form className="grid gap-3 border-0 border-t border-solid border-slate-200 p-3"
-                      onSubmit={(event) => { event.preventDefault(); if (!studentBusy) void createStudent(); }}>
-                      <p id="new-student-hint" className="m-0 text-sm text-slate-600">{t("createStudent.checkExisting")}</p>
-                      <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                        {schoolRoom ? (
-                          <SchoolPupilNameFields names={pupilNames} onChange={setPupilNames} disabled={studentBusy} />
-                        ) : (
-                          <input
-                            aria-label={t("createStudent.placeholder")}
-                            value={studentName}
-                            onChange={(event) => setStudentName(event.target.value)}
-                            placeholder={t("createStudent.placeholder")}
-                            className={fieldClass}
-                          />
-                        )}
-                        <button type="submit" aria-describedby="new-student-hint"
-                          disabled={studentBusy || !(schoolRoom ? pupilNames.fullName.trim() : studentName.trim())}
-                          className={primaryButton}>
-                          {t(studentBusy ? "createStudent.actions.working" : "createStudent.actions.create")}
-                        </button>
-                      </div>
-                    </form>
-                  </details>
-                ) : <p className="mb-0 text-sm text-slate-600">{t("schoolPupil.errors.school_pupil_code_disabled")}</p>}
-              </div>
-
-              <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-3">
-                <details id="invite-room-staff" className="group">
-                  <summary className={`${disclosureClass} gap-3`}>
-                    <UserRoundPlus aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
-                    <span className="min-w-0 flex-1">{t("sections.inviteStaff")}</span>
-                    <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
-                  </summary>
-                  <form className="grid gap-2 px-3 pb-1 pt-2"
-                    onSubmit={(event) => { event.preventDefault(); if (!inviteBusy) void inviteStaff(); }}>
-                    <div className="grid items-end gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)_auto]">
-                      <div className="min-w-0">
-                        <label htmlFor="new-member-role" className="mb-1 block text-sm font-medium">{t("table.role")}</label>
-                        <div className="relative">
-                          <select id="new-member-role" value={inviteRole} required
-                            onChange={(event) => {
-                              const value = event.target.value;
-                              setInviteRole(value === "co_teacher" || value === "observer" ? value : "");
-                            }}
-                            className={`${fieldClass} appearance-none pr-8`}>
-                            <option value="" disabled>{t("staff.chooseRole")}</option>
-                            <option value="co_teacher">{t("roles.co_teacher")}</option>
-                            <option value="observer">{t("roles.observer")}</option>
-                          </select>
-                          <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
-                        </div>
-                      </div>
-                      <div className="min-w-0">
-                        <label htmlFor="staff-invite-email" className="mb-1 block text-sm font-medium">{t("staff.email")}</label>
-                        <input id="staff-invite-email" type="email" required aria-describedby="staff-account-hint"
-                          value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} className={fieldClass} />
-                      </div>
-                      <button type="submit" disabled={inviteBusy || !inviteRole || !inviteEmail.trim()} className={primaryButton}>
-                        {t(inviteBusy ? "staff.inviting" : "staff.invite")}
-                      </button>
-                    </div>
-                    <p id="staff-account-hint" className="m-0 text-sm text-slate-600">{t("staff.accountHint")}</p>
-                  </form>
-                </details>
-              </div>
-            </div>
-          </details>
-        ) : null}
-
         <p role="status" className={inviteMessage ? "mb-0 mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900" : "sr-only"}>{inviteMessage}</p>
         {visibleCode ? (
           <div ref={issuedCodePanel} tabIndex={-1} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50 p-3" role="status">
@@ -1025,6 +943,125 @@ function Inner() {
           )}
         </div>
       </section>
+
+      {canManageStaff && !roomClosed ? (
+        <section id="add-students" aria-labelledby="add-students-heading" className="mt-4 scroll-mt-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <h2 id="add-students-heading" className="m-0 text-lg font-semibold text-slate-950">{t("sections.addTitle")}</h2>
+          {pupilCodesAllowed ? (
+            <details id="manage-pupil-codes" className="group/code rounded-xl border border-sky-200 bg-sky-50">
+              <summary className={disclosureClass}>
+                <KeyRound aria-hidden="true" className="h-4 w-4 shrink-0 text-sky-800" />
+                <span className="flex-1">{t("sections.pupilCodes")}</span>
+                <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/code:rotate-180" />
+              </summary>
+              <div className="grid gap-2 border-0 border-t border-solid border-sky-200 bg-white p-3">
+                <TeacherPupilPicker key={(user?.uid ?? "") + ":" + spaceId} spaceId={spaceId} schoolRoom={schoolRoom} codeOnly={schoolRoom && canInviteAccount} />
+                <details id="create-code-pupil" className="group rounded-xl border border-solid border-slate-200 bg-white">
+                  <summary className={`${disclosureClass} min-h-14 gap-3`}>
+                    <KeyRound aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block">{t("sections.createCodePupil")}</span>
+                      <span className="block text-xs font-normal text-slate-600">{t("createStudent.summary")}</span>
+                    </span>
+                    <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
+                  </summary>
+                  <form className="grid gap-3 border-0 border-t border-solid border-slate-200 p-3"
+                    onSubmit={(event) => { event.preventDefault(); if (!studentBusy) void createStudent(); }}>
+                    <p id="new-student-hint" className="m-0 text-sm text-slate-600">{t("createStudent.checkExisting")}</p>
+                    <div className="grid items-end gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+                      {schoolRoom ? (
+                        <SchoolPupilNameFields names={pupilNames} onChange={setPupilNames} disabled={studentBusy} />
+                      ) : (
+                        <input
+                          aria-label={t("createStudent.placeholder")}
+                          value={studentName}
+                          onChange={(event) => setStudentName(event.target.value)}
+                          placeholder={t("createStudent.placeholder")}
+                          className={fieldClass}
+                        />
+                      )}
+                      <button type="submit" aria-describedby="new-student-hint"
+                        disabled={studentBusy || !(schoolRoom ? pupilNames.fullName.trim() : studentName.trim())}
+                        className={primaryButton}>
+                        {t(studentBusy ? "createStudent.actions.working" : "createStudent.actions.create")}
+                      </button>
+                    </div>
+                  </form>
+                </details>
+              </div>
+            </details>
+          ) : schoolPolicy?.allowPupilCodeAccess === false ? (
+            <p className="m-0 text-sm text-slate-600">{t("sections.accountRequired")}</p>
+          ) : null}
+
+          <details id="invite-room-staff" className="group/staff rounded-xl border border-slate-200">
+            <summary className={`${disclosureClass} gap-3`}>
+              <UserRoundPlus aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
+              <span className="min-w-0 flex-1">{t("sections.inviteStaff")}</span>
+              <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/staff:rotate-180" />
+            </summary>
+            <form className="grid gap-2 border-0 border-t border-solid border-slate-200 p-3"
+              onSubmit={(event) => { event.preventDefault(); if (!inviteBusy) void inviteStaff(); }}>
+              <div className="grid items-end gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)_auto]">
+                <div className="min-w-0">
+                  <label htmlFor="new-member-role" className="mb-1 block text-sm font-medium">{t("table.role")}</label>
+                  <div className="relative">
+                    <select id="new-member-role" value={inviteRole} required
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        setInviteRole(value === "co_teacher" || value === "observer" ? value : "");
+                      }}
+                      className={`${fieldClass} appearance-none pr-8`}>
+                      <option value="" disabled>{t("staff.chooseRole")}</option>
+                      <option value="co_teacher">{t("roles.co_teacher")}</option>
+                      <option value="observer">{t("roles.observer")}</option>
+                    </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <label htmlFor="staff-invite-email" className="mb-1 block text-sm font-medium">{t("staff.email")}</label>
+                  <input id="staff-invite-email" type="email" required aria-describedby="staff-account-hint"
+                    value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} className={fieldClass} />
+                </div>
+                <button type="submit" disabled={inviteBusy || !inviteRole || !inviteEmail.trim()} className={primaryButton}>
+                  {t(inviteBusy ? "staff.inviting" : "staff.invite")}
+                </button>
+              </div>
+              <p id="staff-account-hint" className="m-0 text-sm text-slate-600">{t("staff.accountHint")}</p>
+            </form>
+            {schoolRoom ? (
+              <div className="border-0 border-t border-solid border-slate-200 px-3 py-3">
+                <h3 className="m-0 text-sm font-semibold text-slate-950">{t("staff.substitute")}</h3>
+                {canOpenSubstitutes ? (
+                  <Link href={withLocale(locale, "/school/spaces#space-substitutes-heading")} className="mt-1 inline-block text-sm font-semibold text-emerald-800 underline underline-offset-4">
+                    {t("staff.manageSubstitutes")}
+                  </Link>
+                ) : <p className="mb-0 mt-1 text-sm text-slate-600">{t("staff.substituteViaSchool")}</p>}
+              </div>
+            ) : null}
+          </details>
+
+          {user && canInviteAccount ? (
+            <details id="member-more-options" className="group/more rounded-xl border border-slate-200">
+              <summary className={disclosureClass}>
+                <span className="flex-1">{t("sections.moreOptions")}</span>
+                <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/more:rotate-180" />
+              </summary>
+              <div className="grid gap-2 border-0 border-t border-solid border-slate-200 p-3">
+                <SchoolRoomAccountInvitations key={"account-invite:" + user.uid + ":" + spaceId} spaceId={spaceId} user={user} roomCode={spaceCode} />
+                {schoolRoom ? <TeacherPupilPicker key={"account-restore:" + user.uid + ":" + spaceId} spaceId={spaceId} schoolRoom accountRestoreOnly /> : null}
+              </div>
+            </details>
+          ) : null}
+          {visibleAdditionFeedback ? (
+            <p role={visibleAdditionFeedback.error ? "alert" : "status"}
+              className={`m-0 rounded-lg px-3 py-2 text-sm ${visibleAdditionFeedback.error ? "bg-red-50 text-red-800" : "bg-emerald-50 text-emerald-900"}`}>
+              {visibleAdditionFeedback.message}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       <details className="group mt-3 rounded-xl border border-slate-200 bg-white">
         <summary className={disclosureClass}>
