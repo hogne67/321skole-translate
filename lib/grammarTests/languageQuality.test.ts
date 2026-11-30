@@ -37,11 +37,11 @@ test("a reviewer cannot approve its own silently repaired version of a defective
 });
 test("missing language flags, exact sentence evidence or a false spelling check reject the draft",()=>{
   const tasks=corrected().tasks;
-  for(const key of ["spellingCorrect","naturalWordOrder","punctuationCorrect","answerNotRevealed","completedSentence"]){
+  for(const key of ["spellingCorrect","naturalWordOrder","punctuationCorrect","visiblePromptHint","completedSentence"]){
     const review=acceptedReviewFixture(tasks);delete (review.items[0] as Record<string,unknown>)[key];assert.equal(reviewAccepted(review,tasks),false);
   }
   const review=acceptedReviewFixture(tasks);review.items[0].spellingCorrect=false;assert.equal(reviewAccepted(review,tasks),false);
-  const schema=reviewSchema(12).properties.items.items;for(const key of ["naturalWordOrder","spellingCorrect","punctuationCorrect","answerNotRevealed","completedSentence"])assert.ok(schema.required.includes(key));
+  const schema=reviewSchema(12).properties.items.items;for(const key of ["naturalWordOrder","spellingCorrect","punctuationCorrect","visiblePromptHint","completedSentence"])assert.ok(schema.required.includes(key));
 });
 test("ordinary case, legitimate brands and acronyms, recurring function words and repaired sentences pass",()=>{
   const tasks=corrected().tasks;tasks[2].prompt="Ved NTNU kan vi ___ med en iPad.";

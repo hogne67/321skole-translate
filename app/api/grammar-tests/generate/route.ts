@@ -7,7 +7,7 @@ import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { emailVerificationRequiredWebResponse } from "@/lib/emailVerificationGuard";
 import { getFeatureStatusAdmin,consumeFeatureAdmin } from "@/lib/featureGuardAdmin";
 import { GRAMMAR_FOCUSES,GRAMMAR_LEVELS,validGrammarTaskCount,type GrammarFocus,type GrammarLevel } from "@/lib/grammarTests/types";
-import { generationSchema,generationInstructions,LEVEL_GUIDANCE,reviewSchema,REVIEW_INSTRUCTIONS,LANGUAGE_REVIEW_INSTRUCTIONS,parseGenerated,reviewAccepted } from "@/lib/grammarTests/generation";
+import { generationSchema,generationInstructions,LEVEL_GUIDANCE,reviewSchema,REVIEW_INSTRUCTIONS,LANGUAGE_REVIEW_INSTRUCTIONS,parseGenerated,reviewAccepted,grammarReviewInput,visibleHintFeedback } from "@/lib/grammarTests/generation";
 import {grammarLanguageIssues} from "@/lib/grammarTests/languageQuality";
 export const runtime="nodejs";
 export const maxDuration=120;
@@ -33,9 +33,9 @@ export async function POST(req:Request){
       const test=parseGenerated(packet,level,focus,topic,count);if(!test){correction=`Copy each exact supplied frame into its matching sentence, including the ___ gap. Return ${count} distinct complete sentences in target order.`;continue;}
       const languageIssues=grammarLanguageIssues(test.tasks);
       if(languageIssues.length){correction=`Repair every language issue, retaining the target order and all ${count} items: ${JSON.stringify(languageIssues)}`;continue;}
-      const reviewed=await client.responses.create({store:false,model:"gpt-5-mini",reasoning:{effort:"low"},max_output_tokens:Math.ceil(8500*count/10),text:{format:{type:"json_schema",name:"grammar_review",strict:true,schema:reviewSchema(count)}},input:[{role:"system",content:REVIEW_INSTRUCTIONS+"\n"+LANGUAGE_REVIEW_INSTRUCTIONS},{role:"user",content:JSON.stringify({test,levelGuidance:LEVEL_GUIDANCE[level]})}]},{signal,timeout:55_000,maxRetries:0});
+      const reviewed=await client.responses.create({store:false,model:"gpt-5-mini",reasoning:{effort:"low"},max_output_tokens:Math.ceil(8500*count/10),text:{format:{type:"json_schema",name:"grammar_review",strict:true,schema:reviewSchema(count)}},input:[{role:"system",content:REVIEW_INSTRUCTIONS+"\n"+LANGUAGE_REVIEW_INSTRUCTIONS},{role:"user",content:JSON.stringify({test:grammarReviewInput(test),levelGuidance:LEVEL_GUIDANCE[level]})}]},{signal,timeout:55_000,maxRetries:0});
       let audit;try{audit=JSON.parse(reviewed.output_text);}catch{audit=null;}
-      if(!reviewAccepted(audit,test.tasks)){correction=`Fix every problem found by the independent reviewer, including word order, spelling, punctuation and answer hints. Never silently paraphrase in the audit; repair the draft itself: ${reviewed.output_text}`;continue;}
+      if(!reviewAccepted(audit,test.tasks)){correction=`Fix the independent review's language/factual problems in the draft itself. For answer hints use only concrete evidence in studentVisible.prompt; do not remove correct answers from marking explanations. ${visibleHintFeedback(audit,test.tasks)}\nReview: ${reviewed.output_text}`;continue;}
       signal.throwIfAborted();await consumeFeatureAdmin({uid:user.uid,feature:"producer_create_reading_test"});
       for(const task of test.tasks){for(let i=task.options.length-1;i>0;i--){const j=randomInt(i+1);[task.options[i],task.options[j]]=[task.options[j],task.options[i]];}}
       return Response.json({test},{headers:{"Cache-Control":"private,no-store"}});

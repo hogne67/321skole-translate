@@ -42,7 +42,7 @@ test("curated targets prevent ambiguous tense slots and model-supplied answer ke
 test("independent review needs ten distinct matching ids and every check",()=>{
   const tasks=grammarFixture().tasks,review=acceptedReviewFixture(tasks);
   assert.ok(reviewAccepted(review,tasks));
-  for(const key of ["uniqueAnswer","correctKey","focusMatches","levelAppropriate","explanationCorrect","naturalWordOrder","spellingCorrect","punctuationCorrect","answerNotRevealed"]){const copy=structuredClone(review);Object.assign(copy.items[3],{[key]:false});assert.equal(reviewAccepted(copy,tasks),false);}
+  for(const key of ["uniqueAnswer","correctKey","focusMatches","levelAppropriate","explanationCorrect","naturalWordOrder","spellingCorrect","punctuationCorrect"]){const copy=structuredClone(review);Object.assign(copy.items[3],{[key]:false});assert.equal(reviewAccepted(copy,tasks),false);}
   assert.equal(reviewAccepted({...review,items:review.items.slice(1)},tasks),false);
   assert.equal(reviewAccepted({...review,items:[review.items[0],...review.items.slice(0,9)]},tasks),false);
   assert.equal(reviewAccepted({...review,distinct:false},tasks),false);

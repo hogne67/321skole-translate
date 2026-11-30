@@ -1,7 +1,7 @@
 import type { GrammarFocus,GrammarTask,GrammarTest } from "./types";
 
 export function acceptedReviewFixture(tasks:GrammarTask[]){
-  return {distinct:true,items:tasks.map(task=>({id:task.id,completedSentence:task.prompt.replace("___",task.correctAnswer),reason:"Én riktig form og en naturlig, korrekt setning uten svarhint.",uniqueAnswer:true,correctKey:true,focusMatches:true,levelAppropriate:true,explanationCorrect:true,naturalWordOrder:true,spellingCorrect:true,punctuationCorrect:true,answerNotRevealed:true}))};
+  return {distinct:true,items:tasks.map(task=>({id:task.id,completedSentence:task.prompt.replace("___",task.correctAnswer),reason:"Én riktig form og en naturlig, korrekt setning uten svarhint.",uniqueAnswer:true,correctKey:true,focusMatches:true,levelAppropriate:true,explanationCorrect:true,naturalWordOrder:true,spellingCorrect:true,punctuationCorrect:true,visiblePromptHint:null as {quote:string;reason:string}|null}))};
 }
 
 export function languageDraftFixture(){
