@@ -39,6 +39,7 @@
     "shortcut": {
       "enlargeQr": "Ampliar o código QR",
       "closeQr": "Fechar o código QR",
+      "downloadQr": "Baixar o código QR",
       "show": "Mostrar link da sala",
       "hide": "Ocultar link da sala",
       "description": "Use este link para abrir a sala em um navegador já conectado. Em um dispositivo novo ou outro navegador, peça a um adulto um link de uso único.",

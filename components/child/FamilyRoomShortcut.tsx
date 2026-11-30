@@ -50,6 +50,8 @@ export default function FamilyRoomShortcut({ spaceId }: { spaceId: string }) {
         }
     }
 
+    const qrImage = qr?.url === url ? qr.image : null;
+
     return (
         <div className="min-w-0">
             <button
@@ -63,8 +65,8 @@ export default function FamilyRoomShortcut({ spaceId }: { spaceId: string }) {
             </button>
             {open ? (
                 <div id={panelId} className="mt-2 grid gap-3 rounded-2xl border border-emerald-200 bg-white p-3 sm:flex sm:items-center">
-                    {qr?.url === url ? (
-                        <FamilyQrCode image={qr.image} alt={t("qrAlt")} thumbnailSize={144} />
+                    {qrImage ? (
+                        <FamilyQrCode image={qrImage} alt={t("qrAlt")} thumbnailSize={144} />
                     ) : null}
                     <div className="min-w-0 flex-1">
                         <p className="m-0 max-w-sm text-sm leading-6 text-slate-700">{t("description")}</p>
@@ -75,9 +77,20 @@ export default function FamilyRoomShortcut({ spaceId }: { spaceId: string }) {
                             readOnly
                             className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 p-2 text-sm text-slate-800"
                         />
-                        <button type="button" onClick={copyLink} className="mt-2 min-h-11 rounded-xl bg-emerald-800 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-900">
-                            {t("copy")}
-                        </button>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            <button type="button" onClick={copyLink} className="min-h-11 rounded-xl bg-emerald-800 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-900">
+                                {t("copy")}
+                            </button>
+                            {qrImage ? (
+                                <a
+                                    href={qrImage}
+                                    download="familierom-qr.png"
+                                    className="inline-flex min-h-11 items-center rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm font-bold text-emerald-950 no-underline hover:bg-emerald-50"
+                                >
+                                    {t("downloadQr")}
+                                </a>
+                            ) : null}
+                        </div>
                         {notice ? <p role="status" className="m-0 mt-2 text-sm text-emerald-900">{t(notice)}</p> : null}
                     </div>
                 </div>
