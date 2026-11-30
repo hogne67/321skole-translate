@@ -1,26 +1,26 @@
 {
   "studentSpaces": {
     "previousRooms": "Tidligere rom",
-    "noActiveRooms": "Du har ingen rom i den aktive lista.",
+    "currentRooms": "Nåværende rom",
+    "noActiveRooms": "Du har ingen nåværende rom.",
     "title": "Mine spaces",
-    "subtitle": "Her finner du spaces du er medlem av.",
-    "joinHint": "Har du fått romkode, elevkode eller lenke fra lærer? Legg til rommet her.",
+    "joinHint": "Bruk romkoden fra læreren. Har du bare en personlig elevkode, åpner du elevlenken fra skolen.",
     "loading": "Laster…",
     "defaultTitle": "Uten navn",
-    "empty": "Du er ikke medlem av noen spaces ennå. Trykk <b>Bli med i space</b> for å komme i gang.",
+    "empty": "Rom du blir med i, vises her.",
     "errors": {
       "loadFailed": "Kunne ikke laste spaces."
     },
     "actions": {
       "joinSpace": "Legg til rom med kode",
-      "openSpace": "Åpne space",
+      "openNamedRoom": "Åpne rommet {title}",
       "openBoard": "Åpne tavle",
       "board": "Tavle"
     },
     "meta": {
-      "oneSpace": "space",
-      "manySpaces": "spaces",
-      "code": "Kode"
+      "roomCount": "{count} rom",
+      "code": "Romkode",
+      "closed": "Stengt"
     }
   }
 }

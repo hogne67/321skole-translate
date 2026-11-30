@@ -1,26 +1,26 @@
 {
   "studentSpaces": {
     "previousRooms": "Previous rooms",
-    "noActiveRooms": "You have no rooms in the active list.",
+    "currentRooms": "Current rooms",
+    "noActiveRooms": "You have no current rooms.",
     "title": "My spaces",
-    "subtitle": "Here you can find the spaces you are a member of.",
-    "joinHint": "Have you received a room code, student code, or link from your teacher? Add the room here.",
+    "joinHint": "Use the room code from your teacher. If you only have a personal student code, open the student link from your school.",
     "loading": "Loading…",
     "defaultTitle": "Untitled space",
-    "empty": "You are not a member of any spaces yet. Press <b>Join space</b> to get started.",
+    "empty": "Rooms you join will appear here.",
     "errors": {
       "loadFailed": "Could not load spaces."
     },
     "actions": {
       "joinSpace": "Add room with code",
-      "openSpace": "Open space",
+      "openNamedRoom": "Open room {title}",
       "openBoard": "Open board",
       "board": "Board"
     },
     "meta": {
-      "oneSpace": "space",
-      "manySpaces": "spaces",
-      "code": "Code"
+      "roomCount": "{count, plural, one {# room} other {# rooms}}",
+      "code": "Room code",
+      "closed": "Closed"
     }
   }
 }
