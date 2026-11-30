@@ -2,6 +2,7 @@ import type { AssignmentDoc, ParentReviewDoc, SubmissionDoc } from "./familyAssi
 import type { FamilyGoalProgress } from "./parentGoals";
 
 export const FAMILY_INVITE_MINUTES = 30;
+export const FAMILY_QR_IMAGE_SIZE = 512;
 export const FAMILY_DEVICE_DAYS = 90;
 export const FAMILY_DEVICE_RENEWAL_WINDOW_DAYS = 7;
 export const FAMILY_DEVICE_LIMIT = 12;

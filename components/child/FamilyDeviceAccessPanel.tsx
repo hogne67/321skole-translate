@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { User } from "firebase/auth";
-import Image from "next/image";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
     FAMILY_DEVICE_DAYS,
@@ -10,17 +9,20 @@ import {
     FAMILY_DEVICE_NAME_MAX_LENGTH,
     FAMILY_DEVICE_RENEWAL_WINDOW_DAYS,
     FAMILY_INVITE_MINUTES,
+    FAMILY_QR_IMAGE_SIZE,
     familyDeviceDaysLeft,
     type FamilyDeviceStatus,
 } from "@/lib/familyDevice";
 import ChildDeviceDetails from "./ChildDeviceDetails";
+import FamilyQrCode from "./FamilyQrCode";
 import FamilyRoomShortcut from "./FamilyRoomShortcut";
 
 type Action = "invite" | "cancel" | "revoke" | "rename";
 type Invitation = { url: string; qr: string | null; expiresAt: number };
 type InviteDraft = { name: string; replacesDeviceId?: string };
 
-const EXPIRY_PREVIEW_DAYS = 6;
+const DEFAULT_EXPIRY_PREVIEW_DAYS = 6;
+const EXPIRY_PREVIEW_DAY_CHOICES = Array.from({ length: FAMILY_DEVICE_DAYS }, (_, index) => index + 1);
 
 export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: string; user: User }) {
     const t = useTranslations("parentSpaceDetail.childAccess");
@@ -32,6 +34,7 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
     const [busy, setBusy] = useState<Action | null>(null);
     const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
     const [expiryPreviewNow, setExpiryPreviewNow] = useState<number | null>(null);
+    const [expiryPreviewDays, setExpiryPreviewDays] = useState(DEFAULT_EXPIRY_PREVIEW_DAYS);
     const [disconnecting, setDisconnecting] = useState<{ id: string; name: string } | null>(null);
     const [notice, setNotice] = useState<"copied" | "copyManually" | "failed" | "limit" | "revoked" | "cancelled" | "renamed" | "renameFailed" | "deviceUnavailable" | null>(null);
     const busyRef = useRef(false);
@@ -123,7 +126,7 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                 setInvitation(newInvitation);
                 try {
                     const { toDataURL } = await import("qrcode");
-                    const qr = await toDataURL(url, { width: 200, margin: 3 });
+                    const qr = await toDataURL(url, { width: FAMILY_QR_IMAGE_SIZE, margin: 4 });
                     setInvitation((current) => current?.url === url ? { ...current, qr } : current);
                 } catch {
                     // The link can still be shared.
@@ -235,7 +238,7 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
             ) : pending ? (
                 <div className="mt-4 flex flex-col gap-4 rounded-2xl bg-emerald-50 p-4 sm:flex-row sm:items-center">
                     {invitation?.qr ? (
-                        <Image unoptimized src={invitation.qr} alt={t("qrAlt")} width={156} height={156} className="shrink-0 rounded-xl" />
+                        <FamilyQrCode image={invitation.qr} alt={t("qrAlt")} thumbnailSize={156} />
                     ) : null}
                     <div className="min-w-0 flex-1">
                         {status?.inviteName ? (
@@ -420,14 +423,26 @@ export default function FamilyDeviceAccessPanel({ spaceId, user }: { spaceId: st
                     hidden={expiryPreviewNow === null}
                     className="mt-3 max-w-md rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-4"
                 >
-                    <h3 id={expiryPreviewId + "-title"} className="m-0 text-sm font-bold text-emerald-950">
-                        {t("expiryPreview.title", { days: EXPIRY_PREVIEW_DAYS })}
-                    </h3>
                     {expiryPreviewNow !== null ? (
-                        <ChildDeviceDetails
-                            device={{ number: 1, expiresAt: expiryPreviewNow + EXPIRY_PREVIEW_DAYS * 86_400_000 }}
-                            previewNow={expiryPreviewNow}
-                        />
+                        <>
+                            <h3 id={expiryPreviewId + "-title"} className="m-0 text-sm font-bold text-emerald-950">
+                                {t("expiryPreview.title", { days: expiryPreviewDays })}
+                            </h3>
+                            <label className="mt-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-emerald-950">
+                                {t("expiryPreview.daysLeft")}
+                                <select
+                                    value={expiryPreviewDays}
+                                    onChange={(event) => setExpiryPreviewDays(Number(event.target.value))}
+                                    className="min-h-11 min-w-20 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm text-emerald-950"
+                                >
+                                    {EXPIRY_PREVIEW_DAY_CHOICES.map((days) => <option key={days} value={days}>{days}</option>)}
+                                </select>
+                            </label>
+                            <ChildDeviceDetails
+                                device={{ number: 1, expiresAt: expiryPreviewNow + expiryPreviewDays * 86_400_000 }}
+                                previewNow={expiryPreviewNow}
+                            />
+                        </>
                     ) : null}
                 </section>
             </div>

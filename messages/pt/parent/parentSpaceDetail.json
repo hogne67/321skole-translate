@@ -159,7 +159,8 @@
       "expiryPreview": {
         "open": "Prévia do aviso de expiração",
         "close": "Fechar prévia",
-        "title": "Prévia com {days} dias restantes"
+        "title": "Prévia com {days, plural, one {# dia restante} other {# dias restantes}}",
+        "daysLeft": "Dias restantes"
       },
       "duration": "O dispositivo tem acesso por {days} dias. Você pode desconectá-lo a qualquer momento.",
       "copied": "Link copiado.",

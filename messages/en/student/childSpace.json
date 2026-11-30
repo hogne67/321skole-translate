@@ -37,6 +37,8 @@
       "goals": "My goals"
     },
     "shortcut": {
+      "enlargeQr": "Show larger QR code",
+      "closeQr": "Close QR code",
       "show": "Show room link",
       "hide": "Hide room link",
       "description": "Use this link to reopen the room in a connected browser. On a new device or in another browser, you’ll need a one-time link from a grown-up.",

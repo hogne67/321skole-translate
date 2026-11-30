@@ -1,10 +1,10 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { getPathname } from "@/i18n/navigation";
-import { childRoomHref } from "@/lib/familyDevice";
+import { FAMILY_QR_IMAGE_SIZE, childRoomHref } from "@/lib/familyDevice";
+import FamilyQrCode from "./FamilyQrCode";
 
 export default function FamilyRoomShortcut({ spaceId }: { spaceId: string }) {
     const locale = useLocale();
@@ -31,7 +31,7 @@ export default function FamilyRoomShortcut({ spaceId }: { spaceId: string }) {
         if (qr?.url !== link) {
             try {
                 const { toDataURL } = await import("qrcode");
-                const image = await toDataURL(link, { width: 192, margin: 4 });
+                const image = await toDataURL(link, { width: FAMILY_QR_IMAGE_SIZE, margin: 4 });
                 setQr({ url: link, image });
             } catch {
                 // The room link is available on its own.
@@ -64,7 +64,7 @@ export default function FamilyRoomShortcut({ spaceId }: { spaceId: string }) {
             {open ? (
                 <div id={panelId} className="mt-2 grid gap-3 rounded-2xl border border-emerald-200 bg-white p-3 sm:flex sm:items-center">
                     {qr?.url === url ? (
-                        <Image unoptimized src={qr.image} alt={t("qrAlt")} width={144} height={144} className="shrink-0" />
+                        <FamilyQrCode image={qr.image} alt={t("qrAlt")} thumbnailSize={144} />
                     ) : null}
                     <div className="min-w-0 flex-1">
                         <p className="m-0 max-w-sm text-sm leading-6 text-slate-700">{t("description")}</p>

@@ -159,7 +159,8 @@
       "expiryPreview": {
         "open": "Preview expiry warning",
         "close": "Close preview",
-        "title": "Preview with {days} days left"
+        "title": "Preview with {days, plural, one {# day} other {# days}} left",
+        "daysLeft": "Days left"
       },
       "duration": "The device has access for {days} days. You can disconnect it at any time.",
       "copied": "Link copied.",

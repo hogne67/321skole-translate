@@ -159,7 +159,8 @@
       "expiryPreview": {
         "open": "Forhåndsvis utløpsvarsel",
         "close": "Lukk forhåndsvisningen",
-        "title": "Forhåndsvisning med {days} dager igjen"
+        "title": "Forhåndsvisning med {days, plural, one {# dag} other {# dager}} igjen",
+        "daysLeft": "Dager igjen"
       },
       "duration": "Enheten har tilgang i {days} dager. Du kan koble den fra når som helst.",
       "copied": "Lenken er kopiert.",
