@@ -14,12 +14,12 @@ import {
   query,
   runTransaction,
   serverTimestamp,
-  setDoc,
   where,
   type DocumentData,
 } from "firebase/firestore";
 import { getAuth, onAuthStateChanged, type User } from "firebase/auth";
 import QRCode from "qrcode";
+import { authedPost } from "@/lib/authedPost";
 import { db } from "@/lib/firebase";
 import { LANGUAGES } from "@/lib/languages";
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -831,34 +831,17 @@ export default function LessonsLandingPage() {
     setSaveBusyId(lesson.id);
 
     try {
-      const stableId = `${currentUser.uid}_${lesson.id}`;
-
-      const practiceRef = doc(db, "practiceSubmissions", stableId);
-      await setDoc(
-        practiceRef,
-        {
-          uid: currentUser.uid,
-          publishedLessonId: lesson.id,
-          lessonId: lesson.id,
-          title: lesson.title || "Untitled",
-          answers: {},
-          status: "draft",
-          kind: "practice",
-          source: "library",
-          updatedAt: serverTimestamp(),
-          createdAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
+      await authedPost("/api/content/save-published-lesson", {
+        lessonId: lesson.id,
+        title: lesson.title || "Untitled",
+      });
 
       setMySavedLessons((prev) => ({ ...prev, [lesson.id]: true }));
       setSaveMsg(t("saveToMyContent.success", { title: lesson.title }));
       router.push(`/${locale}/content`);
     } catch (err) {
       console.error("addToMyContent failed", err);
-      const message =
-        err instanceof Error ? err.message : t("errors.saveToMyContentFailed");
-      setSaveMsg(message);
+      setSaveMsg(t("errors.saveToMyContentFailed"));
     } finally {
       setSaveBusyId(null);
     }

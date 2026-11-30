@@ -6,6 +6,7 @@ import StudentPosterAttachments from "@/components/learning-posters/StudentPoste
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { authedPost } from "@/lib/authedPost";
 import { db } from "@/lib/firebase";
 import {
   collection,
@@ -14,8 +15,6 @@ import {
   getDocs,
   limit,
   query,
-  serverTimestamp,
-  setDoc,
   where,
 } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
@@ -335,47 +334,12 @@ export default function LessonPreviewPage() {
         return;
       }
 
-      const stableId = `${user.uid}_${lessonId}`;
-
-
-      await setDoc(
-        doc(db, "practiceSubmissions", stableId),
-        {
-          uid: user.uid,
-          lessonId,
-          publishedLessonId: lessonId,
-          title: lesson.title || t("untitledPlain"),
-          answers: {},
-          status: "draft",
-          kind: "practice",
-          source: "library",
-          updatedAt: serverTimestamp(),
-          createdAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-
-      await setDoc(
-        doc(db, "submissions", stableId),
-        {
-          uid: user.uid,
-          lessonId,
-          publishedLessonId: lessonId,
-          title: lesson.title || t("untitledPlain"),
-          answers: {},
-          status: "draft",
-          kind: "practice",
-          source: "library",
-          meta: ["practice"],
-          updatedAt: serverTimestamp(),
-          createdAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-
-      setSaveMsg(t("addedToMyContent", { title: lesson.title || t("untitledPlain") }));
+      const title = lesson.title || t("untitledPlain");
+      await authedPost("/api/content/save-published-lesson", { lessonId, title });
+      setSaveMsg(t("addedToMyContent", { title }));
     } catch (e: unknown) {
-      setSaveMsg(getErrorInfo(e).message || t("saveFailed"));
+      console.error("addToMyContent failed", e);
+      setSaveMsg(t("saveFailed"));
     } finally {
       setSaveBusy(false);
     }
