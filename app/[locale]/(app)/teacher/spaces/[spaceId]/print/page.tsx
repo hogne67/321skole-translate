@@ -9,9 +9,12 @@ import { useLocale } from "next-intl";
 import AuthGate from "@/components/AuthGate";
 import { db } from "@/lib/firebase";
 import { getSpaceJoinCode } from "@/lib/spaceCode";
+import { useTeacherSpaceSchoolLookup } from "@/lib/useTeacherSpaceSchool";
+import { useUserProfile } from "@/lib/useUserProfile";
 
 type SpacePrintData = {
   title?: unknown;
+  schoolId?: unknown;
   code?: unknown;
   joinCode?: unknown;
   join?: unknown;
@@ -22,8 +25,16 @@ type Copy = {
   notFound: string;
   back: string;
   print: string;
+  loadingSchool: string;
   roomCode: string;
   joinHint: string;
+  accountTitle: string;
+  accountHint: string;
+  accountRequired: string;
+  accountHelp: string;
+  codeTitle: string;
+  codeHint: string;
+  codeHelp: string;
   qrAlt: string;
 };
 
@@ -33,8 +44,16 @@ const copy: Record<string, Copy> = {
     notFound: "Fant ikke rommet.",
     back: "Tilbake til rommet",
     print: "Skriv ut / lagre PDF",
+    loadingSchool: "Sjekker skolens innmeldingsvalg …",
     roomCode: "Romkode",
-    joinHint: "Åpne romlenken eller skann QR-koden. Ha elevkoden fra læreren klar.",
+    joinHint: "Åpne romlenken eller skann QR-koden.",
+    accountTitle: "Med konto",
+    accountHint: "Logg inn med elevkontoen din. Skriv inn romkoden hvis den ikke allerede er fylt inn.",
+    accountRequired: "Skolen krever elevkonto i dette rommet.",
+    accountHelp: "Har du ikke konto, spør læreren hvordan du skal bli med.",
+    codeTitle: "Uten konto",
+    codeHint: "Velg «Jeg har elevkode». Bruk romkoden og den personlige elevkoden din.",
+    codeHelp: "Spør læreren hvis du mangler elevkode.",
     qrAlt: "QR-kode for å bli med i rommet",
   },
   en: {
@@ -42,8 +61,16 @@ const copy: Record<string, Copy> = {
     notFound: "Room not found.",
     back: "Back to room",
     print: "Print / save PDF",
+    loadingSchool: "Checking how students can join …",
     roomCode: "Room code",
-    joinHint: "Open the room link or scan the QR code. Have the student code from your teacher ready.",
+    joinHint: "Open the room link or scan the QR code.",
+    accountTitle: "With an account",
+    accountHint: "Sign in with your student account. Enter the room code if it is not already filled in.",
+    accountRequired: "The school requires a student account for this room.",
+    accountHelp: "If you don’t have an account, ask your teacher how to join.",
+    codeTitle: "Without an account",
+    codeHint: "Choose “I have a student code”. Use the room code and your personal student code.",
+    codeHelp: "Ask your teacher if you need a student code.",
     qrAlt: "QR code to join the room",
   },
   pt: {
@@ -51,8 +78,16 @@ const copy: Record<string, Copy> = {
     notFound: "Sala não encontrada.",
     back: "Voltar para a sala",
     print: "Imprimir / salvar PDF",
+    loadingSchool: "A verificar as opções de acesso da escola …",
     roomCode: "Código da sala",
-    joinHint: "Abra o link da sala ou escaneie o QR code. Tenha em mãos o código de aluno fornecido pelo professor.",
+    joinHint: "Abra o link da sala ou escaneie o QR code.",
+    accountTitle: "Com conta",
+    accountHint: "Inicie sessão com a sua conta de aluno. Introduza o código da sala se ainda não estiver preenchido.",
+    accountRequired: "A escola exige uma conta de aluno para esta sala.",
+    accountHelp: "Se não tiver conta, pergunte ao professor como entrar na sala.",
+    codeTitle: "Sem conta",
+    codeHint: "Selecione «Tenho um código de aluno». Use o código da sala e o seu código pessoal de aluno.",
+    codeHelp: "Peça o código de aluno ao professor se ainda não o tiver.",
     qrAlt: "QR code para entrar na sala",
   },
 };
@@ -94,6 +129,7 @@ function SpacePrintInner() {
   const params = useParams<{ spaceId: string }>();
   const spaceId = params.spaceId;
   const text = pickCopy(locale);
+  const { user } = useUserProfile();
 
   const [loading, setLoading] = useState(true);
   const [space, setSpace] = useState<SpacePrintData | null>(null);
@@ -101,6 +137,9 @@ function SpacePrintInner() {
 
   const title = safeString(space?.title, "Space");
   const code = getSpaceJoinCode(space);
+  const schoolId = typeof space?.schoolId === "string" ? space.schoolId : null;
+  const { school, loading: loadingSchool } = useTeacherSpaceSchoolLookup(user, schoolId);
+  const showCodeEntry = space?.schoolId == null || school?.allowPupilCodeAccess === true;
 
   const joinUrl = useMemo(() => {
     if (!code) return "";
@@ -177,9 +216,10 @@ function SpacePrintInner() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          disabled={loadingSchool}
+          className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
         >
-          {text.print}
+          {loadingSchool ? text.loadingSchool : text.print}
         </button>
       </div>
 
@@ -212,6 +252,27 @@ function SpacePrintInner() {
             </div>
           </div>
         </section>
+
+        {school?.allowPupilCodeAccess === false ? (
+          <p className="mb-0 mt-5 font-semibold">{text.accountRequired}</p>
+        ) : null}
+
+        <div className={`mt-4 grid gap-4 ${showCodeEntry ? "sm:grid-cols-2 print:grid-cols-2" : ""}`}>
+          <section className="break-inside-avoid rounded-2xl border border-solid border-slate-300 p-4">
+            <h2 className="m-0 text-lg font-bold">{text.accountTitle}</h2>
+            <p className="mb-0 mt-2 text-sm leading-relaxed">{text.accountHint}</p>
+            {!showCodeEntry && !loadingSchool && (
+              <p className="mb-0 mt-2 text-sm leading-relaxed">{text.accountHelp}</p>
+            )}
+          </section>
+          {showCodeEntry ? (
+            <section className="break-inside-avoid rounded-2xl border border-solid border-slate-300 p-4">
+              <h2 className="m-0 text-lg font-bold">{text.codeTitle}</h2>
+              <p className="mb-0 mt-2 text-sm leading-relaxed">{text.codeHint}</p>
+              <p className="mb-0 mt-2 text-sm leading-relaxed">{text.codeHelp}</p>
+            </section>
+          ) : null}
+        </div>
       </section>
 
       <style jsx global>{`

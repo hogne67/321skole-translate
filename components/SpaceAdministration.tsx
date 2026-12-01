@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, Copy, Pencil, Printer, Settings2, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Copy, Pencil, Settings2, UserPlus, Users } from "lucide-react";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
 import SpaceJoinLinks from "./SpaceJoinLinks";
@@ -75,6 +75,8 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
   const detail = useTranslations("spaceDetail.administration");
   const locale = useLocale();
   const editNameButton = useRef<HTMLButtonElement>(null);
+  const invitePanelId = useId();
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -82,6 +84,8 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
   const code = getSpaceJoinCode(space);
   const archived = isSpaceRoomArchived(space);
   const closed = isSpaceRoomClosed(space) || archived;
+  const canChangeClosure = isOwner && canChangeSpaceRoomClosure(space);
+  const canChangeArchive = isOwner && canChangeSpaceRoomArchive(space);
   const lessonAiFeedbackDisabled = isLessonAiFeedbackDisabled(space);
   const writingAiDisabled = isWritingAiDisabled(space);
   const roomName = String(space.title ?? "");
@@ -216,26 +220,46 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
 
       <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-4">
         {closed ? <SpaceRoomClosedNotice teaching archived={archived} /> : null}
-        <SpaceJoinLinks code={code} sharingDisabled={closed}>
+        <div className="flex flex-wrap items-center gap-2">
           <Link href={`${basePath}/members`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
             <Users aria-hidden="true" className="h-4 w-4" />
             {detail("members")}
           </Link>
-          {!closed ? (
-            <Link href={`${basePath}/print`} className={actionClass}>
-              <Printer aria-hidden="true" className="h-4 w-4" />
-              {t("list.printRoom")}
-            </Link>
-          ) : null}
-          {isOwner && canChangeSpaceRoomClosure(space) ? (
-            <SpaceRoomClosureAction spaceId={spaceId} action={closed ? "reopen" : "close"} />
-          ) : null}
-          {isOwner && canChangeSpaceRoomArchive(space) ? (
-            <SpaceRoomClosureAction spaceId={spaceId} action={archived ? "unarchive" : "archive"} />
-          ) : null}
-        </SpaceJoinLinks>
-        {!closed ? <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p> : null}
+          {!closed && (
+            <button
+              type="button"
+              aria-expanded={inviteOpen}
+              aria-controls={invitePanelId}
+              disabled={!code}
+              className={actionClass}
+              onClick={() => setInviteOpen((open) => !open)}
+            >
+              <UserPlus aria-hidden="true" className="hidden h-4 w-4 sm:block" />
+              {detail("inviteMembers")}
+              <ChevronDown aria-hidden="true" className={inviteOpen ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
+            </button>
+          )}
+        </div>
+        {!closed && (
+          <div id={invitePanelId} hidden={!inviteOpen} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+            <SpaceJoinLinks code={code} printHref={`${basePath}/print`} />
+            <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p>
+          </div>
+        )}
       </div>
+
+      {(canChangeClosure || canChangeArchive) && (
+        <details className="group mt-3" open={closed}>
+          <summary className={actionClass + " w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
+            {detail("roomStatus")}
+            <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180" />
+          </summary>
+          <div className="mt-2 flex flex-wrap items-start gap-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+            {canChangeClosure && <SpaceRoomClosureAction spaceId={spaceId} action={closed ? "reopen" : "close"} />}
+            {canChangeArchive && <SpaceRoomClosureAction spaceId={spaceId} action={archived ? "unarchive" : "archive"} />}
+          </div>
+        </details>
+      )}
 
       {canSetLessonAiFeedbackPolicy && !archived ? (
         <details className="group mt-3">
