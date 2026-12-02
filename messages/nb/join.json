@@ -15,6 +15,9 @@
       "request": "Be om å bli med",
       "pending": "Venter på godkjenning",
       "pendingHelp": "Læreren har fått forespørselen din. Rommet åpnes når den er godkjent.",
+      "requestExpired": "Forespørselen er utløpt. Send en ny hvis du fortsatt vil bli med i rommet.",
+      "requestConfirmationRequired": "Denne eldre forespørselen må bekreftes på nytt før læreren kan behandle den.",
+      "renewRequest": "Send ny forespørsel",
       "useCode": "Jeg har elevkode",
       "login": "Logg inn med konto",
       "signedIn": "Du er logget inn som {email}.",
@@ -76,7 +79,12 @@
       "accessRevoked": "Denne tilgangen er trukket tilbake. Kontakt læreren.",
       "roomUnavailable": "Rommet er arkivert og kan ikke åpnes med elevkode.",
       "managerAccount": "Denne innloggingen administrerer rommet. Logg ut eller bruk en annen nettleserprofil for å be om elevtilgang.",
-      "requestChanged": "Forespørselen er allerede behandlet eller endret. Sjekk tilgangen på nytt."
+      "requestChanged": "Forespørselen er allerede behandlet eller endret. Sjekk tilgangen på nytt.",
+      "requestExpired": "Forespørselen er utløpt. Du kan velge å sende en ny.",
+      "requestConfirmationRequired": "Forespørselen må bekreftes på nytt før læreren kan behandle den.",
+      "requestUnavailable": "Forespørselen er ikke tilgjengelig. Kontakt læreren hvis du trenger hjelp.",
+
+      "requestTemporarilyPaused": "Innsending av innmeldingsforespørsler er midlertidig satt på pause. Du kan fortsatt åpne rom du allerede har tilgang til. Prøv igjen senere."
     },
     "confirmation": {
       "identity": "Du går inn som {name} i {room}.",

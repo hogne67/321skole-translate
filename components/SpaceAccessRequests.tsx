@@ -5,9 +5,18 @@ import { useTranslations } from "next-intl";
 import type { User } from "firebase/auth";
 
 export type SpaceAccessRequest = { id: string; name: string; isAnon: boolean };
-type NamedRequest = { id: string; name: string };
+type NamedRequest = {
+  id: string; name: string;
+  requestState: "pending" | "expired" | "confirmation_required" | "unavailable";
+  roundId?: string; revision?: number; expiresAt?: number;
+};
 type AccountOrPupilRequest = NamedRequest & { kind: "account" | "school-pupil" };
 type RequestRow = SpaceAccessRequest & { kind: "code" } | AccountOrPupilRequest;
+
+function canDecideNamedRequest(row: NamedRequest) {
+  return row.requestState === "pending" && typeof row.roundId === "string" && row.roundId.length > 0
+    && Number.isSafeInteger(row.revision) && (row.revision ?? 0) > 0;
+}
 
 export default function SpaceAccessRequests({ spaceId, user, requests, showAccountRequests, roomClosed = false }: {
   spaceId: string; user: User; requests: SpaceAccessRequest[]; showAccountRequests: boolean; roomClosed?: boolean;
@@ -53,19 +62,24 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
     return () => { controller.abort(); window.clearInterval(timer); };
   }, [spaceId, user, showAccountRequests]);
 
-  async function decide({ id, kind }: RequestRow, action: "approve" | "reject") {
+  async function decide(row: RequestRow, action: "approve" | "reject") {
+    const { id, kind } = row;
     if (busy || (roomClosed && action === "approve")) return;
+    if (row.kind !== "code" && !canDecideNamedRequest(row)) return;
     setBusy(id); setError(null);
     try {
       const response = await fetch(`/api/teacher/spaces/${encodeURIComponent(spaceId)}/members/${encodeURIComponent(id)}/access-request`, {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-        body: JSON.stringify(kind === "code" ? { action, confirmationCode: codes[id] ?? "" } : { action, kind }),
+        body: JSON.stringify(row.kind === "code" ? { action, confirmationCode: codes[id] ?? "" }
+          : { action, kind, roundId: row.roundId, revision: row.revision }),
       });
       const data = await response.json();
       if (!response.ok) {
         const reason: Record<string, string> = {
           confirmation_mismatch: "wrongCode", request_expired: "expired", account_capacity_reached: "capacityReached",
           school_pupil_provider_disabled: "providerDisabled",
+          request_changed: "changed", request_confirmation_required: "confirmationRequired", request_unavailable: "unavailable",
+          request_temporarily_paused: "paused",
         };
         throw new Error(t(reason[data.error] ?? "failed"));
       }
@@ -86,8 +100,11 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
     {rows.length ? <ul className="mt-3 space-y-3">
       {rows.map(row => <li key={`${row.kind}:${row.id}`} className="rounded-xl border bg-white p-3">
         <form onSubmit={event => { event.preventDefault(); void decide(row, "approve"); }}>
-          <h3 className="font-semibold">{row.name || t("unknown")}</h3>
+          <h3 className="font-semibold">{row.name || t(row.kind !== "code" && row.requestState !== "pending" ? "requestTitle" : "unknown")}</h3>
           <p className="text-xs text-slate-600">{t(row.kind === "code" ? row.isAnon ? "anonymous" : "account" : row.kind === "account" ? "studentAccount" : "schoolPupil")}</p>
+          {row.kind !== "code" && !canDecideNamedRequest(row) ? <p className="text-sm text-slate-700">
+            {t(row.requestState === "expired" ? "expired" : row.requestState === "confirmation_required" ? "confirmationRequired" : "unavailable")}
+          </p> : null}
           {row.kind === "code" ? <>
             <label htmlFor={`access-code-${row.id}`} className="mt-2 block text-sm">{t("codeLabel")}</label>
             <input id={`access-code-${row.id}`} inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} value={codes[row.id] ?? ""}
@@ -95,8 +112,8 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
               disabled={busy !== null} className="mt-1 w-40 rounded-lg border px-2 py-2 font-mono" />
           </> : null}
           <div className="mt-2 flex gap-2">
-            <button type="submit" disabled={busy !== null || roomClosed} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("approve")}</button>
-            <button type="button" disabled={busy !== null} onClick={() => void decide(row, "reject")} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">{t("reject")}</button>
+            <button type="submit" disabled={busy !== null || roomClosed || (row.kind !== "code" && !canDecideNamedRequest(row))} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("approve")}</button>
+            <button type="button" disabled={busy !== null || (row.kind !== "code" && !canDecideNamedRequest(row))} onClick={() => void decide(row, "reject")} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">{t("reject")}</button>
           </div>
         </form>
       </li>)}

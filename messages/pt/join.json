@@ -15,6 +15,9 @@
       "request": "Pedir para entrar",
       "pending": "A aguardar aprovação",
       "pendingHelp": "O pedido foi enviado ao professor. A sala abre quando o pedido for aprovado.",
+      "requestExpired": "O seu pedido expirou. Envie outro se ainda quiser entrar na sala.",
+      "requestConfirmationRequired": "Este pedido antigo precisa de ser confirmado novamente por si antes de o professor o poder analisar.",
+      "renewRequest": "Enviar novo pedido",
       "useCode": "Tenho um código de aluno",
       "login": "Iniciar sessão com uma conta",
       "signedIn": "A sessão foi iniciada com {email}.",
@@ -76,7 +79,12 @@
       "accessRevoked": "Este acesso foi revogado. Contacte o professor.",
       "roomUnavailable": "Esta sala está arquivada e não pode ser aberta com um código de aluno.",
       "managerAccount": "Esta sessão administra a sala. Termine a sessão ou use outro perfil do navegador para pedir acesso de aluno.",
-      "requestChanged": "O pedido já foi processado ou alterado. Verifique o acesso novamente."
+      "requestChanged": "O pedido já foi processado ou alterado. Verifique o acesso novamente.",
+      "requestExpired": "O seu pedido expirou. Pode optar por enviar outro.",
+      "requestConfirmationRequired": "Confirme novamente o pedido antes de o professor o poder analisar.",
+      "requestUnavailable": "Este pedido não está disponível. Contacte o professor se precisar de ajuda.",
+
+      "requestTemporarilyPaused": "O envio de pedidos de entrada está temporariamente pausado. Você ainda pode abrir as salas às quais já tem acesso. Tente novamente mais tarde."
     },
     "confirmation": {
       "identity": "Vai entrar como {name} em {room}.",

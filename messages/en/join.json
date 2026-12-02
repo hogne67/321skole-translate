@@ -15,6 +15,9 @@
       "request": "Request to join",
       "pending": "Waiting for approval",
       "pendingHelp": "Your request has been sent to your teacher. The room will open when they approve it.",
+      "requestExpired": "Your request has expired. Send a new one if you still want to join the room.",
+      "requestConfirmationRequired": "This older request needs your confirmation again before your teacher can process it.",
+      "renewRequest": "Send a new request",
       "useCode": "I have a student code",
       "login": "Sign in with an account",
       "signedIn": "You are signed in as {email}.",
@@ -76,7 +79,12 @@
       "accessRevoked": "This access has been revoked. Contact your teacher.",
       "roomUnavailable": "This room is archived and cannot be opened with a pupil code.",
       "managerAccount": "This sign-in manages the space. Sign out or use another browser profile to request student access.",
-      "requestChanged": "The request has already been processed or changed. Check access again."
+      "requestChanged": "The request has already been processed or changed. Check access again.",
+      "requestExpired": "Your request has expired. You can choose to send a new one.",
+      "requestConfirmationRequired": "Confirm your request again before your teacher can process it.",
+      "requestUnavailable": "This request is unavailable. Contact your teacher if you need help.",
+
+      "requestTemporarilyPaused": "Sending requests to join is temporarily paused. You can still open rooms you already have access to. Please try again later."
     },
     "confirmation": {
       "identity": "You are entering as {name} in {room}.",

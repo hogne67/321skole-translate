@@ -17,6 +17,8 @@ import { compatibleUserProfileRole, hasCompletedProfileOnboarding } from "@/lib/
 import { activeSchoolEnrollment, availableSchoolRoom, documentId, schoolPupilRoomRequests } from "./schoolSpacePupilCode";
 import { legacyCodeDeviceUids, planLegacySchoolSubmissionTransfer } from "./legacySchoolSubmissionTransfer";
 import { availableTeacherRosterSlot, readTeacherRosterRooms, teacherRosterLimit } from "./teacherPupilCapacity";
+import { assertRequestMutationsOpen, assertRequestRound, closeRequestRound, pendingRequestRound, requestRoundState, requestRoundSummary,
+  SpaceRequestRoundError, type RequestRoundExpectation } from "./spaceRequestRound";
 
 export class SchoolRoomInvitationError extends Error {
   constructor(message: string, public readonly status: number) {
@@ -41,9 +43,9 @@ function accountRequests(db: Firestore, spaceId: string) {
   return db.collection("spaces").doc(spaceId).collection("accountJoinRequests");
 }
 
-function closeAccountRequest(tx: Transaction, ref: FirebaseFirestore.DocumentReference, status: "approved" | "rejected") {
+function closeAccountRequest(tx: Transaction, ref: FirebaseFirestore.DocumentReference, status: "approved" | "rejected", prior?: DocumentData) {
   // Keep the decision without retaining the name or the sign-in details from the request.
-  tx.set(ref, { status, updatedAt: FieldValue.serverTimestamp() });
+  tx.set(ref, closeRequestRound(prior, status));
 }
 
 const transferInvitationLifetimeMs = 14 * 24 * 60 * 60 * 1000;
@@ -109,11 +111,19 @@ export async function manageSchoolRoomInvitation(context: InvitationContext, act
   if (action.type === "create" && roomClosed) throw new SchoolRoomInvitationError("room_closed", 409);
   if (action.type === "listRequests") {
     const pending = await tx.get(accountRequests(db, spaceId).where("status", "==", "pending"));
-    const requests = pending.docs.map(row => ({ id: row.id, name: joinText(row.get("displayName")) }));
-    if (!schoolId || !await schoolAllowsPupilCode(db, schoolId, tx)) return { requests };
-    const schoolPending = await tx.get(schoolPupilRoomRequests(db, spaceId).where("status", "==", "pending"));
-    const schoolRequests = schoolPending.docs.filter(row => row.get("schoolId") === schoolId)
-      .map(row => ({ id: row.id, name: joinText(row.get("displayName")) }));
+    const includeSchoolRequests = Boolean(schoolId && await schoolAllowsPupilCode(db, schoolId, tx));
+    const schoolPending = includeSchoolRequests ? await tx.get(schoolPupilRoomRequests(db, spaceId).where("status", "==", "pending")) : null;
+    // Classify only after the last asynchronous read, so elapsed requests lose names now.
+    const now = Date.now();
+    const requests = pending.docs.map(row => {
+      const summary = requestRoundSummary(row.data(), now);
+      return { id: row.id, name: summary.requestState === "pending" ? joinText(row.get("displayName")) : "", ...summary };
+    });
+    if (!schoolPending) return { requests };
+    const schoolRequests = schoolPending.docs.filter(row => row.get("schoolId") === schoolId).map(row => {
+      const summary = requestRoundSummary(row.data(), now);
+      return { id: row.id, name: summary.requestState === "pending" ? joinText(row.get("displayName")) : "", ...summary };
+    });
     return { requests, schoolRequests };
   }
   const invitations = invitationCollection(db, spaceId);
@@ -303,14 +313,16 @@ async function admitRoomAccount(
 
 export async function decideRoomAccountRequest(
   context: InvitationContext, uid: string, action: "approve" | "reject", auth: Pick<Auth, "getUser">,
+  expected: RequestRoundExpectation | null,
 ) {
   const { db, tx, spaceId, actor } = context;
   const { schoolId, profile: ownerProfile, roomClosed } = await roomAccountManager(context);
   const ref = accountRequests(db, spaceId).doc(uid);
   const request = await tx.get(ref);
-  if (request.get("status") !== "pending") throw new SchoolRoomInvitationError("request_unavailable", 409);
+  assertRequestRound(request.data(), expected);
+  assertRequestMutationsOpen();
   if (action === "reject") {
-    closeAccountRequest(tx, ref, "rejected");
+    closeAccountRequest(tx, ref, "rejected", request.data());
     return { ok: true, action };
   }
   if (roomClosed) throw new SchoolRoomInvitationError("room_closed", 409);
@@ -341,13 +353,16 @@ export async function decideRoomAccountRequest(
   const admitted = await admitRoomAccount(context, actor.uid, ownerProfile ?? {}, schoolId, uid,
     pupilDisplayName(pupil, request.get("displayName")));
   if (!admitted) throw new SchoolRoomInvitationError("account_capacity_reached", 409);
-  closeAccountRequest(tx, ref, "approved");
+  // Recheck after asynchronous Auth/capacity work; throwing aborts all queued writes.
+  assertRequestRound(request.data(), expected);
+  assertRequestMutationsOpen();
+  closeAccountRequest(tx, ref, "approved", request.data());
   return { ok: true, action };
 }
 
 export async function joinSchoolRoomWithAccount(
   { db, tx, spaceId, room, actor, email }: AccountEntry,
-  { requestAccess = false, statusOnly = false } = {},
+  { requestAccess = false, statusOnly = false, newRound = false } = {},
 ) {
   const schoolId = roomInvitationSchoolId(room);
   const owner = getSpaceOwnerUid(room);
@@ -375,7 +390,7 @@ export async function joinSchoolRoomWithAccount(
     if (!schoolId) return { error: "account_transfer_unavailable" } as const;
     const transferred = await completeAccountTransfer({ db, tx, spaceId, room, actor, email }, schoolId, owner, invite, member);
     if ("error" in transferred) return transferred;
-    if (request.exists) closeAccountRequest(tx, requestRef, "approved");
+    if (request.exists) closeAccountRequest(tx, requestRef, "approved", request.data());
     return result;
   }
   const accepted = {
@@ -400,7 +415,12 @@ export async function joinSchoolRoomWithAccount(
     if (!requestAccess && !statusOnly) return { error: "account_invitation_required" } as const;
     if (request.get("status") === "rejected") return { error: "account_request_rejected" } as const;
     if (request.get("status") === "approved") return { error: "access_revoked" } as const;
-    if (statusOnly) return request.get("status") === "pending" ? waiting : { error: "account_request_unavailable" } as const;
+    if (statusOnly) {
+      const state = requestRoundState(request.data());
+      if (state === "expired" || state === "legacy") throw new SpaceRequestRoundError(state === "expired" ? "request_expired" : "request_confirmation_required");
+      if (state === "invalid") throw new SpaceRequestRoundError("request_unavailable");
+      return state === "pending" ? waiting : { error: "account_request_unavailable" } as const;
+    }
   }
   const [ownerProfile, ownerMembership] = await tx.getAll(db.doc("users/" + owner), db.doc("spaceMembers/" + spaceId + "_" + owner));
   const ownerData = ownerProfile.data();
@@ -412,13 +432,14 @@ export async function joinSchoolRoomWithAccount(
   const displayName = pupilDisplayName(profile, actor.name);
   if (!pending) {
     // Reconfirm the same request when the pupil resubmits with an allowed sign-in method.
-    tx.set(requestRef, { status: "pending", displayName,
+    const round = pendingRequestRound(request.data(), { newRound });
+    tx.set(requestRef, { ...round, status: "pending", displayName,
       provider: actor.firebase?.sign_in_provider ?? "unknown", verifiedAt: FieldValue.serverTimestamp() });
     return waiting;
   }
   const admitted = await admitRoomAccount({ db, tx, spaceId }, owner, ownerData ?? {}, schoolId, uid, displayName);
   if (!admitted) return { error: "account_capacity_reached" } as const;
   tx.update(invitation, accepted);
-  if (request.exists) closeAccountRequest(tx, requestRef, "approved");
+  if (request.exists) closeAccountRequest(tx, requestRef, "approved", request.data());
   return result;
 }

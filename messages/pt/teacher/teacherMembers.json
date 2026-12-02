@@ -254,6 +254,12 @@
       "reject": "Recusar",
       "wrongCode": "O código não corresponde. Verifique o código no ecrã do participante.",
       "expired": "O pedido expirou. Peça ao participante que envie outro.",
+      "changed": "Este pedido foi alterado. Verifique a lista atualizada antes de decidir.",
+      "confirmationRequired": "O aluno tem de confirmar novamente este pedido antigo antes de poder ser analisado.",
+      "unavailable": "Não é possível analisar este pedido. Verifique a lista ou contacte o aluno.",
+
+      "paused": "A aprovação e a recusa de pedidos de entrada estão temporariamente pausadas. Tente novamente mais tarde.",
+      "requestTitle": "Pedido que precisa de atenção",
       "failed": "Não foi possível processar o pedido. Atualize a lista e tente novamente.",
       "unknown": "Participante desconhecido",
       "anonymous": "Nova sessão anónima",

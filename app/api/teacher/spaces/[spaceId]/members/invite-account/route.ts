@@ -6,6 +6,7 @@ import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
 import { invitationEmail, manageSchoolRoomInvitation, SchoolRoomInvitationError } from "@/lib/server/schoolRoomAccountInvitations";
 import { documentId } from "@/lib/server/schoolSpacePupilCode";
+import { SpaceRequestRoundError } from "@/lib/server/spaceRequestRound";
 
 type Context = { params: Promise<{ spaceId: string }> };
 type Action = "list" | "listRequests" | "create" | "withdraw";
@@ -39,7 +40,7 @@ async function handle(req: Request, { params }: Context, action: Action) {
       : action === "withdraw" ? { type: "withdraw" as const, id } : { type: action };
     return json(await runCapacityTransaction(db, tx => manageSchoolRoomInvitation({ db, tx, spaceId, actor }, change)));
   } catch (error) {
-    if (error instanceof SchoolRoomInvitationError) return json({ error: error.message }, error.status);
+    if (error instanceof SpaceRequestRoundError || error instanceof SchoolRoomInvitationError) return json({ error: error.message }, error.status);
     const status = accountErrorStatus(error);
     return json({ error: status === 401 ? "unauthorized" : status === 403 ? "forbidden" : "invitation_failed" }, status ?? 500);
   }

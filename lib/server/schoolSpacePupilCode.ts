@@ -9,6 +9,7 @@ import { schoolPupilProviderAllowed } from "@/lib/security/schoolPupilProviders"
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { joinText } from "@/lib/spaceJoinPolicy";
 import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { pendingRequestRound, requestRoundState, SpaceRequestRoundError } from "./spaceRequestRound";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const codeLength = 12;
@@ -341,8 +342,8 @@ export function schoolPupilRoomRequests(db: Firestore, spaceId: string) {
   return db.doc(`spaces/${spaceId}`).collection("schoolPupilJoinRequests");
 }
 
-export async function requestSchoolPupilRoom({ db, tx, spaceId, room, decoded, statusOnly }:
-  Pick<JoinSchoolPupilInput, "db" | "tx" | "spaceId" | "room"> & { decoded: DecodedIdToken; statusOnly: boolean }) {
+export async function requestSchoolPupilRoom({ db, tx, spaceId, room, decoded, statusOnly, newRound = false }:
+  Pick<JoinSchoolPupilInput, "db" | "tx" | "spaceId" | "room"> & { decoded: DecodedIdToken; statusOnly: boolean; newRound?: boolean }) {
   const session = await currentSchoolPupilCodeSession(db, tx, decoded);
   if (!session) return { error: "school_code_session_required" } as const;
   const { schoolId, pupilId, codeHash, displayName, uid } = session;
@@ -364,10 +365,17 @@ export async function requestSchoolPupilRoom({ db, tx, spaceId, room, decoded, s
   if (registration.exists || request.get("status") === "approved") return { error: "access_revoked" } as const;
   if (isSpaceRoomClosed(room)) return { error: "room_closed" } as const;
   if (request.get("status") === "rejected") return { error: "account_request_rejected" } as const;
-  if (statusOnly && (request.get("status") !== "pending" || request.get("codeHash") !== codeHash)) {
+  if (statusOnly && (!["pending", "expired"].includes(request.get("status")) || request.get("codeHash") !== codeHash)) {
     return { error: "account_request_unavailable" } as const;
   }
-  if (!statusOnly) tx.set(requestRef, { schoolId, displayName, codeHash, status: "pending", verifiedAt: FieldValue.serverTimestamp() });
+  if (statusOnly) {
+    const state = requestRoundState(request.data());
+    if (state === "expired" || state === "legacy") throw new SpaceRequestRoundError(state === "expired" ? "request_expired" : "request_confirmation_required");
+    if (state !== "pending") throw new SpaceRequestRoundError("request_unavailable");
+  } else {
+    const round = pendingRequestRound(request.data(), { newRound });
+    tx.set(requestRef, { ...round, schoolId, displayName, codeHash, status: "pending", verifiedAt: FieldValue.serverTimestamp() });
+  }
   return { ok: true, preview: true, accountRequestPending: true } as const;
 }
 

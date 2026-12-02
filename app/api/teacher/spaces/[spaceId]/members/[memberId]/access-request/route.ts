@@ -11,10 +11,15 @@ import { documentId } from "@/lib/server/schoolSpacePupilCode";
 import { decideRoomAccountRequest, SchoolRoomInvitationError } from "@/lib/server/schoolRoomAccountInvitations";
 import { decideSchoolPupilRoomRequest, SchoolPupilError } from "@/lib/server/schoolSpacePupilRoster";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
+import { parseRequestRoundExpectation, SpaceRequestRoundError } from "@/lib/server/spaceRequestRound";
 import { evaluatePupilJoin, isActivePupil, joinText, type JoinMember } from "@/lib/spaceJoinPolicy";
 
 type Context = { params: Promise<{ spaceId: string; memberId: string }> };
-const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
+const json = (body: unknown, status = 200) => {
+  const headers: Record<string, string> = { "Cache-Control": "private, no-store" };
+  if (status === 503) headers["Retry-After"] = "60";
+  return NextResponse.json(body, { status, headers });
+};
 const adminProfile = (profile: Record<string, unknown> | undefined) => profile?.role === "admin" ||
   !!profile?.roles && typeof profile.roles === "object" && "admin" in profile.roles && profile.roles.admin === true;
 
@@ -33,12 +38,16 @@ export async function POST(req: Request, context: Context) {
     if (action !== "approve" && action !== "reject") return json({ error: "invalid_action" }, 400);
     if (body.kind === "account") {
       if (documentId(spaceId) !== spaceId || documentId(memberId) !== memberId) return json({ error: "invalid_request" }, 400);
-      return json(await runCapacityTransaction(db, tx => decideRoomAccountRequest({ db, tx, spaceId, actor: decoded }, memberId, action, auth)));
+      const expectation = parseRequestRoundExpectation(body);
+      if (!expectation) return json({ error: "request_changed" }, 409);
+      return json(await runCapacityTransaction(db, tx => decideRoomAccountRequest({ db, tx, spaceId, actor: decoded }, memberId, action, auth, expectation)));
     }
     if (body.kind === "school-pupil") {
       if (decoded.firebase?.sign_in_provider === "anonymous") return json({ error: "forbidden" }, 403);
       if (documentId(spaceId) !== spaceId || documentId(memberId) !== memberId) return json({ error: "invalid_request" }, 400);
-      return json(await runCapacityTransaction(db, tx => decideSchoolPupilRoomRequest({ db, spaceId, uid: decoded.uid }, tx, memberId, action)));
+      const expectation = parseRequestRoundExpectation(body);
+      if (!expectation) return json({ error: "request_changed" }, 409);
+      return json(await runCapacityTransaction(db, tx => decideSchoolPupilRoomRequest({ db, spaceId, uid: decoded.uid }, tx, memberId, action, expectation)));
     }
     const access = await getSpaceAccess(db, spaceId, decoded.uid);
     if (!access.owner && !adminProfile(access.profile)) return json({ error: "forbidden" }, 403);
@@ -83,7 +92,7 @@ export async function POST(req: Request, context: Context) {
     });
     return "error" in result ? json({ error: result.error }, result.status) : json(result);
   } catch (error) {
-    if (error instanceof SchoolRoomInvitationError || error instanceof SchoolPupilError) return json({ error: error.message }, error.status);
+    if (error instanceof SpaceRequestRoundError || error instanceof SchoolRoomInvitationError || error instanceof SchoolPupilError) return json({ error: error.message }, error.status);
     return json({ error: "access_request_failed" }, accountErrorStatus(error) ?? 500);
   }
 }

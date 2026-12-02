@@ -10,7 +10,7 @@ import { clearLastStudentSpaceId, saveLastStudentSpaceId } from "@/lib/studentLa
 import { parsePupilAccountProviders } from "@/lib/security/schoolPupilProviders";
 import { useLocale, useTranslations } from "next-intl";
 
-type JoinAction = { confirm?: boolean; switchPupil?: boolean; renew?: boolean; cancel?: boolean; submit?: boolean; statusOnly?: boolean };
+type JoinAction = { confirm?: boolean; switchPupil?: boolean; renew?: boolean; cancel?: boolean; submit?: boolean; statusOnly?: boolean; newRound?: boolean };
 
 type Preview = { spaceId: string; title: string; displayName?: string; switchRequired?: boolean; currentDisplayName?: string | null; signedInAccount?: boolean; preview: boolean; approvalRequired?: boolean; approvalCode?: string; expired?: boolean; renewRequired?: boolean; requestState?: "rejected" | "cancelled" | "replace" };
 
@@ -63,6 +63,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
   const [studentCode, setStudentCode] = useState(initialStudentCode);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [accountRequestPending, setAccountRequestPending] = useState(false);
+  const [requestRenewal, setRequestRenewal] = useState<"expired" | "confirmation_required" | null>(null);
   const [busy, setBusy] = useState(Boolean(initialCode.trim() && initialStudentCode.trim()));
   const [error, setError] = useState<string | null>(null);
   const [recovery, setRecovery] = useState<"code" | "provider" | "profile" | "schoolAccount" | null>(null);
@@ -77,6 +78,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
     return onAuthStateChanged(auth, user => {
       setAccountUser(user);
       setAccountRequestPending(false);
+      setRequestRenewal(null);
     });
   }, [accountJoin, schoolId]);
 
@@ -103,10 +105,10 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
   const schoolRoomJoin = Boolean(accountUser?.isAnonymous && schoolSession?.user === accountUser && schoolSession.active);
   const checkingSchoolSession = Boolean(accountUser?.isAnonymous && schoolSession?.user !== accountUser);
 
-  const request = useCallback(async ({ confirm, switchPupil, renew, cancel, submit, statusOnly }: JoinAction = {}) => {
+  const request = useCallback(async ({ confirm, switchPupil, renew, cancel, submit, statusOnly, newRound }: JoinAction = {}) => {
     if (activeRequest.current) return;
     const controller = new AbortController(); activeRequest.current = controller;
-    setBusy(true); setError(null); setRecovery(null);
+    setBusy(true); setError(null); setRecovery(null); setRequestRenewal(null);
     try {
       if (confirm && switchPupil) {
         await signOut(auth);
@@ -124,8 +126,8 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
       const user = auth.currentUser ?? await ensureAnonymousUser();
       let payload;
       if (schoolId) payload = { method: "school-code", schoolId, studentCode: studentCode.trim() };
-      else if (schoolRoomJoin) payload = { method: "school-room", code: code.trim(), submit, statusOnly };
-      else if (accountJoin) payload = { method: "account", code: code.trim(), submit, requestAccess: !statusOnly, statusOnly };
+      else if (schoolRoomJoin) payload = { method: "school-room", code: code.trim(), submit, statusOnly, newRound };
+      else if (accountJoin) payload = { method: "account", code: code.trim(), submit, requestAccess: !statusOnly, statusOnly, newRound };
       else payload = { code: code.trim(), studentCode: studentCode.trim(), confirm, renew, cancel, submit };
       const response = await fetch("/api/spaces/join", {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken(accountJoin && !schoolRoomJoin && !statusOnly)}` },
@@ -137,6 +139,9 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
       if (!response.ok) {
         setPreview(null); // Stop polling a rejected/removed/invalid request.
         setAccountRequestPending(false);
+        if (accountJoin && (data.error === "request_expired" || data.error === "request_confirmation_required")) {
+          setRequestRenewal(data.error === "request_expired" ? "expired" : "confirmation_required");
+        }
         if (data.error === "room_closed") throw new Error(closureText("joinPaused"));
         if (!accountJoin && ["school_pupil_code_disabled", "school_pupil_account_required"].includes(data.error)) setRecovery("code");
         if (accountJoin && data.error === "account_profile_incomplete") setRecovery("profile");
@@ -153,6 +158,9 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
           identity_conflict: "identityConflict", missing_pupil_name: "missingPupilName", access_revoked: "accessRevoked", room_unavailable: "roomUnavailable",
           manager_account: "managerAccount", student_code_attempts: "studentCodeAttempts",
           request_not_pending: "requestChanged", request_closed: "requestChanged",
+          request_changed: "requestChanged", request_expired: "requestExpired",
+          request_confirmation_required: "requestConfirmationRequired", request_unavailable: "requestUnavailable",
+          request_temporarily_paused: "requestTemporarilyPaused",
           account_required: "accountRequired", account_email_unverified: "accountEmailUnverified",
           account_role_ineligible: "accountRoleIneligible", account_profile_incomplete: "accountProfileIncomplete",
           account_invitation_required: "accountInvitationRequired",
@@ -227,7 +235,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
   function codeInput(id: string, field: string, value: string, setValue: (value: string) => void) {
     return <div>
       <label htmlFor={id} className="text-sm font-medium">{t(`fields.${field}.label`)}</label>
-      <input id={id} value={value} onChange={e => { setValue(e.target.value.toUpperCase()); setPreview(null); }}
+      <input id={id} value={value} onChange={e => { setValue(e.target.value.toUpperCase()); setPreview(null); setRequestRenewal(null); }}
         required disabled={busy || waitingForSchoolAuth || Boolean(preview) || accountRequestPending} maxLength={12} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-50" />
     </div>;
@@ -247,7 +255,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
     <h1 className="text-2xl font-semibold">{schoolId ? t("school.title") : !accountJoin && openContent ? tLanding("ctaStudentCode") : t("title")}</h1>
     <p className="mt-2 text-sm text-slate-600">{t(schoolId ? "school.help" : accountJoin ? "account.help" : "subtitle")}</p>
     {signedOut ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-slate-800">{t("session.signedOut")}</p> : null}
-    <form autoComplete="off" onSubmit={e => { e.preventDefault(); if (!preview && !accountRequestPending) void request({ submit: true }); }} className="mt-4 grid gap-4 rounded-2xl border bg-white p-4 shadow-sm">
+    <form autoComplete="off" onSubmit={e => { e.preventDefault(); if (!preview && !accountRequestPending && !requestRenewal) void request({ submit: true }); }} className="mt-4 grid gap-4 rounded-2xl border bg-white p-4 shadow-sm">
       {!schoolId ? codeInput("space-code", "spaceCode", code, setCode) : null}
       {accountJoin ? (
         <>
@@ -266,6 +274,13 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
             <button type="button" disabled={busy} onClick={() => void request({ statusOnly: true })}
               className="min-h-10 font-semibold text-emerald-800 underline disabled:opacity-50">
               {t("approval.check")}
+            </button>
+          </div> : requestRenewal ? <div role="status" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+            <p className="m-0">{t(requestRenewal === "expired" ? "account.requestExpired" : "account.requestConfirmationRequired")}</p>
+            <button type="button" disabled={busy || accountUser === undefined || checkingSchoolSession}
+              onClick={() => void request({ submit: true, newRound: true })}
+              className="min-h-11 rounded-xl bg-slate-950 px-3 py-3 font-semibold text-white disabled:opacity-50">
+              {t("account.renewRequest")}
             </button>
           </div> : <button type="submit" disabled={busy || accountUser === undefined || checkingSchoolSession}
             className="rounded-xl bg-slate-950 px-3 py-3 font-semibold text-white disabled:opacity-50">
@@ -295,7 +310,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
           </div> : <button type="submit" disabled={busy || waitingForSchoolAuth} className="rounded-xl bg-slate-950 px-3 py-3 font-semibold text-white disabled:opacity-50">{t(busy ? "actions.checking" : schoolId ? "school.open" : "actions.check")}</button>}
         </>
       )}
-      {error ? <p role="alert" className="m-0 text-sm text-red-700">{error}</p> : null}
+      {error && !requestRenewal ? <p role="alert" className="m-0 text-sm text-red-700">{error}</p> : null}
       {recovery === "profile" && useAccount ? (
         <Link href={roomEntryHref(locale, code, accountJoin, openContent, "onboarding")}
           className="inline-flex min-h-11 items-center justify-center rounded-xl border border-solid border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900">

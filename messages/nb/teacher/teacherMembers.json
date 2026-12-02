@@ -254,6 +254,12 @@
       "reject": "Avslå",
       "wrongCode": "Koden stemmer ikke. Kontroller koden på deltakerens skjerm.",
       "expired": "Forespørselen er utløpt. Be deltakeren sende en ny.",
+      "changed": "Forespørselen er endret. Kontroller den oppdaterte listen før du avgjør den.",
+      "confirmationRequired": "Eleven må bekrefte denne eldre forespørselen på nytt før den kan behandles.",
+      "unavailable": "Forespørselen kan ikke behandles. Kontroller listen eller kontakt eleven.",
+
+      "paused": "Godkjenning og avslag på innmeldingsforespørsler er midlertidig satt på pause. Prøv igjen senere.",
+      "requestTitle": "Innmelding som må avklares",
       "failed": "Forespørselen kunne ikke behandles. Oppdater listen og prøv igjen.",
       "unknown": "Ukjent deltaker",
       "anonymous": "Ny anonym innlogging",

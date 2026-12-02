@@ -12,9 +12,14 @@ import { currentSchoolPupilCodeSession, documentId, enterSchoolPupilWithCode, ha
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
 import { evaluatePupilJoin, isActivePupil, joinText, type JoinMember } from "@/lib/spaceJoinPolicy";
 import { invitationEmail, joinSchoolRoomWithAccount } from "@/lib/server/schoolRoomAccountInvitations";
+import { SpaceRequestRoundError } from "@/lib/server/spaceRequestRound";
 import { parsePupilAccountProviders, schoolPupilProviderAllowed, type PupilAccountProvider } from "@/lib/security/schoolPupilProviders";
 
-const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
+const json = (body: unknown, status = 200) => {
+  const headers: Record<string, string> = { "Cache-Control": "private, no-store" };
+  if (status === 503) headers["Retry-After"] = "60";
+  return NextResponse.json(body, { status, headers });
+};
 type JoinReply = { error: string; pupilAccountProviders?: PupilAccountProvider[] | null } | {
   ok: true; spaceId: string; title: string; preview: boolean;
   approvalRequired?: boolean; approvalCode?: string; expired?: boolean;
@@ -53,6 +58,7 @@ export async function POST(req: NextRequest) {
     const accountEntry = body.method === "account";
     const schoolRoomEntry = body.method === "school-room";
     const statusOnly = body.statusOnly === true;
+    const newRound = !statusOnly && body.submit === true && body.newRound === true;
     let verifiedEmail = "";
     if (accountEntry) {
       if (decoded.firebase?.sign_in_provider === "anonymous") return json({ error: "account_required" }, 403);
@@ -82,7 +88,7 @@ export async function POST(req: NextRequest) {
       const result = await runCapacityTransaction(db, async tx => {
         const data = (await tx.get(room)).data();
         if (!data || ![data.code, data.joinCode, data.join?.code].includes(code)) return { error: "space_not_found" } as const;
-        return requestSchoolPupilRoom({ db, tx, spaceId: room.id, room: data, decoded, statusOnly });
+        return requestSchoolPupilRoom({ db, tx, spaceId: room.id, room: data, decoded, statusOnly, newRound });
       });
       if ("error" in result) {
         if (result.error === "space_not_found") return json(result, 404);
@@ -95,7 +101,7 @@ export async function POST(req: NextRequest) {
         const data = (await tx.get(room)).data();
         if (!data || ![data.code, data.joinCode, data.join?.code].includes(code)) return { error: "space_not_found" } as const;
         return joinSchoolRoomWithAccount({ db, tx, spaceId: room.id, room: data, actor: decoded, email: verifiedEmail }, {
-          requestAccess: body.requestAccess === true, statusOnly,
+          requestAccess: body.requestAccess === true, statusOnly, newRound,
         });
       });
       if ("error" in result) {
@@ -226,5 +232,8 @@ export async function POST(req: NextRequest) {
       }, { merge: true });
     }
     return json(result);
-  } catch (error) { return json({ error: "join_failed" }, accountErrorStatus(error) ?? 500); }
+  } catch (error) {
+    if (error instanceof SpaceRequestRoundError) return json({ error: error.message }, error.status);
+    return json({ error: "join_failed" }, accountErrorStatus(error) ?? 500);
+  }
 }

@@ -254,6 +254,12 @@
       "reject": "Reject",
       "wrongCode": "The code does not match. Check the code on the participant’s screen.",
       "expired": "The request has expired. Ask the participant to send a new one.",
+      "changed": "This request has changed. Check the updated list before deciding it.",
+      "confirmationRequired": "The pupil must confirm this older request again before it can be processed.",
+      "unavailable": "This request cannot be processed. Check the list or contact the pupil.",
+
+      "paused": "Approving and rejecting requests to join is temporarily paused. Please try again later.",
+      "requestTitle": "Request needing attention",
       "failed": "The request could not be processed. Refresh the list and try again.",
       "unknown": "Unknown participant",
       "anonymous": "New anonymous sign-in",

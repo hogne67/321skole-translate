@@ -1,4 +1,5 @@
 import "server-only";
+import { assertRequestMutationsOpen, assertRequestRound, closeRequestRound, type RequestRoundExpectation } from "./spaceRequestRound";
 
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
 import { FieldValue, Timestamp, type Firestore, type Transaction } from "firebase-admin/firestore";
@@ -296,16 +297,18 @@ export async function rotateSchoolPupilCode(a: RoomActor, targetMemberId: unknow
   });
 }
 
-export async function decideSchoolPupilRoomRequest(a: RoomActor, tx: Transaction, pupilId: string, action: "approve" | "reject") {
+export async function decideSchoolPupilRoomRequest(a: RoomActor, tx: Transaction, pupilId: string, action: "approve" | "reject", expected: RequestRoundExpectation | null) {
   const { school, schoolId, schoolActive, pupilCodesAllowed, roomClosed } = await authorizeSchoolRoomTeacher(a, tx, {});
   const ref = schoolPupilRoomRequests(a.db, a.spaceId).doc(pupilId);
   const request = await tx.get(ref);
-  if (request.get("schoolId") !== schoolId || request.get("status") !== "pending") {
+  if (request.get("schoolId") !== schoolId) {
     throw new SchoolPupilError("request_unavailable", 409);
   }
+  assertRequestRound(request.data(), expected);
+  assertRequestMutationsOpen();
   const updatedAt = FieldValue.serverTimestamp();
   if (action === "reject") {
-    tx.set(ref, { status: "rejected", updatedAt });
+    tx.set(ref, closeRequestRound(request.data(), "rejected"));
     return { ok: true, action };
   }
   if (roomClosed) throw new SchoolPupilError("room_closed", 409);
@@ -315,6 +318,8 @@ export async function decideSchoolPupilRoomRequest(a: RoomActor, tx: Transaction
   const displayName = joinText(pupil.get("displayName"));
   const codeHash = joinText(pupil.get("codeHash"));
   if (!displayName || !codeHash || request.get("codeHash") !== codeHash) throw new SchoolPupilError("request_expired", 409);
+  assertRequestRound(request.data(), expected);
+  assertRequestMutationsOpen();
   if (registration.exists) {
     const current = activeSchoolEnrollment(registration, schoolId, pupilId);
     if (!current || current.accountUid) throw new SchoolPupilError("request_unavailable", 409);
@@ -324,7 +329,7 @@ export async function decideSchoolPupilRoomRequest(a: RoomActor, tx: Transaction
       displayName, studentName: displayName, updatedAt, approvedByUid: a.uid, approvedAt: updatedAt,
     });
   }
-  tx.set(ref, { status: "approved", updatedAt });
+  tx.set(ref, closeRequestRound(request.data(), "approved"));
   return { ok: true, action };
 }
 
