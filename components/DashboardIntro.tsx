@@ -7,6 +7,7 @@ import { useLocale } from "next-intl";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { auth } from "@/lib/firebase";
 import { authedPost } from "@/lib/authedPost";
+import { DashboardWelcome } from "@/components/DashboardWelcome";
 import { getStudentAccessMode } from "@/lib/studentAccessMode";
 
 type Props = {
@@ -38,6 +39,8 @@ type Props = {
   actionRegisterHref?: string;
   actionOpenLibrary: string;
   rightSlot?: React.ReactNode;
+  description?: string;
+  selfStudyLabel?: string;
 };
 
 type Role = "student" | "teacher" | "parent";
@@ -203,16 +206,6 @@ export function DashboardIntro(props: Props) {
       ? props.helloAnon
       : interpolate(props.helloUser, { name });
 
-  const youAreNode = props.userIsAnon
-    ? renderSimpleRichText(props.youAreAnon || props.youAre, {
-      state: props.guestLabel,
-      role: roleLabel,
-    })
-    : renderSimpleRichText(props.youAre, {
-      state: props.loggedInLabel,
-      role: roleLabel,
-    });
-
   const activityNode = props.activity.trim()
     ? renderSimpleRichText(props.activity, {})
     : null;
@@ -271,81 +264,35 @@ export function DashboardIntro(props: Props) {
   }
 
   return (
-    <section
-      style={{
-        padding: "clamp(10px, 3vw, 14px) clamp(10px, 3.2vw, 12px)",
-        border: "1px solid rgba(0,0,0,0.08)",
-        borderRadius: 12,
-        background: "rgba(0,0,0,0.02)",
-        marginBottom: 12,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 14,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ minWidth: 0, flex: "1 1 320px" }}>
-          <h2 style={{ margin: 0, fontSize: "clamp(17px, 5vw, 18px)", lineHeight: 1.18 }}>{helloText}</h2>
-
-          <p
-            style={{
-              margin: "8px 0 0",
-              opacity: 0.8,
-              display: "flex",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 8,
+    <DashboardWelcome
+      title={helloText}
+      roleLabel={props.userIsAnon ? props.guestLabel : role === "student" && studentAccessMode === "self_study" ? props.selfStudyLabel || copy.selfStudyRole : roleLabel}
+      description={props.description || activityNode}
+      actions={<>
+        {!props.userIsAnon ? (
+          <button
+            type="button"
+            aria-expanded={roleRequestOpen}
+            onClick={() => {
+              setRoleRequestOpen((open) => !open);
+              setRequestStatus("idle");
+              const firstOtherRole = (["student", "teacher", "parent"] as Role[]).find(
+                (option) => option !== role
+              );
+              if (role === "student" && studentAccessMode !== "self_study") {
+                setRequestedRole("student_self_study");
+              } else if (firstOtherRole) {
+                setRequestedRole(firstOtherRole);
+              }
             }}
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
           >
-            <span>{youAreNode}</span>
-            {!props.userIsAnon ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setRoleRequestOpen((open) => !open);
-                  setRequestStatus("idle");
-                  const firstOtherRole = (["student", "teacher", "parent"] as Role[]).find(
-                    (option) => option !== role
-                  );
-                  if (role === "student" && studentAccessMode !== "self_study") {
-                    setRequestedRole("student_self_study");
-                  } else if (firstOtherRole) {
-                    setRequestedRole(firstOtherRole);
-                  }
-                }}
-                style={{
-                  border: "1px solid rgba(37,99,235,0.22)",
-                  borderRadius: 999,
-                  background: "rgba(37,99,235,0.06)",
-                  color: "#1d4ed8",
-                  cursor: "pointer",
-                  fontSize: 12,
-                  fontWeight: 800,
-                  padding: "4px 8px",
-                }}
-              >
-                {copy.open}
-              </button>
-            ) : null}
-          </p>
-
-          {activityNode ? (
-            <p style={{ margin: "8px 0 0", opacity: 0.8, lineHeight: 1.45 }}>{activityNode}</p>
-          ) : null}
-        </div>
-
-        {props.rightSlot ? (
-          <div style={{ flex: "0 1 340px", display: "flex", justifyContent: "flex-end" }}>
-            {props.rightSlot}
-          </div>
+            {copy.open}
+          </button>
         ) : null}
-      </div>
-
+        {props.rightSlot}
+      </>}
+    >
       {!props.userIsAnon && roleRequestOpen ? (
         <div
           style={{
@@ -495,6 +442,6 @@ export function DashboardIntro(props: Props) {
           </div>
         </div>
       ) : null}
-    </section>
+    </DashboardWelcome>
   );
 }

@@ -29,6 +29,32 @@
         "completeProfile": "Complete profile"
       }
     },
+    "entry": {
+      "guestRole": "Guest",
+      "guestHelp": "Welcome! Choose how you would like to get started.",
+      "selfStudyRole": "Self-study student",
+      "studentHelp": "Find your assignments and the rooms you belong to here.",
+      "codeHelp": "You are using a personal student code. Find assignments from your teacher here.",
+      "selfStudyHelp": "Learn at your own pace. Find something to practise, or pick up where you left off.",
+      "choicesTitle": "How would you like to use 321school?",
+      "code": {
+        "title": "I have a student code",
+        "body": "Use the code from your teacher. Ask your teacher if you need a personal student code. If you have a school sign-in link, open it first.",
+        "action": "Use student code"
+      },
+      "account": {
+        "title": "I have an account",
+        "body": "Sign in to find your assignments and saved work. You can use a room code from your teacher with your account.",
+        "action": "Sign in"
+      },
+      "selfStudy": {
+        "title": "I want to study on my own",
+        "body": "Create an account and choose self study to practise at your own pace.",
+        "action": "Create account"
+      },
+      "exploreHelp": "Want to take a look first? Explore open assignments in the library.",
+      "accountDetails": "Subscription and usage"
+    },
     "guestEntry": {
       "roomCode": {
         "title": "Room code",

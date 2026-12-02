@@ -167,7 +167,7 @@ export default function TopNav({ readingNavItems, readingLibraryAvailable = true
     !loading &&
     (!role || profile?.onboardingComplete !== true);
   const showAccountMenu = isLoggedIn && !loading && profileUser?.uid === authUser?.uid &&
-    (role === "teacher" || role === "student");
+    (role === "teacher" || role === "student" || role === "parent");
 
   async function handleLogout() {
     await signOut(auth);
@@ -283,7 +283,7 @@ export default function TopNav({ readingNavItems, readingLibraryAvailable = true
           <>
             <span style={{ fontSize: 13, opacity: 0.7 }}>{tTop("guestMode")}</span>
             <Link href={withLocale(locale, `/login?next=${loginNext}`)} className="authButton" style={btnStyle}>
-              {tTop("loginOrCreate")}
+              {tTop("login")}
             </Link>
           </>
         ) : null}
@@ -298,6 +298,7 @@ export default function TopNav({ readingNavItems, readingLibraryAvailable = true
 
             {showAccountMenu && authUser ? <SignedAccountMenu
               key={authUser.uid + ":" + pathname}
+              name={(readStringField(profile, "displayName") ?? "").trim()}
               email={authUser.email}
               accountType={profile?.schoolId && profile.schoolStatus === "active"
                 ? "schoolAccount" : role === "student" ? "studentAccount" : "personalAccount"}

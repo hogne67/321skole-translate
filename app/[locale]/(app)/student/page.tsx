@@ -5,6 +5,7 @@ import DashboardCoursesSection from "@/components/DashboardCoursesSection";
 import Link from "next/link";
 import type { User } from "firebase/auth";
 import { useContext, useEffect, useState } from "react";
+import { DashboardWelcome } from "@/components/DashboardWelcome";
 import { DashboardIntro } from "@/components/DashboardIntro";
 import { StudentDashboardAssignments } from "@/components/StudentDashboardAssignments";
 import { StudentGuestEntry } from "@/components/StudentGuestEntry";
@@ -417,15 +418,17 @@ export default function StudentDashboard() {
   return (
     <main style={dashboardShellStyle}>
       {showGuestEntry ? (
-        <StudentGuestEntry />
+        <DashboardWelcome title={t("dashboardIntro.helloAnon")} roleLabel={t("entry.guestRole")} description={t("entry.guestHelp")} />
       ) : isCodePupil ? (
-        <section className="mb-3 rounded-xl border border-solid border-slate-200 bg-white p-4">
-          <h1 className="m-0 break-words text-xl font-semibold text-slate-950">
-            {pupilName ? t("dashboardIntro.helloUser", { name: pupilName }) : t("dashboardIntro.helloAnon")}
-          </h1>
-        </section>
+        <DashboardWelcome
+          title={pupilName ? t("dashboardIntro.helloUser", { name: pupilName }) : t("dashboardIntro.helloAnon")}
+          roleLabel={t("dashboardIntro.roles.student")}
+          description={t("entry.codeHelp")}
+        />
       ) : !needsNewCode ? <DashboardIntro
         userIsAnon={isAnon}
+        selfStudyLabel={t("entry.selfStudyRole")}
+        description={t(showSelfStudy ? "entry.selfStudyHelp" : "entry.studentHelp")}
         helloAnon={t("dashboardIntro.helloAnon")}
         helloUser={t.raw("dashboardIntro.helloUser")}
         guestLabel={t("dashboardIntro.guest")}
@@ -473,168 +476,7 @@ export default function StudentDashboard() {
 
       {showSelfStudy && user ? <StudentSelfStudyDashboard key={user.uid} uid={user.uid} /> : null}
 
-      <InstallAppButton />
-
-      {showGuestEntry ? (
-        <section
-          style={{
-            marginTop: isMobile ? 16 : 18,
-            border: "1px solid #bfdbfe",
-            borderRadius: isMobile ? 16 : 18,
-            background: "linear-gradient(135deg, #eff6ff 0%, #ffffff 100%)",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.06)",
-            padding: isMobile ? 12 : 16,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 14,
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div style={{ minWidth: 0, flex: "1 1 420px" }}>
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: 20,
-                  fontWeight: 850,
-                  color: "#0f172a",
-                  lineHeight: 1.2,
-                }}
-              >
-                {t("anonymousCreate.title")}
-              </h2>
-              <p
-                style={{
-                  margin: "7px 0 0",
-                  color: "#334155",
-                  fontSize: 14,
-                  lineHeight: 1.5,
-                }}
-              >
-                {t("anonymousCreate.body")}
-              </p>
-
-              <div
-                style={{
-                  marginTop: 10,
-                  border: "1px solid #bbf7d0",
-                  borderRadius: 12,
-                  background: "#f0fdf4",
-                  color: "#14532d",
-                  padding: "9px 10px",
-                  fontSize: 13,
-                  lineHeight: 1.45,
-                  fontWeight: 700,
-                }}
-              >
-                {t("anonymousCreate.draftNotice")}
-              </div>
-            </div>
-
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              <Link
-                href={`/${locale}/login?next=${encodeURIComponent(`/${locale}/tools`)}`}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 12,
-                  padding: "10px 14px",
-                  fontSize: 14,
-                  fontWeight: 800,
-                  textDecoration: "none",
-                  background: "#2563eb",
-                  color: "#ffffff",
-                  boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
-                }}
-              >
-                {t("anonymousCreate.login")}
-              </Link>
-
-              <Link
-                href={`/${locale}/student/spaces`}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: 12,
-                  padding: "10px 14px",
-                  fontSize: 14,
-                  fontWeight: 800,
-                  textDecoration: "none",
-                  background: "#ffffff",
-                  color: "#0f172a",
-                  border: "1px solid #cbd5e1",
-                }}
-              >
-                {t("anonymousCreate.openSpaces")}
-              </Link>
-            </div>
-          </div>
-        </section>
-      ) : null}
-
-      {!isSpaceOnly || hasActivePartnerAccess ? (
-        <section style={shortcutSectionStyle}>
-          {hasActivePartnerAccess ? (
-            <DashboardShortcutRow
-              title={t("partnerCard.title")}
-              text={t("partnerCard.text")}
-              href={`/${locale}/partner`}
-              actionLabel={t("billing.actions.open")}
-              tone="teal"
-            />
-          ) : null}
-
-          {!isSpaceOnly ? (
-            <DashboardShortcutRow
-              title={t("billing.title")}
-              text={billingSummary}
-              href={`/${locale}/account/billing`}
-              actionLabel={t("billing.actions.open")}
-            />
-          ) : null}
-        </section>
-      ) : null}
-
-      {!usageLoading && !isSpaceOnly && (
-        <section
-          style={statGridStyle}
-        >
-          <StatCard
-            title={t("usage.cards.premiumGenerators")}
-            used={generatorsUsed}
-            limit={generatorsLimit}
-            accent="violet"
-            t={t}
-          />
-          <StatCard
-            title={t("usage.cards.aiFeedback")}
-            used={feedbackUsed}
-            limit={feedbackLimit}
-            accent="slate"
-            t={t}
-          />
-          <StatCard
-            title={t("usage.cards.imageGeneration")}
-            used={imagesUsed}
-            limit={imagesLimit}
-            accent="emerald"
-            t={t}
-          />
-          <StatCard
-            title={t("usage.cards.downloads")}
-            used={downloadsUsed}
-            limit={downloadsLimit}
-            accent="blue"
-            t={t}
-          />
-        </section>
-      )}
+      {showGuestEntry ? <StudentGuestEntry /> : null}
 
       {currentAssignmentLoad && (hasSpaces || (!showGuestEntry && (!showSelfStudy || assignmentsFailed))) && (
         <section style={dashboardSectionStyle}>
@@ -867,6 +709,68 @@ export default function StudentDashboard() {
         </section>
       ) : null}
 
+
+      {!isSpaceOnly || hasActivePartnerAccess ? (
+        <details className="mt-5 rounded-2xl border border-solid border-slate-200 bg-white p-4 sm:p-5">
+          <summary className="min-h-11 cursor-pointer content-center text-base font-semibold text-slate-800">{t("entry.accountDetails")}</summary>
+          <section style={shortcutSectionStyle}>
+            {hasActivePartnerAccess ? (
+              <DashboardShortcutRow
+                title={t("partnerCard.title")}
+                text={t("partnerCard.text")}
+                href={`/${locale}/partner`}
+                actionLabel={t("billing.actions.open")}
+                tone="teal"
+              />
+            ) : null}
+            {!isSpaceOnly ? (
+              <DashboardShortcutRow
+                title={t("billing.title")}
+                text={billingSummary}
+                href={`/${locale}/account/billing`}
+                actionLabel={t("billing.actions.open")}
+              />
+            ) : null}
+          </section>
+
+          {!usageLoading && !isSpaceOnly && (
+            <section
+              style={statGridStyle}
+            >
+              <StatCard
+                title={t("usage.cards.premiumGenerators")}
+                used={generatorsUsed}
+                limit={generatorsLimit}
+                accent="violet"
+                t={t}
+              />
+              <StatCard
+                title={t("usage.cards.aiFeedback")}
+                used={feedbackUsed}
+                limit={feedbackLimit}
+                accent="slate"
+                t={t}
+              />
+              <StatCard
+                title={t("usage.cards.imageGeneration")}
+                used={imagesUsed}
+                limit={imagesLimit}
+                accent="emerald"
+                t={t}
+              />
+              <StatCard
+                title={t("usage.cards.downloads")}
+                used={downloadsUsed}
+                limit={downloadsLimit}
+                accent="blue"
+                t={t}
+              />
+            </section>
+          )}
+        </details>
+      ) : null}
+
+      <InstallAppButton />
 
       <DashboardInfoLinks locale={locale} />
       {!isAnon ? <DashboardCoursesSection /> : null}

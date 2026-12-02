@@ -29,6 +29,32 @@
         "completeProfile": "Fullfør profil"
       }
     },
+    "entry": {
+      "guestRole": "Gjest",
+      "guestHelp": "Velkommen! Velg hvordan du vil komme i gang.",
+      "selfStudyRole": "Selvstuderende",
+      "studentHelp": "Her finner du oppgavene dine og rommene du er med i.",
+      "codeHelp": "Du bruker personlig elevkode. Her finner du oppgavene fra læreren din.",
+      "selfStudyHelp": "Lær i ditt eget tempo. Finn noe å øve på, eller fortsett der du slapp.",
+      "choicesTitle": "Hvordan vil du bruke 321school?",
+      "code": {
+        "title": "Jeg har en elevkode",
+        "body": "Bruk koden du har fått av læreren. Har du ikke en personlig elevkode, spør læreren din. Har du fått en egen elevlenke, åpner du den først.",
+        "action": "Bruk elevkode"
+      },
+      "account": {
+        "title": "Jeg har en konto",
+        "body": "Logg inn for å finne igjen oppgaver og arbeid. Har du en romkode fra læreren, kan du bruke den med kontoen din.",
+        "action": "Logg inn"
+      },
+      "selfStudy": {
+        "title": "Jeg vil studere selv",
+        "body": "Opprett en konto og velg egenstudier for å øve i ditt eget tempo.",
+        "action": "Opprett konto"
+      },
+      "exploreHelp": "Vil du se deg rundt først? Utforsk åpne oppgaver i biblioteket.",
+      "accountDetails": "Abonnement og forbruk"
+    },
     "guestEntry": {
       "roomCode": {
         "title": "Romkode",

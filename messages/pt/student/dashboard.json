@@ -29,6 +29,32 @@
         "completeProfile": "Completar perfil"
       }
     },
+    "entry": {
+      "guestRole": "Visitante",
+      "guestHelp": "Boas-vindas! Escolha como quer começar.",
+      "selfStudyRole": "Estudo individual",
+      "studentHelp": "Encontre aqui suas atividades e as salas de que participa.",
+      "codeHelp": "Você está usando um código pessoal de aluno. Veja aqui as atividades do seu professor.",
+      "selfStudyHelp": "Aprenda no seu ritmo. Encontre algo para praticar ou continue de onde parou.",
+      "choicesTitle": "Como você quer usar o 321school?",
+      "code": {
+        "title": "Tenho um código de aluno",
+        "body": "Use o código recebido do professor. Peça ao professor se precisar de um código pessoal. Se recebeu um link de acesso da escola, abra-o primeiro.",
+        "action": "Usar código de aluno"
+      },
+      "account": {
+        "title": "Tenho uma conta",
+        "body": "Entre para encontrar suas atividades e trabalhos salvos. Você pode usar o código de sala do professor com sua conta.",
+        "action": "Entrar"
+      },
+      "selfStudy": {
+        "title": "Quero estudar por conta própria",
+        "body": "Crie uma conta e escolha estudo individual para praticar no seu ritmo.",
+        "action": "Criar conta"
+      },
+      "exploreHelp": "Quer conhecer primeiro? Explore atividades abertas na biblioteca.",
+      "accountDetails": "Assinatura e uso"
+    },
     "guestEntry": {
       "roomCode": {
         "title": "Código da sala",

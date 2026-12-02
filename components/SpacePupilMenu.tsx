@@ -2,7 +2,7 @@
 
 import { createContext, useEffect, useId, useRef, useState } from "react";
 import { collection, onSnapshot, query, Timestamp, where, type QueryDocumentSnapshot } from "firebase/firestore";
-import { ChevronDown, UserRound } from "lucide-react";
+import { AccountMenuButton } from "@/components/AccountMenuButton";
 import { useTranslations } from "next-intl";
 import { SpacePupilSession } from "@/components/SpacePupilIdentity";
 import { auth, db } from "@/lib/firebase";
@@ -79,32 +79,18 @@ export default function SpacePupilMenu({ name }: { name: string }) {
   }, [open]);
 
   return (
-    <div ref={root} className="relative" onKeyDown={(event) => {
+    <div ref={root} className="sm:relative" onKeyDown={(event) => {
       if (!open || event.key !== "Escape") return;
       event.stopPropagation();
       setOpen(false);
       trigger.current?.focus();
     }}>
-      <button
-        ref={trigger}
-        type="button"
-        aria-label={t("pupilMenu")}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((previous) => !previous)}
-        className="inline-flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-solid border-emerald-200 bg-white px-2.5 text-sm font-semibold text-emerald-950 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:px-3"
-      >
-        <UserRound className="hidden h-4 w-4 shrink-0 sm:block" aria-hidden="true" />
-        {name ? (
-          <>
-            <span className="sm:hidden">{t("pupil")}</span>
-            <span className="hidden max-w-[9rem] truncate sm:block">{name}</span>
-          </>
-        ) : <span>{t("pupil")}</span>}
-        <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      </button>
-      <div id={panelId} hidden={!open} className="absolute right-0 top-full z-50 mt-2 w-72 max-w-[calc(100vw-3rem)] rounded-xl shadow-xl">
-        {open ? <SpacePupilSession name={name} returnToContent /> : null}
+      <AccountMenuButton ref={trigger} open={open} panelId={panelId} onClick={() => setOpen((previous) => !previous)} />
+      <div id={panelId} hidden={!open} className="absolute right-3 top-full z-50 mt-2 w-72 max-w-[calc(100vw_-_2rem)] rounded-xl border border-solid border-slate-200 bg-white shadow-xl sm:right-0">
+        {open ? <>
+          <p className="m-0 px-4 pb-2 pt-3 text-sm font-semibold text-slate-600">{t("studentCodeAccess")}</p>
+          <SpacePupilSession name={name} returnToContent />
+        </> : null}
       </div>
     </div>
   );
