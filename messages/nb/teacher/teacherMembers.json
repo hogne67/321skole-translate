@@ -241,6 +241,7 @@
       "roomDetails": "Romdetaljer"
     },
     "approval": {
+      "expiryDate": "Utløpsfrist <time>{date}</time>",
       "schoolPupil": "Personlig elevkode",
       "title": "Innmeldinger",
       "description": "Kontroller hvem forespørselen gjelder før du godkjenner.",

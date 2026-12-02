@@ -241,6 +241,7 @@
       "roomDetails": "Room details"
     },
     "approval": {
+      "expiryDate": "Deadline <time>{date}</time>",
       "schoolPupil": "Personal pupil code",
       "title": "Requests to join",
       "description": "Check who is asking to join before approving the request.",

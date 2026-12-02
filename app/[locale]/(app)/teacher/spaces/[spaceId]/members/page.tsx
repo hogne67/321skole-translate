@@ -17,6 +17,7 @@ import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
 import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
+import { canReviewRoomAccountRequests, supportsRoomAccountRequests } from "@/lib/teacherSpaceArea";
 import { canAccessSchoolAdmin } from "@/lib/schools/access";
 import { db } from "@/lib/firebase";
 import { getSpaceJoinCode } from "@/lib/spaceCode";
@@ -42,6 +43,7 @@ type MemberData = {
   schoolPupilRegistration?: boolean;
   schoolPupilAccountUid?: string;
   substituteExpiresAt?: unknown;
+  approvalExpiresAt?: unknown;
   createdAt?: unknown;
 };
 
@@ -206,10 +208,7 @@ function Inner() {
   const [issuedCode, setIssuedCode] = useState<{ spaceId: string; uid: string; value: string } | null>(null);
   const canManageStaff = Boolean(user && currentRoom && (isAdmin || currentRoom.ownerId === user.uid));
   const canInviteAccount = Boolean(user && currentRoom?.ownerId === user.uid && currentRoom.acceptsAccountInvites
-    && (schoolId
-      ? profile?.schoolId === schoolId && profile.schoolStatus === "active"
-        && (profile.schoolRole === "school_teacher" || profile.schoolRole === "school_admin")
-      : profile?.role === "teacher"));
+    && canReviewRoomAccountRequests(schoolId, profile));
   const visibleCode = !roomArchived && pupilCodesAllowed && canManageStaff && issuedCode?.spaceId === spaceId && issuedCode?.uid === user?.uid ? issuedCode?.value : undefined;
   const issuedCodePanel = useRef<HTMLDivElement>(null);
   const [rows, setRows] = useState<MemberRow[]>([]);
@@ -281,9 +280,7 @@ function Inner() {
         setSpaceCode(getSpaceJoinCode(data));
         setRoomDetails(data ? {
           spaceId, ownerId: getSpaceOwnerUid(data), schoolId: safeString(data.schoolId),
-          acceptsAccountInvites: !data.deletedAt && data.archived !== true && safeString(data.status)?.toLowerCase() !== "archived"
-            && data.kind !== "family" && data.kind !== "parent_group"
-            && (data.schoolId == null || (typeof data.schoolId === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(data.schoolId))),
+          acceptsAccountInvites: supportsRoomAccountRequests(data),
         } : null);
       })
       .catch(() => {
@@ -311,6 +308,7 @@ function Inner() {
         });
       setAccessRequests(next.filter(row => row.data.status === "pending_approval").map(row => ({
         id: row.id, isAnon: row.data.isAnon === true,
+        expiresAt: asDate(row.data.approvalExpiresAt)?.getTime(),
         name: next.find(other => other.data.participantId === row.data.participantId && other.data.displayName)?.data.displayName ?? "",
       })));
       setRows(next.filter((row) => row.data.active !== false && !["removed", "pending_approval"].includes(String(row.data.status ?? "").toLowerCase())));

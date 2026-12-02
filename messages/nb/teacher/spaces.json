@@ -98,6 +98,8 @@
       "seeMembers": "Administrer elever",
       "seeMembersTitle": "Administrer elever",
       "openSpace": "Åpne space",
+      "accessRequests": "Innmeldinger",
+      "accessRequestsForRoom": "Innmeldinger i {room}",
       "openSpaceTitle": "Åpne space",
       "board": "Live",
       "boardTitle": "Åpne live for dette spacet",

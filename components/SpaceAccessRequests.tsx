@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import type { User } from "firebase/auth";
 
-export type SpaceAccessRequest = { id: string; name: string; isAnon: boolean };
+export type SpaceAccessRequest = { id: string; name: string; isAnon: boolean; expiresAt?: number };
 type NamedRequest = {
   id: string; name: string;
   requestState: "pending" | "expired" | "confirmation_required" | "unavailable";
@@ -12,6 +12,18 @@ type NamedRequest = {
 };
 type AccountOrPupilRequest = NamedRequest & { kind: "account" | "school-pupil" };
 type RequestRow = SpaceAccessRequest & { kind: "code" } | AccountOrPupilRequest;
+
+function isPending(row: RequestRow, now: number) {
+  if (row.kind !== "code") return row.requestState === "pending";
+  const expiry = expiryDate(row.expiresAt);
+  return !expiry || expiry.getTime() > now;
+}
+
+function expiryDate(value: number | undefined) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
 function canDecideNamedRequest(row: NamedRequest) {
   return row.requestState === "pending" && typeof row.roundId === "string" && row.roundId.length > 0
@@ -22,11 +34,24 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
   spaceId: string; user: User; requests: SpaceAccessRequest[]; showAccountRequests: boolean; roomClosed?: boolean;
 }) {
   const t = useTranslations("teacherMembers.approval");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: requests.some(row => row.expiresAt !== undefined) ? 8000 : undefined }).getTime();
+  const sectionRef = useRef<HTMLElement>(null);
+  const openedFromShortcut = useRef(false);
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [namedRequests, setNamedRequests] = useState<AccountOrPupilRequest[]>([]);
   const [listFailed, setListFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section || openedFromShortcut.current || window.location.hash !== "#access-requests") return;
+    openedFromShortcut.current = true;
+    section.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  }, []);
+
   useEffect(() => {
     if (!showAccountRequests) return;
     const controller = new AbortController();
@@ -92,31 +117,40 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
     ...(showAccountRequests ? namedRequests : []),
     ...requests.map(row => ({ ...row, kind: "code" as const })),
   ];
-  if (!showAccountRequests && !rows.length) return null;
-  return <section aria-labelledby="access-requests-title" className={`mt-4 rounded-2xl border px-4 py-3 ${rows.length ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-white"}`}>
+  rows.sort((a, b) => Number(isPending(b, now)) - Number(isPending(a, now)));
+
+  return <section ref={sectionRef} id="access-requests" tabIndex={-1} aria-labelledby="access-requests-title"
+    className={`mt-4 scroll-mt-6 rounded-2xl border px-4 py-3 ${rows.length ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-white"}`}>
     <h2 id="access-requests-title" className="m-0 text-lg font-semibold">{t("title")}</h2>
     {rows.length > 0 && <p className="mt-1 text-sm">{t("description")}</p>}
     {error || listFailed ? <p role="alert" className="mt-2 text-sm text-red-700">{error || t("listFailed")}</p> : null}
-    {rows.length ? <ul className="mt-3 space-y-3">
-      {rows.map(row => <li key={`${row.kind}:${row.id}`} className="rounded-xl border bg-white p-3">
-        <form onSubmit={event => { event.preventDefault(); void decide(row, "approve"); }}>
-          <h3 className="font-semibold">{row.name || t(row.kind !== "code" && row.requestState !== "pending" ? "requestTitle" : "unknown")}</h3>
-          <p className="text-xs text-slate-600">{t(row.kind === "code" ? row.isAnon ? "anonymous" : "account" : row.kind === "account" ? "studentAccount" : "schoolPupil")}</p>
-          {row.kind !== "code" && !canDecideNamedRequest(row) ? <p className="text-sm text-slate-700">
-            {t(row.requestState === "expired" ? "expired" : row.requestState === "confirmation_required" ? "confirmationRequired" : "unavailable")}
-          </p> : null}
-          {row.kind === "code" ? <>
-            <label htmlFor={`access-code-${row.id}`} className="mt-2 block text-sm">{t("codeLabel")}</label>
-            <input id={`access-code-${row.id}`} inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} value={codes[row.id] ?? ""}
-              onChange={event => setCodes(current => ({ ...current, [row.id]: event.target.value.replace(/[^0-9]/g, "") }))}
-              disabled={busy !== null} className="mt-1 w-40 rounded-lg border px-2 py-2 font-mono" />
-          </> : null}
-          <div className="mt-2 flex gap-2">
-            <button type="submit" disabled={busy !== null || roomClosed || (row.kind !== "code" && !canDecideNamedRequest(row))} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("approve")}</button>
-            <button type="button" disabled={busy !== null || (row.kind !== "code" && !canDecideNamedRequest(row))} onClick={() => void decide(row, "reject")} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">{t("reject")}</button>
-          </div>
-        </form>
-      </li>)}
+    {rows.length ? <ul className="mt-3 list-none space-y-3 p-0">
+      {rows.map(row => {
+        const expiry = expiryDate(row.expiresAt);
+        return <li key={`${row.kind}:${row.id}`} className="rounded-xl border bg-white p-3">
+          <form onSubmit={event => { event.preventDefault(); void decide(row, "approve"); }}>
+            <h3 className="font-semibold">{row.name || t(row.kind !== "code" && row.requestState !== "pending" ? "requestTitle" : "unknown")}</h3>
+            <p className="text-xs text-slate-600">{t(row.kind === "code" ? row.isAnon ? "anonymous" : "account" : row.kind === "account" ? "studentAccount" : "schoolPupil")}</p>
+            {expiry ? <p className="mt-1 text-xs text-slate-600">{t.rich("expiryDate", {
+              date: format.dateTime(expiry, { dateStyle: "medium", timeStyle: "short" }),
+              time: chunks => <time dateTime={expiry.toISOString()}>{chunks}</time>,
+            })}</p> : null}
+            {row.kind !== "code" && !canDecideNamedRequest(row) ? <p className="text-sm text-slate-700">
+              {t(row.requestState === "expired" ? "expired" : row.requestState === "confirmation_required" ? "confirmationRequired" : "unavailable")}
+            </p> : null}
+            {row.kind === "code" ? <>
+              <label htmlFor={`access-code-${row.id}`} className="mt-2 block text-sm">{t("codeLabel")}</label>
+              <input id={`access-code-${row.id}`} inputMode="numeric" autoComplete="off" required pattern="[0-9]{6}" maxLength={6} value={codes[row.id] ?? ""}
+                onChange={event => setCodes(current => ({ ...current, [row.id]: event.target.value.replace(/[^0-9]/g, "") }))}
+                disabled={busy !== null} className="mt-1 w-40 rounded-lg border px-2 py-2 font-mono" />
+            </> : null}
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="submit" disabled={busy !== null || roomClosed || (row.kind !== "code" && !canDecideNamedRequest(row))} className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">{t("approve")}</button>
+              <button type="button" disabled={busy !== null || (row.kind !== "code" && !canDecideNamedRequest(row))} onClick={() => void decide(row, "reject")} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50">{t("reject")}</button>
+            </div>
+          </form>
+        </li>;
+      })}
     </ul> : !listFailed ? <p className="mb-0 mt-1 text-sm text-slate-600">{t("empty")}</p> : null}
   </section>;
 }
