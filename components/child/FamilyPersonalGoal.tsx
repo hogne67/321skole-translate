@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { User } from "firebase/auth";
-import { CheckCircle2, Target } from "lucide-react";
+import { Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import {
-    familyPersonalGoalApi, PERSONAL_GOAL_TARGET_LIMIT, PERSONAL_GOAL_TITLE_LIMIT,
-    type FamilyPersonalGoal as PersonalGoal, type PersonalGoalChange,
-} from "@/lib/familyPersonalGoal";
+import FamilyActivityGoalProgress from "./FamilyActivityGoalProgress";
+import { familyActivityGoalApi, FAMILY_GOAL_TARGET_LIMIT, FAMILY_GOAL_TITLE_LIMIT } from "@/lib/familyActivityGoal";
+import type { FamilyPersonalGoal as PersonalGoal, PersonalGoalChange } from "@/lib/familyPersonalGoal";
 
 type GoalState =
     | { status: "loading" | "error" }
@@ -32,7 +31,7 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
     const [endRevision, setEndRevision] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [notice, setNotice] = useState<Notice | null>(null);
-    const url = familyPersonalGoalApi(spaceId, !!parent);
+    const url = familyActivityGoalApi(spaceId, !!parent, "personal-goal");
 
     const loadGoal = useCallback(async () => {
         if (writeRequest.current) return;
@@ -150,23 +149,7 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
                 </div>
             ) : null}
 
-            {goal ? (
-                <div className="mt-4 rounded-2xl bg-emerald-50 p-4 sm:p-5">
-                    <h3 id={sectionId + "-goal"} className="m-0 break-words text-lg font-bold leading-snug text-emerald-950">{goal.title}</h3>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold text-emerald-950">
-                        <span className="inline-flex items-center gap-1.5">
-                            {goal.status === "completed" ? <CheckCircle2 size={17} aria-hidden="true" /> : null}
-                            {t(goal.status)}
-                        </span>
-                        <span>{t("progress", { done: goal.done, target: goal.target })}</span>
-                    </div>
-                    <div role="progressbar" aria-labelledby={sectionId + "-goal"} aria-valuemin={0} aria-valuemax={goal.target}
-                        aria-valuenow={goal.done} aria-valuetext={t("progress", { done: goal.done, target: goal.target })}
-                        className="mt-2 h-3 overflow-hidden rounded-full bg-emerald-200">
-                        <div className="h-full rounded-full bg-emerald-700" style={{ width: `${goal.done / goal.target * 100}%` }} />
-                    </div>
-                </div>
-            ) : null}
+            {goal ? <FamilyActivityGoalProgress goal={goal} status={t(goal.status)} progress={t("progress", { done: goal.done, target: goal.target })} /> : null}
 
             {state.status === "ready" && !goal && !draft ? (
                 <p className="mb-0 mt-3 text-sm leading-6 text-slate-700">{t(parent ? "parentEmpty" : "childEmpty")}</p>
@@ -202,7 +185,7 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
                         <div>
                             <label htmlFor={sectionId + "-title"} className="mb-1 block text-sm font-bold text-slate-800">{t("titleLabel")}</label>
                             <input ref={titleInput} id={sectionId + "-title"} className={inputStyle} value={draft.title}
-                                placeholder={t("titlePlaceholder")} maxLength={PERSONAL_GOAL_TITLE_LIMIT} required
+                                placeholder={t("titlePlaceholder")} maxLength={FAMILY_GOAL_TITLE_LIMIT} required
                                 aria-describedby={sectionId + "-sharing"}
                                 onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
                             <p id={sectionId + "-sharing"} className="mb-0 mt-1.5 text-sm text-slate-600">{t("sharingHint")}</p>
@@ -214,7 +197,7 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
                             <label htmlFor={sectionId + "-target"} className="mb-1 block text-sm font-bold text-slate-800">{t("targetLabel")}</label>
                             <input id={sectionId + "-target"} className={inputStyle} type="number" inputMode="numeric" required
                                 min={draft.original?.status === "active" ? Math.max(1, draft.original.done) : 1}
-                                max={PERSONAL_GOAL_TARGET_LIMIT} value={draft.target}
+                                max={FAMILY_GOAL_TARGET_LIMIT} value={draft.target}
                                 onChange={(event) => setDraft({ ...draft, target: event.target.value })} />
                         </div>
                         <div className="flex flex-wrap gap-2">

@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import FamilyDeviceAccessPanel from "@/components/child/FamilyDeviceAccessPanel";
+import FamilyJointGoal from "@/components/child/FamilyJointGoal";
 import FamilyPersonalGoal from "@/components/child/FamilyPersonalGoal";
 import { childRoomHref } from "@/lib/familyDevice";
 import { isDelivered } from "@/lib/familyAssignments";
@@ -791,7 +792,10 @@ export default function ParentSpaceDetailPage() {
       ) : null}
 
       {activeTab === "goals" && user && canManageDevices && space.schoolId == null && !space.roomClosed && !space.roomArchived ? (
-        <FamilyPersonalGoal key={`${spaceId}/${user.uid}`} spaceId={spaceId} parent={user} />
+        <div key={`${spaceId}/${user.uid}`} className="space-y-3 sm:space-y-4">
+          <FamilyJointGoal spaceId={spaceId} parent={user} />
+          <FamilyPersonalGoal spaceId={spaceId} parent={user} />
+        </div>
       ) : null}
 
       <section hidden={activeTab !== "goals"} className="box-border w-full min-w-0 max-w-full rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm sm:p-5" aria-labelledby="family-goals">

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { db } from "@/lib/firebase";
 import { useChildRoomAccess } from "@/components/child/ChildRoomAccess";
 import ChildDeviceDetails from "@/components/child/ChildDeviceDetails";
+import FamilyJointGoal from "@/components/child/FamilyJointGoal";
 import FamilyPersonalGoal from "@/components/child/FamilyPersonalGoal";
 import FamilyRoomShortcut from "@/components/child/FamilyRoomShortcut";
 import { isDelivered } from "@/lib/familyAssignments";
@@ -666,10 +667,18 @@ export default function ChildSpacePage() {
 
             {showGoals ? (
                 <>
-                    {access.mode === "device" ? <FamilyPersonalGoal key={spaceId} spaceId={spaceId} /> : null}
+                    {access.mode === "device" ? (
+                        <div key={spaceId} className="contents">
+                            <FamilyPersonalGoal spaceId={spaceId} />
+                            <FamilyJointGoal spaceId={spaceId} />
+                        </div>
+                    ) : null}
                     {access.mode === "parent" && previewSpace?.kind === "family" && previewSpace.schoolId == null
                         && !previewSpace.roomClosed && !previewSpace.roomArchived ? (
-                            <FamilyPersonalGoal key={`${spaceId}/${access.user.uid}`} spaceId={spaceId} parent={access.user} />
+                            <div key={`${spaceId}/${access.user.uid}`} className="contents">
+                                <FamilyPersonalGoal spaceId={spaceId} parent={access.user} />
+                                <FamilyJointGoal spaceId={spaceId} parent={access.user} preview />
+                            </div>
                         ) : null}
                     {activeGoal ? <GoalProgressCard goal={activeGoal.data} done={activeGoal.done} /> : completedGoals.length === 0 ? (
                         <section className="rounded-3xl border border-sky-200 bg-sky-50 p-5 sm:p-6">
