@@ -95,6 +95,15 @@
       "saveFailed": "We couldn’t save the change. Try again."
     },
     "jointGoal": {
+      "modeLabel": "How should progress be counted?",
+      "manualMode": "Log activities and confirm them",
+      "assignmentsMode": "Count submitted assignments",
+      "manualScope": "The child logs activities and a parent confirms them.",
+      "assignmentScope": "Each assignment counts once. The first submission must come from a linked child device in this room after the goal was created.",
+      "assignmentPlaceholder": "Submit three assignments",
+      "assignmentTitle": "What should the goal be called?",
+      "assignmentTarget": "How many assignments?",
+      "assignmentProgress": "{done} of {target, plural, one {# assignment} other {# assignments}} submitted",
       "heading": "Shared goal",
       "parentEmpty": "You don’t have a shared goal yet.",
       "childEmpty": "When you have a shared goal, it will appear here.",

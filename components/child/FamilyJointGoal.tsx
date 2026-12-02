@@ -6,12 +6,14 @@ import { Handshake } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import { familyActivityGoalApi, FAMILY_GOAL_TARGET_LIMIT, FAMILY_GOAL_TITLE_LIMIT } from "@/lib/familyActivityGoal";
-import type { ChildJointGoalChange, FamilyJointGoal as JointGoal, ParentJointGoalChange } from "@/lib/familyJointGoal";
+import type {
+    ChildJointGoalChange, FamilyJointGoal as JointGoal, FamilyJointGoalMode, ParentJointGoalChange,
+} from "@/lib/familyJointGoal";
 import FamilyActivityGoalProgress from "./FamilyActivityGoalProgress";
 
 type GoalState = { status: "loading" | "error" } | { status: "ready"; goal: JointGoal | null };
 type GoalEditor =
-    | { action: "create"; revision: string | null; title: string; target: string }
+    | { action: "create"; revision: string | null; title: string; target: string; mode: FamilyJointGoalMode }
     | { action: "end"; revision: string };
 type Notice = "created" | "conflict" | "saveFailed" | "titleRequired";
 
@@ -120,10 +122,11 @@ export default function FamilyJointGoal({ spaceId, parent, preview = false }: {
             titleInput.current?.focus();
             return;
         }
-        void save({ action: "create", revision: editor.revision, title, target: Number(editor.target) });
+        void save({ action: "create", revision: editor.revision, title, target: Number(editor.target), mode: editor.mode });
     }
 
     const goal = state.status === "ready" ? state.goal : null;
+    const automatic = goal?.mode === "assignments";
     const registration = goal?.registration;
     const pending = registration?.status === "pending";
 
@@ -147,7 +150,14 @@ export default function FamilyJointGoal({ spaceId, parent, preview = false }: {
                 </div>
             ) : null}
 
-            {goal ? <FamilyActivityGoalProgress goal={goal} status={t(goal.status)} progress={t("progress", { done: goal.done, target: goal.target })} /> : null}
+            {goal ? <FamilyActivityGoalProgress goal={goal} status={t(goal.status)}
+                progress={t(automatic ? "assignmentProgress" : "progress", { done: goal.done, target: goal.target })} /> : null}
+            {automatic ? (
+                <div className="mt-3 text-sm leading-5 text-slate-700">
+                    <p className="m-0 font-bold">{t("assignmentsMode")}</p>
+                    <p className="mb-0 mt-1">{t("assignmentScope")}</p>
+                </div>
+            ) : null}
             {state.status === "ready" && !goal && !editor ? (
                 <p className="mb-0 mt-2 text-sm leading-6 text-slate-700">{t(canManage ? "parentEmpty" : "childEmpty")}</p>
             ) : null}
@@ -180,7 +190,7 @@ export default function FamilyJointGoal({ spaceId, parent, preview = false }: {
                             }}>{t("end")}</Button>
                         )}
                     </div>
-                ) : !parent && !preview && !pending ? (
+                ) : !parent && !preview && !automatic && !pending ? (
                     <Button type="button" variant="primary" className={buttonHeight + " mt-4"} disabled={saving}
                         onClick={() => void save({ action: "record", revision: goal.revision })}>{t("record")}</Button>
                 ) : null
@@ -189,22 +199,43 @@ export default function FamilyJointGoal({ spaceId, parent, preview = false }: {
             {canManage && state.status === "ready" && goal?.status !== "active" && !editor ? (
                 <Button type="button" variant="primary" className={buttonHeight + " mt-4"} disabled={saving} onClick={() => {
                     setNotice(null);
-                    setEditor({ action: "create", revision: goal?.revision ?? null, title: "", target: "3" });
+                    setEditor({ action: "create", revision: goal?.revision ?? null, title: "", target: "3", mode: "manual" });
                 }}>{t(goal ? "newGoal" : "create")}</Button>
             ) : null}
 
             {editor?.action === "create" ? (
                 <form className="mt-4" onSubmit={submitGoal}>
                     <fieldset className="m-0 min-w-0 space-y-3 border-0 p-0" disabled={saving}>
+                        <fieldset className="m-0 min-w-0 border-0 p-0" aria-describedby={sectionId + "-mode"}>
+                            <legend className="mb-1 text-sm font-bold text-slate-800">{t("modeLabel")}</legend>
+                            <div className="flex flex-wrap gap-2">
+                                {(["manual", "assignments"] as const).map((mode) => (
+                                    <label key={mode} className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-3 text-sm font-semibold text-slate-900">
+                                        <input type="radio" name={sectionId + "-progress-mode"} value={mode}
+                                            className="h-4 w-4 shrink-0 accent-emerald-800" checked={editor.mode === mode}
+                                            onChange={() => setEditor({ ...editor, mode })} />
+                                        {t(mode === "manual" ? "manualMode" : "assignmentsMode")}
+                                    </label>
+                                ))}
+                            </div>
+                            <p id={sectionId + "-mode"} className="mb-0 mt-1.5 text-sm leading-5 text-slate-600">
+                                {t(editor.mode === "assignments" ? "assignmentScope" : "manualScope")}
+                            </p>
+                        </fieldset>
                         <div>
-                            <label htmlFor={sectionId + "-title"} className="mb-1 block text-sm font-bold text-slate-800">{t("titleLabel")}</label>
+                            <label htmlFor={sectionId + "-title"} className="mb-1 block text-sm font-bold text-slate-800">
+                                {t(editor.mode === "assignments" ? "assignmentTitle" : "titleLabel")}
+                            </label>
                             <input ref={titleInput} id={sectionId + "-title"} className={inputStyle} value={editor.title}
-                                placeholder={t("titlePlaceholder")} maxLength={FAMILY_GOAL_TITLE_LIMIT} required
+                                placeholder={t(editor.mode === "assignments" ? "assignmentPlaceholder" : "titlePlaceholder")}
+                                maxLength={FAMILY_GOAL_TITLE_LIMIT} required
                                 onChange={(event) => setEditor({ ...editor, title: event.target.value })} />
                             {editor.revision ? <p className="mb-0 mt-1.5 text-sm text-slate-600">{t("replaceHint")}</p> : null}
                         </div>
                         <div className="max-w-40">
-                            <label htmlFor={sectionId + "-target"} className="mb-1 block text-sm font-bold text-slate-800">{t("targetLabel")}</label>
+                            <label htmlFor={sectionId + "-target"} className="mb-1 block text-sm font-bold text-slate-800">
+                                {t(editor.mode === "assignments" ? "assignmentTarget" : "targetLabel")}
+                            </label>
                             <input id={sectionId + "-target"} className={inputStyle} type="number" inputMode="numeric" required min={1}
                                 max={FAMILY_GOAL_TARGET_LIMIT} value={editor.target}
                                 onChange={(event) => setEditor({ ...editor, target: event.target.value })} />

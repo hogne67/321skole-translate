@@ -95,6 +95,15 @@
       "saveFailed": "Não foi possível salvar a alteração. Tente novamente."
     },
     "jointGoal": {
+      "modeLabel": "Como o progresso será contado?",
+      "manualMode": "Registro manual com confirmação",
+      "assignmentsMode": "Contar tarefas entregues",
+      "manualScope": "A criança registra as atividades e o responsável confirma.",
+      "assignmentScope": "Cada tarefa conta uma vez. A primeira entrega deve ser feita por um dispositivo infantil vinculado a esta sala, depois que a meta for criada.",
+      "assignmentPlaceholder": "Entregar três tarefas",
+      "assignmentTitle": "Como vai se chamar a meta?",
+      "assignmentTarget": "Quantas tarefas?",
+      "assignmentProgress": "{done} de {target, plural, one {# tarefa entregue} other {# tarefas entregues}}",
       "heading": "Meta em conjunto",
       "parentEmpty": "Vocês ainda não têm uma meta em conjunto.",
       "childEmpty": "Quando vocês tiverem uma meta em conjunto, ela vai aparecer aqui.",

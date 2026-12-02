@@ -33,11 +33,28 @@ export function readFamilyActivityGoal(data: Record<string, unknown>): FamilyAct
     return { ...details, done, revision, status };
 }
 
-function assertGoalRoom(room: Record<string, unknown>, parent: boolean) {
+export function supportsFamilyActivityGoals(room: Record<string, unknown>) {
     // Family rooms are private by default (isOpen is false).
-    if (room.schoolId != null || isSpaceRoomClosed(room) || isSpaceRoomArchived(room)) {
+    return room.kind === "family" && room.schoolId == null && !isSpaceRoomClosed(room) && !isSpaceRoomArchived(room);
+}
+
+function assertGoalRoom(room: Record<string, unknown>, parent: boolean) {
+    if (!supportsFamilyActivityGoals(room)) {
         throw parent ? new FamilyAccessError(403, "parent_required") : new FamilyAccessError(401, "device_required");
     }
+}
+
+export function activityGoalRoomCreatedAt(createdAt: unknown) {
+    // Application data survives export/import, which can assign a new system createTime.
+    return createdAt instanceof Timestamp ? createdAt : null;
+}
+
+export function boundActivityGoalData(data: Record<string, unknown> | undefined, ownerUid: string, roomCreatedAt: Timestamp | null) {
+    if (!data || data.ownerUid !== ownerUid) return undefined;
+    const sameRoom = roomCreatedAt
+        ? data.roomCreatedAt instanceof Timestamp && roomCreatedAt.isEqual(data.roomCreatedAt)
+        : data.roomCreatedAt === null;
+    return sameRoom ? data : undefined;
 }
 
 async function readBoundGoalDocument(tx: Transaction, db: Firestore, spaceId: string, ownerUid: string, name: GoalDocumentName) {
@@ -46,14 +63,9 @@ async function readBoundGoalDocument(tx: Transaction, db: Firestore, spaceId: st
     const ref = roomRef.collection("childAccess").doc(name);
     const [room, snapshot] = await tx.getAll(roomRef, ref);
     if (!room.exists) throw new FamilyAccessError(404, "room_unavailable");
-    // Application data survives export/import, which can assign a new system createTime.
-    const createdAt = room.get("createdAt");
-    const roomCreatedAt = createdAt instanceof Timestamp ? createdAt : null;
-    const data = snapshot.data();
-    const sameRoom = roomCreatedAt
-        ? data?.roomCreatedAt instanceof Timestamp && roomCreatedAt.isEqual(data.roomCreatedAt)
-        : data?.roomCreatedAt === null;
-    return { data: data?.ownerUid === ownerUid && sameRoom ? data : undefined, ref, roomCreatedAt, ownerUid };
+    const roomCreatedAt = activityGoalRoomCreatedAt(room.get("createdAt"));
+    const data = boundActivityGoalData(snapshot.data(), ownerUid, roomCreatedAt);
+    return { data, ref, roomCreatedAt, ownerUid };
 }
 
 export async function readParentActivityGoalDocument(tx: Transaction, db: Firestore, spaceId: string, decoded: DecodedIdToken, name: GoalDocumentName) {

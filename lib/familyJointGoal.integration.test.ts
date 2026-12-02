@@ -5,10 +5,11 @@ import { after, before, mock, test } from "node:test";
 import { assertFails, initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, Timestamp, Transaction } from "firebase-admin/firestore";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { NextRequest } from "next/server";
 import * as child from "../app/api/child/rooms/[spaceId]/joint-goal/route";
+import * as assignment from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/route";
 import * as parent from "../app/api/parent/spaces/[spaceId]/joint-goal/route";
 import * as deviceAccess from "../app/api/parent/spaces/[spaceId]/child-access/route";
 import { POST as connect } from "../app/api/child/rooms/[spaceId]/connect/route";
@@ -97,6 +98,30 @@ function decide(goal: FamilyJointGoal, action: "confirm" | "reject") {
 }
 
 const newGoal = { action: "create", revision: null, title: "Read together", target: 3 };
+const newAssignmentGoal = { ...newGoal, title: "Hand in our family assignments", mode: "assignments" };
+
+async function addAssignment(spaceId: string, assignmentId: string) {
+    await db.doc(`spaces/${spaceId}/lessons/${assignmentId}`).set({
+        title: "Family reading", tasks: [{ id: "open", type: "open", prompt: "What happened?" }],
+    });
+}
+
+function assignmentContext(spaceId: string, assignmentId: string) {
+    return { params: Promise.resolve({ spaceId, assignmentId }) };
+}
+
+async function saveWork(spaceId: string, assignmentId: string, cookie: string, status = "submitted") {
+    const details = assignmentContext(spaceId, assignmentId);
+    const opened = await assignment.GET(request({ cookie }), details);
+    assert.equal(opened.status, 200, await opened.clone().text());
+    const { revision } = await opened.json();
+    return assignment.POST(request({ cookie, body: { status, revision, answers: { open: "Our answer" }, childSelfReport: {} } }), details);
+}
+
+function workCopies(spaceId: string, assignmentId: string, uid = "parent-a") {
+    const id = `${spaceId}_${assignmentId}_${uid}`;
+    return [db.doc(`spaces/${spaceId}/lessons/${assignmentId}/submissions/${id}`), db.doc(`spaceSubmissions/${id}`)];
+}
 
 test("the child reports activities and both roles count only parent-confirmed activities", async () => {
     const spaceId = "joint-flow";
@@ -305,4 +330,161 @@ test("a joint goal follows its family room through soft deletion and is removed 
     assert.ok((await document.get()).exists);
     await db.recursiveDelete(room);
     assert.equal((await document.get()).exists, false);
+});
+
+test("an automatic goal counts only first verified deliveries within its own family and goal period", async () => {
+    const spaceId = "assignment-goal-scope";
+    const otherId = "assignment-goal-foreign";
+    const room = await provision(spaceId);
+    await provision(otherId, { ownerId: "parent-b" });
+    await Promise.all([addAssignment(spaceId, "earlier"), addAssignment(spaceId, "same-id"), addAssignment(otherId, "same-id")]);
+    const cookie = await openDevice(spaceId);
+    const otherCookie = await openDevice(otherId, "parent-b");
+    const owner = parentIn(spaceId);
+    assert.equal((await saveWork(spaceId, "earlier", cookie)).status, 200);
+
+    assert.equal((await owner.change({ ...newAssignmentGoal, mode: "unexpected" })).status, 400);
+    const goal = await goalIn(await owner.change(newAssignmentGoal));
+    assert.deepEqual(goal, { revision: goal.revision, title: newAssignmentGoal.title, target: 3, done: 0,
+        status: "active", mode: "assignments", registration: null });
+    const childView = childIn(spaceId, cookie);
+    assert.deepEqual(await goalIn(await childView.view()), goal);
+    assert.equal((await childView.change({ action: "record", revision: goal.revision })).status, 409);
+    assert.equal((await owner.change({ action: "confirm", revision: goal.revision, registrationId: randomUUID() })).status, 409);
+    assert.equal((await room.collection("childAccess").doc("jointGoal").get()).exists, false);
+
+    assert.equal((await saveWork(spaceId, "same-id", cookie, "draft")).status, 200);
+    assert.equal((await saveWork(otherId, "same-id", otherCookie)).status, 200);
+    assert.deepEqual(await goalIn(await owner.view()), goal);
+
+    const copies = workCopies(spaceId, "earlier");
+    for (let repetition = 0; repetition < 2; repetition++) {
+        await Promise.all(copies.map((ref) => ref.update({ status: "draft" })));
+        assert.equal((await saveWork(spaceId, "earlier", cookie)).status, 200);
+        assert.equal((await goalIn(await owner.view())).done, 0);
+    }
+
+    assert.equal((await saveWork(spaceId, "same-id", cookie)).status, 200);
+    const counted = await goalIn(await owner.view());
+    assert.equal(counted.done, 1);
+    assert.equal(counted.registration, null);
+    assert.deepEqual(await goalIn(await childView.view()), counted);
+    assert.deepEqual(await Promise.all(workCopies(spaceId, "same-id").map(async (ref) => (await ref.get()).get("status"))),
+        ["submitted", "submitted"]);
+    const stored = (await room.collection("childAccess").doc("jointAssignmentGoal").get()).data();
+    assert.ok(stored?.startedAt instanceof Timestamp);
+    assert.deepEqual(stored?.countedAssignmentIds, ["same-id"]);
+    assert.equal(stored?.registration, undefined);
+    assert.equal((await parentIn(spaceId, "parent-b").view()).status, 403);
+    assert.equal((await childIn(spaceId, otherCookie).view()).status, 401);
+});
+
+test("an automatic goal deduplicates simultaneous deliveries and retains progress on reopening and archiving", async () => {
+    const spaceId = "assignment-goal-concurrency";
+    const room = await provision(spaceId);
+    await Promise.all(["first", "second", "third"].map((id) => addAssignment(spaceId, id)));
+    const owner = parentIn(spaceId);
+    const first = await openDevice(spaceId);
+    const second = await openDevice(spaceId);
+    await goalIn(await owner.change(newAssignmentGoal));
+    const body = { status: "submitted", revision: null, answers: { open: "Our answer" }, childSelfReport: {} };
+    const details = assignmentContext(spaceId, "first");
+    const sameDelivery = (cookie: string) => assignment.POST(request({ cookie, body }), details);
+    const same = await Promise.all([sameDelivery(first), sameDelivery(second)]);
+    assert.deepEqual(same.map((response) => response.status).sort(), [200, 409]);
+    assert.equal((await sameDelivery(second)).status, 409);
+    assert.equal((await goalIn(await owner.view())).done, 1);
+
+    // Preserve the recorded count even if the assignment is reopened and both stored timestamps are cleared.
+    await Promise.all(workCopies(spaceId, "first").map((ref) =>
+        ref.update({ status: "draft", submittedAt: FieldValue.delete() })));
+    assert.equal((await saveWork(spaceId, "first", second)).status, 200);
+    await room.collection("lessons").doc("first").update({ archived: true, archivedAt: FieldValue.serverTimestamp() });
+    assert.equal((await goalIn(await childIn(spaceId, second).view())).done, 1);
+
+    const distinct = await Promise.all([saveWork(spaceId, "second", first), saveWork(spaceId, "third", second)]);
+    assert.deepEqual(distinct.map((response) => response.status), [200, 200]);
+    const completed = await goalIn(await owner.view());
+    assert.equal(completed.done, 3);
+    assert.equal(completed.status, "completed");
+    assert.deepEqual(await goalIn(await childIn(spaceId, second).view()), completed);
+    const stored = await room.collection("childAccess").doc("jointAssignmentGoal").get();
+    assert.deepEqual([...stored.get("countedAssignmentIds")].sort(), ["first", "second", "third"]);
+});
+
+test("ending an automatic goal freezes progress and replaces only the selected goal type", async () => {
+    const spaceId = "assignment-goal-end";
+    const room = await provision(spaceId);
+    await Promise.all(["first", "second", "third"].map((id) => addAssignment(spaceId, id)));
+    const cookie = await openDevice(spaceId);
+    const owner = parentIn(spaceId);
+    const manual = await goalIn(await owner.change(newGoal));
+    const manualEnded = await goalIn(await owner.change({ action: "end", revision: manual.revision }));
+    await goalIn(await owner.change({ ...newAssignmentGoal, revision: manualEnded.revision }));
+    assert.equal((await room.collection("childAccess").doc("jointGoal").get()).exists, false);
+    assert.equal((await saveWork(spaceId, "first", cookie)).status, 200);
+    const after = await goalIn(await owner.view());
+    const ended = await goalIn(await owner.change({ action: "end", revision: after.revision }));
+    assert.equal(ended.done, 1);
+    assert.equal(ended.status, "ended");
+    assert.equal((await saveWork(spaceId, "second", cookie)).status, 200);
+    assert.deepEqual(await goalIn(await owner.view()), ended);
+    const next = await goalIn(await owner.change({ ...newGoal, revision: ended.revision, mode: "manual" }));
+    assert.equal(next.mode, undefined);
+    assert.equal((await room.collection("childAccess").doc("jointAssignmentGoal").get()).exists, false);
+    assert.equal((await saveWork(spaceId, "third", cookie)).status, 200);
+    assert.deepEqual(await goalIn(await owner.view()), next);
+    const pending = await goalIn(await childIn(spaceId, cookie).change({ action: "record", revision: next.revision }));
+    assert.equal((await goalIn(await owner.change(decide(pending, "confirm")))).done, 1);
+});
+
+test("an invalid or unavailable optional goal cannot block saving family work", async (t) => {
+    const spaceId = "assignment-goal-optional";
+    const room = await provision(spaceId);
+    await Promise.all(["invalid", "unavailable"].map((id) => addAssignment(spaceId, id)));
+    const cookie = await openDevice(spaceId);
+    const owner = parentIn(spaceId);
+    await goalIn(await owner.change(newAssignmentGoal));
+    const ref = room.collection("childAccess").doc("jointAssignmentGoal");
+    await ref.update({ countedAssignmentIds: ["inconsistent"] });
+    assert.equal((await saveWork(spaceId, "invalid", cookie)).status, 200);
+    assert.equal((await owner.view()).status, 503);
+    assert.equal((await workCopies(spaceId, "invalid")[0].get()).get("status"), "submitted");
+
+    await ref.update({ countedAssignmentIds: [] });
+    const get = Transaction.prototype.get;
+    let unavailableReads = 0;
+    const temporarilyUnavailable = t.mock.method(Transaction.prototype, "get", function (this: Transaction, target: { path?: string }) {
+        if (target.path === ref.path) {
+            unavailableReads++;
+            throw new Error("Synthetic optional goal read failure");
+        }
+        return Reflect.apply(get, this, [target]);
+    });
+    assert.equal((await saveWork(spaceId, "unavailable", cookie)).status, 200);
+    temporarilyUnavailable.mock.restore();
+    assert.ok(unavailableReads > 0);
+    assert.equal((await workCopies(spaceId, "unavailable")[1].get()).get("status"), "submitted");
+    assert.equal((await goalIn(await owner.view())).done, 0);
+});
+
+test("a manual goal from the previous build takes precedence over dormant automatic progress", async () => {
+    const spaceId = "assignment-goal-rollback";
+    const room = await provision(spaceId);
+    await addAssignment(spaceId, "while-manual");
+    const cookie = await openDevice(spaceId);
+    const owner = parentIn(spaceId);
+    await goalIn(await owner.change(newAssignmentGoal));
+
+    const manual = {
+        title: "Read together", target: 2, done: 0, revision: randomUUID(), status: "active", registration: null,
+    };
+    await room.collection("childAccess").doc("jointGoal").set({ ...manual, ownerUid: "parent-a", roomCreatedAt: null });
+    assert.deepEqual(await goalIn(await owner.view()), manual);
+    assert.equal((await saveWork(spaceId, "while-manual", cookie)).status, 200);
+    const automatic = room.collection("childAccess").doc("jointAssignmentGoal");
+    assert.equal((await automatic.get()).get("done"), 0);
+    assert.deepEqual(await goalIn(await childIn(spaceId, cookie).view()), manual);
+    await db.recursiveDelete(room);
+    assert.equal((await automatic.get()).exists, false);
 });

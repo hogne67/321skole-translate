@@ -11,6 +11,7 @@ import {
     type ChildSelfReport, type ParentReviewDoc, type SubmissionDoc,
 } from "@/lib/familyAssignments";
 import type { FamilyAssignmentData, FamilyGreetingStatus, FamilyRoomData, FamilyRoomSummary } from "@/lib/familyDevice";
+import { countJointAssignmentDelivery } from "@/lib/familyJointAssignmentGoal.server";
 import { hasParentFeedback, needsParentReply, type ParentFollowUpData } from "@/lib/parentFeedback";
 import { canCountArchivedLesson, familyGoalProgress, readFamilyGoal, type FamilyGoalItem, type FamilyGoalProgress, type ParentSpaceGoalDoc } from "@/lib/parentGoals";
 import { assertActiveProfile } from "@/lib/security/accountAccess.server";
@@ -501,7 +502,9 @@ export async function saveFamilyAssignment(req: NextRequest, spaceId: string, as
         (revision !== null && (typeof revision !== "string" || !/^\d+:\d+$/.test(revision))) ||
         !isRecord(answers) || !isRecord(childSelfReport)) throw new FamilyAccessError(400, "invalid_request");
     const { db } = getAdmin();
-    return db.runTransaction(async (tx: Transaction) => {
+    let tryingGoal = false;
+    const save = (includeGoal: boolean) => db.runTransaction(async (tx: Transaction) => {
+        tryingGoal = false;
         const access = await requireFamilyDevice(req, db, spaceId, tx);
         const refs = workRefs(db, spaceId, assignmentId, access);
         const [lesson, nested, indexed, legacy] = await Promise.all([
@@ -515,6 +518,17 @@ export async function saveFamilyAssignment(req: NextRequest, spaceId: string, as
         if ((current.exists && !work) || (indexed.exists && !index)) throw new FamilyAccessError(409, "work_conflict");
         if (isDelivered(work?.status) || isDelivered(index?.status)) throw new FamilyAccessError(409, "already_delivered");
         if (revision !== revisionOf(current)) throw new FamilyAccessError(409, "work_conflict");
+
+        if (includeGoal && status === "submitted") {
+            const otherWork = familyWork(legacy ?? undefined, spaceId, assignmentId, access.ownerUid);
+            // Reopening changes status but the previous submission timestamp stays on the work.
+            const previouslySubmitted = [work, index, otherWork].some((submission) =>
+                isDelivered(submission?.status) || millis(submission?.submittedAt) > 0);
+            tryingGoal = true;
+            tryingGoal = await countJointAssignmentDelivery(tx, db, {
+                spaceId, assignmentId, ownerUid: access.ownerUid, room: access.room, previouslySubmitted,
+            });
+        }
 
         const tasks = taskList(assignment);
         const allowedTasks = new Set(tasks.map(getStableTaskId));
@@ -544,4 +558,12 @@ export async function saveFamilyAssignment(req: NextRequest, spaceId: string, as
         tx.set(refs.index, payload, { mergeFields });
         return { ok: true };
     });
+    try {
+        return await save(true);
+    } catch (error) {
+        if (!tryingGoal) throw error;
+        // Roll back the combined attempt and retry the assignment with its original access and revision checks.
+        console.warn("Retrying family assignment without automatic goal progress.");
+        return save(false);
+    }
 }

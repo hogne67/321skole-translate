@@ -95,6 +95,15 @@
       "saveFailed": "Vi fikk ikke lagret endringen. Prøv igjen."
     },
     "jointGoal": {
+      "modeLabel": "Hvordan skal fremdriften telles?",
+      "manualMode": "Manuelt med bekreftelse",
+      "assignmentsMode": "Tell innleverte oppgaver",
+      "manualScope": "Barnet registrerer aktivitetene, og forelderen bekrefter dem.",
+      "assignmentScope": "Hver oppgave teller én gang. Første levering må skje fra en tilkoblet barneenhet i dette rommet etter at målet er opprettet.",
+      "assignmentPlaceholder": "Levere tre oppgaver",
+      "assignmentTitle": "Hva skal målet hete?",
+      "assignmentTarget": "Hvor mange oppgaver?",
+      "assignmentProgress": "{done} av {target, plural, one {# oppgave} other {# oppgaver}} levert",
       "heading": "Felles mål",
       "parentEmpty": "Dere har ingen felles mål ennå.",
       "childEmpty": "Når dere har et felles mål, vises det her.",
