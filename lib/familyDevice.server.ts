@@ -131,7 +131,7 @@ async function recordFamilyDeviceUse(ref: DocumentReference, ownerUid: string, d
     }
 }
 
-async function requireFamilyOwner(db: Firestore, spaceId: string, uid: string, tx?: Transaction) {
+export async function requireFamilyOwner(db: Firestore, spaceId: string, uid: string, tx?: Transaction) {
     const access = await getSpaceAccess(db, spaceId, uid, tx);
     if (!access.owner || access.profile?.role !== "parent" || access.space?.kind !== "family"
         || !isParentSpaceAvailableForSharing(access.space)) return null;

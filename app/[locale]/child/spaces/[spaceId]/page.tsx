@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { db } from "@/lib/firebase";
 import { useChildRoomAccess } from "@/components/child/ChildRoomAccess";
 import ChildDeviceDetails from "@/components/child/ChildDeviceDetails";
+import FamilyPersonalGoal from "@/components/child/FamilyPersonalGoal";
 import FamilyRoomShortcut from "@/components/child/FamilyRoomShortcut";
 import { isDelivered } from "@/lib/familyAssignments";
 import {
@@ -257,7 +258,8 @@ function GoalProgressCard({ goal, done }: { goal: FamilyGoal; done: number }) {
 
     return (
         <section className="rounded-3xl border border-sky-200 bg-sky-50 p-5 shadow-sm sm:p-6">
-            <h2 className="m-0 break-words text-2xl font-black tracking-tight text-slate-900">{goal.title}</h2>
+            <p className="m-0 text-sm font-bold text-sky-900">{t("goal.assignedTitle")}</p>
+            <h2 className="mb-0 mt-1 break-words text-2xl font-black tracking-tight text-slate-900">{goal.title}</h2>
 
             {safeString(goal.description) ? (
                 <div className="mt-3 whitespace-pre-wrap text-base leading-8 text-slate-700">
@@ -371,7 +373,7 @@ export default function ChildSpacePage() {
     const user = access.mode === "parent" ? access.user : null;
     const room = access.mode === "device" ? access.room : null;
     const device = room?.device;
-    const [previewSpace, setSpace] = useState<SpaceDoc | null>(null);
+    const [previewSpace, setSpace] = useState<(SpaceDoc & { kind: "family" | "parent_group" }) | null>(null);
     const [previewAssignments, setAssignments] = useState<Array<{ id: string; data: AssignmentDoc }>>([]);
     const [previewGoals, setGoals] = useState<FamilyGoalItem[]>([]);
     const [previewProgressMap, setProgressMap] = useState<Record<string, AssignmentProgress & { submittedAtMillis: number }>>({});
@@ -428,7 +430,7 @@ export default function ChildSpacePage() {
                         setErr(t("errors.readRoom"));
                         return;
                     }
-                    setSpace(room as SpaceDoc);
+                    setSpace(room as SpaceDoc & { kind: "family" | "parent_group" });
                 },
                 (e) => setErr(e.message)
             );
@@ -664,9 +666,14 @@ export default function ChildSpacePage() {
 
             {showGoals ? (
                 <>
+                    {access.mode === "device" ? <FamilyPersonalGoal key={spaceId} spaceId={spaceId} /> : null}
+                    {access.mode === "parent" && previewSpace?.kind === "family" && previewSpace.schoolId == null
+                        && !previewSpace.roomClosed && !previewSpace.roomArchived ? (
+                            <FamilyPersonalGoal key={`${spaceId}/${access.user.uid}`} spaceId={spaceId} parent={access.user} />
+                        ) : null}
                     {activeGoal ? <GoalProgressCard goal={activeGoal.data} done={activeGoal.done} /> : completedGoals.length === 0 ? (
                         <section className="rounded-3xl border border-sky-200 bg-sky-50 p-5 sm:p-6">
-                            <h2 className="m-0 text-xl font-extrabold text-sky-950">{t("views.goals")}</h2>
+                            <h2 className="m-0 text-xl font-extrabold text-sky-950">{t("goal.assignedTitle")}</h2>
                             <p className="mb-0 mt-2 leading-7 text-slate-700">{t("goal.empty")}</p>
                         </section>
                     ) : null}

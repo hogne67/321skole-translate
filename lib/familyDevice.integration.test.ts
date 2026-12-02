@@ -10,14 +10,18 @@ import { deleteField, doc, getDoc, setDoc, updateDoc } from "firebase/firestore"
 import { NextRequest } from "next/server";
 import * as access from "../app/api/parent/spaces/[spaceId]/child-access/route";
 import * as goals from "../app/api/parent/spaces/[spaceId]/goals/route";
+import * as parentPersonalGoal from "../app/api/parent/spaces/[spaceId]/personal-goal/route";
 import * as greetingStatus from "../app/api/parent/spaces/[spaceId]/assignments/[assignmentId]/greeting-status/route";
 import * as connect from "../app/api/child/rooms/[spaceId]/connect/route";
 import * as room from "../app/api/child/rooms/[spaceId]/route";
+import * as childPersonalGoal from "../app/api/child/rooms/[spaceId]/personal-goal/route";
 import * as assignment from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/route";
 import * as feedbackRead from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/feedback-read/route";
 import * as speech from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/speech/route";
 import * as followUp from "../app/api/parent/follow-up/route";
 import { FAMILY_DEVICE_NAME_MAX_LENGTH, type FamilyDeviceStatus, type FamilyRoomData } from "./familyDevice";
+import type { FamilyPersonalGoal } from "./familyPersonalGoal";
+import { changeSpaceDeletion } from "./spaceDeletion.server";
 
 const app = initializeApp({ projectId: "demo-family-" + randomUUID().slice(0, 12) });
 const db = getFirestore(app);
@@ -92,6 +96,14 @@ function sessionCookie(response: Response, spaceId: string) {
     assert.match(cookie, /SameSite=Strict/i);
     assert.ok(cookie.includes(`Path=/api/child/rooms/${spaceId};`));
     return cookie.split(";")[0];
+}
+
+async function personalGoalResponse(response: Response): Promise<FamilyPersonalGoal> {
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.match(response.headers.get("cache-control") ?? "", /private, no-store/);
+    const { goal } = await response.json();
+    assert.ok(goal);
+    return goal;
 }
 
 test("a one-time link grants an independent device session scoped to its room and removes no existing work", async (t) => {
@@ -752,6 +764,214 @@ test("follow-up spans owned rooms and the child can acknowledge the exact greeti
     await pendingReview.update({ comment: "", stars: 5, updatedAt: new Date() });
     assert.ok((await roomAssignment("pending-first", otherDevice)).unreadFeedbackAt > 0);
     assert.deepEqual(await (await openingStatus()).json(), { status: "waiting" });
+});
+
+test("a child can create, edit, record and finish an offline goal while the parent's assignment goal still works", async () => {
+    const spaceId = "personal-goal-work";
+    await provision(spaceId);
+    const details = context(spaceId);
+    const cookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const change = (body: object) => childPersonalGoal.POST(request({ cookie, body }), details);
+    const parentView = () => parentPersonalGoal.GET(request({ bearer: "owner" }), details);
+    const space = db.doc(`spaces/${spaceId}`);
+    const assigned = await goals.POST(request({
+        bearer: "owner", body: { title: "Finish the reading assignment", targetCount: 1, reward: "Pick a game" },
+    }), details);
+    assert.equal(assigned.status, 201);
+    const { id: assignedId } = await assigned.json();
+    await space.collection("lessons").doc("reading").set({
+        title: "Reading", tasks: [{ id: "open", type: "open", prompt: "What happened?" }],
+    });
+    assert.deepEqual(await (await parentView()).json(), { goal: null });
+
+    const draft = { action: "create", revision: null, title: "  Read a   paper book  ", target: 3 };
+    for (const invalid of [{ title: "  " }, { title: "a".repeat(101) }, { target: 0 }, { target: 101 },
+        { target: 1.5 }, { target: "2" }, { reward: "private" }, { ownerUid: "other" }, { revision: 0 }]) {
+        assert.equal((await change({ ...draft, ...invalid })).status, 400);
+    }
+    assert.equal((await change({ ...draft, title: "a".repeat(1200) })).status, 413);
+
+    const created = await personalGoalResponse(await change(draft));
+    assert.deepEqual(created, { revision: created.revision, title: "Read a paper book", target: 3, done: 0, status: "active" });
+    assert.deepEqual(await personalGoalResponse(await parentView()), created);
+    assert.equal((await change({ action: "complete", revision: created.revision })).status, 409);
+    assert.equal((await change({ ...draft, revision: created.revision })).status, 409);
+    const edited = await personalGoalResponse(await change({
+        action: "edit", revision: created.revision, title: "Read a book after dinner", target: 2,
+    }));
+    const first = await personalGoalResponse(await change({ action: "record", revision: edited.revision }));
+    assert.equal(first.done, 1);
+    const ready = await personalGoalResponse(await change({ action: "record", revision: first.revision }));
+    assert.equal(ready.done, 2);
+    assert.equal(ready.status, "active");
+    assert.equal((await change({ action: "record", revision: ready.revision })).status, 409);
+    assert.equal((await change({ action: "edit", revision: ready.revision, title: edited.title, target: 1 })).status, 409);
+    const completed = await personalGoalResponse(await change({ action: "complete", revision: ready.revision }));
+    assert.equal(completed.status, "completed");
+    assert.deepEqual(await personalGoalResponse(await parentView()), completed);
+    assert.equal((await change({ action: "end", revision: completed.revision })).status, 409);
+    assert.equal((await deviceRoom(spaceId, cookie)).goals[0].done, 0);
+
+    const delivered = await assignment.POST(request({
+        cookie, body: { status: "submitted", revision: null, answers: { open: "My answer" }, childSelfReport: {} },
+    }), details);
+    assert.equal(delivered.status, 200);
+    assert.equal((await goals.PATCH(request({
+        bearer: "owner", method: "PATCH", body: { goalId: assignedId, given: true },
+    }), details)).status, 200);
+    const original = (await deviceRoom(spaceId, cookie)).goals[0];
+    assert.equal(original.data.status, "completed");
+    assert.equal(original.data.reward, "Pick a game");
+    assert.ok(original.data.rewardGivenAt);
+    assert.deepEqual(await personalGoalResponse(await parentView()), completed);
+
+    const next = await personalGoalResponse(await change({ ...draft, revision: completed.revision }));
+    const ended = await personalGoalResponse(await change({ action: "end", revision: next.revision }));
+    assert.equal(ended.status, "ended");
+    assert.equal(ended.done, 0);
+    assert.deepEqual(await personalGoalResponse(await childPersonalGoal.GET(request({ cookie }), details)), ended);
+    assert.equal((await space.collection("goals").get()).size, 1);
+    assert.equal((await space.get()).get("activeGoalId"), assignedId);
+    const stored = (await space.collection("childAccess").doc("personalGoal").get()).data();
+    assert.deepEqual(stored, { ...ended, ownerUid: "owner", roomCreatedAt: null });
+});
+
+test("simultaneous devices and repeated requests cannot apply a personal goal change twice", async () => {
+    const spaceId = "personal-goal-concurrency";
+    await provision(spaceId);
+    const details = context(spaceId);
+    const firstDevice = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const secondDevice = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const post = (cookie: string, body: object) => childPersonalGoal.POST(request({ cookie, body }), details);
+    const draft = { action: "create", revision: null, title: "Practise a piano piece", target: 4 };
+    const creates = await Promise.all([post(firstDevice, draft), post(secondDevice, draft)]);
+    assert.deepEqual(creates.map((res) => res.status).sort(), [200, 409]);
+    const created = await personalGoalResponse(creates.find((res) => res.ok)!);
+    const secondView = await personalGoalResponse(await childPersonalGoal.GET(request({ cookie: secondDevice }), details));
+    assert.deepEqual(secondView, created);
+    const body = { action: "record", revision: created.revision };
+    const records = await Promise.all([post(firstDevice, body), post(secondDevice, body)]);
+    assert.deepEqual(records.map((res) => res.status).sort(), [200, 409]);
+    const recorded = await personalGoalResponse(records.find((res) => res.ok)!);
+    assert.equal(recorded.done, 1);
+    assert.deepEqual(await records.find((res) => res.status === 409)!.json(), { error: "goal_conflict", goal: recorded });
+    const retry = await post(firstDevice, body);
+    assert.equal(retry.status, 409);
+    assert.deepEqual(await retry.json(), { error: "goal_conflict", goal: recorded });
+    assert.deepEqual(await personalGoalResponse(await childPersonalGoal.GET(request({ cookie: firstDevice }), details)), recorded);
+});
+
+test("personal goals stay private to an active family owner and the room's linked devices", async (t) => {
+    const spaceId = "personal-goal-private";
+    const otherId = "personal-goal-other";
+    const details = context(spaceId);
+    await Promise.all([
+        provision(spaceId),
+        db.doc(`spaces/${otherId}`).set({ kind: "family", ownerId: "other", title: "Other family" }),
+        db.doc("spaces/personal-goal-school").set({ kind: "class", ownerId: "teacher", schoolId: "school-a" }),
+        db.doc("spaces/personal-goal-group").set({ kind: "parent_group", ownerId: "owner", isOpen: true }),
+    ]);
+    const cookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const otherDevice = sessionCookie(await redeem(otherId, await invite(otherId, "other")), otherId);
+    const body = { action: "create", revision: null, title: "Make breakfast", target: 2 };
+    const created = await personalGoalResponse(await childPersonalGoal.POST(request({ cookie, body }), details));
+    assert.equal((await childPersonalGoal.GET(request({ cookie: otherDevice }), details)).status, 401);
+    assert.equal((await childPersonalGoal.POST(request({ cookie, body }), context(otherId))).status, 401);
+    for (const bearer of ["other", "teacher"]) {
+        assert.equal((await parentPersonalGoal.GET(request({ bearer }), details)).status, 403);
+        assert.equal((await childPersonalGoal.POST(request({ bearer, body }), details)).status, 401);
+    }
+    assert.equal((await parentPersonalGoal.GET(request({ cookie }), details)).status, 401);
+    assert.equal((await childPersonalGoal.POST(request({ bearer: "owner", body }), details)).status, 401);
+    assert.equal((await parentPersonalGoal.GET(request({ bearer: "teacher" }), context("personal-goal-school"))).status, 403);
+    assert.equal((await parentPersonalGoal.GET(request({ bearer: "owner" }), context("personal-goal-group"))).status, 403);
+    assert.equal((await childPersonalGoal.POST(request({
+        cookie, body: { action: "record", revision: created.revision }, origin: "https://example.invalid",
+    }), details)).status, 403);
+    assert.deepEqual(await (await childPersonalGoal.GET(request({ cookie: otherDevice }), context(otherId))).json(), { goal: null });
+
+    const projectId = app.options.projectId;
+    assert.ok(projectId);
+    const env = await initializeTestEnvironment({
+        projectId,
+        firestore: { host: "127.0.0.1", port: 18198, rules: await readFile("firestore.rules", "utf8") },
+    });
+    t.after(() => env.cleanup());
+    const firestore = env.authenticatedContext("owner").firestore();
+    const goal = doc(firestore, "spaces", spaceId, "childAccess", "personalGoal");
+    await assertFails(getDoc(goal));
+    await assertFails(updateDoc(goal, { done: 2 }));
+    assert.equal((await personalGoalResponse(await parentPersonalGoal.GET(request({ bearer: "owner" }), details))).done, 0);
+
+    await db.doc(`spaces/${spaceId}`).update({ schoolId: "school-a" });
+    assert.equal((await parentPersonalGoal.GET(request({ bearer: "owner" }), details)).status, 403);
+    assert.equal((await childPersonalGoal.GET(request({ cookie }), details)).status, 401);
+    assert.equal((await childPersonalGoal.POST(request({ cookie, body }), details)).status, 401);
+});
+
+test("revoked and expired devices lose read and write access to a personal goal", async () => {
+    const spaceId = "personal-goal-access";
+    const details = context(spaceId);
+    await provision(spaceId);
+    const expired = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const disconnected = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const config = db.doc(`spaces/${spaceId}/childAccess/config`);
+    const devices = (await config.get()).get("devices");
+    assert.equal((await access.POST(request({
+        bearer: "owner", body: { action: "revoke", deviceId: devices[1].id },
+    }), details)).status, 200);
+    await config.update({ devices: [{ ...devices[0], expiresAt: 1 }] });
+    const body = { action: "create", revision: null, title: "Paint a picture", target: 1 };
+    for (const cookie of [expired, disconnected]) {
+        assert.equal((await childPersonalGoal.GET(request({ cookie }), details)).status, 401);
+        assert.equal((await childPersonalGoal.POST(request({ cookie, body }), details)).status, 401);
+    }
+    const renewed = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const goal = await personalGoalResponse(await childPersonalGoal.POST(request({ cookie: renewed, body }), details));
+    assert.equal(goal.done, 0);
+});
+
+test("a personal goal survives restoring the room, respects ownership and is removed by recursive deletion", async () => {
+    const spaceId = "personal-goal-lifecycle";
+    const details = context(spaceId);
+    const space = db.doc(`spaces/${spaceId}`);
+    await space.set({ ownerId: "owner", kind: "family", isOpen: false, title: "Reading", createdAt: new Date(10_000) });
+    const originalRoom = await space.get();
+    const cookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const childView = () => childPersonalGoal.GET(request({ cookie }), details);
+    const parentView = (bearer = "owner") => parentPersonalGoal.GET(request({ bearer }), details);
+    const created = await personalGoalResponse(await childPersonalGoal.POST(request({
+        cookie, body: { action: "create", revision: null, title: "Draw a bird", target: 2 },
+    }), details));
+    const goalDoc = space.collection("childAccess").doc("personalGoal");
+
+    await space.update({ roomArchived: true });
+    assert.equal((await childView()).status, 401);
+    assert.equal((await parentView()).status, 403);
+    await space.update({ roomArchived: false });
+    await changeSpaceDeletion(db, spaceId, "owner", "delete");
+    assert.ok((await goalDoc.get()).exists);
+    assert.equal((await parentView()).status, 403);
+    assert.equal((await childView()).status, 401);
+    await changeSpaceDeletion(db, spaceId, "owner", "restore");
+    assert.deepEqual(await personalGoalResponse(await childView()), created);
+
+    // Simulate an import preserving document fields but assigning a new system createTime.
+    await space.delete();
+    assert.equal((await childView()).status, 401);
+    await space.set(originalRoom.data()!);
+    assert.notEqual((await space.get()).createTime?.toMillis(), originalRoom.createTime?.toMillis());
+    assert.deepEqual(await personalGoalResponse(await parentView()), created);
+
+    await space.update({ createdAt: new Date(20_000) });
+    assert.deepEqual(await (await parentView()).json(), { goal: null });
+    await space.update({ createdAt: new Date(10_000), ownerId: "other" });
+    assert.equal((await parentView()).status, 403);
+    assert.equal((await childView()).status, 401);
+    assert.deepEqual(await (await parentView("other")).json(), { goal: null });
+
+    await db.recursiveDelete(space);
+    assert.equal((await goalDoc.get()).exists, false);
 });
 
 test("expired, replaced and cancelled links cannot be redeemed, and disabled rooms reject device access", async () => {
