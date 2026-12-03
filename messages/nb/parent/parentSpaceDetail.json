@@ -113,17 +113,18 @@
     "childRoomCard": {
       "title": "Barneromsvisning",
       "text": "Åpne barnevisningen når dere jobber sammen.",
-      "button": "Åpne barnevisningen"
+      "button": "Åpne barnevisningen",
+      "previewButton": "Forhåndsvis barnevisningen"
     },
     "childAccess": {
       "title": "Barnets tilgang",
-      "description": "Koble barnets enhet til dette familierommet. På den enheten kan barnet jobbe med oppgaver og lese hilsener hjemmefra på egen hånd.",
+      "description": "Koble nettleseren barnet bruker på PC, mobil eller nettbrett til familierommet. Der kan barnet jobbe med oppgaver, lage egne mål og lese hilsener.",
       "create": "Koble til en enhet",
       "createLink": "Lag koblingslenke",
       "creating": "Lager lenke …",
       "replace": "Lag ny lenke",
       "linkForDevice": "Koblingslenke for {name}",
-      "share": "Skann QR-koden på barnets enhet, eller del lenken med barnet. Lenken kan brukes én gang innen {minutes} minutter.",
+      "share": "Åpne lenken i barnets nettleser på PC, eller skann QR-koden på barnets mobil eller nettbrett. Lenken kan brukes én gang innen {minutes} minutter.",
       "pending": "En engangslenke venter på å bli brukt. Du kan lage en ny lenke her.",
       "qrAlt": "QR-kode for å koble til familierommet",
       "link": "Engangslenke til familierommet",

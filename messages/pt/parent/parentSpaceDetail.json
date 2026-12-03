@@ -113,17 +113,18 @@
     "childRoomCard": {
       "title": "Visualização da sala da criança",
       "text": "Abra a tela da criança quando forem trabalhar juntos.",
-      "button": "Abrir tela da criança"
+      "button": "Abrir tela da criança",
+      "previewButton": "Ver a prévia do espaço da criança"
     },
     "childAccess": {
       "title": "Acesso da criança",
-      "description": "Conecte o dispositivo da criança a esta sala da família para que ela faça atividades e leia recados da família por conta própria.",
+      "description": "Vincule ao espaço da família o navegador que a criança usa no computador, no celular ou no tablet. Lá, ela pode fazer atividades, criar suas próprias metas e ler recados.",
       "create": "Conectar um dispositivo",
       "createLink": "Criar link de acesso",
       "creating": "Criando link…",
       "replace": "Criar um novo link",
       "linkForDevice": "Link de acesso para {name}",
-      "share": "Escaneie o QR code no dispositivo da criança ou compartilhe o link com ela. O link só pode ser usado uma vez em até {minutes} minutos.",
+      "share": "Abra o link no navegador da criança no computador ou escaneie o código QR com o celular ou tablet dela. O link pode ser usado uma vez em até {minutes} minutos.",
       "pending": "Há um link de uso único aguardando. Você pode criar um novo aqui.",
       "qrAlt": "QR code para entrar na sala da família",
       "link": "Link de uso único para a sala da família",

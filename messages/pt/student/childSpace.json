@@ -224,6 +224,12 @@
       "backToGoals": "Voltar às minhas metas",
       "print": "Imprimir diploma",
       "close": "Fechar"
+    },
+    "preview": {
+      "title": "Prévia para responsáveis",
+      "description": "A criança pode criar e editar suas próprias metas no navegador vinculado ao espaço.",
+      "connectHelp": "Vincule o navegador que a criança usa no computador, no celular ou no tablet. Lá, ela pode criar e editar suas próprias metas.",
+      "openRoom": "Abrir o espaço da criança"
     }
   }
 }

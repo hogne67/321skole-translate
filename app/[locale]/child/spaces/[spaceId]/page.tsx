@@ -371,8 +371,11 @@ function AddToHomeScreenButton() {
 export default function ChildSpacePage() {
     const { spaceId } = useParams<{ spaceId: string }>();
     const t = useTranslations("childSpace");
+    const parentAccess = useTranslations("parentSpaceDetail.childAccess");
     const access = useChildRoomAccess();
-    const requestedView = useSearchParams().get("view");
+    const searchParams = useSearchParams();
+    const requestedView = searchParams.get("view");
+    const explicitPreview = searchParams.get(CHILD_PREVIEW_PARAM) === "parent";
 
     const user = access.mode === "parent" ? access.user : null;
     const room = access.mode === "device" ? access.room : null;
@@ -423,8 +426,8 @@ export default function ChildSpacePage() {
         : previewFeedback, [room, previewFeedback]);
 
     useEffect(() => {
-        if (space) rememberChildRoom();
-    }, [space]);
+        if (room) rememberChildRoom();
+    }, [room]);
 
     useEffect(() => {
         if (!user) return;
@@ -659,6 +662,24 @@ export default function ChildSpacePage() {
 
     return (
         <main className="mx-auto flex w-full max-w-5xl flex-col gap-3 sm:gap-4">
+            {access.mode === "parent" && previewActivityGoals ? (
+                <aside aria-labelledby="child-room-preview" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-slate-800">
+                    <div className="max-w-xl">
+                        <h2 id="child-room-preview" className="m-0 text-sm font-extrabold text-slate-950">{t("preview.title")}</h2>
+                        <p className="m-0 mt-1 text-sm leading-6">{t(explicitPreview ? "preview.description" : "preview.connectHelp")}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        {explicitPreview ? (
+                            <Link href={{ pathname: roomPath, query: { view } }} className="inline-flex min-h-11 items-center rounded-xl border border-slate-200 px-3 text-sm font-bold no-underline hover:bg-slate-100">
+                                {t("preview.openRoom")}
+                            </Link>
+                        ) : null}
+                        <Link href={{ pathname: "/parent/spaces/" + encodeURIComponent(spaceId), query: { tab: "access" } }} className="inline-flex min-h-11 items-center rounded-xl bg-emerald-800 px-3 text-sm font-bold text-white no-underline hover:bg-emerald-900">
+                            {parentAccess("title")}
+                        </Link>
+                    </div>
+                </aside>
+            ) : null}
             <ChildRoomWelcome title={spaceTitle} appearance={appearance} />
             <nav aria-label={t("views.label")} className="flex gap-1.5 sm:gap-2">
                 {views.map(({ id, label, icon: Icon }) => {
@@ -885,20 +906,22 @@ export default function ChildSpacePage() {
                         })}
                     </div>
             </section> : null}
-            <details className="group rounded-2xl border border-slate-200 bg-white">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl px-4 font-bold text-slate-800 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
-                    <Settings aria-hidden="true" size={18} /> {t("appearance.options")}
-                    <ChevronDown aria-hidden="true" className="ml-auto group-open:rotate-180" size={18} />
-                </summary>
-                <div className="grid gap-4 border-t border-slate-200 p-4">
-                    {device ? <ChildRoomAppearanceOptions appearance={appearance} onChange={changeAppearance} /> : null}
-                    <div className="grid justify-items-start gap-2">
-                        {device ? <ChildDeviceDetails device={device} variant="detail" /> : null}
-                        <AddToHomeScreenButton />
-                        {device ? <FamilyRoomShortcut spaceId={spaceId} /> : null}
+            {device || !familyRoom ? (
+                <details className="group rounded-2xl border border-slate-200 bg-white">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl px-4 font-bold text-slate-800 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                        <Settings aria-hidden="true" size={18} /> {t("appearance.options")}
+                        <ChevronDown aria-hidden="true" className="ml-auto group-open:rotate-180" size={18} />
+                    </summary>
+                    <div className="grid gap-4 border-t border-slate-200 p-4">
+                        {device ? <ChildRoomAppearanceOptions appearance={appearance} onChange={changeAppearance} /> : null}
+                        <div className="grid justify-items-start gap-2">
+                            {device ? <ChildDeviceDetails device={device} variant="detail" /> : null}
+                            <AddToHomeScreenButton />
+                            {device ? <FamilyRoomShortcut spaceId={spaceId} /> : null}
+                        </div>
                     </div>
-                </div>
-            </details>
+                </details>
+            ) : null}
         </main>
     );
 }

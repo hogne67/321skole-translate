@@ -224,6 +224,12 @@
       "backToGoals": "Back to my goals",
       "print": "Print certificate",
       "close": "Close"
+    },
+    "preview": {
+      "title": "Parent preview",
+      "description": "Children can create and edit their own goals in a browser linked to the room.",
+      "connectHelp": "Link the browser your child uses on a computer, phone or tablet. They can create and edit their own goals there.",
+      "openRoom": "Open the child’s room"
     }
   }
 }

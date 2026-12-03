@@ -733,7 +733,7 @@ export default function ParentSpaceDetailPage() {
 
           <Link href={childRoomHref(spaceId, undefined, true)} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-950 no-underline hover:bg-emerald-50">
             <BookOpen size={17} aria-hidden="true" />
-            {t("childRoomCard.button")}
+            {t(spaceKind === "family" ? "childRoomCard.previewButton" : "childRoomCard.button")}
           </Link>
         </div>
       </header>

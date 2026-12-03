@@ -113,17 +113,18 @@
     "childRoomCard": {
       "title": "Child room view",
       "text": "Open your child’s view when you work together.",
-      "button": "Open child view"
+      "button": "Open child view",
+      "previewButton": "Preview the child’s view"
     },
     "childAccess": {
       "title": "Child access",
-      "description": "Connect your child’s device to this family room so they can work on assignments and read feedback from home on their own.",
+      "description": "Link the browser your child uses on a computer, phone or tablet to the family room. They can work on assignments, set their own goals and read messages there.",
       "create": "Connect a device",
       "createLink": "Create connection link",
       "creating": "Creating link…",
       "replace": "Create a new link",
       "linkForDevice": "Connection link for {name}",
-      "share": "Scan the QR code on your child’s device, or share the link with them. The link can be used once within {minutes} minutes.",
+      "share": "Open the link in your child’s browser on a computer, or scan the QR code on their phone or tablet. The link can be used once within {minutes} minutes.",
       "pending": "A one-time link is waiting to be used. You can create a new one here.",
       "qrAlt": "QR code for joining the family room",
       "link": "One-time family room link",

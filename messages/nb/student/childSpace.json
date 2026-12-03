@@ -224,6 +224,12 @@
       "backToGoals": "Til mine mål",
       "print": "Skriv ut diplomet",
       "close": "Lukk"
+    },
+    "preview": {
+      "title": "Forhåndsvisning for forelder",
+      "description": "Barnet lager og endrer egne mål i en nettleser som er koblet til rommet.",
+      "connectHelp": "Koble til nettleseren barnet bruker på PC, mobil eller nettbrett. Der kan barnet lage og endre egne mål.",
+      "openRoom": "Åpne barnets rom"
     }
   }
 }

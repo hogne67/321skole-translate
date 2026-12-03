@@ -57,13 +57,13 @@ function useGoalHighlights(spaceId: string, enabled: boolean, parent?: User) {
     return goals;
 }
 
-function GoalLink({ goal, href }: { goal: RoomGoal | null; href: string }) {
+function GoalLink({ goal, href, label }: { goal: RoomGoal | null; href: string; label: string }) {
     const t = useTranslations("childSpace.home");
     return (
         <Link href={href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 px-3 py-3 text-sky-950 no-underline hover:bg-sky-100 sm:px-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white"><Target aria-hidden="true" size={22} /></span>
             <span className="min-w-0 flex-1">
-                <span className="block break-words font-bold">{goal?.title ?? t("goals")}</span>
+                <span className="block break-words font-bold">{goal?.title ?? label}</span>
                 {goal ? (
                     <>
                         <span className="block text-sm">{t("steps", { done: Math.min(goal.done, goal.target), target: goal.target })}</span>
@@ -94,12 +94,14 @@ export default function ChildRoomHighlights({
     winsHref: string;
 }) {
     const t = useTranslations("childSpace.home");
+    const personalCopy = useTranslations("childSpace.personalGoal");
     const activity = useGoalHighlights(spaceId, activityGoals, parent);
     const personal = activity?.personal;
     const shared = activity?.shared;
     const goal: RoomGoal | null = personal?.status === "active" ? personal
         : shared?.status === "active" ? { ...shared, pending: shared.registration?.status === "pending" }
         : assignedGoal;
+    const goalLabel = !parent && personal === null ? personalCopy("create") : t("goals");
     const wins: RoomWin[] = [];
     if (personal?.status === "completed") wins.push({ id: "personal", kind: "personal", title: personal.title });
     if (shared?.status === "completed") wins.push({ id: "shared", kind: "shared", title: shared.title });
@@ -112,8 +114,8 @@ export default function ChildRoomHighlights({
     }
 
     return (
-        <div className="grid min-w-0 gap-3 md:grid-cols-[1.25fr_1fr] md:gap-4">
-            {next || !greeting ? <section aria-label={t("nextTitle")} className="flex min-w-0 flex-col justify-center rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm sm:p-6 md:row-span-3">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4">
+            {next || !greeting ? <section aria-label={t("nextTitle")} className="flex min-w-0 flex-col justify-center rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm sm:col-span-2 sm:p-5">
                 <div className="flex items-start gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-900"><BookOpen aria-hidden="true" size={22} /></span>
                     <div className="min-w-0">
@@ -128,7 +130,7 @@ export default function ChildRoomHighlights({
                 ) : null}
             </section> : null}
             {greeting ? (
-                <Link href={greeting.href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-amber-950 no-underline hover:bg-amber-100 sm:px-4">
+                <Link href={greeting.href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-amber-950 no-underline hover:bg-amber-100 sm:col-span-2 sm:px-4">
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white"><Mail aria-hidden="true" size={21} /></span>
                     <span className="min-w-0 flex-1">
                         <span className="block font-bold">{t(greeting.unread ? "newGreeting" : "greeting")}</span>
@@ -137,7 +139,7 @@ export default function ChildRoomHighlights({
                     <ArrowRight aria-hidden="true" className="shrink-0" size={18} />
                 </Link>
             ) : null}
-            <GoalLink goal={goal} href={goalsHref} />
+            <GoalLink goal={goal} href={goalsHref} label={goalLabel} />
             <Link href={winsHref} className="flex min-h-14 items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50 px-3 py-3 font-bold text-violet-950 no-underline hover:bg-violet-100 sm:px-4">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white"><Medal aria-hidden="true" size={23} /></span>
                 <span className="min-w-0 flex-1">{t("wins")}</span>
