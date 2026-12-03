@@ -98,6 +98,8 @@
       "seeMembers": "Manage pupils",
       "seeMembersTitle": "Manage pupils",
       "openSpace": "Open space",
+      "accessRequests": "Join requests",
+      "accessRequestsForRoom": "Join requests for {room}",
       "openSpaceTitle": "Open space",
       "board": "Live",
       "boardTitle": "Open Live for this space",

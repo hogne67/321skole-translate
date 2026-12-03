@@ -98,6 +98,8 @@
       "seeMembers": "Gerir alunos",
       "seeMembersTitle": "Gerir alunos",
       "openSpace": "Abrir space",
+      "accessRequests": "Pedidos para entrar",
+      "accessRequestsForRoom": "Pedidos para entrar em {room}",
       "openSpaceTitle": "Abrir space",
       "board": "Live",
       "boardTitle": "Abrir Live deste space",

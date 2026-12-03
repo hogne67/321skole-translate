@@ -241,6 +241,7 @@
       "roomDetails": "Detalhes da sala"
     },
     "approval": {
+      "expiryDate": "Prazo <time>{date}</time>",
       "schoolPupil": "Código pessoal de aluno",
       "title": "Pedidos de entrada",
       "description": "Confirme quem está a pedir para entrar antes de aprovar o pedido.",

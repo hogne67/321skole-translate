@@ -15,7 +15,9 @@ import { collection, doc, getDocFromServer, getDocs, onSnapshot, query, where } 
 import type { SpaceDoc } from "@/lib/spacesClient";
 import { canChangeSpaceRoomArchive, canChangeSpaceRoomClosure, isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { useLocale, useTranslations } from "next-intl";
-import { activeTeacherSchoolId, teacherSpaceArea, type TeacherSpaceArea } from "@/lib/teacherSpaceArea";
+import {
+  activeTeacherSchoolId, canReviewRoomAccountRequests, supportsRoomAccountRequests, teacherSpaceArea, type TeacherSpaceArea,
+} from "@/lib/teacherSpaceArea";
 import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
 
 type SpaceDocSafe = SpaceDoc & { createdAt?: unknown };
@@ -103,7 +105,8 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
 
   const canUseTeacherSpaces = !isGuestPreview && (profile?.role === "teacher" || profile?.role === "admin");
   const schoolId = activeTeacherSchoolId(profile);
-  const schoolName = useTeacherSpaceSchool(user, schoolId)?.name;
+  const school = useTeacherSpaceSchool(user, schoolId);
+  const schoolName = school?.name;
   const selectedArea: TeacherSpaceArea = requestedArea === "private" || requestedArea === "shared"
     ? requestedArea : schoolId ? "school" : "private";
   const hasOtherSchoolRooms = rows.some(({ data }) => teacherSpaceArea(data.schoolId, schoolId) === "shared")
@@ -384,11 +387,18 @@ function TeacherSpacesInner({ user, profile, loading }: ReturnType<typeof useUse
         {visibleRooms.map((row) => {
           const owner = getSpaceOwnerUid(row.data) === user?.uid;
           const archived = isSpaceRoomArchived(row.data);
+          const roomSchoolId = row.data.schoolId ?? null;
+          const canReviewAccount = owner && canReviewRoomAccountRequests(roomSchoolId, profile);
+          const pupilCodesAllowed = roomSchoolId === null || (school?.id === roomSchoolId && school.allowPupilCodeAccess);
+          const canReviewCode = (owner || profile?.role === "admin" || profile?.roles?.admin === true) && pupilCodesAllowed;
+          const showAccessRequests = roomView === "open" && supportsRoomAccountRequests(row.data)
+            && (canReviewAccount || canReviewCode);
           return <SpaceRoomCard
             key={row.id}
             spaceId={row.id}
             title={row.data.title}
             memberCount={memberCount[row.id]}
+            showAccessRequests={showAccessRequests}
             loading={Boolean(memberCountBusy[row.id])}
             canDelete={owner && !archived}
             closed={row.data.isOpen !== true || isSpaceRoomClosed(row.data)}
