@@ -79,7 +79,8 @@
       "saved": "Tilbakemeldingen er sendt til barnet.",
       "existing": "Tidligere vurdering funnet.",
       "opened": "Åpnet på barnets enhet",
-      "waiting": "Venter på å bli åpnet"
+      "waiting": "Venter på å bli åpnet",
+      "childReply": "Svar fra barnet"
     },
     "translation": {
       "translateTo": "Oversett til",

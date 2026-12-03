@@ -174,6 +174,56 @@
       "opening": "Åpner rommet …",
       "invalidTitle": "Du trenger en ny lenke",
       "invalid": "Denne lenken kan ha utløpt eller blitt brukt. Be en voksen sende deg en ny."
+    },
+    "home": {
+      "tab": "Mitt rom",
+      "welcome": "Hei!",
+      "nextTitle": "Neste oppgave",
+      "resume": "Fortsett",
+      "openAssignment": "Åpne oppgaven",
+      "allSet": "Alt i orden for nå",
+      "newGreeting": "Ny hilsen hjemmefra",
+      "greeting": "Les hilsenen hjemmefra",
+      "goals": "Mine mål",
+      "steps": "{done} av {target}",
+      "waiting": "Venter på bekreftelse",
+      "wins": "Mine seire"
+    },
+    "appearance": {
+      "options": "Romvalg",
+      "theme": "Velg tema",
+      "avatar": "Velg figur",
+      "deviceHint": "Tema og figur lagres på denne enheten.",
+      "themes": {
+        "forest": "Skogen",
+        "space": "Verdensrommet",
+        "sea": "Havet"
+      },
+      "avatars": {
+        "fox": "Rev",
+        "cat": "Katt",
+        "rabbit": "Kanin",
+        "robot": "Robot"
+      }
+    },
+    "wins": {
+      "title": "Mine seire",
+      "empty": "Når du når et mål, kommer det hit.",
+      "loading": "Henter fullførte mål …",
+      "incomplete": "Vi fikk ikke hentet alle målene.",
+      "kinds": {
+        "personal": "Eget mål fullført",
+        "shared": "Felles mål fullført",
+        "assigned": "Mål hjemmefra fullført"
+      },
+      "reward": "Avtalt belønning",
+      "given": "Belønning gitt",
+      "showDiploma": "Vis diplom",
+      "diplomaFor": "Vis diplom for {title}",
+      "diploma": "Diplom",
+      "backToGoals": "Til mine mål",
+      "print": "Skriv ut diplomet",
+      "close": "Lukk"
     }
   }
 }

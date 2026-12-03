@@ -1,0 +1,32 @@
+.printSheet {
+    display: none;
+}
+
+@media print {
+    :global(html):has(> :global(body) > .printSheet),
+    :global(body):has(> .printSheet) {
+        height: auto !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+        background: white !important;
+    }
+
+    :global(body):has(> .printSheet) > :not(.printSheet) {
+        display: none !important;
+    }
+
+    .printSheet {
+        display: block;
+    }
+
+    .paper {
+        box-sizing: border-box;
+        min-height: 160mm;
+        padding: 15mm;
+        border: 2px solid currentColor;
+        background: white;
+        break-inside: avoid;
+    }
+}

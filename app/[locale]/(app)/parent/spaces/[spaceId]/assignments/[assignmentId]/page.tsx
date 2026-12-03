@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { db } from "@/lib/firebase";
 import { authedPost } from "@/lib/authedPost";
 import { hasParentFeedback } from "@/lib/parentFeedback";
-import { childRoomHref, type FamilyGreetingStatus } from "@/lib/familyDevice";
+import { childRoomHref, type FamilyGreetingReceipt } from "@/lib/familyDevice";
 import {
   doc,
   onSnapshot,
@@ -55,6 +55,7 @@ type ParentSuggestion = { parentMessage: string; childMessage: string; nextStep:
 export default function ParentAssignmentDetailPage() {
   const { spaceId, assignmentId } = useParams<{ spaceId: string; assignmentId: string }>();
   const t = useTranslations("parentAssignmentDetail");
+  const replyText = useTranslations("childAssignment.reply");
   const reviewSection = useRef<HTMLElement>(null);
   const locale = useLocale();
 
@@ -74,7 +75,7 @@ export default function ParentAssignmentDetailPage() {
   const [reviewStars, setReviewStars] = useState(0);
   const [reviewMsg, setReviewMsg] = useState<string | null>(null);
   const [savingReview, setSavingReview] = useState(false);
-  const [greetingStatus, setGreetingStatus] = useState<{ review: ParentReviewDoc; status: FamilyGreetingStatus } | null>(null);
+  const [greetingStatus, setGreetingStatus] = useState<{ review: ParentReviewDoc; receipt: FamilyGreetingReceipt } | null>(null);
 
   const [submission, setSubmission] = useState<SubmissionDoc | null>(null);
   const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
@@ -226,7 +227,8 @@ export default function ParentAssignmentDetailPage() {
   const spaceKind = safeString(spaceRec.kind);
   const sentGreeting = user && !savingReview && spaceKind === "family" && review?.notifyChild === true && hasParentFeedback(review)
     ? review : null;
-  const visibleGreetingStatus = greetingStatus?.review === sentGreeting ? greetingStatus.status : null;
+  const greetingReceipt = greetingStatus?.review === sentGreeting ? greetingStatus.receipt : null;
+  const visibleGreetingStatus = greetingReceipt?.status;
 
   useEffect(() => {
     if (!user || !sentGreeting) return;
@@ -249,25 +251,30 @@ export default function ParentAssignmentDetailPage() {
           signal: controller.signal,
         });
         if (!response.ok) return;
-        const { status }: { status: FamilyGreetingStatus } = await response.json();
+        const receipt: FamilyGreetingReceipt = await response.json();
         if (controller.signal.aborted) return;
-        setGreetingStatus({ review: reviewed, status });
-        if (status === "waiting") {
+        setGreetingStatus({ review: reviewed, receipt });
+        if (receipt.status && !receipt.reply) {
           nextCheck = window.setTimeout(() => {
             if (!document.hidden) void checkGreeting();
-          }, 10_000);
+          }, receipt.status === "waiting" ? 10_000 : 20_000);
         }
       } catch {
         // The review remains available when its opening status cannot be loaded.
       }
     }
 
+    function checkWhenVisible() {
+      if (!document.hidden) void checkGreeting();
+    }
     void checkGreeting();
     window.addEventListener("focus", checkGreeting);
+    document.addEventListener("visibilitychange", checkWhenVisible);
     return () => {
       request?.abort();
       window.clearTimeout(nextCheck);
       window.removeEventListener("focus", checkGreeting);
+      document.removeEventListener("visibilitychange", checkWhenVisible);
     };
   }, [assignmentId, sentGreeting, spaceId, user]);
 
@@ -885,6 +892,14 @@ export default function ParentAssignmentDetailPage() {
                 </span>
               ) : review ? <span style={{ opacity: 0.7, fontSize: 13 }}>{t("review.existing")}</span> : null}
               {reviewMsg ? <span role="status" style={{ opacity: 0.8, fontSize: 13 }}>{reviewMsg}</span> : null}
+            </div>
+            <div aria-live="polite">
+              {greetingReceipt?.reply ? (
+                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-950">
+                  <p className="m-0 text-sm font-bold">{t("review.childReply")}</p>
+                  <p className="m-0 mt-1">{replyText(greetingReceipt.reply)}</p>
+                </div>
+              ) : null}
             </div>
           </section>
         </aside>

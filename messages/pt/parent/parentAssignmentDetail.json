@@ -79,7 +79,8 @@
       "saved": "O feedback foi enviado à criança.",
       "existing": "Avaliação anterior encontrada.",
       "opened": "Aberto no dispositivo da criança",
-      "waiting": "Aguardando a abertura"
+      "waiting": "Aguardando a abertura",
+      "childReply": "Resposta da criança"
     },
     "translation": {
       "translateTo": "Traduzir para",

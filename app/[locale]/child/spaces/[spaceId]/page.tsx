@@ -4,9 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { BookOpen, ChevronDown, House, Settings, Target } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { useChildRoomAccess } from "@/components/child/ChildRoomAccess";
 import ChildDeviceDetails from "@/components/child/ChildDeviceDetails";
+import { ChildRoomAppearanceOptions, ChildRoomWelcome, useChildRoomAppearance } from "@/components/child/ChildRoomAppearance";
+import ChildRoomHighlights from "@/components/child/ChildRoomHighlights";
 import FamilyJointGoal from "@/components/child/FamilyJointGoal";
 import FamilyPersonalGoal from "@/components/child/FamilyPersonalGoal";
 import FamilyRoomShortcut from "@/components/child/FamilyRoomShortcut";
@@ -369,11 +372,12 @@ export default function ChildSpacePage() {
     const { spaceId } = useParams<{ spaceId: string }>();
     const t = useTranslations("childSpace");
     const access = useChildRoomAccess();
-    const showGoals = useSearchParams().get("view") === "goals";
+    const requestedView = useSearchParams().get("view");
 
     const user = access.mode === "parent" ? access.user : null;
     const room = access.mode === "device" ? access.room : null;
     const device = room?.device;
+    const { appearance, selectedTab, changeAppearance } = useChildRoomAppearance(spaceId, access.mode === "device");
     const [previewSpace, setSpace] = useState<(SpaceDoc & { kind: "family" | "parent_group" }) | null>(null);
     const [previewAssignments, setAssignments] = useState<Array<{ id: string; data: AssignmentDoc }>>([]);
     const [previewGoals, setGoals] = useState<FamilyGoalItem[]>([]);
@@ -381,6 +385,12 @@ export default function ChildSpacePage() {
     const [previewFeedback, setParentFeedbackByAssignment] = useState<Record<string, boolean>>({});
     const [err, setErr] = useState<string | null>(null);
     const space = room?.room ?? previewSpace;
+    const familyRoom = !!room || previewSpace?.kind === "family";
+    const previewActivityGoals = previewSpace?.kind === "family" && previewSpace.schoolId == null
+        && !previewSpace.roomClosed && !previewSpace.roomArchived;
+    const view = requestedView === "goals" ? "goals"
+        : familyRoom && requestedView === "wins" ? "wins"
+        : !familyRoom || requestedView === "assignments" ? "assignments" : "home";
     const activeGoalId = safeString(space?.activeGoalId);
     const visiblePreviewAssignments = useMemo(() => previewAssignments.filter(({ data }) => !isArchived(data)), [previewAssignments]);
     const previewWorkAssignments = useMemo(() => previewAssignments.filter(({ data }) => {
@@ -609,6 +619,11 @@ export default function ChildSpacePage() {
     const unreadGreetings = room?.assignments
         .filter((item) => typeof item.unreadFeedbackAt === "number")
         .sort((a, b) => (b.unreadFeedbackAt ?? 0) - (a.unreadFeedbackAt ?? 0)) ?? [];
+    const latestGreeting = unreadGreetings[0] ?? room?.assignments.reduce<NonNullable<typeof room>["assignments"][number] | undefined>(
+        (latest, item) => (item.greetingAt ?? 0) > (latest?.greetingAt ?? 0) ? item : latest,
+        undefined,
+    );
+    const nextAssignment = sortedAssignments.find(({ id }) => !isDelivered(progressMap[id]?.status));
 
     const spaceTitle = safeString((space as Record<string, unknown> | null)?.title) ?? t("fallbacks.spaceTitle");
 
@@ -626,46 +641,62 @@ export default function ChildSpacePage() {
     if (!space) return <p role="status" className="text-sm text-slate-600">{t("startPage.opening")}</p>;
 
     const roomPath = childRoomHref(spaceId);
-    const previewQuery = access.mode === "parent" ? { [CHILD_PREVIEW_PARAM]: "parent" } : {};
-    const viewLink = "inline-flex min-h-12 items-center justify-center rounded-xl border px-4 py-2 text-sm font-extrabold no-underline";
-    const currentView = " border-emerald-800 bg-emerald-800 text-white";
-    const inactiveView = " border-emerald-200 bg-white text-emerald-950 hover:bg-emerald-50";
+    const previewQuery: Record<string, string> = access.mode === "parent" ? { [CHILD_PREVIEW_PARAM]: "parent" } : {};
+    const roomViewHref = (name: string) => roomPath + "?" + new URLSearchParams({ ...previewQuery, view: name }).toString();
+    const viewLink = "inline-flex min-h-12 min-w-0 flex-1 flex-wrap items-center justify-center gap-x-1.5 rounded-xl border px-1.5 py-1.5 text-center text-sm font-extrabold no-underline sm:px-4";
+    const inactiveView = "border-slate-200 bg-white text-slate-800 hover:bg-slate-100";
+    const views = familyRoom ? [
+        { id: "home", label: t("home.tab"), icon: House },
+        { id: "assignments", label: t("assignments.title"), icon: BookOpen },
+        { id: "goals", label: t("views.goals"), icon: Target },
+    ] : [
+        { id: "assignments", label: t("assignments.title"), icon: BookOpen },
+        { id: "goals", label: t("views.goals"), icon: Target },
+    ];
+    const activeTarget = activeGoal?.data.targetCount;
+    const assignedGoal = activeGoal && activeTarget
+        ? { title: activeGoal.data.title, done: activeGoal.done, target: activeTarget } : null;
 
     return (
-        <main className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-            <section className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 p-6 shadow-sm sm:p-8">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0">
-                        <p className="m-0 text-sm font-bold text-emerald-800">{t("fallbacks.spaceTitle")}</p>
-                        <h1 className="mb-0 mt-2 break-words text-3xl font-extrabold tracking-tight text-emerald-950 sm:text-4xl">{spaceTitle}</h1>
-                        {device ? <ChildDeviceDetails device={device} /> : null}
-                    </div>
-
-                    <div className="flex min-w-0 flex-col items-start gap-2 sm:items-end">
-                        <AddToHomeScreenButton />
-                        {access.mode === "device" ? <FamilyRoomShortcut spaceId={spaceId} /> : null}
-                    </div>
-                </div>
-            </section>
-
-            <nav aria-label={t("views.label")} className="flex flex-wrap gap-2">
-                <Link
-                    href={{ pathname: roomPath, query: previewQuery }}
-                    aria-current={showGoals ? undefined : "page"}
-                    className={viewLink + (showGoals ? inactiveView : currentView)}
-                >
-                    {t("assignments.title")}
-                </Link>
-                <Link
-                    href={{ pathname: roomPath, query: { ...previewQuery, view: "goals" } }}
-                    aria-current={showGoals ? "page" : undefined}
-                    className={viewLink + (showGoals ? currentView : inactiveView)}
-                >
-                    {t("views.goals")}
-                </Link>
+        <main className="mx-auto flex w-full max-w-5xl flex-col gap-3 sm:gap-4">
+            <ChildRoomWelcome title={spaceTitle} appearance={appearance} />
+            <nav aria-label={t("views.label")} className="flex gap-1.5 sm:gap-2">
+                {views.map(({ id, label, icon: Icon }) => {
+                    const current = view === id || (view === "wins" && id === "goals");
+                    return (
+                        <Link key={id} href={roomViewHref(id)} aria-current={current ? (view === "wins" ? "location" : "page") : undefined} className={`${viewLink} ${current ? selectedTab : inactiveView}`}>
+                            <Icon aria-hidden="true" size={17} className="shrink-0" /> {label}
+                        </Link>
+                    );
+                })}
             </nav>
+            {device ? <ChildDeviceDetails device={device} variant="notice" /> : null}
 
-            {showGoals ? (
+            {view === "home" || view === "wins" ? (
+                <ChildRoomHighlights
+                    spaceId={spaceId}
+                    spaceTitle={spaceTitle}
+                    view={view}
+                    activityGoals={access.mode === "device" || !!previewActivityGoals}
+                    parent={user ?? undefined}
+                    assignedGoal={assignedGoal}
+                    completedGoals={completedGoals}
+                    next={nextAssignment ? {
+                        title: safeString(nextAssignment.data.title) ?? t("fallbacks.assignmentTitle"),
+                        href: childRoomHref(spaceId, nextAssignment.id, access.mode === "parent"),
+                        draft: progressTone(progressMap[nextAssignment.id]?.status ?? null) === "working",
+                    } : null}
+                    greeting={latestGreeting ? {
+                        title: safeString(latestGreeting.data.title) ?? t("fallbacks.assignmentTitle"),
+                        href: childRoomHref(spaceId, latestGreeting.id) + "#" + FAMILY_GREETING_ID,
+                        unread: typeof latestGreeting.unreadFeedbackAt === "number",
+                    } : null}
+                    goalsHref={roomViewHref("goals")}
+                    winsHref={roomViewHref("wins")}
+                />
+            ) : null}
+
+            {view === "goals" ? (
                 <>
                     {access.mode === "device" ? (
                         <div key={spaceId} className="contents">
@@ -673,8 +704,7 @@ export default function ChildSpacePage() {
                             <FamilyJointGoal spaceId={spaceId} />
                         </div>
                     ) : null}
-                    {access.mode === "parent" && previewSpace?.kind === "family" && previewSpace.schoolId == null
-                        && !previewSpace.roomClosed && !previewSpace.roomArchived ? (
+                    {access.mode === "parent" && previewActivityGoals ? (
                             <div key={`${spaceId}/${access.user.uid}`} className="contents">
                                 <FamilyPersonalGoal spaceId={spaceId} parent={access.user} />
                                 <FamilyJointGoal spaceId={spaceId} parent={access.user} preview />
@@ -687,10 +717,15 @@ export default function ChildSpacePage() {
                         </section>
                     ) : null}
                     {completedGoals.length > 0 ? <CompletedGoals goals={completedGoals} activeGoalId={activeGoalId} /> : null}
+                    {familyRoom ? (
+                        <Link href={roomViewHref("wins")} className="inline-flex min-h-12 w-fit items-center rounded-xl border border-violet-200 bg-violet-50 px-4 font-extrabold text-violet-950 no-underline hover:bg-violet-100">
+                            {t("home.wins")}
+                        </Link>
+                    ) : null}
                 </>
             ) : null}
 
-            {!showGoals && unreadGreetings.length > 0 ? (
+            {view === "assignments" && unreadGreetings.length > 0 ? (
                 <section aria-labelledby="new-greetings" className="rounded-3xl border border-amber-200 bg-amber-50 p-4 sm:p-6">
                     <h2 id="new-greetings" className="m-0 text-xl font-extrabold text-amber-950">
                         {t("greetings.title", { count: unreadGreetings.length })}
@@ -715,8 +750,8 @@ export default function ChildSpacePage() {
                 </section>
             ) : null}
 
-            {!showGoals ? (
-                <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            {view === "assignments" ? (
+                <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
                     <div className="flex items-center justify-between gap-3">
                         <h2 className="text-2xl font-black text-slate-900">{t("assignments.title")}</h2>
                         <Badge tone="neutral">{assignments.length}</Badge>
@@ -784,7 +819,7 @@ export default function ChildSpacePage() {
 
             ) : null}
 
-            {!showGoals && otherAssignments.length > 0 ? <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            {view === "assignments" && otherAssignments.length > 0 ? <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-8">
                 <h2 className="text-2xl font-black text-slate-900">{t("assignments.moreTitle")}</h2>
 
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -850,6 +885,20 @@ export default function ChildSpacePage() {
                         })}
                     </div>
             </section> : null}
+            <details className="group rounded-2xl border border-slate-200 bg-white">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl px-4 font-bold text-slate-800 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                    <Settings aria-hidden="true" size={18} /> {t("appearance.options")}
+                    <ChevronDown aria-hidden="true" className="ml-auto group-open:rotate-180" size={18} />
+                </summary>
+                <div className="grid gap-4 border-t border-slate-200 p-4">
+                    {device ? <ChildRoomAppearanceOptions appearance={appearance} onChange={changeAppearance} /> : null}
+                    <div className="grid justify-items-start gap-2">
+                        {device ? <ChildDeviceDetails device={device} variant="detail" /> : null}
+                        <AddToHomeScreenButton />
+                        {device ? <FamilyRoomShortcut spaceId={spaceId} /> : null}
+                    </div>
+                </div>
+            </details>
         </main>
     );
 }

@@ -17,6 +17,7 @@ import * as room from "../app/api/child/rooms/[spaceId]/route";
 import * as childPersonalGoal from "../app/api/child/rooms/[spaceId]/personal-goal/route";
 import * as assignment from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/route";
 import * as feedbackRead from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/feedback-read/route";
+import * as feedbackReply from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/feedback-reply/route";
 import * as speech from "../app/api/child/rooms/[spaceId]/assignments/[assignmentId]/speech/route";
 import * as followUp from "../app/api/parent/follow-up/route";
 import { FAMILY_DEVICE_NAME_MAX_LENGTH, type FamilyDeviceStatus, type FamilyRoomData } from "./familyDevice";
@@ -764,6 +765,80 @@ test("follow-up spans owned rooms and the child can acknowledge the exact greeti
     await pendingReview.update({ comment: "", stars: 5, updatedAt: new Date() });
     assert.ok((await roomAssignment("pending-first", otherDevice)).unreadFeedbackAt > 0);
     assert.deepEqual(await (await openingStatus()).json(), { status: "waiting" });
+});
+
+test("only linked devices can reply to the current greeting, and its family sees a single reply", async () => {
+    const spaceId = "greeting-reply";
+    const details = context(spaceId);
+    const differentRoom = context("other-greeting-room");
+    await Promise.all([provision(spaceId), provision("other-greeting-room")]);
+    const lesson = db.doc(`spaces/${spaceId}/lessons/reading`);
+    const review = lesson.collection("parentReviews").doc("owner");
+    const storedGreeting = { uid: "owner", comment: "We liked your story", notifyChild: true, updatedAt: new Date() };
+    await Promise.all([
+        lesson.set({ title: "A story" }),
+        review.set(storedGreeting),
+        db.doc("spaces/other-greeting-room/lessons/reading").set({ title: "Another story" }),
+    ]);
+    const first = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const second = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const openOn = async (cookie: string) => (await assignment.GET(request({ cookie }), details)).json();
+    const parentStatus = async () => (await greetingStatus.GET(request({ bearer: "owner" }), details)).json();
+    const initial = (await openOn(first)).greeting;
+    assert.ok(initial.revision);
+    assert.equal(initial.reply, null);
+    const body = { revision: initial.revision, reply: "thanks" };
+
+    assert.equal((await feedbackReply.POST(request({ body, bearer: "owner" }), details)).status, 401);
+    assert.equal((await feedbackReply.POST(request({ body, cookie: first }), differentRoom)).status, 401);
+    assert.equal((await feedbackReply.POST(request({ body, cookie: first, origin: "https://example.test" }), details)).status, 403);
+    assert.equal((await feedbackReply.POST(request({ body: { ...body, reply: "Free text" }, cookie: first }), details)).status, 400);
+    assert.equal((await feedbackReply.POST(request({ body: { ...body, comment: "Free text" }, cookie: first }), details)).status, 400);
+    for (const bearer of ["other", "teacher"]) {
+        assert.equal((await greetingStatus.GET(request({ bearer }), details)).status, 403);
+    }
+
+    const [firstResult, secondResult] = await Promise.all([
+        feedbackReply.POST(request({ body, cookie: first }), details),
+        feedbackReply.POST(request({ body: { ...body, reply: "together" }, cookie: second }), details),
+        feedbackRead.POST(request({ body: { revision: body.revision }, cookie: second }), details),
+    ]);
+    for (const res of [firstResult, secondResult]) {
+        assert.equal(res.status, 200);
+        assert.match(res.headers.get("cache-control") ?? "", /private, no-store/);
+    }
+    const { reply } = await firstResult.json();
+    assert.ok(reply === "thanks" || reply === "together");
+    assert.deepEqual(await secondResult.json(), { reply });
+    assert.deepEqual(await parentStatus(), { status: "opened", reply });
+    assert.equal((await openOn(second)).greeting.reply, reply);
+    assert.equal((await deviceRoom(spaceId, second)).assignments[0].unreadFeedbackAt, null);
+
+    // Restoring an identical greeting can change Firestore metadata, but keeps the sent version.
+    await review.delete();
+    await review.set(storedGreeting);
+    const restored = (await openOn(second)).greeting;
+    assert.notEqual(restored.revision, body.revision);
+    assert.equal(restored.reply, reply);
+    assert.deepEqual(await parentStatus(), { status: "opened", reply });
+
+    await review.update({ comment: "Would you like to read together?", updatedAt: new Date() });
+    assert.deepEqual(await parentStatus(), { status: "waiting" });
+    assert.equal((await feedbackReply.POST(request({ body, cookie: second }), details)).status, 409);
+    const revised = (await openOn(second)).greeting;
+    assert.equal(revised.reply, null);
+    const revisedBody = { revision: revised.revision, reply: "together" };
+    await lesson.update({ archived: true });
+    assert.equal((await feedbackReply.POST(request({ body: revisedBody, cookie: second }), details)).status, 404);
+    await lesson.update({ archived: false });
+
+    const config = db.doc(`spaces/${spaceId}/childAccess/config`);
+    const devices = (await config.get()).get("devices");
+    assert.equal((await access.POST(request({ bearer: "owner", body: { action: "revoke", deviceId: devices[1].id } }), details)).status, 200);
+    await config.update({ devices: [{ ...devices[0], expiresAt: 1 }] });
+    for (const cookie of [first, second]) {
+        assert.equal((await feedbackReply.POST(request({ body: revisedBody, cookie }), details)).status, 401);
+    }
 });
 
 test("a child can create, edit, record and finish an offline goal while the parent's assignment goal still works", async () => {

@@ -174,6 +174,56 @@
       "opening": "Opening your room…",
       "invalidTitle": "You need a new link",
       "invalid": "This link may have expired or been used. Ask a grown-up to send you a new one."
+    },
+    "home": {
+      "tab": "My room",
+      "welcome": "Hi!",
+      "nextTitle": "Next assignment",
+      "resume": "Continue",
+      "openAssignment": "Open the assignment",
+      "allSet": "You’re all set for now",
+      "newGreeting": "New message from home",
+      "greeting": "Read the message from home",
+      "goals": "My goals",
+      "steps": "{done} of {target}",
+      "waiting": "Waiting for confirmation",
+      "wins": "My wins"
+    },
+    "appearance": {
+      "options": "Room settings",
+      "theme": "Choose a theme",
+      "avatar": "Choose a character",
+      "deviceHint": "Your theme and character are saved on this device.",
+      "themes": {
+        "forest": "Forest",
+        "space": "Space",
+        "sea": "Ocean"
+      },
+      "avatars": {
+        "fox": "Fox",
+        "cat": "Cat",
+        "rabbit": "Rabbit",
+        "robot": "Robot"
+      }
+    },
+    "wins": {
+      "title": "My wins",
+      "empty": "When you reach a goal, it will show up here.",
+      "loading": "Loading completed goals …",
+      "incomplete": "Some goals couldn’t be loaded.",
+      "kinds": {
+        "personal": "Personal goal reached",
+        "shared": "Shared goal reached",
+        "assigned": "Goal from home reached"
+      },
+      "reward": "Agreed reward",
+      "given": "Reward given",
+      "showDiploma": "View certificate",
+      "diplomaFor": "View certificate for {title}",
+      "diploma": "Certificate",
+      "backToGoals": "Back to my goals",
+      "print": "Print certificate",
+      "close": "Close"
     }
   }
 }

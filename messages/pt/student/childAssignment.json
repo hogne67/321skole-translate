@@ -78,6 +78,15 @@
     "audio": {
       "loading": "Carregando áudio...",
       "playing": "Tocando: {label}"
+    },
+    "reply": {
+      "prompt": "Quer responder?",
+      "thanks": "Valeu!",
+      "together": "Podemos ver juntos?",
+      "sending": "Enviando …",
+      "sent": "Você respondeu “{reply}”",
+      "failed": "Não foi possível enviar sua resposta. Tente de novo.",
+      "changed": "O recado mudou. Leia o novo recado antes de responder."
     }
   }
 }

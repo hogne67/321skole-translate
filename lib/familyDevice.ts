@@ -26,6 +26,14 @@ export type FamilyDeviceStatus = {
 };
 export type FamilyRoomSummary = { title?: string; activeLessonId?: string; activeGoalId?: string };
 export type FamilyGreetingStatus = "waiting" | "opened" | null;
+export const FAMILY_GREETING_REPLIES = ["thanks", "together"] as const;
+export type FamilyGreetingReply = typeof FAMILY_GREETING_REPLIES[number];
+export type FamilyGreetingReceipt = { status: FamilyGreetingStatus; reply?: FamilyGreetingReply };
+
+export function readFamilyGreetingReply(value: unknown): FamilyGreetingReply | null {
+    return value === "thanks" || value === "together" ? value : null;
+}
+
 export type FamilyRoomData = {
     room: FamilyRoomSummary;
     device: { number: number; name?: string; expiresAt: number };
@@ -41,6 +49,7 @@ export type FamilyRoomData = {
         };
         hasParentFeedback: boolean;
         unreadFeedbackAt: number | null;
+        greetingAt?: number;
     }>;
 };
 
@@ -50,6 +59,7 @@ export type FamilyAssignmentData = {
     submission: SubmissionDoc | null;
     parentReview: ParentReviewDoc | null;
     unreadFeedbackRevision: string | null;
+    greeting?: { revision: string; reply: FamilyGreetingReply | null };
     revision: string | null;
 };
 

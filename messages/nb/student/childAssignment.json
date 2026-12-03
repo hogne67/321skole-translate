@@ -78,6 +78,15 @@
     "audio": {
       "loading": "Laster lyd...",
       "playing": "Spiller av: {label}"
+    },
+    "reply": {
+      "prompt": "Vil du svare?",
+      "thanks": "Takk!",
+      "together": "Kan vi se på det sammen?",
+      "sending": "Sender …",
+      "sent": "Du svarte «{reply}»",
+      "failed": "Vi fikk ikke sendt svaret. Prøv igjen.",
+      "changed": "Hilsenen er oppdatert. Les den nye hilsenen før du svarer."
     }
   }
 }

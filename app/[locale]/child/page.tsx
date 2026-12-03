@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import ChildEntryBanner from "@/components/child/ChildEntryBanner";
 import { CHILD_START_URL_KEY } from "@/lib/familyDevice";
 
 export default function ChildStartPage() {
@@ -23,7 +24,8 @@ export default function ChildStartPage() {
   }, []);
 
   return (
-    <main className="mx-auto flex min-h-[60vh] w-full max-w-3xl items-center justify-center p-4">
+    <main className="mx-auto grid w-full max-w-3xl gap-4">
+      <ChildEntryBanner />
       <section className="w-full rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
         <div className="text-sm font-black uppercase tracking-wide text-slate-400">{t("brand")}</div>
 

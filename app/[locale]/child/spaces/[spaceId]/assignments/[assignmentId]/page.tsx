@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { ArrowLeft, Check, ChevronDown, Heart } from "lucide-react";
 import { db } from "@/lib/firebase";
 import { getStudentSpaceMembership } from "@/lib/studentSpaceMembership";
 import {
@@ -16,6 +17,7 @@ import {
     type Firestore,
 } from "firebase/firestore";
 import { useChildRoomAccess } from "@/components/child/ChildRoomAccess";
+import FamilyGreetingReplyButtons from "@/components/child/FamilyGreetingReplyButtons";
 import { childRoomHref, FAMILY_GREETING_ID, familyDeviceApi, type FamilyAssignmentData, type FamilyRoomSummary } from "@/lib/familyDevice";
 import { hasParentFeedback } from "@/lib/parentFeedback";
 import { isParentSpaceKind } from "@/lib/spaceSharing";
@@ -141,6 +143,7 @@ export default function ChildAssignmentPage() {
     const [submission, setSubmission] = useState<SubmissionDoc | null>(null);
     const [parentReview, setParentReview] = useState<ParentReviewDoc | null>(null);
     const [unreadFeedbackRevision, setUnreadFeedbackRevision] = useState<string | null>(null);
+    const [greeting, setGreeting] = useState<FamilyAssignmentData["greeting"]>();
 
     const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
     const [childSelfReport, setChildSelfReport] = useState<ChildSelfReport>({});
@@ -153,8 +156,7 @@ export default function ChildAssignmentPage() {
     const hasUnsavedEdits = useRef(false);
     const [msg, setMsg] = useState<string | null>(null);
     const [err, setErr] = useState<string | null>(null);
-    const [celebrate, setCelebrate] = useState(false);
-    const [feedbackChoice, setFeedbackChoice] = useState<boolean | null>(null);
+    const [audioError, setAudioError] = useState<string | null>(null);
 
     const [ttsBusy, setTtsBusy] = useState<AudioMode | null>(null);
     const [activeAudioLabel, setActiveAudioLabel] = useState<string | null>(null);
@@ -180,6 +182,7 @@ export default function ChildAssignmentPage() {
         setAssignment(view.assignment);
         setParentReview(view.parentReview);
         setUnreadFeedbackRevision(view.unreadFeedbackRevision);
+        setGreeting(view.greeting);
         if (!hasUnsavedEdits.current || isDelivered(view.submission?.status)) setRevision(view.revision);
         applySubmission(view.submission);
         setErr(null);
@@ -357,22 +360,20 @@ export default function ChildAssignmentPage() {
 
     const img = assignment ? pickImageUrl(assignment) : null;
     const title = safeString(assignment?.title) ?? t("fallbacks.assignmentTitle");
-    const spaceTitle = safeString((space as Record<string, unknown> | null)?.title) ?? t("fallbacks.spaceTitle");
     const autoSummary = renderAutoSummary(submission?.auto);
     const ttsLang = toTtsLang(assignment?.language);
     const submitted = isDelivered(submission?.status);
     const hasFamilyFeedback = hasParentFeedback(parentReview);
-    const feedbackOpen = feedbackChoice ?? hasFamilyFeedback;
 
     useEffect(() => {
-        if (!feedbackOpen || !hasFamilyFeedback || window.location.hash !== "#" + FAMILY_GREETING_ID) return;
+        if (!hasFamilyFeedback || window.location.hash !== "#" + FAMILY_GREETING_ID) return;
         greetingRef.current?.scrollIntoView({ block: "start" });
         greetingRef.current?.focus({ preventScroll: true });
-    }, [feedbackOpen, hasFamilyFeedback]);
+    }, [hasFamilyFeedback]);
 
     useEffect(() => {
         const greeting = greetingRef.current;
-        if (!deviceApi || !refreshRoom || !unreadFeedbackRevision || !feedbackOpen || !greeting) return;
+        if (!deviceApi || !refreshRoom || !unreadFeedbackRevision || !greeting) return;
         let sending = false;
         let active = true;
         async function recordIfVisible() {
@@ -409,14 +410,9 @@ export default function ChildAssignmentPage() {
             observer.disconnect();
             document.removeEventListener("visibilitychange", recordIfVisible);
         };
-    }, [deviceApi, feedbackOpen, refreshRoom, unreadFeedbackRevision]);
+    }, [deviceApi, refreshRoom, unreadFeedbackRevision]);
 
-    const hasFeedback = !!(
-        submitted ||
-        autoSummary ||
-        submission?.aiFeedback ||
-        hasFamilyFeedback
-    );
+    const hasResults = !!(autoSummary || submission?.aiFeedback);
 
     function stopAudio() {
         if (audioRef.current) {
@@ -447,7 +443,7 @@ export default function ChildAssignmentPage() {
         if (!clean) return;
 
         setTtsBusy(mode);
-        setMsg(null);
+        setAudioError(null);
         speechRequest.current?.abort();
         const request = new AbortController();
         speechRequest.current = request;
@@ -539,7 +535,7 @@ export default function ChildAssignmentPage() {
             await a.play();
         } catch (e: unknown) {
             if (request.signal.aborted) return;
-            setMsg(e instanceof Error ? e.message : t("errors.audioFailed"));
+            setAudioError(e instanceof Error ? e.message : t("errors.audioFailed"));
             stopAudio();
         } finally {
             if (speechRequest.current === request) setTtsBusy(null);
@@ -621,11 +617,6 @@ export default function ChildAssignmentPage() {
                 return;
             }
             hasUnsavedEdits.current = false;
-            if (status === "submitted") {
-                setCelebrate(true);
-                setFeedbackChoice(true);
-                setTimeout(() => setCelebrate(false), 3500);
-            }
             setMsg(t(status === "draft" ? "messages.draftSaved" : "messages.submitted"));
         } catch {
             setMsg(t("errors.saveFailed"));
@@ -667,76 +658,48 @@ export default function ChildAssignmentPage() {
     }
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-4 pb-40">
-            {celebrate ? (
-                <section className="rounded-3xl border border-green-200 bg-gradient-to-br from-green-100 to-emerald-50 p-8 text-center shadow-lg motion-safe:animate-pulse">
-                    <div className="text-6xl">🎉</div>
-                    <h2 className="mt-4 text-4xl font-black text-green-900">{t("messages.celebrationTitle")}</h2>
-                    <div className="mt-3 text-lg font-bold text-green-800">
-                        {t("messages.celebrationText")}
-                    </div>
+        <main className="mx-auto w-full max-w-4xl space-y-3 pb-28 sm:space-y-4">
+            <section className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white px-4 pb-4 pt-2 sm:px-6 sm:pb-5">
+                <Link href={backHref} className="inline-flex min-h-11 items-center gap-2 rounded-xl text-sm font-bold text-emerald-950 no-underline hover:underline">
+                    <ArrowLeft aria-hidden="true" size={17} /> {t("actions.backToRoom")}
+                </Link>
+                <h1 className="m-0 break-words text-2xl font-black leading-tight text-slate-950 sm:text-3xl">{title}</h1>
+                {submitted ? (
+                    <p role="status" className="mb-0 mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-1 text-sm font-bold text-emerald-950">
+                        <Check aria-hidden="true" className="shrink-0" size={16} /> {msg ?? t("messages.delivered")}
+                    </p>
+                ) : null}
+            </section>
+
+            {hasFamilyFeedback ? (
+                <section id={FAMILY_GREETING_ID} ref={greetingRef} tabIndex={-1} className="scroll-mt-4 rounded-3xl border border-amber-200 bg-amber-50 p-4 sm:p-6">
+                    <h2 className="m-0 flex items-center gap-2 text-xl font-black text-amber-950">
+                        <Heart aria-hidden="true" className="shrink-0" size={21} /> {t("feedback.homeGreeting")}
+                    </h2>
+                    {parentReview?.comment ? <p className="m-0 mt-2 whitespace-pre-wrap break-words text-base leading-7 text-slate-900">{parentReview.comment}</p> : null}
+                    {renderStars(parentReview?.stars) ? <p className="m-0 mt-2 text-xl">{renderStars(parentReview?.stars)}</p> : null}
+                    {deviceApi && greeting ? (
+                        <FamilyGreetingReplyButtons
+                            key={greeting.revision}
+                            path={deviceApi + "/feedback-reply"}
+                            revision={greeting.revision}
+                            reply={greeting.reply}
+                            onRefresh={() => {
+                                setDeviceRefresh((value) => value + 1);
+                                refreshRoom?.();
+                            }}
+                        />
+                    ) : null}
                 </section>
             ) : null}
 
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
-                <div className="flex items-start justify-between gap-3">
-                    <div>
-                        <h1 className="break-words text-3xl font-black text-slate-900">
-                            {title}
-                        </h1>
-
-                        <div className="mt-4 flex flex-wrap gap-2">
-                            {spaceTitle ? <Badge>{spaceTitle}</Badge> : null}
-                        </div>
-                    </div>
-
-                    <Link
-                        href={backHref}
-                        className="inline-flex rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-black text-slate-700 no-underline shadow-sm hover:bg-slate-50"
-                    >
-                        ← {t("actions.back")}
-                    </Link>
-                </div>
-            </section>
-
-            {hasFeedback ? (
-                <section className="rounded-3xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-                    <button
-                        type="button"
-                        onClick={() => setFeedbackChoice(!feedbackOpen)}
-                        aria-expanded={feedbackOpen}
-                        aria-controls="child-assignment-feedback"
-                        className="flex w-full items-center justify-between gap-3 text-left"
-                    >
-                        <div>
-                            <div className="text-sm font-black uppercase tracking-wide text-emerald-700">
-                                {t("feedback.kicker")}
-                            </div>
-                            <div className="mt-1 text-2xl font-black text-emerald-950">
-                                {t(hasFamilyFeedback ? "feedback.homeGreeting" : submission?.aiFeedback ? "feedback.title" : "feedback.resultTitle")}
-                            </div>
-                            <div className="mt-1 text-sm font-semibold text-emerald-800">
-                                {t("feedback.hint")}
-                            </div>
-                        </div>
-
-                        <div className="rounded-full bg-white px-4 py-2 text-xl shadow-sm">
-                            {feedbackOpen ? "▲" : "▼"}
-                        </div>
-                    </button>
-
-                    {feedbackOpen ? (
-                        <div id="child-assignment-feedback" className="mt-5 space-y-4">
-                            {submitted ? (
-                                <div className="rounded-2xl border border-sky-200 bg-white p-4">
-                                    <div className="text-sm font-black text-sky-700">
-                                        {t("feedback.submittedTitle")}
-                                    </div>
-                                    <div className="mt-1 text-base font-semibold leading-7 text-slate-800">
-                                        {t("feedback.submittedText")}
-                                    </div>
-                                </div>
-                            ) : null}
+            {hasResults ? (
+                <details className="group rounded-2xl border border-slate-200 bg-white">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-2 font-bold text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                        {t(submission?.aiFeedback ? "feedback.feedbackTitle" : "feedback.resultTitle")}
+                        <ChevronDown aria-hidden="true" className="shrink-0 group-open:rotate-180" size={18} />
+                    </summary>
+                    <div className="space-y-3 border-t border-slate-200 p-4">
 
                             {autoSummary ? (
                                 <div className="rounded-2xl border border-green-200 bg-white p-4">
@@ -777,28 +740,8 @@ export default function ChildAssignmentPage() {
                                 </div>
                             ) : null}
 
-                            {hasFamilyFeedback ? (
-                                <section id={FAMILY_GREETING_ID} ref={greetingRef} tabIndex={-1} className="scroll-mt-4 rounded-2xl border border-yellow-200 bg-white p-4">
-                                    <div className="text-sm font-black text-yellow-700">
-                                        {t("feedback.homeGreeting")} 💛
-                                    </div>
-
-                                    {renderStars(parentReview?.stars) ? (
-                                        <div className="mt-2 text-2xl">
-                                            {renderStars(parentReview?.stars)}
-                                        </div>
-                                    ) : null}
-
-                                    {parentReview?.comment ? (
-                                        <div className="mt-2 whitespace-pre-wrap text-base font-semibold leading-7 text-slate-800">
-                                            {parentReview.comment}
-                                        </div>
-                                    ) : null}
-                                </section>
-                            ) : null}
-                        </div>
-                    ) : null}
-                </section>
+                    </div>
+                </details>
             ) : null}
 
             {img ? (
@@ -1086,37 +1029,37 @@ export default function ChildAssignmentPage() {
                 />
             </section>
 
-            <section className="sticky bottom-0 z-20 rounded-3xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur">
+            {!submitted ? <section className="sticky bottom-0 z-20 rounded-3xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div role="status" className="text-sm font-semibold text-slate-600">
-                        {msg ?? (submitted ? t("messages.delivered") : t("messages.readyToSubmit"))}
+                        {msg ?? t("messages.readyToSubmit")}
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                        {!submitted ? (
-                            <button
-                                type="button"
-                                onClick={() => saveAssignment("draft")}
-                                disabled={saving}
-                                className="inline-flex min-h-12 items-center rounded-2xl border border-emerald-300 bg-white px-4 py-3 text-base font-bold text-emerald-950 hover:bg-emerald-50 disabled:opacity-60"
-                            >
-                                {t(savingStatus === "draft" ? "actions.saving" : "actions.saveDraft")}
-                            </button>
-                        ) : null}
+                        <button
+                            type="button"
+                            onClick={() => saveAssignment("draft")}
+                            disabled={saving}
+                            className="inline-flex min-h-12 items-center rounded-2xl border border-emerald-300 bg-white px-4 py-3 text-base font-bold text-emerald-950 hover:bg-emerald-50 disabled:opacity-60"
+                        >
+                            {t(savingStatus === "draft" ? "actions.saving" : "actions.saveDraft")}
+                        </button>
                         <button
                             type="button"
                             onClick={() => saveAssignment("submitted")}
-                            disabled={saving || submitted}
+                            disabled={saving}
                             className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-emerald-800 px-5 py-3 text-base font-black text-white shadow-sm hover:bg-emerald-900 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            {savingStatus === "submitted" ? t("actions.saving") : submitted ? t("actions.delivered") : t("actions.save")}
+                            {t(savingStatus === "submitted" ? "actions.saving" : "actions.save")}
                         </button>
                     </div>
                 </div>
-            </section>
+            </section> : null}
+
+            {audioError ? <p role="alert" className="sticky bottom-0 z-30 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-950">{audioError}</p> : null}
 
             {audioRef.current ? (
-                <div className="fixed bottom-24 left-1/2 z-30 w-[calc(100%-24px)] max-w-4xl -translate-x-1/2 rounded-3xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur">
+                <div className={`fixed left-1/2 z-30 w-[calc(100%-24px)] max-w-4xl -translate-x-1/2 rounded-3xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur ${submitted ? "bottom-3" : "bottom-24"}`}>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <div className="text-sm font-black text-slate-700">
                             🔊 {t("audio.playing", { label: activeAudioLabel ?? t("fallbacks.audio") })}
