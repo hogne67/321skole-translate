@@ -22,6 +22,7 @@ import * as speech from "../app/api/child/rooms/[spaceId]/assignments/[assignmen
 import * as followUp from "../app/api/parent/follow-up/route";
 import { FAMILY_DEVICE_NAME_MAX_LENGTH, type FamilyDeviceStatus, type FamilyRoomData } from "./familyDevice";
 import type { FamilyPersonalGoal } from "./familyPersonalGoal";
+import type { ParentFollowUpData } from "./parentFeedback";
 import { changeSpaceDeletion } from "./spaceDeletion.server";
 
 const app = initializeApp({ projectId: "demo-family-" + randomUUID().slice(0, 12) });
@@ -712,7 +713,7 @@ test("follow-up spans owned rooms and the child can acknowledge the exact greeti
         lessonWithWork(revoked, "revoked-room-work", {}),
     ]);
     await oldReview.set({ uid, comment: "Older greeting" });
-    async function queue() {
+    async function queue(): Promise<ParentFollowUpData> {
         const response = await followUp.GET(request({ bearer: uid }));
         assert.equal(response.status, 200);
         assert.match(response.headers.get("cache-control") ?? "", /no-store/);
@@ -722,8 +723,27 @@ test("follow-up spans owned rooms and the child can acknowledge the exact greeti
     assert.equal((await followUp.GET(request({ bearer: "teacher" }))).status, 403);
     const initial = await queue();
     assert.equal(initial.roomCount, 2);
-    assert.deepEqual(initial.pending.map((item: { assignmentId: string }) => item.assignmentId), ["pending-second", "pending-first"]);
+    assert.deepEqual(initial.familyRooms.sort((a, b) => a.spaceId.localeCompare(b.spaceId)), [
+        { spaceId: first, title: first },
+        { spaceId: second, title: second },
+    ]);
+    assert.deepEqual(initial.pending.map((item) => item.assignmentId), ["pending-second", "pending-first"]);
     assert.ok(!JSON.stringify(initial).includes("Not returned"));
+
+    const empty = "follow-up-empty";
+    await Promise.all([
+        db.doc(`spaces/${empty}`).set({ ownerUid: uid, kind: "family", isOpen: false, title: "  ", joinCode: "internal-code" }),
+        db.doc("spaces/follow-up-deleted").set({ ownerId: uid, kind: "family", isOpen: false, deletedAt: new Date() }),
+        db.doc("spaces/follow-up-closed").set({ ownerId: uid, kind: "family", isOpen: false, roomClosed: true }),
+        db.doc("spaces/follow-up-room-archived").set({ ownerId: uid, kind: "family", isOpen: false, roomArchived: true }),
+        db.doc("spaces/follow-up-school").set({ ownerId: uid, kind: "family", isOpen: false, schoolId: "other-school" }),
+        db.doc("spaces/follow-up-parent-group").set({ ownerId: uid, kind: "parent_group", isOpen: true }),
+    ]);
+    assert.deepEqual((await queue()).familyRooms.sort((a, b) => a.spaceId.localeCompare(b.spaceId)), [
+        { spaceId: empty, title: null },
+        { spaceId: first, title: first },
+        { spaceId: second, title: second },
+    ]);
 
     const cookie = sessionCookie(await redeem(first, await invite(first, uid)), first);
     const otherDevice = sessionCookie(await redeem(first, await invite(first, uid)), first);

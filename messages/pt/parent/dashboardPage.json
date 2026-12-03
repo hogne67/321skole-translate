@@ -2,15 +2,22 @@
   "dashboardPage": {
     "followUp": {
       "title": "Aguardando resposta",
-      "loading": "Carregando entregas…",
-      "empty": "Nenhuma entrega aguarda resposta.",
-      "failed": "Não foi possível carregar as entregas agora.",
-      "retry": "Tentar novamente",
       "assignment": "Atividade",
       "room": "Sala da família",
       "submitted": "Entregue em {date}",
-      "respond": "Dar feedback",
-      "respondTo": "Dar feedback sobre {assignment} em {room}"
+      "respond": "Enviar um recado",
+      "respondTo": "Enviar um recado sobre {assignment} em {room}"
+    },
+    "familyRooms": {
+      "title": "Minhas salas da família",
+      "all": "Todas as salas da família",
+      "create": "Criar sala da família",
+      "open": "Abrir a sala",
+      "unnamed": "Sala da família",
+      "empty": "Crie uma sala da família para compartilhar atividades e conectar o dispositivo da criança.",
+      "loading": "Carregando as salas da família…",
+      "failed": "Não foi possível carregar as salas da família e as entregas agora.",
+      "retry": "Tentar novamente"
     },
     "dashboardIntro": {
       "helloAnon": "Olá!",
@@ -124,8 +131,6 @@
     "portal": {
       "title": "Portal da família",
       "description": "Proponha atividades, veja o que foi entregue e acompanhe a aprendizagem em casa.",
-      "createFirstRoom": "Criar sala da família",
-      "openRooms": "Abrir salas da família",
       "signIn": "Entre para abrir suas salas da família.",
       "signUp": "Crie uma conta de responsável para compartilhar atividades e acompanhar a aprendizagem em casa."
     }

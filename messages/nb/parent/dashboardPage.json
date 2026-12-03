@@ -2,15 +2,22 @@
   "dashboardPage": {
     "followUp": {
       "title": "Venter på svar",
-      "loading": "Henter innleveringer …",
-      "empty": "Ingen innleveringer venter på svar.",
-      "failed": "Vi får ikke hentet innleveringene akkurat nå.",
-      "retry": "Prøv igjen",
       "assignment": "Oppgave",
       "room": "Familierom",
       "submitted": "Levert {date}",
-      "respond": "Gi tilbakemelding",
-      "respondTo": "Gi tilbakemelding på {assignment} i {room}"
+      "respond": "Gi en hilsen",
+      "respondTo": "Gi en hilsen om {assignment} i {room}"
+    },
+    "familyRooms": {
+      "title": "Mine familierom",
+      "all": "Alle familierom",
+      "create": "Opprett familierom",
+      "open": "Åpne rommet",
+      "unnamed": "Familierom",
+      "empty": "Opprett et familierom for å dele oppgaver og koble til barnets enhet.",
+      "loading": "Henter familierommene …",
+      "failed": "Vi får ikke hentet familierommene og innleveringene akkurat nå.",
+      "retry": "Prøv igjen"
     },
     "dashboardIntro": {
       "helloAnon": "Hei!",
@@ -124,8 +131,6 @@
     "portal": {
       "title": "Foreldreportalen",
       "description": "Gi barnet oppgaver, se hva som er levert og følg opp hjemme.",
-      "createFirstRoom": "Opprett familierom",
-      "openRooms": "Åpne familierom",
       "signIn": "Logg inn for å åpne familierommene dine.",
       "signUp": "Opprett en foreldrekonto for å dele oppgaver og følge opp hjemme."
     }

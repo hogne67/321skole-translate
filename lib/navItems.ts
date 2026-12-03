@@ -49,7 +49,7 @@ export function navItemsForRole(
 
   if (role === "parent") {
     const parentItems = [
-      { href: "/parent", labelKey: "parentHome" },
+      { href: "/parent", labelKey: "dashboard" },
       { href: "/parent/spaces", labelKey: "familyRooms" },
       { href: "/content", labelKey: "myContent" },
       { href: "/tools", labelKey: "parentTools" },

@@ -11,6 +11,7 @@ export function needsParentReply(status: unknown, isChildWork: unknown, hasReply
 
 export type ParentFollowUpData = {
   roomCount: number;
+  familyRooms: Array<{ spaceId: string; title: string | null }>;
   pending: Array<{
     spaceId: string;
     spaceTitle: string | null;

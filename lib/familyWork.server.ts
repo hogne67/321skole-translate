@@ -20,6 +20,7 @@ import { assertActiveProfile } from "@/lib/security/accountAccess.server";
 import { listOwnedSpaces } from "@/lib/security/ownedSpaces.server";
 import { getSpaceAccess, submissionBelongsToPath } from "@/lib/security/spaceAccess.server";
 import { isParentSpaceAvailableForSharing, isParentSpaceKind } from "@/lib/spaceSharing";
+import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 
 type FamilyAccess = Awaited<ReturnType<typeof requireFamilyDevice>>;
 type FamilyLearner = Pick<FamilyAccess, "ownerUid" | "participantId">;
@@ -257,6 +258,9 @@ export async function readParentFollowUp(req: Request): Promise<ParentFollowUpDa
     const uid = decoded.uid;
     if ((await db.doc(`users/${uid}`).get()).get("role") !== "parent") throw new FamilyAccessError(403, "parent_required");
     const rooms = (await listOwnedSpaces(db, uid)).filter(({ data }) => isParentSpaceAvailableForSharing(data));
+    const familyRooms = rooms
+        .filter(({ data }) => data.kind === "family" && data.schoolId == null && !isSpaceRoomClosed(data) && !isSpaceRoomArchived(data))
+        .map(({ id, data }) => ({ spaceId: id, title: safeString(data.title) }));
     const groups = await Promise.all(rooms.map(async ({ id: spaceId, data }) => {
         const lessonDocs = await familyLessonQuery(db, spaceId, ["title"]).get();
         const lessons = lessonDocs.docs.filter((doc) => isVisibleAssignment(doc.data()));
@@ -284,7 +288,7 @@ export async function readParentFollowUp(req: Request): Promise<ParentFollowUpDa
                 ? []
                 : [{ spaceId, spaceTitle: safeString(data.title), assignmentId, title, submittedAt }]);
     }));
-    return { roomCount: rooms.length, pending: groups.flat().sort((a, b) => b.submittedAt - a.submittedAt) };
+    return { roomCount: rooms.length, familyRooms, pending: groups.flat().sort((a, b) => b.submittedAt - a.submittedAt) };
 }
 
 export async function readFamilyRoom(req: NextRequest, spaceId: string): Promise<FamilyRoomData> {

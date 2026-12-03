@@ -2,13 +2,12 @@
 
 import DashboardCoursesSection from "@/components/DashboardCoursesSection";
 import { useEffect, useState } from "react";
-import { ArrowRight, House } from "lucide-react";
-import { Link } from "@/i18n/navigation";
 import { DashboardIntro } from "@/components/DashboardIntro";
 import { DashboardShortcutRow } from "@/components/DashboardShortcutRow";
 import { QuizDashboardSection } from "@/components/QuizDashboardSection";
 import DashboardInfoLinks from "@/components/DashboardInfoLinks";
 import InstallAppButton from "@/components/pwa/InstallAppButton";
+import ParentDashboardRooms from "@/components/parent/ParentDashboardRooms";
 import ParentFollowUp from "@/components/parent/ParentFollowUp";
 import { useUsage } from "@/lib/useUsage";
 import {
@@ -329,7 +328,9 @@ export default function ParentPage() {
 
   const role = "parent" as const;
   const followUpData = followUp && followUp.uid === parent?.uid ? followUp.data : null;
-  const needsFirstRoom = followUpData && followUpData !== "error" && followUpData.roomCount === 0;
+  const familyRooms = followUpData && followUpData !== "error"
+    ? followUpData.familyRooms ?? "error"
+    : followUpData;
 
   const generatorsUsed = usage["premium_generators"] ?? 0;
   const generatorsLimit = getBucketLimit(role, effectivePlan, "premium_generators");
@@ -366,25 +367,6 @@ export default function ParentPage() {
 
   return (
     <main style={dashboardShellStyle}>
-      <section className="mb-4 flex flex-col gap-5 rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 px-5 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-8">
-        <div className="flex min-w-0 items-start gap-4">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-emerald-800 text-white" aria-hidden="true">
-            <House size={22} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="m-0 text-3xl font-extrabold tracking-tight text-emerald-950 sm:text-4xl">{t("portal.title")}</h1>
-            <p className="mb-0 mt-2 max-w-xl text-sm leading-6 text-emerald-900 sm:text-base">{t("portal.description")}</p>
-          </div>
-        </div>
-        <Link
-          href={needsFirstRoom ? "/parent/spaces/new" : "/parent/spaces"}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-emerald-800 px-5 py-3 font-bold text-white no-underline hover:bg-emerald-900 sm:self-center"
-        >
-          {t(needsFirstRoom ? "portal.createFirstRoom" : "portal.openRooms")}
-          <ArrowRight size={18} aria-hidden="true" />
-        </Link>
-      </section>
-      {parent ? <ParentFollowUp data={followUpData} retry={() => setRetryFollowUp((value) => value + 1)} /> : null}
       <DashboardIntro
         userIsAnon={isAnon}
         guestRole="parent"
@@ -394,6 +376,7 @@ export default function ParentPage() {
         loggedInLabel={t("dashboardIntro.loggedIn")}
         youAre={t.raw("dashboardIntro.youAre")}
         activity=""
+        description={t("portal.description")}
         recommendRegister={t("dashboardIntro.recommendRegister")}
         remainingLabel={t.raw("dashboardIntro.remaining")}
         roleLabelStudent={t("dashboardIntro.roles.student")}
@@ -409,6 +392,16 @@ export default function ParentPage() {
         actionRegisterHref={`/login?next=/${locale}/parent`}
         actionOpenLibrary={t("dashboardIntro.actions.openLibrary")}
       />
+
+      {parent ? (
+        <>
+          {followUpData && followUpData !== "error" ? <ParentFollowUp pending={followUpData.pending} /> : null}
+          <ParentDashboardRooms rooms={familyRooms} retry={() => {
+            setFollowUp(null);
+            setRetryFollowUp((value) => value + 1);
+          }} />
+        </>
+      ) : null}
 
       <InstallAppButton />
 
