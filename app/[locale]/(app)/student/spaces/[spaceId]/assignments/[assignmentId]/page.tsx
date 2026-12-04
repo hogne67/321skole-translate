@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [comparisonFeedbackRequest, setComparisonFeedbackRequest] = useState(0);
+  useEffect(() => setComparisonFeedbackRequest(0), [assignmentId]);
   const [measurementFeedbackRequest, setMeasurementFeedbackRequest] = useState(0);
   useEffect(() => setMeasurementFeedbackRequest(0), [assignmentId]);
   const [fractionFeedbackRequest, setFractionFeedbackRequest] = useState(0);
@@ -1960,6 +1962,8 @@ export default function StudentAssignmentPage() {
           setFractionFeedbackRequest((request) => request + 1);
         } else if (isLengthAssignment && lengthWorksheet) {
           setMeasurementFeedbackRequest((request) => request + 1);
+        } else if (isComparisonAssignment && comparisonWorksheet) {
+          setComparisonFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2486,7 +2490,7 @@ export default function StudentAssignmentPage() {
         ) : null}
 
         {!isReadingTest && isComparisonAssignment && comparisonWorksheet ? (
-          <ComparisonWorksheetView worksheet={comparisonWorksheet} answersByTaskId={answers}
+          <ComparisonWorksheetView worksheet={comparisonWorksheet} answersByTaskId={answers} feedbackRequest={comparisonFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
