@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [numberLineFeedbackRequest, setNumberLineFeedbackRequest] = useState(0);
+  useEffect(() => setNumberLineFeedbackRequest(0), [assignmentId]);
   const [equationFeedbackRequest, setEquationFeedbackRequest] = useState(0);
   useEffect(() => setEquationFeedbackRequest(0), [assignmentId]);
   const [percentageFeedbackRequest, setPercentageFeedbackRequest] = useState(0);
@@ -1972,6 +1974,8 @@ export default function StudentAssignmentPage() {
           setPercentageFeedbackRequest((request) => request + 1);
         } else if (isEquationAssignment && equationWorksheet) {
           setEquationFeedbackRequest((request) => request + 1);
+        } else if (isNumberLineAssignment && numberLineWorksheet) {
+          setNumberLineFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2492,7 +2496,7 @@ export default function StudentAssignmentPage() {
         ) : null}
 
         {!isReadingTest && isNumberLineAssignment && numberLineWorksheet ? (
-          <NumberLineWorksheetView worksheet={numberLineWorksheet} answersByTaskId={answers}
+          <NumberLineWorksheetView worksheet={numberLineWorksheet} answersByTaskId={answers} feedbackRequest={numberLineFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
