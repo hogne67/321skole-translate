@@ -1,12 +1,15 @@
 "use client";
 
 import { useId } from "react";
+import { getMeasurementCopy } from "@/lib/math/measurement/worksheet";
 import { getStatisticsCopy, statisticsAxis, type StatisticsChart, type StatisticsDataset } from "@/lib/math/statistics/worksheet";
 
-export default function StatisticsDiagram({ dataset, chart, language, frequencies = dataset.frequencies, showSupport = false, student = false, onSelect, label = "" }: {
+export default function StatisticsDiagram({ dataset, chart, language, frequencies = dataset.frequencies, showSupport = false, student = false, onSelect, label = "", correctByEntry }: {
+  correctByEntry?: boolean[];
   dataset: StatisticsDataset; chart: StatisticsChart; language: string; frequencies?: (number | null)[]; showSupport?: boolean; student?: boolean; onSelect?: (index: number, frequency: number) => void; label?: string;
 }) {
-  const id = useId(), copy = getStatisticsCopy(language), axis = statisticsAxis(dataset);
+  const id = useId(), copy = getStatisticsCopy(language), common = getMeasurementCopy(language), axis = statisticsAxis(dataset);
+  const feedback = student ? correctByEntry : undefined;
   const left = 54, right = 400, top = 27, bottom = 187, width = right - left;
   const x = (i: number) => left + width / dataset.values.length * (i + .5);
   const y = (value: number) => bottom - value / axis.maximum * (bottom - top);
@@ -20,12 +23,16 @@ export default function StatisticsDiagram({ dataset, chart, language, frequencie
     {dataset.values.map((value, i) => <g key={value}><line x1={x(i)} x2={x(i)} y1={bottom} y2={bottom + 5} stroke="currentColor" /><text x={x(i)} y={bottom + 19} textAnchor="middle" fontSize="12">{value}</text></g>)}
     <text x={(left + right) / 2} y="231" textAnchor="middle" fontSize="12">{copy[`${dataset.theme}Axis`]}</text>
     <text transform="translate(14 110) rotate(-90)" textAnchor="middle" fontSize="12">{dataset.theme === "goals" ? copy.games : copy.students}</text>
-    {chart === "line" ? present.map((n, i) => n !== null && i > 0 && present[i - 1] !== null ? <line className="statistics-data-line" key={i} x1={x(i - 1)} y1={y(present[i - 1]!)} x2={x(i)} y2={y(n)} stroke="currentColor" strokeWidth="2" /> : null) : null}
-    {present.map((n, i) => n === null ? null : <g key={i} data-value={dataset.values[i]} className="statistics-data-mark">
+    {chart === "line" ? present.map((n, i) => n !== null && i > 0 && present[i - 1] !== null ? <line className="statistics-data-line" data-mark-status={feedback ? feedback[i - 1] && feedback[i] ? "correct" : "wrong" : undefined} key={i} x1={x(i - 1)} y1={y(present[i - 1]!)} x2={x(i)} y2={y(n)} stroke="currentColor" strokeWidth="2" /> : null) : null}
+    {present.map((n, i) => n === null ? null : <g key={i} data-value={dataset.values[i]} data-mark-status={feedback ? feedback[i] ? "correct" : "wrong" : undefined} className="statistics-data-mark">
       {chart === "bar" ? n === 0 ? <line x1={x(i) - 9} x2={x(i) + 9} y1={bottom} y2={bottom} stroke="currentColor" strokeWidth="3" /> : <rect x={x(i) - width / dataset.values.length * .28} y={y(n)} width={width / dataset.values.length * .56} height={bottom - y(n)} fill="#ccfbf1" stroke="currentColor" strokeWidth="1.5" /> : <circle cx={x(i)} cy={y(n)} r="3.5" fill="currentColor" />}
       {showSupport ? <text x={x(i)} y={y(n) - 7} textAnchor="middle" fontSize="11" fontWeight="600">{n}</text> : null}
     </g>)}
-  </svg>{onSelect ? dataset.values.map((value, i) => <button key={value} type="button" className="statistics-plot-button"
+    {feedback ? dataset.frequencies.map((n, i) => feedback[i] ? null : <g className="statistics-expected-mark" key={i} data-value={dataset.values[i]}>
+      <title>{`${copy.value} ${dataset.values[i]} · ${common.correctAnswer}: ${n}`}</title>
+      {chart === "bar" ? <path d={`M${x(i) - width / dataset.values.length * .28} ${bottom}V${y(n)}H${x(i) + width / dataset.values.length * .28}V${bottom}`} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" /> : <circle cx={x(i)} cy={y(n)} r="6" fill="none" stroke="currentColor" strokeWidth="2" />}
+    </g>) : null}
+  </svg>{feedback?.some(correct => !correct) ? <p className="statistics-chart-feedback"><span aria-hidden="true">◌</span> {common.correctAnswer}</p> : null}{onSelect ? dataset.values.map((value, i) => <button key={value} type="button" className="statistics-plot-button"
     aria-label={`${label ? `${label}: ` : ""}${copy.value} ${value}: ${copy.frequency} ${present[i] ?? copy.unset}`}
     style={{ left: `${(left + width / dataset.values.length * i) / 420 * 100}%`, top: `${top / 240 * 100}%`, width: `${width / dataset.values.length / 420 * 100}%`, height: `${(bottom - top) / 240 * 100}%` }}
     onClick={event => {

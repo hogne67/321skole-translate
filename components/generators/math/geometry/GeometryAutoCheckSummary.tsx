@@ -1,6 +1,8 @@
 // components/generators/math/geometry/GeometryAutoCheckSummary.tsx
 "use client";
 
+import { useEffect, useRef } from "react";
+
 type CountLike = number | null | undefined;
 
 type GeometryAutoLike = {
@@ -88,10 +90,10 @@ function Card({
 
   return (
     <div className={`rounded-2xl border p-4 shadow-sm ${toneClass}`}>
-      <div className={`text-xs font-semibold uppercase tracking-wide ${subToneClass}`}>
+      <div className={`text-sm font-semibold uppercase tracking-wide ${subToneClass}`}>
         {label}
       </div>
-      <div className="mt-1 text-2xl font-bold">{value}</div>
+      <div className="mt-1 text-3xl font-bold sm:text-4xl">{value}</div>
     </div>
   );
 }
@@ -100,11 +102,29 @@ export default function GeometryAutoCheckSummary({
   auto,
   t,
   title,
+  feedbackRequest = 0,
 }: {
   auto: GeometryAutoLike | null | undefined;
   t?: TFn;
   title?: string;
+  feedbackRequest?: number;
 }) {
+  const summaryRef = useRef<HTMLElement>(null);
+  const handledRequest = useRef(0);
+  useEffect(() => {
+    if (!feedbackRequest) {
+      handledRequest.current = 0;
+      return;
+    }
+    if (!auto || feedbackRequest === handledRequest.current || !summaryRef.current) return;
+    handledRequest.current = feedbackRequest;
+    summaryRef.current.focus({ preventScroll: true });
+    summaryRef.current.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [feedbackRequest, auto]);
+
   if (!auto) return null;
 
   const total = readTotal(auto);
@@ -144,13 +164,13 @@ export default function GeometryAutoCheckSummary({
         : "No tasks to assess.";
 
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section ref={summaryRef} tabIndex={-1} aria-label={heading} className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4">
-        <h2 className="text-lg font-bold text-slate-900">{heading}</h2>
-        <p className="mt-1 text-sm text-slate-600">{summaryText}</p>
+        <h2 className="text-2xl font-bold text-slate-900">{heading}</h2>
+        <p className="mt-1 text-base text-slate-600">{summaryText}</p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
         <Card
           label={labelScore}
           value={percent != null ? `${percent} %` : "—"}

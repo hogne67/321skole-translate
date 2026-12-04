@@ -47,3 +47,20 @@
   .clock-key p { font-size: 9pt; line-height: 1.3; }
   .clock-key .clock-diagram { max-width: 30mm; }
 }
+
+@media screen {
+  .clock-sheet .clock-task.length-marked { padding: 14px; }
+  .clock-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .clock-sheet .clock-task [data-field-status="correct"] { border-color: #34d399; background: #ecfdf5; }
+  .clock-sheet .clock-task [data-field-status="wrong"] { border-color: #ef4444; background: #fef2f2; }
+  .clock-sheet .clock-task [data-field-status="unanswered"] { border-color: #fbbf24; background: #fffbeb; }
+  .clock-sheet .clock-feedback { font-size: 16px; line-height: 1.5; margin-top: 10px; }
+  .clock-sheet .clock-feedback [data-hand-feedback] { margin: 4px 0 0 24px; }
+  .clock-sheet [data-hand-status="correct"] { color: #047857; }
+  .clock-sheet [data-hand-status="wrong"] { color: #b42318; }
+  .clock-sheet [data-hand-status="unanswered"], .clock-sheet .clock-partial { color: #92400e; }
+  .clock-sheet .clock-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .clock-sheet .clock-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
