@@ -1294,46 +1294,46 @@ function Inner() {
           geometryAuto ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {correctLabel}
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-950">
+                <div className="mt-1 text-3xl font-black sm:text-4xl text-slate-950">
                   {geometryCorrect}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {partialLabel}
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-950">
+                <div className="mt-1 text-3xl font-black sm:text-4xl text-slate-950">
                   {geometryPartial}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {wrongLabel}
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-950">
+                <div className="mt-1 text-3xl font-black sm:text-4xl text-slate-950">
                   {geometryWrong}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {unansweredLabel}
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-950">
+                <div className="mt-1 text-3xl font-black sm:text-4xl text-slate-950">
                   {geometryUnanswered}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {scoreLabel}
                 </div>
-                <div className={`mt-1 text-2xl font-black ${scoreTextClass(geometryPercent)}`}>
+                <div className={`mt-1 text-3xl font-black sm:text-4xl ${scoreTextClass(geometryPercent)}`}>
                   {geometryPercent ?? "—"}%
                 </div>
               </div>

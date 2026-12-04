@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [geometryFeedbackRequest, setGeometryFeedbackRequest] = useState(0);
+  useEffect(() => setGeometryFeedbackRequest(0), [assignmentId]);
   const [arithmeticFeedbackRequest, setArithmeticFeedbackRequest] = useState(0);
   useEffect(() => setArithmeticFeedbackRequest(0), [assignmentId]);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
@@ -1948,6 +1950,8 @@ export default function StudentAssignmentPage() {
 
         if (isArithmeticAssignment && arithmeticWorksheet) {
           setArithmeticFeedbackRequest((request) => request + 1);
+        } else if (isGeometryAssignment && geometryWorksheet) {
+          setGeometryFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2291,6 +2295,7 @@ export default function StudentAssignmentPage() {
           lock={lock}
           isGeometryAssignment={isGeometryAssignment}
           showGeometryAutoTop={showGeometryAutoTop}
+          geometryFeedbackRequest={geometryFeedbackRequest}
           t={tString}
           tGeometry={tGeometryAny}
           translatedTeacherText={translatedTeacherText}
@@ -2347,6 +2352,8 @@ export default function StudentAssignmentPage() {
         {!isReadingTest && isGeometryAssignment && geometryWorksheet ? (
           <GeometryWorksheetPracticeView
             worksheet={geometryWorksheet}
+            auto={liveGeometryAuto}
+            showInlineFeedback={showGeometryAutoTop}
             answersByTaskId={normalizeGeometryAnswersByTaskId(answers)}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)}
             readOnly={lock || submitted}
