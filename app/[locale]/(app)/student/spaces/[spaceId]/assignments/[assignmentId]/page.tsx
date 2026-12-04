@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [fractionFeedbackRequest, setFractionFeedbackRequest] = useState(0);
+  useEffect(() => setFractionFeedbackRequest(0), [assignmentId]);
   const [geometryFeedbackRequest, setGeometryFeedbackRequest] = useState(0);
   useEffect(() => setGeometryFeedbackRequest(0), [assignmentId]);
   const [arithmeticFeedbackRequest, setArithmeticFeedbackRequest] = useState(0);
@@ -1952,6 +1954,8 @@ export default function StudentAssignmentPage() {
           setArithmeticFeedbackRequest((request) => request + 1);
         } else if (isGeometryAssignment && geometryWorksheet) {
           setGeometryFeedbackRequest((request) => request + 1);
+        } else if (isFractionAssignment && fractionWorksheet?.topic !== "calculation") {
+          setFractionFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2365,6 +2369,7 @@ export default function StudentAssignmentPage() {
         {!isReadingTest && isFractionAssignment && fractionWorksheet ? (
           <FractionWorksheetView
             worksheet={fractionWorksheet}
+            feedbackRequest={fractionFeedbackRequest}
             showAnswerKey={false}
             answersByTaskId={answers as Record<string, string>}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)}

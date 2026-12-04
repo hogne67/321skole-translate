@@ -3,16 +3,15 @@
 
 import MathText from "@/components/generators/math/MathTextSupport";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { getFractionCopy } from "@/lib/math/fractions/uiCopy";
 import "./fractionWorksheet.css";
 import { fractionVisualPrintPages } from "@/lib/math/fractions/printLayout";
 import FractionDisplay from "@/components/generators/math/fractions/FractionDisplay";
 import FractionInput from "@/components/generators/math/fractions/FractionInput";
-import FractionShadeInput, {
-    getSelectedFractionParts,
-} from "@/components/generators/math/fractions/FractionShadeInput";
+import FractionShadeInput from "@/components/generators/math/fractions/FractionShadeInput";
 import FractionVisual from "@/components/generators/math/fractions/FractionVisual";
+import { gradeFractionTask, normalizeFractionText as normalizeAnswerText } from "@/lib/math/fractions/gradeWorksheet";
 import FractionCalculationView from "./FractionCalculationView";
 import type { FractionTask, FractionWorksheet } from "@/lib/math/fractions/types";
 
@@ -38,135 +37,6 @@ function answerToString(value: unknown): string {
     if (typeof value === "string") return value;
     if (typeof value === "number" || typeof value === "boolean") return String(value);
     return "";
-}
-
-function normalizeAnswerText(value: string) {
-    return value
-        .trim()
-        .toLowerCase()
-        .replace(",", ".")
-        .replace(/\s+/g, "")
-        .replace(/:/g, "/")
-        .replace("÷", "/");
-}
-
-function gcd(a: number, b: number): number {
-    let x = Math.abs(a);
-    let y = Math.abs(b);
-
-    while (y !== 0) {
-        const temp = y;
-        y = x % y;
-        x = temp;
-    }
-
-    return x || 1;
-}
-
-function parseFractionValue(value: string): number | null {
-    const normalized = normalizeAnswerText(value);
-
-    if (!normalized) return null;
-
-    // Desimaltall: 0.5
-    if (/^-?\d+(\.\d+)?$/.test(normalized)) {
-        const numberValue = Number(normalized);
-        return Number.isFinite(numberValue) ? numberValue : null;
-    }
-
-    // Blandet tall: 1 2/3, 1+2/3 eller 1og2/3
-    const mixed = normalized.match(/^(-?\d+)(?:\+|og)?(\d+)\/(\d+)$/);
-    if (mixed) {
-        const whole = Number(mixed[1]);
-        const numerator = Number(mixed[2]);
-        const denominator = Number(mixed[3]);
-
-        if (denominator === 0) return null;
-
-        const sign = whole < 0 ? -1 : 1;
-        return whole + sign * (numerator / denominator);
-    }
-
-    // Vanlig brøk: 2/3
-    const fraction = normalized.match(/^(-?\d+)\/(-?\d+)$/);
-    if (fraction) {
-        const numerator = Number(fraction[1]);
-        const denominator = Number(fraction[2]);
-
-        if (denominator === 0) return null;
-
-        return numerator / denominator;
-    }
-
-    return null;
-}
-
-function reduceFractionText(value: string): string | null {
-    const normalized = normalizeAnswerText(value);
-    const fraction = normalized.match(/^(-?\d+)\/(-?\d+)$/);
-
-    if (!fraction) return null;
-
-    const numerator = Number(fraction[1]);
-    const denominator = Number(fraction[2]);
-
-    if (!Number.isFinite(numerator) || !Number.isFinite(denominator)) return null;
-    if (denominator === 0) return null;
-
-    const divisor = gcd(numerator, denominator);
-    const n = numerator / divisor;
-    const d = denominator / divisor;
-
-    return `${n}/${d}`;
-}
-
-function isCorrectFractionAnswer(studentAnswer: string, correctAnswer: string) {
-    const student = normalizeAnswerText(studentAnswer);
-    const correct = normalizeAnswerText(correctAnswer);
-
-    if (student === correct) return true;
-
-    const reducedStudent = reduceFractionText(student);
-    const reducedCorrect = reduceFractionText(correct);
-
-    if (reducedStudent && reducedCorrect && reducedStudent === reducedCorrect) {
-        return true;
-    }
-
-    const studentValue = parseFractionValue(student);
-    const correctValue = parseFractionValue(correct);
-
-    if (studentValue === null || correctValue === null) return false;
-
-    return Math.abs(studentValue - correctValue) < 0.000001;
-}
-
-function isCompleteFractionAnswer(value: string) {
-    const normalized = normalizeAnswerText(value);
-    const fraction = normalized.match(/^(-?\d+)\/(-?\d+)$/);
-
-    if (!fraction) return false;
-
-    return Number(fraction[2]) !== 0;
-}
-
-function hasTaskAnswer(task: FractionTask, value: unknown) {
-    if (task.type === "shade_fraction") {
-        return getSelectedFractionParts(value, task.fraction.denominator).length > 0;
-    }
-
-    return isCompleteFractionAnswer(answerToString(value));
-}
-
-function isCorrectTaskAnswer(task: FractionTask, value: unknown, correctAnswer: string) {
-    if (task.type === "shade_fraction") {
-        return (
-            getSelectedFractionParts(value, task.fraction.denominator).length ===
-            task.fraction.numerator
-        );
-    }
-
-    return isCorrectFractionAnswer(answerToString(value), correctAnswer);
 }
 
 function getTaskPromptLabel(task: FractionTask, language: string) {
@@ -199,6 +69,8 @@ export default function FractionWorksheetView({
     includeHints,
     printMode = false,
     showAnswerKey,
+    showSummary = true,
+    feedbackRequest = 0,
 }: {
     worksheet: FractionWorksheet;
     t?: TFn;
@@ -213,7 +85,19 @@ export default function FractionWorksheetView({
     includeHints?: boolean;
     printMode?: boolean;
     showAnswerKey?: boolean;
+    showSummary?: boolean;
+    feedbackRequest?: number;
 }) {
+    const summaryRef = useRef<HTMLElement>(null);
+    const handledRequest = useRef(0);
+    const feedbackId = useId();
+    useEffect(() => {
+        if (!feedbackRequest) { handledRequest.current = 0; return; }
+        if (!showAutoCheck || !showSummary || printMode || worksheet.topic === "calculation" || feedbackRequest === handledRequest.current || !summaryRef.current) return;
+        handledRequest.current = feedbackRequest;
+        summaryRef.current.focus({ preventScroll: true });
+        summaryRef.current.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    }, [feedbackRequest, showAutoCheck, showSummary, printMode, worksheet.topic]);
     const [localAnswers, setLocalAnswers] = useState<FractionAnswersByTaskId>({});
     const shouldShowHints = includeHints ?? worksheet.showHints ?? true;
     const shouldShowAnswerKey = showAnswerKey ?? (variant !== "embedded" && worksheet.showAnswerKey);
@@ -244,21 +128,13 @@ export default function FractionWorksheetView({
         return worksheet.tasks.map((task, idx) => {
             const taskId = task.id || `task-${idx}`;
             const studentAnswer = answers[taskId];
-            const correctAnswer = answerToString(task.answer);
-            const hasAnswer = hasTaskAnswer(task, studentAnswer);
-
-            return {
-                taskId,
-                hasAnswer,
-                isCorrect: hasAnswer
-                    ? isCorrectTaskAnswer(task, studentAnswer, correctAnswer)
-                    : null,
-            };
+            return { taskId, ...gradeFractionTask(task, studentAnswer, worksheet.calculation?.requireReduced) };
         });
-    }, [worksheet.tasks, answers]);
+    }, [worksheet.tasks, worksheet.calculation?.requireReduced, answers]);
 
     const correctCount = results.filter((result) => result.isCorrect === true).length;
-    const answeredCount = results.filter((result) => result.hasAnswer).length;
+    const wrongCount = results.filter((result) => result.hasAnswer && !result.isCorrect).length;
+    const unansweredCount = results.filter((result) => !result.hasAnswer).length;
 
     const copy = getFractionCopy(worksheet.language);
     const answerLabel = t ? getAnswerLabel(t) : copy.answer;
@@ -305,29 +181,33 @@ export default function FractionWorksheetView({
                     </> : <h2 className="fraction-visual-continuation">{worksheet.title}</h2>}
                     <div className={`fraction-worksheet-content ${documentView || variant === "embedded" ? "py-5" : "px-6 py-6"}`}>
                         {tasks.length === 0 ? <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center text-sm text-slate-500">{copy.emptyTitle}</div> : <>
-                            {showAutoCheck && !printMode ? <div className="mb-5 border-b border-slate-200 pb-4 text-sm text-slate-600">
-                                {copy.answered}: {answeredCount} / {worksheet.tasks.length} · {copy.correct}: {correctCount} / {worksheet.tasks.length}
-                            </div> : null}
+                            {showAutoCheck && showSummary && !printMode ? <section ref={summaryRef} tabIndex={-1} aria-label={copy.autoSummaryTitle} className="fraction-auto-summary mb-6 scroll-mt-24 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+                                <h3 className="mb-4 text-2xl font-bold">{copy.autoSummaryTitle}</h3>
+                                <p className="mb-4 text-base">{copy.answered}: {worksheet.tasks.length - unansweredCount} / {worksheet.tasks.length} · {copy.correct}: {correctCount} / {worksheet.tasks.length}</p>
+                                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                    {[[copy.correct, correctCount], [copy.wrong, wrongCount], [copy.unanswered, unansweredCount], [copy.score, worksheet.tasks.length ? Math.round(correctCount / worksheet.tasks.length * 100) + "%" : "—"]].map(([label, value]) => <div key={label} className="rounded-xl bg-white p-4"><div className="text-sm font-semibold text-slate-600">{label}</div><div className="text-3xl font-bold sm:text-4xl">{value}</div></div>)}
+                                </div>
+                            </section> : null}
                             <div className="fraction-task-list grid gap-6">
                                 {tasks.map((task, idx) => {
                                     const taskId = task.id || `task-${startIndex + idx}`;
                                     const studentAnswer = answers[taskId];
                                     const studentAnswerText = answerToString(studentAnswer);
-                                    const correctAnswer = answerToString(task.answer);
-                                    const hasAnswer = hasTaskAnswer(task, studentAnswer);
-                                    const isCorrect = hasAnswer ? isCorrectTaskAnswer(task, studentAnswer, correctAnswer) : null;
-                                    const feedback = showAutoCheck && hasAnswer && !printMode ? (
-                                        <div className={`mt-3 text-sm font-semibold ${isCorrect ? "text-emerald-700" : "text-red-700"}`}>
-                                            {isCorrect ? copy.correct : task.type === "shade_fraction" ? copy.tryAgain : (
-                                                <span className="inline-flex flex-wrap items-center gap-2">
-                                                    <span>{copy.correctAnswer}</span>
-                                                    <FractionDisplay value={correctAnswer} size="sm" />
-                                                </span>
-                                            )}
+                                    const result = results[startIndex + idx];
+                                    const { correctAnswer, hasAnswer, isCorrect } = result;
+                                    const status = !hasAnswer ? "unanswered" : isCorrect ? "correct" : "wrong";
+                                    const statusLabel = !hasAnswer ? copy.unanswered : isCorrect ? copy.correct : copy.wrong;
+                                    const showFeedback = showAutoCheck && !printMode;
+                                    const descriptionId = feedbackId + "-" + (startIndex + idx);
+                                    const feedback = showFeedback ? (
+                                        <div id={descriptionId} className="mt-3 flex flex-wrap items-center justify-center gap-2 text-base font-semibold">
+                                            <span>{statusLabel}</span>
+                                            {!isCorrect ? <><span>{copy.correctAnswerLabel}:</span><FractionDisplay value={correctAnswer} size="sm" /></> : null}
+                                            {!isCorrect && task.type === "shade_fraction" ? <FractionVisual fraction={task.fraction} visual={task.visual} language={worksheet.language} /> : null}
                                         </div>
                                     ) : null;
                                     return (
-                                        <article key={taskId} className={`fraction-print-task fraction-print-task-${task.type} border-b border-slate-200 pb-6`}>
+                                        <article key={taskId} role="group" aria-label={`${copy.task} ${startIndex + idx + 1}${showFeedback ? ` — ${statusLabel}` : ""}`} aria-describedby={showFeedback ? descriptionId : undefined} data-answer-status={showFeedback ? status : undefined} className={`fraction-print-task fraction-print-task-${task.type} border-b border-slate-200 pb-6 ${showFeedback ? `fraction-feedback fraction-feedback-${status}` : ""}`}>
                                             <div className="fraction-print-prompt mb-4 flex items-start gap-3">
                                                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">{startIndex + idx + 1}</div>
                                                 <h3 className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold leading-6">
@@ -365,7 +245,7 @@ export default function FractionWorksheetView({
                                                                 <button key={option} type="button" disabled={readOnly || printMode}
                                                                     aria-pressed={!printMode && normalizeAnswerText(studentAnswerText) === normalizeAnswerText(option)}
                                                                     onClick={() => setAnswer(taskId, option)}
-                                                                    className={`flex min-h-20 min-w-0 items-center justify-center rounded-lg border px-2 py-3 focus-visible:outline-2 focus-visible:outline-teal-600 disabled:cursor-default ${!printMode && normalizeAnswerText(studentAnswerText) === normalizeAnswerText(option) ? "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white hover:bg-slate-50"}`}
+                                                                    className={`flex min-h-20 min-w-0 items-center justify-center rounded-lg border px-2 py-3 focus-visible:outline-2 focus-visible:outline-teal-600 disabled:cursor-default ${!printMode && normalizeAnswerText(studentAnswerText) === normalizeAnswerText(option) ? showFeedback && !isCorrect ? "border-red-500 bg-red-50" : "border-emerald-500 bg-emerald-50" : "border-slate-300 bg-white hover:bg-slate-50"}`}
                                                                 >
                                                                     <FractionDisplay value={option} />
                                                                 </button>
@@ -379,7 +259,7 @@ export default function FractionWorksheetView({
                                                         </div>
                                                     ) : (
                                                         <FractionInput value={studentAnswerText} disabled={readOnly}
-                                                            onChange={(value) => setAnswer(taskId, value)} label={answerLabel} language={worksheet.language}
+                                                            onChange={(value) => setAnswer(taskId, value)} label={`${copy.task} ${startIndex + idx + 1}: ${answerLabel}`} language={worksheet.language}
                                                         />
                                                     )}
                                                     {feedback}
