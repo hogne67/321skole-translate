@@ -48,6 +48,7 @@ for (const language of ["nb", "en", "pt"] as const) for (const showSupport of [f
       // Out-of-range 9 stays in the answer field; it is not drawn outside the grid.
       assert.equal(items.eq(4).find('.statistics-data-mark[data-mark-status="wrong"]').length, 0);
       assert.equal(items.eq(4).find(".statistics-expected-mark").length, 2);
+      assert.ok(items.eq(4).find(".statistics-expected-mark title").text().includes(getMeasurementCopy(language).correctAnswer + ": 2"));
       assert.equal(items.eq(5).find('.statistics-data-line[data-mark-status="correct"]').length, 1);
       assert.equal(items.eq(5).find(".statistics-expected-mark").length, 2);
       assert.equal(items.eq(8).find('[data-entry-status="unanswered"]').length, 4);

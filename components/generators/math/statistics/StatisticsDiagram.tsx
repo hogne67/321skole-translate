@@ -29,7 +29,7 @@ export default function StatisticsDiagram({ dataset, chart, language, frequencie
       {showSupport ? <text x={x(i)} y={y(n) - 7} textAnchor="middle" fontSize="11" fontWeight="600">{n}</text> : null}
     </g>)}
     {feedback ? dataset.frequencies.map((n, i) => feedback[i] ? null : <g className="statistics-expected-mark" key={i} data-value={dataset.values[i]}>
-      <title>{copy.value} {dataset.values[i]} · {common.correctAnswer}: {n}</title>
+      <title>{`${copy.value} ${dataset.values[i]} · ${common.correctAnswer}: ${n}`}</title>
       {chart === "bar" ? <path d={`M${x(i) - width / dataset.values.length * .28} ${bottom}V${y(n)}H${x(i) + width / dataset.values.length * .28}V${bottom}`} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" /> : <circle cx={x(i)} cy={y(n)} r="6" fill="none" stroke="currentColor" strokeWidth="2" />}
     </g>) : null}
   </svg>{feedback?.some(correct => !correct) ? <p className="statistics-chart-feedback"><span aria-hidden="true">◌</span> {common.correctAnswer}</p> : null}{onSelect ? dataset.values.map((value, i) => <button key={value} type="button" className="statistics-plot-button"

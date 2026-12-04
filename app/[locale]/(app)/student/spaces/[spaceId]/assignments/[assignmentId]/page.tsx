@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [coordinatesFeedbackRequest, setCoordinatesFeedbackRequest] = useState(0);
+  useEffect(() => setCoordinatesFeedbackRequest(0), [assignmentId]);
   const [statisticsFeedbackRequest, setStatisticsFeedbackRequest] = useState(0);
   useEffect(() => setStatisticsFeedbackRequest(0), [assignmentId]);
   const [clockFeedbackRequest, setClockFeedbackRequest] = useState(0);
@@ -1984,6 +1986,8 @@ export default function StudentAssignmentPage() {
           setClockFeedbackRequest((request) => request + 1);
         } else if (isStatisticsAssignment && statisticsWorksheet) {
           setStatisticsFeedbackRequest((request) => request + 1);
+        } else if (isCoordinatesAssignment && coordinatesWorksheet) {
+          setCoordinatesFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2486,7 +2490,7 @@ export default function StudentAssignmentPage() {
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isCoordinatesAssignment && coordinatesWorksheet ? (
-          <CoordinatesWorksheetView worksheet={coordinatesWorksheet} answersByTaskId={answers}
+          <CoordinatesWorksheetView worksheet={coordinatesWorksheet} answersByTaskId={answers} feedbackRequest={coordinatesFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
