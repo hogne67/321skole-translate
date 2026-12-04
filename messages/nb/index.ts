@@ -5,6 +5,7 @@ import nav from "./nav.json";
 import topNav from "./topNav.json";
 import publicSite from "./publicSite.json";
 import parentsLanding from "./parentsLanding.json";
+import studentsLanding from "./studentsLanding.json";
 import modes from "./modes.json";
 import actions from "./actions.json";
 import status from "./status.json";
@@ -104,6 +105,7 @@ const nbMessages = {
   ...topNav,
   ...publicSite,
   ...parentsLanding,
+  ...studentsLanding,
   ...modes,
   ...actions,
   ...status,
