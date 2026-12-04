@@ -1040,7 +1040,7 @@ function Inner() {
     isGeometryAssignment && !isFractionAssignment ? null : readAutoGrade(sub);
 
   const showPartialAutoCount = fractionWorksheet?.topic === "calculation" ||
-    isEquationAssignment || isPercentageAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isScaleAssignment || isSequencesAssignment;
+    isEquationAssignment || isPercentageAssignment || isClockAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isScaleAssignment || isSequencesAssignment;
 
   const geometryAuto =
     isGeometryAssignment && !isFractionAssignment ? readGeometryAuto(sub) : null;
@@ -1349,21 +1349,21 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {correctLabel}
               </div>
-              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.correctAuto}
               </div>
             </div>
 
             {showPartialAutoCount ? <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">{partialLabel}</div>
-              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>{auto.partialAuto ?? 0}</div>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>{auto.partialAuto ?? 0}</div>
             </div> : null}
 
             <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {wrongLabel}
               </div>
-              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.wrongAuto}
               </div>
             </div>
@@ -1372,7 +1372,7 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {unansweredLabel}
               </div>
-              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.unansweredAuto}
               </div>
             </div>
@@ -1381,7 +1381,7 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {scoreLabel}
               </div>
-              <div className={`mt-1 font-black ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment ? "text-3xl sm:text-4xl" : "text-2xl"} ${scoreTextClass(auto.percentAuto)}`}>
+              <div className={`mt-1 font-black ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment ? "text-3xl sm:text-4xl" : "text-2xl"} ${scoreTextClass(auto.percentAuto)}`}>
                 {auto.percentAuto ?? "—"}%
               </div>
             </div>
@@ -1589,7 +1589,7 @@ function Inner() {
                 ) : isStatisticsAssignment && statisticsWorksheet ? (
                   <StatisticsWorksheetView worksheet={statisticsWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
                 ) : isClockAssignment && clockWorksheet ? (
-                  <ClockWorksheetView worksheet={clockWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
+                  <ClockWorksheetView worksheet={clockWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isNumberLineAssignment && numberLineWorksheet ? (
                   <NumberLineWorksheetView worksheet={numberLineWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isComparisonAssignment && comparisonWorksheet ? (

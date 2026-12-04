@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [clockFeedbackRequest, setClockFeedbackRequest] = useState(0);
+  useEffect(() => setClockFeedbackRequest(0), [assignmentId]);
   const [numberLineFeedbackRequest, setNumberLineFeedbackRequest] = useState(0);
   useEffect(() => setNumberLineFeedbackRequest(0), [assignmentId]);
   const [equationFeedbackRequest, setEquationFeedbackRequest] = useState(0);
@@ -1976,6 +1978,8 @@ export default function StudentAssignmentPage() {
           setEquationFeedbackRequest((request) => request + 1);
         } else if (isNumberLineAssignment && numberLineWorksheet) {
           setNumberLineFeedbackRequest((request) => request + 1);
+        } else if (isClockAssignment && clockWorksheet) {
+          setClockFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2490,7 +2494,7 @@ export default function StudentAssignmentPage() {
         ) : null}
 
         {!isReadingTest && isClockAssignment && clockWorksheet ? (
-          <ClockWorksheetView worksheet={clockWorksheet} answersByTaskId={answers}
+          <ClockWorksheetView worksheet={clockWorksheet} answersByTaskId={answers} feedbackRequest={clockFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
