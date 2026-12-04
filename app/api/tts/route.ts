@@ -29,12 +29,13 @@ export async function POST(req: Request) {
     } else {
       await assertPersonalSpeechAccess(account);
     }
-    const language = normalizeAudioLanguage(typeof body.lang === "string" ? body.lang : "no");
+    const requestedLanguage = typeof body.lang === "string" ? body.lang : "no";
+    const language = normalizeAudioLanguage(requestedLanguage);
     await reserveSpeechUsage(account,"request");
     const signal = AbortSignal.any([req.signal, AbortSignal.timeout(38_000)]);
     const audio = body.readingPassage === true && language === "no" && body.purpose !== "teacher_feedback"
-      ? await synthesizeReadingPassage(account, text, language, signal)
+      ? await synthesizeReadingPassage(account, text, language, signal, requestedLanguage)
       : { url: await synthesizeSpeech(account, text, language, signal) };
-    return Response.json({...audio,lang:language,voice:"marin"},{headers:{"Cache-Control":"private,no-store"}});
+    return Response.json({voice:"marin",...audio,lang:language},{headers:{"Cache-Control":"private,no-store"}});
   } catch (error) { return speechFailure(error); }
 }
