@@ -931,6 +931,49 @@ test("a child can create, edit, record and finish an offline goal while the pare
     assert.deepEqual(stored, { ...ended, ownerUid: "owner", roomCreatedAt: null });
 });
 
+test("a reading goal preserves recorded sessions when edited and completes once on the last session", async () => {
+    const spaceId = "personal-reading-goal";
+    await provision(spaceId);
+    const details = context(spaceId);
+    const firstDevice = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const secondDevice = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const change = (body: object, cookie = firstDevice) => childPersonalGoal.POST(request({ cookie, body }), details);
+    const draft = { action: "create", revision: null, title: "Read five times", target: 5 };
+    assert.equal((await change({ ...draft, reading: "yes" })).status, 400);
+    assert.equal((await change({ ...draft, reading: true, extra: true })).status, 400);
+
+    let goal = await personalGoalResponse(await change(draft));
+    for (let done = 1; done <= 2; done++) {
+        goal = await personalGoalResponse(await change({ action: "record", revision: goal.revision }));
+        assert.equal(goal.done, done);
+    }
+    const edit = { action: "edit", title: draft.title, target: draft.target };
+    goal = await personalGoalResponse(await change({ ...edit, revision: goal.revision, reading: true }));
+    assert.equal(goal.reading, true);
+    assert.equal(goal.done, 2);
+    goal = await personalGoalResponse(await change({ ...edit, revision: goal.revision }));
+    assert.equal(goal.reading, true);
+    goal = await personalGoalResponse(await change({ ...edit, revision: goal.revision, reading: false }));
+    assert.equal(goal.reading, undefined);
+    assert.equal(goal.done, 2);
+    goal = await personalGoalResponse(await change({ ...edit, revision: goal.revision, reading: true }));
+
+    for (let done = 3; done <= 4; done++) {
+        goal = await personalGoalResponse(await change({ action: "record", revision: goal.revision }, secondDevice));
+        assert.equal(goal.done, done);
+        assert.equal(goal.status, "active");
+    }
+    const lastSession = { action: "record", revision: goal.revision };
+    const responses = await Promise.all([change(lastSession), change(lastSession, secondDevice)]);
+    assert.deepEqual(responses.map((response) => response.status).sort(), [200, 409]);
+    const completed = await personalGoalResponse(responses.find((response) => response.ok)!);
+    assert.equal(completed.reading, true);
+    assert.equal(completed.done, 5);
+    assert.equal(completed.status, "completed");
+    assert.deepEqual(await personalGoalResponse(await parentPersonalGoal.GET(request({ bearer: "owner" }), details)), completed);
+    assert.equal((await change({ action: "record", revision: completed.revision })).status, 409);
+});
+
 test("simultaneous devices and repeated requests cannot apply a personal goal change twice", async () => {
     const spaceId = "personal-goal-concurrency";
     await provision(spaceId);

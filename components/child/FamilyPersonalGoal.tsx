@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { User } from "firebase/auth";
-import { Target } from "lucide-react";
+import { Plus, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
 import FamilyActivityGoalProgress from "./FamilyActivityGoalProgress";
@@ -12,7 +12,7 @@ import type { FamilyPersonalGoal as PersonalGoal, PersonalGoalChange } from "@/l
 type GoalState =
     | { status: "loading" | "error" }
     | { status: "ready"; goal: PersonalGoal | null };
-type Draft = { original: PersonalGoal | null; title: string; target: string };
+type Draft = { original: PersonalGoal | null; title: string; target: string; reading: boolean };
 type Notice = "saved" | "recorded" | "celebrate" | "endedNotice" | "conflict" | "saveFailed" | "titleRequired";
 
 const buttonHeight = "min-h-11";
@@ -92,11 +92,12 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
                 return;
             }
             if (response.ok || (response.status === 409 && result.error === "goal_conflict")) {
+                const completedByRecording = change.action === "record" && result.goal?.status === "completed";
                 setState({ status: "ready", goal: result.goal });
-                setNotice(response.ok ? doneNotice : "conflict");
+                setNotice(response.ok ? (completedByRecording ? "celebrate" : doneNotice) : "conflict");
                 setDraft(null);
                 setEndRevision(null);
-                if (change.action !== "record" || !response.ok) heading.current?.focus();
+                if (change.action !== "record" || !response.ok || completedByRecording) heading.current?.focus();
             } else {
                 setNotice("saveFailed");
             }
@@ -110,17 +111,27 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
 
     const goal = state.status === "ready" ? state.goal : null;
     const active = goal?.status === "active";
+    const recordingReading = active && goal.reading === true && goal.done < goal.target;
     const headingText = t(parent ? "parentHeading" : "childHeading");
 
     function openDraft() {
         setNotice(null);
-        setDraft({ original: goal, title: active ? goal.title : "", target: active ? String(goal.target) : "1" });
+        setDraft({
+            original: goal,
+            title: active ? goal.title : "",
+            target: active ? String(goal.target) : "1",
+            reading: active && goal.reading === true,
+        });
     }
 
     function submitDraft(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!draft) return;
-        const details = { title: draft.title.trim(), target: Number(draft.target) };
+        const details = {
+            title: draft.title.trim(),
+            target: Number(draft.target),
+            ...(draft.reading || draft.original?.reading ? { reading: draft.reading } : {}),
+        };
         if (!details.title) {
             setNotice("titleRequired");
             titleInput.current?.focus();
@@ -149,7 +160,14 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
                 </div>
             ) : null}
 
-            {goal ? <FamilyActivityGoalProgress goal={goal} status={t(goal.status)} progress={t("progress", { done: goal.done, target: goal.target })} /> : null}
+            {goal ? (
+                <FamilyActivityGoalProgress
+                    goal={goal}
+                    status={t(goal.status)}
+                    progress={t(goal.reading ? "readingProgress" : "progress", { done: goal.done, target: goal.target })}
+                    readingSteps={goal.reading}
+                />
+            ) : null}
 
             {state.status === "ready" && !goal && !draft ? (
                 <p className="mb-0 mt-3 text-sm leading-6 text-slate-700">{t(parent ? "parentEmpty" : "childEmpty")}</p>
@@ -159,13 +177,16 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
                 <div className="mt-4 flex flex-wrap gap-2">
                     {active ? (
                         <>
-                            <Button type="button" variant="primary" className={buttonHeight} disabled={saving} onClick={(event) => {
+                            <Button type="button" variant="primary"
+                                className={recordingReading ? "min-h-12 w-full gap-2 !border-emerald-800 !bg-emerald-800 !text-base hover:!bg-emerald-900 sm:w-auto" : buttonHeight}
+                                disabled={saving} onClick={(event) => {
                                 if (event.detail > 1) return;
                                 const revision = goal.revision;
                                 if (goal.done === goal.target) void save({ action: "complete", revision }, "celebrate");
                                 else void save({ action: "record", revision }, "recorded");
                             }}>
-                                {t(goal.done === goal.target ? "complete" : "record")}
+                                {recordingReading ? <Plus size={18} aria-hidden="true" /> : null}
+                                {t(goal.done === goal.target ? "complete" : recordingReading ? "recordReading" : "record")}
                             </Button>
                             <Button type="button" className={buttonHeight} disabled={saving} onClick={openDraft}>{t("edit")}</Button>
                             <Button type="button" className={buttonHeight} disabled={saving} onClick={() => {
@@ -193,8 +214,15 @@ export default function FamilyPersonalGoal({ spaceId, parent }: { spaceId: strin
                                 <p className="mb-0 mt-1.5 text-sm text-slate-600">{t("replaceHint")}</p>
                             ) : null}
                         </div>
+                        <label className="flex min-h-11 items-center gap-2.5 text-sm font-bold text-slate-800">
+                            <input type="checkbox" className="size-5 shrink-0 accent-emerald-700" checked={draft.reading}
+                                onChange={(event) => setDraft({ ...draft, reading: event.target.checked })} />
+                            {t("readingGoal")}
+                        </label>
                         <div className="max-w-40">
-                            <label htmlFor={sectionId + "-target"} className="mb-1 block text-sm font-bold text-slate-800">{t("targetLabel")}</label>
+                            <label htmlFor={sectionId + "-target"} className="mb-1 block text-sm font-bold text-slate-800">
+                                {t(draft.reading ? "readingTargetLabel" : "targetLabel")}
+                            </label>
                             <input id={sectionId + "-target"} className={inputStyle} type="number" inputMode="numeric" required
                                 min={draft.original?.status === "active" ? Math.max(1, draft.original.done) : 1}
                                 max={FAMILY_GOAL_TARGET_LIMIT} value={draft.target}
