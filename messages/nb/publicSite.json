@@ -1,0 +1,26 @@
+{
+  "publicSite": {
+    "home": "321school – forsiden",
+    "navigation": "Hovedmeny",
+    "mobileNavigation": "Hovedmeny på mobil",
+    "footerNavigation": "Informasjon og vilkår",
+    "teachers": "Lærere",
+    "schools": "Skoler",
+    "parents": "Foreldre",
+    "students": "Elever og studenter",
+    "pricing": "Priser",
+    "trust": "Trygghet",
+    "about": "Om oss",
+    "contact": "Kontakt",
+    "privacy": "Personvern",
+    "terms": "Bruksvilkår",
+    "salesTerms": "Kjøpsvilkår",
+    "language": "Språk",
+    "login": "Logg inn",
+    "openPlatform": "Åpne plattformen",
+    "myPage": "Min side",
+    "openMenu": "Åpne meny",
+    "closeMenu": "Lukk meny",
+    "skipToContent": "Hopp til innhold"
+  }
+}

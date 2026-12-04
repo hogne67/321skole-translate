@@ -1,0 +1,26 @@
+{
+  "publicSite": {
+    "home": "321school – home",
+    "navigation": "Main navigation",
+    "mobileNavigation": "Mobile navigation",
+    "footerNavigation": "Information and terms",
+    "teachers": "Teachers",
+    "schools": "Schools",
+    "parents": "Parents",
+    "students": "Students",
+    "pricing": "Pricing",
+    "trust": "Trust Center",
+    "about": "About us",
+    "contact": "Contact",
+    "privacy": "Privacy",
+    "terms": "Terms of use",
+    "salesTerms": "Sales terms",
+    "language": "Language",
+    "login": "Log in",
+    "openPlatform": "Open platform",
+    "myPage": "My page",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "skipToContent": "Skip to content"
+  }
+}

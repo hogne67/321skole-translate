@@ -63,7 +63,7 @@ test('navigation predicates hide Planner in every tested role and locale, retain
   const premium=find(tools,n=>ts.isVariableDeclaration(n)&&n.name.getText(tools)==='premiumTools');
   const visible=find(tools,n=>ts.isVariableDeclaration(n)&&n.name.getText(tools)==='visiblePremiumTools');
   const otherTools=evaluate(premium.initializer.getText(tools),{});assert.equal(otherTools.length,9);
-  const school=ast('app/[locale]/skoler/page.tsx');
+  const school=ast('app/[locale]/(site)/skoler/page.tsx');
   const schoolGuard=find(school,n=>ts.isBinaryExpression(n)&&n.getText(school).includes('&& <YearPlansSection'));
   assert.ok(schoolGuard);
   for(const role of roles)for(const locale of locales){

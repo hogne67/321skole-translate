@@ -12,19 +12,9 @@ import {
   Users,
   Vote,
 } from "lucide-react";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 
-const LOCALES: Array<{ code: string; label: string }> = [
-  { code: "nb", label: "Norsk" },
-  { code: "en", label: "English" },
-  { code: "pt", label: "Português" },
-];
 
-function publicLabels(locale: string) {
-  if (locale === "pt") return { login: "Entrar", privacy: "Central de confiança" };
-  if (locale === "en") return { login: "Log in", privacy: "Trust Center" };
-  return { login: "Logg inn", privacy: "Trust Center" };
-}
 
 function schoolLandingNotice(locale: string) {
   if (locale === "pt") {
@@ -57,18 +47,10 @@ function localizedPath(locale: string, path: string) {
 
 export default async function SchoolsLandingPage() {
   const locale = (await getLocale()) as string;
-  const t = await getTranslations();
   const notice = schoolLandingNotice(locale);
-  const labels = publicLabels(locale);
 
   return (
     <main className="min-h-screen bg-white text-slate-950">
-      <PublicHeader
-        locale={locale}
-        schoolLabel={t("brandLogo.school")}
-        loginLabel={labels.login}
-        privacyLabel={labels.privacy}
-      />
 
       {notice ? (
         <SchoolComingSoonSection locale={locale} notice={notice} />
@@ -86,73 +68,6 @@ export default async function SchoolsLandingPage() {
   );
 }
 
-function PublicHeader(props: {
-  locale: string;
-  schoolLabel: string;
-  loginLabel: string;
-  privacyLabel: string;
-}) {
-  const currentLabel =
-    LOCALES.find((l) => l.code === props.locale)?.label ?? props.locale.toUpperCase();
-
-  return (
-    <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-2.5">
-        <Link href={localizedPath(props.locale, "/")} className="flex items-center gap-3">
-          <Image
-            src="/logo321ny.png"
-            alt="321"
-            width={36}
-            height={36}
-            priority
-            className="h-8 w-auto object-contain"
-          />
-
-          <div className="flex items-baseline gap-1">
-            <span className="text-xl font-bold text-slate-900">321</span>
-            <span className="text-xl font-semibold text-sky-500">
-              {props.schoolLabel}
-            </span>
-          </div>
-        </Link>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href={localizedPath(props.locale, "/school/trust")}
-            className="hidden rounded-md px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex"
-          >
-            {props.privacyLabel}
-          </Link>
-
-          <details className="relative">
-            <summary className="list-none cursor-pointer select-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">
-              {currentLabel}
-            </summary>
-            <div className="absolute right-0 mt-2 w-28 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-              {LOCALES.map((l) => (
-                <Link
-                  key={l.code}
-                  href={`/${l.code}/skoler`}
-                  className={`block px-3 py-2 text-xs hover:bg-slate-50 ${l.code === props.locale ? "font-semibold text-slate-900" : "text-slate-700"
-                    }`}
-                >
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          </details>
-
-          <Link
-            href={localizedPath(props.locale, "/login")}
-            className="inline-flex items-center justify-center rounded-md bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-          >
-            {props.loginLabel}
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 function SchoolComingSoonSection(props: {
   locale: string;

@@ -4,17 +4,8 @@ import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import NorwayLegacyNotice from "@/components/domain/NorwayLegacyNotice";
-import LandingAuthRedirect from "./LandingAuthRedirect";
 
-const brand = {
-  name: "321skole",
-};
 
-const LOCALES: Array<{ code: string; label: string }> = [
-  { code: "nb", label: "Norsk" },
-  { code: "en", label: "English" },
-  { code: "pt", label: "Português" },
-];
 
 type FeaturedLesson = {
   id: string;
@@ -352,8 +343,6 @@ function getFallbackLessons(locale = "nb"): FeaturedLesson[] {
 export default async function HomePage() {
   const locale = (await getLocale()) as string;
   const t = await getTranslations("landing");
-  const tr = await getTranslations();
-  const currentYear = new Date().getUTCFullYear();
 
   const [featured, totalLessonCount] = await Promise.all([
     getFeaturedLessons(locale),
@@ -367,13 +356,7 @@ export default async function HomePage() {
   const secondRow = featured.slice(midpoint);
 
   return (
-    <div className="min-h-screen text-slate-900">
-      <LandingAuthRedirect locale={locale} />
-      <PublicHeader
-        locale={locale}
-        schoolLabel={tr("brandLogo.school")}
-        loginLabel={t("common.login")}
-      />
+    <main className="min-h-screen text-slate-900">
 
       <HeroSection t={t} locale={locale} />
 
@@ -412,71 +395,10 @@ export default async function HomePage() {
 
       <FinalCtaSection t={t} locale={locale} />
 
-      <FooterSection t={t} locale={locale} currentYear={currentYear} />
-    </div>
+    </main>
   );
 }
 
-function PublicHeader(props: {
-  locale: string;
-  schoolLabel: string;
-  loginLabel: string;
-}) {
-  const localeNow = props.locale;
-  const currentLabel =
-    LOCALES.find((l) => l.code === localeNow)?.label ?? localeNow.toUpperCase();
-
-  return (
-    <header className="sticky top-0 z-30 border-b border-slate-100 bg-white/85 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-2.5">
-        <Link href={localizedPath(props.locale, "/")} className="flex items-center gap-3">
-          <Image
-            src="/logo321ny.png"
-            alt="321"
-            width={36}
-            height={36}
-            priority
-            className="h-8 w-auto object-contain"
-          />
-
-          <div className="flex items-baseline gap-1">
-            <span className="text-xl font-bold text-slate-900">321</span>
-            <span className="text-xl font-semibold text-sky-500">
-              {props.schoolLabel}
-            </span>
-          </div>
-        </Link>
-
-        <div className="flex items-center gap-2">
-          <details className="relative">
-            <summary className="list-none cursor-pointer select-none rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">
-              {currentLabel}
-            </summary>
-            <div className="absolute right-0 mt-2 w-28 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-              {LOCALES.map((l) => (
-                <Link
-                  key={l.code}
-                  href={`/${l.code}`}
-                  className={`block px-3 py-2 text-xs hover:bg-slate-50 ${l.code === localeNow ? "font-semibold text-slate-900" : "text-slate-700"
-                    }`}
-                >
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          </details>
-
-          <Link
-            href={localizedPath(props.locale, "/login")}
-            className="inline-flex items-center justify-center rounded-md bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-          >
-            {props.loginLabel}
-          </Link>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 function HeroSection(props: { t: TFn; locale: string }) {
   return (
@@ -1478,55 +1400,6 @@ function FinalCtaSection(props: { t: TFn; locale: string }) {
   );
 }
 
-function FooterSection(props: { t: TFn; locale: string; currentYear: number }) {
-  return (
-    <footer className="bg-white">
-      <div className="mx-auto max-w-6xl px-6 py-10">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <p className="text-sm font-semibold">{brand.name}</p>
-            <p className="mt-1 text-sm text-slate-600">{props.t("footer.tagline")}</p>
-          </div>
-          <div className="flex flex-wrap gap-3 text-sm">
-            <Link
-              className="text-slate-700 hover:text-slate-900"
-              href={localizedPath(props.locale, "/about")}
-            >
-              {props.t("footer.about")}
-            </Link>
-            <Link
-              className="text-slate-700 hover:text-slate-900"
-              href={localizedPath(props.locale, "/privacy")}
-            >
-              {props.t("footer.privacy")}
-            </Link>
-            <Link
-              className="text-slate-700 hover:text-slate-900"
-              href={localizedPath(props.locale, "/terms")}
-            >
-              {props.t("footer.terms")}
-            </Link>
-            <Link
-              className="text-slate-700 hover:text-slate-900"
-              href={localizedPath(props.locale, "/sales-terms")}
-            >
-              {props.t("footer.salesTerms")}
-            </Link>
-            <Link
-              className="text-slate-700 hover:text-slate-900"
-              href={localizedPath(props.locale, "/contact")}
-            >
-              {props.t("footer.contact")}
-            </Link>
-          </div>
-        </div>
-        <p className="mt-6 text-xs text-slate-500">
-          © {props.currentYear} {brand.name}. {props.t("footer.rights")}
-        </p>
-      </div>
-    </footer>
-  );
-}
 
 function MarqueeRow(props: {
   items: FeaturedLesson[];

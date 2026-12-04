@@ -73,28 +73,12 @@ export default function OrderFormClient() {
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-          <Link
-            href={localizedPath(locale, "/skoler")}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-slate-700 hover:text-slate-950"
-          >
-            <ArrowLeft size={16} />
-            {header.back}
-          </Link>
-
-          <Link href={localizedPath(locale, "/")} className="flex items-center gap-2">
-            <Image
-              src="/logo321ny.png"
-              alt="321"
-              width={32}
-              height={32}
-              className="h-8 w-auto object-contain"
-            />
-            <span className="text-lg font-semibold">321skole</span>
-          </Link>
-        </div>
-      </header>
+      <div className="mx-auto max-w-6xl px-6 pt-5">
+        <Link href={localizedPath(locale, "/skoler")} className="inline-flex min-h-11 items-center gap-2 rounded-lg text-sm font-semibold text-slate-700 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-700">
+          <ArrowLeft size={16} aria-hidden="true" />
+          {header.back}
+        </Link>
+      </div>
 
       {unavailable ? (
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-6 py-10 md:grid-cols-[1fr_0.82fr] md:items-center md:py-14">

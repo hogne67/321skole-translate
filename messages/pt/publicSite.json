@@ -1,0 +1,26 @@
+{
+  "publicSite": {
+    "home": "321school – página inicial",
+    "navigation": "Navegação principal",
+    "mobileNavigation": "Navegação móvel",
+    "footerNavigation": "Informações e termos",
+    "teachers": "Professores",
+    "schools": "Escolas",
+    "parents": "Pais e responsáveis",
+    "students": "Estudantes",
+    "pricing": "Preços",
+    "trust": "Central de confiança",
+    "about": "Sobre nós",
+    "contact": "Contato",
+    "privacy": "Privacidade",
+    "terms": "Termos de uso",
+    "salesTerms": "Condições de compra",
+    "language": "Idioma",
+    "login": "Entrar",
+    "openPlatform": "Abrir plataforma",
+    "myPage": "Minha área",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu",
+    "skipToContent": "Pular para o conteúdo"
+  }
+}

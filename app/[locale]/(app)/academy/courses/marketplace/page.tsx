@@ -1,4 +1,4 @@
-import { CoursesMarketplaceView, generateMetadata } from "../../../../courses/page";
+import { CoursesMarketplaceView, generateMetadata } from "@/app/[locale]/(site)/courses/page";
 
 type PageProps = {
   params: Promise<{
