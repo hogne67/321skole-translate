@@ -1040,7 +1040,7 @@ function Inner() {
     isGeometryAssignment && !isFractionAssignment ? null : readAutoGrade(sub);
 
   const showPartialAutoCount = fractionWorksheet?.topic === "calculation" ||
-    isEquationAssignment || isPercentageAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isScaleAssignment || isSequencesAssignment;
+    isEquationAssignment || isPercentageAssignment || isClockAssignment || isStatisticsAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isScaleAssignment || isSequencesAssignment;
 
   const geometryAuto =
     isGeometryAssignment && !isFractionAssignment ? readGeometryAuto(sub) : null;
@@ -1294,46 +1294,46 @@ function Inner() {
           geometryAuto ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {correctLabel}
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-950">
+                <div className="mt-1 text-3xl font-black sm:text-4xl text-slate-950">
                   {geometryCorrect}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {partialLabel}
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-950">
+                <div className="mt-1 text-3xl font-black sm:text-4xl text-slate-950">
                   {geometryPartial}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {wrongLabel}
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-950">
+                <div className="mt-1 text-3xl font-black sm:text-4xl text-slate-950">
                   {geometryWrong}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {unansweredLabel}
                 </div>
-                <div className="mt-1 text-2xl font-black text-slate-950">
+                <div className="mt-1 text-3xl font-black sm:text-4xl text-slate-950">
                   {geometryUnanswered}
                 </div>
               </div>
 
               <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
-                <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                <div className="text-sm font-bold uppercase tracking-wide text-slate-500">
                   {scoreLabel}
                 </div>
-                <div className={`mt-1 text-2xl font-black ${scoreTextClass(geometryPercent)}`}>
+                <div className={`mt-1 text-3xl font-black sm:text-4xl ${scoreTextClass(geometryPercent)}`}>
                   {geometryPercent ?? "—"}%
                 </div>
               </div>
@@ -1349,21 +1349,21 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {correctLabel}
               </div>
-              <div className="mt-1 text-2xl font-black text-slate-950">
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.correctAuto}
               </div>
             </div>
 
             {showPartialAutoCount ? <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">{partialLabel}</div>
-              <div className="mt-1 text-2xl font-black text-slate-950">{auto.partialAuto ?? 0}</div>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>{auto.partialAuto ?? 0}</div>
             </div> : null}
 
             <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {wrongLabel}
               </div>
-              <div className="mt-1 text-2xl font-black text-slate-950">
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.wrongAuto}
               </div>
             </div>
@@ -1372,7 +1372,7 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {unansweredLabel}
               </div>
-              <div className="mt-1 text-2xl font-black text-slate-950">
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.unansweredAuto}
               </div>
             </div>
@@ -1381,7 +1381,7 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {scoreLabel}
               </div>
-              <div className={`mt-1 text-2xl font-black ${scoreTextClass(auto.percentAuto)}`}>
+              <div className={`mt-1 font-black ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment ? "text-3xl sm:text-4xl" : "text-2xl"} ${scoreTextClass(auto.percentAuto)}`}>
                 {auto.percentAuto ?? "—"}%
               </div>
             </div>
@@ -1546,6 +1546,7 @@ function Inner() {
                 {isFractionAssignment && fractionWorksheet ? (
                   <FractionWorksheetView
                     worksheet={fractionWorksheet}
+                    showSummary={false}
                     tBrand={tBrandAny}
                     showIdentityFields={false}
                     answersByTaskId={answersMap as Record<string, string>}
@@ -1562,9 +1563,9 @@ function Inner() {
                     tBrand={tBrandAny}
                   />
                 ) : isEquationAssignment && equationWorksheet ? (
-                  <EquationWorksheetView worksheet={equationWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
+                  <EquationWorksheetView worksheet={equationWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isPercentageAssignment && percentageWorksheet ? (
-                  <PercentageWorksheetView worksheet={percentageWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
+                  <PercentageWorksheetView worksheet={percentageWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isAlgebraAssignment && algebraWorksheet ? (
                   <AlgebraWorksheetView worksheet={algebraWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
             ) : isPowersAssignment && powersWorksheet ? (
@@ -1586,15 +1587,15 @@ function Inner() {
                 ) : isCoordinatesAssignment && coordinatesWorksheet ? (
                   <CoordinatesWorksheetView worksheet={coordinatesWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
                 ) : isStatisticsAssignment && statisticsWorksheet ? (
-                  <StatisticsWorksheetView worksheet={statisticsWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
+                  <StatisticsWorksheetView worksheet={statisticsWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isClockAssignment && clockWorksheet ? (
-                  <ClockWorksheetView worksheet={clockWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
+                  <ClockWorksheetView worksheet={clockWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isNumberLineAssignment && numberLineWorksheet ? (
-                  <NumberLineWorksheetView worksheet={numberLineWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
+                  <NumberLineWorksheetView worksheet={numberLineWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isComparisonAssignment && comparisonWorksheet ? (
-                  <ComparisonWorksheetView worksheet={comparisonWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
+                  <ComparisonWorksheetView worksheet={comparisonWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isLengthAssignment && lengthWorksheet ? (
-                  <LengthWorksheetView worksheet={lengthWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck />
+                  <LengthWorksheetView worksheet={lengthWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isArithmeticAssignment && arithmeticWorksheet ? (
                   <ArithmeticWorksheetStudentView
                     worksheet={arithmeticWorksheet}

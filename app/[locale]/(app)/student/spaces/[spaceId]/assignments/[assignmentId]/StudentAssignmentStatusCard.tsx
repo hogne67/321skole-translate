@@ -31,6 +31,7 @@ type Props = {
     lock: boolean;
     isGeometryAssignment: boolean;
     showGeometryAutoTop: boolean;
+    geometryFeedbackRequest?: number;
     t: TFn;
     tGeometry: (key: string, values?: Record<string, unknown>) => string;
     translatedTeacherText: string | null;
@@ -128,6 +129,7 @@ export default function StudentAssignmentStatusCard({
     lock,
     isGeometryAssignment,
     showGeometryAutoTop,
+    geometryFeedbackRequest = 0,
     t,
     tGeometry,
     translatedTeacherText,
@@ -204,7 +206,7 @@ export default function StudentAssignmentStatusCard({
 
             {showGeometryAutoTop ? (
                 <div style={{ marginTop: 12 }}>
-                    <GeometryAutoCheckSummary auto={liveGeometryAuto} t={tGeometry} />
+                    <GeometryAutoCheckSummary auto={liveGeometryAuto} t={tGeometry} feedbackRequest={geometryFeedbackRequest} />
                 </div>
             ) : null}
 

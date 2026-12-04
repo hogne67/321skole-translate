@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useId, useRef } from "react";
 import MathText from "@/components/generators/math/MathTextSupport";
 
 import { getFractionCopy } from "@/lib/math/fractions/uiCopy";
@@ -12,13 +13,27 @@ import FractionInput from "./FractionInput";
 import "./fractionCalculation.css";
 import { fractionCalculationPrintPages } from "@/lib/math/fractions/calculationPrintLayout";
 
-export default function FractionCalculationView({ worksheet, answers, onAnswerChange, readOnly, showAutoCheck, printMode, showIdentityFields, showAnswerKey, printRef, embedded }: {
+export default function FractionCalculationView({ worksheet, answers, onAnswerChange, readOnly, showAutoCheck, printMode, showIdentityFields, showAnswerKey, printRef, embedded, showSummary = true, feedbackRequest = 0 }: {
+  showSummary?: boolean; feedbackRequest?: number;
   worksheet: FractionWorksheet; answers: Record<string, unknown>;
   onAnswerChange: (id: string, value: string) => void;
   readOnly: boolean; showAutoCheck: boolean; printMode: boolean;
   showIdentityFields: boolean; showAnswerKey: boolean;
   printRef?: React.RefObject<HTMLDivElement | null>; embedded: boolean;
 }) {
+  const summaryRef = useRef<HTMLElement>(null);
+  const handledRequest = useRef(0);
+  const feedbackId = useId();
+  useEffect(() => {
+    if (!feedbackRequest) { handledRequest.current = 0; return; }
+    if (!showAutoCheck || !showSummary || printMode || feedbackRequest === handledRequest.current || !summaryRef.current) return;
+    handledRequest.current = feedbackRequest;
+    summaryRef.current.focus({ preventScroll: true });
+    summaryRef.current.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [feedbackRequest, showAutoCheck, showSummary, printMode]);
   const copy = getFractionCopy(worksheet.language), calc = getCalculationCopy(worksheet.language);
   const grade = gradeFractionWorksheet(worksheet, answers);
   const pages = printMode ? fractionCalculationPrintPages(worksheet.tasks) : [{ tasks: worksheet.tasks, startIndex: 0 }];
@@ -39,15 +54,22 @@ export default function FractionCalculationView({ worksheet, answers, onAnswerCh
     </header>
       </> : <h2 className="fraction-calculation-continuation">{worksheet.title}</h2>}
 
-    {showAutoCheck && !printMode ? <div className="mb-5 border-b border-slate-200 pb-3 text-sm text-slate-600" role="status">
-      {copy.correct}: {grade.correctAuto} · {calc.partial}: {grade.partialAuto} · {calc.wrong}: {grade.wrongAuto} · {calc.unanswered}: {grade.unansweredAuto} · {calc.score}: {grade.percentAuto ?? 0}%
-    </div> : null}
+    {showAutoCheck && showSummary && !printMode ? <section ref={summaryRef} tabIndex={-1} aria-label={copy.autoSummaryTitle} className="fraction-calculation-summary mb-6 scroll-mt-24 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+      <h3 className="mb-3 text-2xl font-bold">{copy.autoSummaryTitle}</h3>
+      <p className="mb-4 text-base text-slate-700">{copy.correct}: {grade.correctAuto} · {calc.partial}: {grade.partialAuto} · {calc.wrong}: {grade.wrongAuto} · {calc.unanswered}: {grade.unansweredAuto} · {calc.score}: {grade.percentAuto ?? 0}%</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {[[copy.correct, grade.correctAuto], [calc.partial, grade.partialAuto], [calc.wrong, grade.wrongAuto], [calc.unanswered, grade.unansweredAuto], [calc.score, grade.percentAuto == null ? "—" : grade.percentAuto + "%"]].map(([label, value]) => <div key={label} className="rounded-xl bg-white p-4"><div className="text-sm font-semibold text-slate-600">{label}</div><div className="text-3xl font-bold sm:text-4xl">{value}</div></div>)}
+      </div>
+    </section> : null}
 
     <div className="fraction-calculation-tasks">
       {tasks.map((task, index) => {
         const id = task.id || `task-${startIndex + index}`, result = grade.byTask[id], value = typeof answers[id] === "string" ? answers[id] as string : "";
-        const feedback = !showAutoCheck || !result.hasAnswer || printMode ? null : result.isCorrect ? copy.correct : result.isPartial ? calc.reduceFeedback : copy.tryAgain;
-        return <article key={id} className="fraction-calculation-task">
+        const showFeedback = showAutoCheck && !printMode;
+        const status = !result.hasAnswer ? "unanswered" : result.isCorrect ? "correct" : result.isPartial ? "partial" : "wrong";
+        const statusLabel = !result.hasAnswer ? calc.unanswered : result.isCorrect ? copy.correct : result.isPartial ? calc.partial : calc.wrong;
+        const descriptionId = feedbackId + "-" + (startIndex + index);
+        return <article key={id} role="group" aria-label={copy.task + " " + (startIndex + index + 1) + (showFeedback ? " — " + statusLabel : "")} aria-describedby={showFeedback ? descriptionId : undefined} data-answer-status={showFeedback ? status : undefined} className={"fraction-calculation-task" + (showFeedback ? " fraction-calculation-marked fraction-calculation-" + status : "")}>
           <div className="fraction-calculation-expression">
             <span className="fraction-calculation-number">{startIndex + index + 1}</span>
             {task.calculation ? <><FractionDisplay fraction={task.calculation.left} size="sm" /><span className="font-bold" data-operation={task.calculation.operation}>{FRACTION_CALCULATION_SYMBOLS[task.calculation.operation]}</span><FractionDisplay fraction={task.calculation.right} size="sm" /><span className="font-bold">=</span></> : <span>{task.prompt}</span>}
@@ -57,9 +79,10 @@ export default function FractionCalculationView({ worksheet, answers, onAnswerCh
               onChange={value => onAnswerChange(id, value)}
             />}
           </div>
-          {feedback ? <div className={`fraction-calculation-feedback ${result.isCorrect ? "text-emerald-700" : result.isPartial ? "text-amber-800" : "text-red-700"}`}>
-            {feedback}{result.isPartial ? " (50%)" : null}
-            {readOnly && !result.isCorrect ? <span className="mt-1 flex items-center gap-2"><span>{copy.answer}:</span><FractionDisplay value={result.correctAnswer} size="sm" /></span> : null}
+          {showFeedback ? <div id={descriptionId} className={"fraction-calculation-feedback " + (result.isCorrect ? "text-emerald-800" : result.isPartial ? "text-amber-900" : "text-red-800")}>
+            <strong>{statusLabel}{result.isPartial ? " (50%)" : null}</strong>
+            {result.isPartial ? <div>{calc.reduceFeedback}</div> : null}
+            {!result.isCorrect ? <span className="mt-1 flex flex-wrap items-center gap-2"><span>{copy.correctAnswerLabel}:</span><FractionDisplay value={result.correctAnswer} size="sm" /></span> : null}
           </div> : null}
         </article>;
       })}

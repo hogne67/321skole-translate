@@ -40,3 +40,11 @@
   .comparison-sheet .length-key .comparison-fraction { font-size: 8pt; line-height: 1; min-width: 4mm; }
   .comparison-sheet .length-key .comparison-fraction > span { padding: 0 1px; }
 }
+
+@media screen {
+  .comparison-sheet .comparison-task.length-marked { padding: 14px; }
+  .comparison-sheet .length-status-wrong .comparison-readonly,
+  .comparison-sheet .length-status-wrong select { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+  .comparison-sheet .length-status-correct .comparison-readonly { border-color: #34d399; }
+  .comparison-sheet .length-status-unanswered .comparison-readonly { border-color: #fbbf24; }
+}

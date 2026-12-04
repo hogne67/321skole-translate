@@ -67,3 +67,17 @@
   .percentage-new-price-label { flex: 0 0 auto; font-size: 7pt; }
   .percentage-key-new-price { padding-top: 2mm; padding-left: 4mm; }
 }
+
+@media screen {
+  .percentage-sheet .percentage-task.length-marked { padding: 14px; }
+  .percentage-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .percentage-sheet .percentage-task input[data-field-status="correct"] { border-color: #34d399; background: #ecfdf5; }
+  .percentage-sheet .percentage-task input[data-field-status="wrong"] { border-color: #ef4444; background: #fef2f2; }
+  .percentage-sheet .percentage-task input[data-field-status="unanswered"] { border-color: #fbbf24; background: #fffbeb; }
+  .percentage-sheet .percentage-feedback { font-size: 16px; line-height: 1.5; margin-top: 12px; }
+  .percentage-sheet .percentage-status-label { font-size: 16px; }
+  .percentage-sheet .percentage-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .percentage-sheet .percentage-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
