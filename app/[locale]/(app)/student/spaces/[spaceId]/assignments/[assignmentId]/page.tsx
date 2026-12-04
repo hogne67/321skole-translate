@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [placeValueFeedbackRequest, setPlaceValueFeedbackRequest] = useState(0);
+  useEffect(() => setPlaceValueFeedbackRequest(0), [assignmentId]);
   const [wordProblemsFeedbackRequest, setWordProblemsFeedbackRequest] = useState(0);
   useEffect(() => setWordProblemsFeedbackRequest(0), [assignmentId]);
   const [coordinatesFeedbackRequest, setCoordinatesFeedbackRequest] = useState(0);
@@ -1992,6 +1994,8 @@ export default function StudentAssignmentPage() {
           setCoordinatesFeedbackRequest((request) => request + 1);
         } else if (isWordProblemsAssignment && wordProblemsWorksheet) {
           setWordProblemsFeedbackRequest((request) => request + 1);
+        } else if (isPlaceValueAssignment && placeValueWorksheet) {
+          setPlaceValueFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2462,7 +2466,7 @@ export default function StudentAssignmentPage() {
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isPlaceValueAssignment && placeValueWorksheet ? (
-          <PlaceValueWorksheetView worksheet={placeValueWorksheet} answersByTaskId={answers}
+          <PlaceValueWorksheetView worksheet={placeValueWorksheet} answersByTaskId={answers} feedbackRequest={placeValueFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
