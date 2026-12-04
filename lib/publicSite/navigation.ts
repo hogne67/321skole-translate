@@ -1,7 +1,7 @@
 export const publicNavigation = [
   { key: "teachers", path: "/#for-teachers" },
   { key: "schools", path: "/skoler" },
-  { key: "parents", path: "/#for-parents" },
+  { key: "parents", path: "/for/parents" },
   { key: "students", path: "/#for-students" },
   { key: "pricing", path: "/pricing" },
   { key: "trust", path: "/school/trust" },
@@ -19,6 +19,7 @@ export function publicPath(pathname: string, locale: string) {
 }
 
 export function isPublicNavigationCurrent(key: string, path: string) {
+  if (key === "parents") return path === "/for/parents";
   if (key === "schools") return path === "/skoler" || path.startsWith("/skoler/");
   if (key === "pricing") return path === "/pricing";
   if (key === "trust") return path === "/privacy" || path.startsWith("/school/");

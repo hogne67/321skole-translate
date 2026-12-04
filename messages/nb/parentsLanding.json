@@ -1,0 +1,110 @@
+{
+  "parentsLanding": {
+    "metaTitle": "For foreldre og foresatte | 321school",
+    "metaDescription": "Lag opplegg rundt barnets interesser, tilpass språk og nivå, og samle oppgaver, mål og hilsener i familiens eget læringsrom.",
+    "hero": {
+      "eyebrow": "For foreldre og foresatte",
+      "titleStart": "Små steg.",
+      "titleEnd": "Store mestrings\u00adøyeblikk.",
+      "description": "Lag egne opplegg rundt det barnet ditt er nysgjerrig på. Velg språk og nivå, og skap gode læringsstunder sammen.",
+      "start": "Kom i gang",
+      "demo": "Se et eksempel",
+      "interests": "Barnets interesser",
+      "level": "Språk og nivå",
+      "format": "Papir eller digitalt",
+      "imageAlt": "En forelder og et barn utforsker noe sammen på en datamaskin."
+    },
+    "create": {
+      "title": "Et opplegg som treffer akkurat nå.",
+      "lead": "Dinosaurer, fotball eller verdensrommet? Ta utgangspunkt i det barnet liker. Du bestemmer tema, språk og nivå – og justerer opplegget før dere begynner.",
+      "badge": "Prøv tema og tekstnivå",
+      "interest": "Hva er barnet nysgjerrig på?",
+      "level": "Tekstnivå",
+      "short": "Kort og enkelt · A1",
+      "long": "Litt mer å lese · A2",
+      "topics": { "dinosaurs": "Dinosaurer", "football": "Fotball", "space": "Verdensrommet" },
+      "reading": "Lesetekst",
+      "questions": "3 spørsmål til teksten",
+      "open": "Se hele eksemplet",
+      "note": "Eksempler til inspirasjon. Dine egne opplegg lager og tilpasser du inne i plattformen.",
+      "dialogNote": "Eksempel på en lesetekst med spørsmål. Velg tema og tekstnivå på siden for å utforske flere varianter.",
+      "questionHeading": "Snakk om teksten",
+      "start": "Lag deres eget opplegg"
+    },
+    "library": {
+      "title": "Finn noe fint å starte med.",
+      "lead": "Utforsk ferdige opplegg, og finn noe som passer det dere vil øve på. Bruk det som det er, eller som inspirasjon til deres eget.",
+      "reading": "Tekster og spørsmål",
+      "math": "Tall og matematikk",
+      "words": "Ord og begreper",
+      "action": "Utforsk oppgaver"
+    },
+    "goals": {
+      "title": "Mål i barnets tempo.",
+      "lead": "Les litt. Øv på klokka. Lær noe ute. Små mål gjør innsatsen synlig – også når læringen skjer utenfor skjermen.",
+      "example": "Eksempel",
+      "goal": "Vi leser fem ganger",
+      "progress": "{count} av {total} lesestunder",
+      "step": "Prøv ett steg til",
+      "complete": "Målet er nådd!",
+      "reset": "Prøv igjen",
+      "detailsTitle": "Små mål, på deres måte",
+      "details": "Barnet kan sette egne mål og se fremgangen sin. Dere kan også avtale et felles mål der du bekrefter stegene underveis. Det er rom for pauser og for å endre målet."
+    },
+    "family": {
+      "title": "Deres eget rom for læring.",
+      "lead": "Samle oppgaver, mål og hilsener i et familierom. Du velger hva dere skal bruke, og barnet får en enkel inngang til sitt eget rom.",
+      "example": "Eksempel på familierom",
+      "room": "Barnets rom",
+      "tasks": "Oppgaver",
+      "goals": "Mine mål",
+      "greetings": "Hilsener",
+      "ready": "Klar til å utforske",
+      "action": "Slik kommer dere i gang",
+      "dialogTitle": "Tre små steg til et familierom",
+      "steps": [
+        { "title": "Start med din foreldrekonto", "text": "Logg inn eller opprett en konto, og velg foreldrerollen i oppsettet." },
+        { "title": "Opprett et familierom", "text": "Lag et rom for barnet og velg oppgaver eller et lite mål dere vil begynne med." },
+        { "title": "Koble til barnets enhet", "text": "Del tilgangen til barnets rom. Dere kan lese, øve og følge små steg videre sammen." }
+      ]
+    },
+    "greetings": {
+      "title": "En liten hilsen kan bety mye.",
+      "copy": "Gi oppmuntring og tilbakemeldinger underveis. Legg merke til innsatsen, også når noe er vanskelig.",
+      "quote": "Så fint at du prøvde igjen!"
+    },
+    "audio": {
+      "title": "Flere måter å forstå på.",
+      "copy": "La barnet lese, lytte og møte teksten på flere måter. Bruk språkstøtten når dere trenger den.",
+      "visual": "Les · Lytt · Forstå",
+      "detailsTitle": "Litt støtte kan gjøre en forskjell",
+      "details": "Lytt til teksten, les sammen eller stopp ved ord barnet lurer på. Språk- og nivåtilpasning gir dere flere veier inn i det samme temaet."
+    },
+    "trust": {
+      "title": "Du er med hele veien.",
+      "copy": "Du velger og gjennomgår oppleggene. Les om personvern, tilgang og trygg bruk før dere starter.",
+      "action": "Les om trygg bruk"
+    },
+    "closing": {
+      "title": "Begynn med det som vekker nysgjerrigheten.",
+      "copy": "Én interesse. Et lite mål. En god stund sammen.",
+      "start": "Kom i gang som forelder",
+      "pricing": "Se priser"
+    },
+    "closeDialog": "Lukk vinduet",
+    "examples": {
+      "dinosaurs": {
+        "short": { "title": "På sporet av dinosaurer", "paragraphs": ["En dinosaur går ved en elv. Den har en lang hals. Den spiser blader fra et tre.", "Ved elven ligger et lite egg. Dinosauren stopper og ser på egget."], "questions": ["Hvor går dinosauren?", "Hva spiser den?", "Hva tror du er inni egget?"] },
+        "long": { "title": "Et spor fra en annen tid", "paragraphs": ["På museet oppdager Mio et stort fotspor i en stein. Det er mye større enn en menneskefot. Guiden forteller at sporet ble laget av en dinosaur for svært lenge siden.", "Mio ser nøye på de tre tærne. Et fotspor kan fortelle noe om dyret som laget det. Flere spor etter hverandre kan også vise hvilken vei dyret gikk.", "Hjemme lager Mio og pappa sine egne spor i våt sand. De prøver å gjette hvem som har laget hvert spor, før de lager et lite dinosaurmuseum på kjøkkenbordet."], "questions": ["Hva oppdager Mio på museet?", "Hva kan flere fotspor fortelle oss?", "Hvordan ville du laget ditt eget dinosaurmuseum?"] }
+      },
+      "football": {
+        "short": { "title": "En pasning til Noor", "paragraphs": ["Noor har en ball. Hun spiller med vennen sin. Noor sparker ballen bort til vennen.", "Vennen sender ballen tilbake. De ler og prøver en gang til."], "questions": ["Hva har Noor?", "Hvem spiller hun med?", "Hva liker du å øve på sammen med noen?"] },
+        "long": { "title": "Laget finner en løsning", "paragraphs": ["Noor og vennene hennes vil spille fotball i parken. De har en ball, men ingen mål. Først tror de at de må gå hjem igjen.", "Så får Noor en idé. De legger to jakker på bakken som stolper. På den andre siden bruker de to sekker. Nå har begge lagene et mål.", "Etter kampen snakker de om den fineste pasningen. Det var den som gjorde at en venn fikk være med på spillet. Noor smiler. Alle fikk prøve, og alle vil spille igjen."], "questions": ["Hvilket problem må vennene løse?", "Hva bruker de for å lage mål?", "Hvordan kan dere sørge for at alle får være med i en lek?"] }
+      },
+      "space": {
+        "short": { "title": "En rakett av papp", "paragraphs": ["Lea lager en rakett. Hun bruker en eske og litt papir. Raketten får et lite vindu.", "Lea ser ut av vinduet. Hun later som hun reiser til månen."], "questions": ["Hva lager Lea?", "Hva bruker hun?", "Hvor ville du reist med en liksomrakett?"] },
+        "long": { "title": "En reise fra stua", "paragraphs": ["Lea er nysgjerrig på verdensrommet. En kveld bygger hun og mamma en rakett av en stor pappeske. De tegner knapper og lager et kart over reisen.", "Før avreise må de pakke. Lea velger vann, mat og en notatbok til alle oppdagelsene. Mamma spør hva de trenger for å kunne puste i verdensrommet. Det spørsmålet vil de undersøke sammen.", "Raketten blir stående i stua, men fantasien tar dem langt av gårde. Etterpå tegner Lea det hun tror hun ville sett fra vinduet på en ekte romreise."], "questions": ["Hvordan lager Lea og mamma raketten?", "Hvilket spørsmål vil de undersøke?", "Hva ville du tatt med på en romreise, og hvorfor?"] }
+      }
+    }
+  }
+}

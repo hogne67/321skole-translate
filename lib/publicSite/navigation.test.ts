@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const site = path.join(root, "app/[locale]/(site)");
 
 test("existing public URLs remain available under the shared site layout", () => {
-  const routes = ["", "skoler", "skoler/bestilling", "pricing", "about", "contact", "privacy", "terms", "sales-terms", "courses", "courses/[slug]", "apply/321school-partner", "school/trust", "school/privacy", "school/dpa", "school/feide", "school/data-rights", "school/subprocessors", "school/ai-guidelines"];
+  const routes = ["", "for/parents", "skoler", "skoler/bestilling", "pricing", "about", "contact", "privacy", "terms", "sales-terms", "courses", "courses/[slug]", "apply/321school-partner", "school/trust", "school/privacy", "school/dpa", "school/feide", "school/data-rights", "school/subprocessors", "school/ai-guidelines"];
   for (const route of routes) assert.ok(existsSync(path.join(site, route, "page.tsx")), route || "/");
   for (const route of ["student", "parent", "teacher", "join", "school/accept", "child", "login", "share"]) {
     assert.equal(existsSync(path.join(site, route)), false, `Application/session flow stays outside public layout: ${route}`);
@@ -45,6 +45,8 @@ test("language switching preserves the complete nested public route", () => {
 });
 
 test("nested school and Trust pages keep their relevant navigation section", () => {
+  assert.equal(isPublicNavigationCurrent("parents", "/for/parents"), true);
+  assert.equal(isPublicNavigationCurrent("parents", "/parent"), false);
   assert.equal(isPublicNavigationCurrent("schools", "/skoler/bestilling"), true);
   assert.equal(isPublicNavigationCurrent("trust", "/school/dpa"), true);
   assert.equal(isPublicNavigationCurrent("trust", "/privacy"), true);

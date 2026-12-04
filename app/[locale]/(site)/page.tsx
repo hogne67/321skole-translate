@@ -489,7 +489,7 @@ function RoleGatewaySection(props: { t: TFn; locale: string }) {
     {
       key: "parent",
       image: "/landing/symbol_parent_ny.png",
-      learnHref: "#for-parents",
+      learnHref: "/for/parents",
       startHref: "/parent",
     },
     {
