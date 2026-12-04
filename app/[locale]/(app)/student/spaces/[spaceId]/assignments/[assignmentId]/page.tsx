@@ -1954,7 +1954,7 @@ export default function StudentAssignmentPage() {
           setArithmeticFeedbackRequest((request) => request + 1);
         } else if (isGeometryAssignment && geometryWorksheet) {
           setGeometryFeedbackRequest((request) => request + 1);
-        } else if (isFractionAssignment && fractionWorksheet?.topic !== "calculation") {
+        } else if (isFractionAssignment && fractionWorksheet) {
           setFractionFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });

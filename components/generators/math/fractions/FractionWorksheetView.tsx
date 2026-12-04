@@ -145,6 +145,7 @@ export default function FractionWorksheetView({
         worksheet={worksheet} answers={answers} onAnswerChange={setAnswer} readOnly={readOnly}
         showAutoCheck={showAutoCheck} printMode={printMode} showIdentityFields={showIdentityFields}
         showAnswerKey={!!shouldShowAnswerKey} printRef={printRef} embedded={variant === "embedded"}
+        showSummary={showSummary} feedbackRequest={feedbackRequest}
     />;
 
     const printOptions = { topic: worksheet.topic, visualKinds: worksheet.visualKinds ?? Array.from(new Set(worksheet.tasks.map(task => task.visual))), showHints: shouldShowHints, denominatorMax: worksheet.denominatorRange?.max ?? Math.max(2, ...worksheet.tasks.map(task => task.fraction.denominator)) };
