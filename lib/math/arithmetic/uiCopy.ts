@@ -90,6 +90,7 @@ export const UI_COPY = {
       answer: "Svar",
       task: "Oppgave",
     },
+    feedback: { title: "Autokorrekt", correct: "Riktige", correctTask: "Riktig", wrong: "Feil", unanswered: "Ubesvart", score: "Score", correctAnswer: "Riktig svar" },
     brand: {
       school: "skole",
     },
@@ -179,6 +180,7 @@ export const UI_COPY = {
       answer: "Answer",
       task: "Problem",
     },
+    feedback: { title: "Automatic correction", correct: "Correct", correctTask: "Correct", wrong: "Incorrect", unanswered: "Unanswered", score: "Score", correctAnswer: "Correct answer" },
     brand: {
       school: "school",
     },
@@ -268,6 +270,7 @@ export const UI_COPY = {
       answer: "Resposta",
       task: "Tarefa",
     },
+    feedback: { title: "Correção automática", correct: "Corretas", correctTask: "Correta", wrong: "Incorretas", unanswered: "Sem resposta", score: "Pontuação", correctAnswer: "Resposta correta" },
     brand: {
       school: "escola",
     },
@@ -340,6 +343,7 @@ export const UI_COPY = {
       string
     >;
     worksheet: Record<string, string>;
+    feedback: { title: string; correct: string; correctTask: string; wrong: string; unanswered: string; score: string; correctAnswer: string };
     brand: Record<string, string>;
   }
 >;

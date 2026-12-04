@@ -1600,6 +1600,8 @@ function Inner() {
                     worksheet={arithmeticWorksheet}
                     answersByTaskId={answersMap}
                     readOnly={true}
+                    showAutoCheck
+                    showSummary={false}
                   />
                 ) : null}
               </div>

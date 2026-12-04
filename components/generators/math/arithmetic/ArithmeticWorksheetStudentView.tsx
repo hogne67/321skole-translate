@@ -1,6 +1,9 @@
 "use client";
 
 import MathText from "@/components/generators/math/MathTextSupport";
+import { useEffect, useRef } from "react";
+import { gradeArithmeticWorksheet } from "@/app/[locale]/(app)/student/spaces/[spaceId]/assignments/[assignmentId]/arithmeticGrade";
+import { ArithmeticFeedbackSummary, ArithmeticTaskFeedback } from "./ArithmeticAnswerFeedback";
 
 import type { ArithmeticTask, ArithmeticWorksheet } from "@/lib/math/arithmetic/types";
 import { normalizeArithmeticTask } from "@/lib/math/arithmetic/normalizeTask";
@@ -428,15 +431,36 @@ export default function ArithmeticWorksheetStudentView({
   answersByTaskId,
   onAnswerChange,
   readOnly = false,
+  showAutoCheck = false,
+  showSummary = true,
+  feedbackRequest = 0,
 }: {
   worksheet: ArithmeticWorksheet;
   answersByTaskId?: AnswersByTaskId;
   onAnswerChange?: (taskId: string, value: unknown) => void;
   readOnly?: boolean;
+  showAutoCheck?: boolean;
+  showSummary?: boolean;
+  feedbackRequest?: number;
 }) {
   const answers = answersByTaskId ?? {};
   const tasks = worksheet.tasks.map(normalizeArithmeticTask);
   const copy = UI_COPY[normalizeArithmeticLanguage(worksheet.language)].worksheet;
+  const feedbackCopy = UI_COPY[normalizeArithmeticLanguage(worksheet.language)].feedback;
+  const grade = showAutoCheck ? gradeArithmeticWorksheet(worksheet, answers) : null;
+  const summaryRef = useRef<HTMLElement>(null);
+  const handledRequest = useRef(0);
+  useEffect(() => {
+    if (!feedbackRequest) { handledRequest.current = 0; return; }
+    if (!showAutoCheck || feedbackRequest === handledRequest.current || !summaryRef.current) return;
+    handledRequest.current = feedbackRequest;
+    summaryRef.current.focus({ preventScroll: true });
+    summaryRef.current.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [feedbackRequest, showAutoCheck]);
+  const TaskComponent = worksheet.layout === "grid" ? GridTask : worksheet.layout === "vertical" ? VerticalTask : VisualTask;
   const answerLabel = (task: ArithmeticTask, index: number) =>
     `${copy.task} ${index + 1}: ${copy.answer}. ${taskDisplay(task)}`;
 
@@ -454,49 +478,14 @@ export default function ArithmeticWorksheetStudentView({
         </p>
       </div>
 
-      {worksheet.layout === "grid" ? (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {tasks.map((task, index) => (
-            <GridTask
-              answerLabel={answerLabel(task, index)}
-              key={task.id || index}
-              task={task}
-              index={index}
-              answers={answers}
-              readOnly={readOnly}
-              onAnswerChange={onAnswerChange}
-            />
-          ))}
-        </div>
-      ) : worksheet.layout === "vertical" ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {tasks.map((task, index) => (
-            <VerticalTask
-              answerLabel={answerLabel(task, index)}
-              key={task.id || index}
-              task={task}
-              index={index}
-              answers={answers}
-              readOnly={readOnly}
-              onAnswerChange={onAnswerChange}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {tasks.map((task, index) => (
-            <VisualTask
-              answerLabel={answerLabel(task, index)}
-              key={task.id || index}
-              task={task}
-              index={index}
-              answers={answers}
-              readOnly={readOnly}
-              onAnswerChange={onAnswerChange}
-            />
-          ))}
-        </div>
-      )}
+      {grade && showSummary ? <ArithmeticFeedbackSummary grade={grade} labels={feedbackCopy} summaryRef={summaryRef} /> : null}
+      <div className={worksheet.layout === "grid" ? "grid gap-2 sm:grid-cols-2" : worksheet.layout === "vertical" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "grid gap-4 sm:grid-cols-2"}>
+        {tasks.map((task, index) => <ArithmeticTaskFeedback key={task.id || index}
+          taskLabel={`${copy.task} ${index + 1}`} labels={feedbackCopy} result={grade?.byTask[taskId(task, index)]}>
+          <TaskComponent answerLabel={answerLabel(task, index)} task={task} index={index}
+            answers={answers} readOnly={readOnly} onAnswerChange={onAnswerChange} />
+        </ArithmeticTaskFeedback>)}
+      </div>
     </section>
   );
 }

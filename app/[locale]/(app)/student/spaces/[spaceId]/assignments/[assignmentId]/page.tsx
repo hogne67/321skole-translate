@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [arithmeticFeedbackRequest, setArithmeticFeedbackRequest] = useState(0);
+  useEffect(() => setArithmeticFeedbackRequest(0), [assignmentId]);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
 
   const [liveStatus, setLiveStatus] = useState<SubmissionStatus | null>(null);
@@ -1944,10 +1946,11 @@ export default function StudentAssignmentPage() {
           setMsg(editingSubmissionId ? t("messages.resubmitted") : t("messages.submitted"));
         }
 
-        window.scrollTo({
-          top: 0,
-          behavior: "smooth",
-        });
+        if (isArithmeticAssignment && arithmeticWorksheet) {
+          setArithmeticFeedbackRequest((request) => request + 1);
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
       } catch (e: unknown) {
         if (isPermissionDenied(e)) setErr(t("errors.permissionDenied"));
         else {
@@ -2376,6 +2379,8 @@ export default function StudentAssignmentPage() {
             answersByTaskId={answers}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)}
             readOnly={lock || submitted}
+            showAutoCheck={submitted || isFinalSubmissionStatus(normalizeStatus(liveStatus ?? ""))}
+            feedbackRequest={arithmeticFeedbackRequest}
           />
         ) : null}
 
