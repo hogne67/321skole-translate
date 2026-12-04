@@ -50,6 +50,7 @@ export type FamilyRoomData = {
         hasParentFeedback: boolean;
         unreadFeedbackAt: number | null;
         greetingAt?: number;
+        greetingExcerpt?: string;
     }>;
 };
 
@@ -61,6 +62,11 @@ export type FamilyAssignmentData = {
     unreadFeedbackRevision: string | null;
     greeting?: { revision: string; reply: FamilyGreetingReply | null };
     revision: string | null;
+};
+
+export type FamilyGreetingData = {
+    review: ParentReviewDoc;
+    unreadFeedbackRevision: string | null;
 };
 
 export const FAMILY_GREETING_ID = "parent-greeting";

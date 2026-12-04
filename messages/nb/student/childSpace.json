@@ -154,6 +154,16 @@
       "feedback": "Tilbakemelding",
       "parentFeedback": "Hilsen hjemmefra"
     },
+    "greetingHistory": {
+      "title": "Tidligere hilsener",
+      "unreadCount": "{count, plural, one {# ulest} other {# uleste}}",
+      "unread": "Ulest",
+      "loading": "Henter hilsenen …",
+      "unavailable": "Hilsenen er ikke tilgjengelig lenger.",
+      "error": "Vi fikk ikke åpnet hilsenen.",
+      "retry": "Prøv igjen",
+      "stars": "{count, plural, one {# stjerne} other {# stjerner}}"
+    },
     "greetings": {
       "title": "{count, plural, one {Ny hilsen hjemmefra} other {Nye hilsener hjemmefra}}",
       "open": "Les hilsenen",

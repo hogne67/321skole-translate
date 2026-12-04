@@ -154,6 +154,16 @@
       "feedback": "Feedback",
       "parentFeedback": "A note from home"
     },
+    "greetingHistory": {
+      "title": "Earlier notes",
+      "unreadCount": "{count} unread",
+      "unread": "Unread",
+      "loading": "Loading the note…",
+      "unavailable": "This note is no longer available.",
+      "error": "We couldn’t open the note.",
+      "retry": "Try again",
+      "stars": "{count, plural, one {# star} other {# stars}}"
+    },
     "greetings": {
       "title": "{count, plural, one {A new message from home} other {New messages from home}}",
       "open": "Read message",

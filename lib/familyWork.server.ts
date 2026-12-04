@@ -11,7 +11,7 @@ import {
     safeTasksArray, sortTasksByOrder, taskOptions, taskPrompt, taskType,
     type ChildSelfReport, type ParentReviewDoc, type SubmissionDoc,
 } from "@/lib/familyAssignments";
-import { readFamilyGreetingReply, type FamilyAssignmentData, type FamilyGreetingReceipt, type FamilyRoomData, type FamilyRoomSummary } from "@/lib/familyDevice";
+import { readFamilyGreetingReply, type FamilyAssignmentData, type FamilyGreetingData, type FamilyGreetingReceipt, type FamilyRoomData, type FamilyRoomSummary } from "@/lib/familyDevice";
 import { supportsFamilyActivityGoals } from "@/lib/familyActivityGoal.server";
 import { countJointAssignmentDelivery } from "@/lib/familyJointAssignmentGoal.server";
 import { hasParentFeedback, needsParentReply, type ParentFollowUpData } from "@/lib/parentFeedback";
@@ -132,13 +132,20 @@ function reviewNotice(snapshot: DocumentSnapshot | undefined, uid: string) {
     const data = snapshot?.data();
     const revision = revisionOf(snapshot);
     const feedback = displayReview(data, uid);
-    if (!revision || data?.notifyChild !== true || !hasParentFeedback(feedback)) return null;
+    if (!revision || data?.notifyChild !== true || !feedback || !hasParentFeedback(feedback)) return null;
     const updatedAt = data.updatedAt;
     // A restore can change Firestore's updateTime while preserving the sent greeting.
     const binding = updatedAt instanceof Timestamp ? createHash("sha256")
         .update(JSON.stringify([updatedAt.seconds, updatedAt.nanoseconds, feedback?.comment, feedback?.stars]))
         .digest("base64url") : null;
-    return { revision, sentAt: millis(updatedAt) || snapshot?.updateTime?.toMillis() || 0, binding };
+    return { revision, sentAt: millis(updatedAt) || snapshot?.updateTime?.toMillis() || 0, binding, feedback };
+}
+
+function greetingExcerpt(comment: string) {
+    const compact = comment.replace(/\s+/g, " ");
+    const length = 96;
+    if (compact.length <= length) return compact;
+    return compact.slice(0, length).toWellFormed().trimEnd() + "…";
 }
 
 function reviewReceipt(notice: NonNullable<ReturnType<typeof reviewNotice>>, receipt?: DocumentSnapshot) {
@@ -340,9 +347,10 @@ export async function readFamilyRoom(req: NextRequest, spaceId: string): Promise
                     autoSummary: isDelivered(work?.status) && isRecord(work?.auto) ? autoSummary(showAuto(work.auto)) : null,
                     updatedAtMillis: millis(work?.submittedAt) || millis(work?.updatedAt) || millis(work?.createdAt),
                 },
-                hasParentFeedback: hasParentFeedback(displayReview(review?.data(), access.ownerUid)),
+                hasParentFeedback: !!notice || hasParentFeedback(displayReview(review?.data(), access.ownerUid)),
                 unreadFeedbackAt: notice && !opened ? notice.sentAt : null,
                 ...(notice ? { greetingAt: notice.sentAt } : {}),
+                ...(notice?.feedback.comment ? { greetingExcerpt: greetingExcerpt(notice.feedback.comment) } : {}),
             }];
         }),
     };
@@ -474,6 +482,25 @@ export async function setFamilyRewardGiven(req: NextRequest, spaceId: string) {
         });
         return { rewardGivenAt: now.toMillis() };
     });
+}
+
+export async function readFamilyGreeting(req: NextRequest, spaceId: string, assignmentId: string): Promise<FamilyGreetingData> {
+    assertFamilyId(assignmentId);
+    const { db } = getAdmin();
+    const access = await requireFamilyDevice(req, db, spaceId);
+    const refs = workRefs(db, spaceId, assignmentId, access);
+    const [lesson, review, receipt] = await db.getAll(refs.lesson, refs.review, refs.feedbackRead, {
+        fieldMask: ["status", "deletedAt", "archived", "uid", "comment", "stars", "notifyChild", "updatedAt", "reviewRevision", "reply", "replyTo"],
+    });
+    if (access.device.expiresAt <= Date.now()) throw new FamilyAccessError(401, "device_required");
+    if (!isVisibleAssignment(lesson.data())) throw new FamilyAccessError(404, "assignment_unavailable");
+    const notice = reviewNotice(review, access.ownerUid);
+    if (!notice) throw new FamilyAccessError(404, "greeting_unavailable");
+    await access.recordUse();
+    return {
+        review: notice.feedback,
+        unreadFeedbackRevision: reviewReceipt(notice, receipt).opened ? null : notice.revision,
+    };
 }
 
 export async function readFamilyAssignment(req: NextRequest, spaceId: string, assignmentId: string) {

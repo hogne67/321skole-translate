@@ -622,10 +622,12 @@ export default function ChildSpacePage() {
     const unreadGreetings = room?.assignments
         .filter((item) => typeof item.unreadFeedbackAt === "number")
         .sort((a, b) => (b.unreadFeedbackAt ?? 0) - (a.unreadFeedbackAt ?? 0)) ?? [];
-    const latestGreeting = unreadGreetings[0] ?? room?.assignments.reduce<NonNullable<typeof room>["assignments"][number] | undefined>(
-        (latest, item) => (item.greetingAt ?? 0) > (latest?.greetingAt ?? 0) ? item : latest,
-        undefined,
-    );
+    const [latestGreeting, ...earlierGreetings] = room?.assignments
+        .flatMap(({ id, data, greetingAt, greetingExcerpt, unreadFeedbackAt }) => typeof greetingAt === "number" ? [{
+            id, title: safeString(data.title) ?? t("fallbacks.assignmentTitle"), sentAt: greetingAt,
+            excerpt: greetingExcerpt, unread: typeof unreadFeedbackAt === "number",
+        }] : [])
+        .sort((a, b) => b.sentAt - a.sentAt) ?? [];
     const nextAssignment = sortedAssignments.find(({ id }) => !isDelivered(progressMap[id]?.status));
 
     const spaceTitle = safeString((space as Record<string, unknown> | null)?.title) ?? t("fallbacks.spaceTitle");
@@ -708,10 +710,11 @@ export default function ChildSpacePage() {
                         draft: progressTone(progressMap[nextAssignment.id]?.status ?? null) === "working",
                     } : null}
                     greeting={latestGreeting ? {
-                        title: safeString(latestGreeting.data.title) ?? t("fallbacks.assignmentTitle"),
+                        title: latestGreeting.title,
                         href: childRoomHref(spaceId, latestGreeting.id) + "#" + FAMILY_GREETING_ID,
-                        unread: typeof latestGreeting.unreadFeedbackAt === "number",
+                        unread: latestGreeting.unread,
                     } : null}
+                    earlierGreetings={earlierGreetings}
                     goalsHref={roomViewHref("goals")}
                     winsHref={roomViewHref("wins")}
                 />

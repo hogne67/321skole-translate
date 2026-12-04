@@ -9,6 +9,7 @@ import { familyActivityGoalApi, type FamilyActivityGoal } from "@/lib/familyActi
 import type { FamilyJointGoal } from "@/lib/familyJointGoal";
 import type { FamilyGoalProgress } from "@/lib/parentGoals";
 import ChildRoomWins, { type RoomWin } from "./ChildRoomWins";
+import FamilyGreetingHistory, { type FamilyGreetingHistoryItem } from "./FamilyGreetingHistory";
 
 type RoomGoal = { title: string; done: number; target: number; pending?: boolean };
 type HighlightLink = { title: string; href: string };
@@ -78,7 +79,7 @@ function GoalLink({ goal, href, label }: { goal: RoomGoal | null; href: string; 
 }
 
 export default function ChildRoomHighlights({
-    spaceId, spaceTitle, view, activityGoals, parent, assignedGoal, completedGoals, next, greeting,
+    spaceId, spaceTitle, view, activityGoals, parent, assignedGoal, completedGoals, next, greeting, earlierGreetings,
     goalsHref, winsHref,
 }: {
     spaceId: string;
@@ -90,6 +91,7 @@ export default function ChildRoomHighlights({
     completedGoals: FamilyGoalProgress[];
     next: (HighlightLink & { draft: boolean }) | null;
     greeting: (HighlightLink & { unread: boolean }) | null;
+    earlierGreetings: FamilyGreetingHistoryItem[];
     goalsHref: string;
     winsHref: string;
 }) {
@@ -130,14 +132,17 @@ export default function ChildRoomHighlights({
                 ) : null}
             </section> : null}
             {greeting ? (
-                <Link href={greeting.href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-amber-950 no-underline hover:bg-amber-100 sm:col-span-2 sm:px-4">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white"><Mail aria-hidden="true" size={21} /></span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block font-bold">{t(greeting.unread ? "newGreeting" : "greeting")}</span>
-                        <span className="block break-words text-sm">{greeting.title}</span>
-                    </span>
-                    <ArrowRight aria-hidden="true" className="shrink-0" size={18} />
-                </Link>
+                <div className="grid min-w-0 gap-2 sm:col-span-2">
+                    <Link href={greeting.href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-amber-950 no-underline hover:bg-amber-100 sm:px-4">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white"><Mail aria-hidden="true" size={21} /></span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block font-bold">{t(greeting.unread ? "newGreeting" : "greeting")}</span>
+                            <span className="block break-words text-sm">{greeting.title}</span>
+                        </span>
+                        <ArrowRight aria-hidden="true" className="shrink-0" size={18} />
+                    </Link>
+                    {earlierGreetings.length > 0 ? <FamilyGreetingHistory key={spaceId} spaceId={spaceId} greetings={earlierGreetings} /> : null}
+                </div>
             ) : null}
             <GoalLink goal={goal} href={goalsHref} label={goalLabel} />
             <Link href={winsHref} className="flex min-h-14 items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50 px-3 py-3 font-bold text-violet-950 no-underline hover:bg-violet-100 sm:px-4">

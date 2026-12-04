@@ -154,6 +154,16 @@
       "feedback": "Feedback",
       "parentFeedback": "Recado de casa"
     },
+    "greetingHistory": {
+      "title": "Recados anteriores",
+      "unreadCount": "{count, plural, one {# não lido} other {# não lidos}}",
+      "unread": "Não lido",
+      "loading": "Carregando o recado…",
+      "unavailable": "Este recado não está mais disponível.",
+      "error": "Não foi possível abrir o recado.",
+      "retry": "Tentar novamente",
+      "stars": "{count, plural, one {# estrela} other {# estrelas}}"
+    },
     "greetings": {
       "title": "{count, plural, one {Novo recado da família} other {Novos recados da família}}",
       "open": "Ler recado",
