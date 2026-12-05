@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [sequencesFeedbackRequest, setSequencesFeedbackRequest] = useState(0);
+  useEffect(() => setSequencesFeedbackRequest(0), [assignmentId]);
   const [scaleFeedbackRequest, setScaleFeedbackRequest] = useState(0);
   useEffect(() => setScaleFeedbackRequest(0), [assignmentId]);
   const [pythagorasFeedbackRequest, setPythagorasFeedbackRequest] = useState(0);
@@ -2020,6 +2022,8 @@ export default function StudentAssignmentPage() {
           setPythagorasFeedbackRequest((request) => request + 1);
         } else if (isScaleAssignment && scaleWorksheet) {
           setScaleFeedbackRequest((request) => request + 1);
+        } else if (isSequencesAssignment && sequencesWorksheet) {
+          setSequencesFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2512,7 +2516,7 @@ export default function StudentAssignmentPage() {
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isSequencesAssignment && sequencesWorksheet ? (
-          <SequencesWorksheetView worksheet={sequencesWorksheet} answersByTaskId={answers}
+          <SequencesWorksheetView worksheet={sequencesWorksheet} answersByTaskId={answers} feedbackRequest={sequencesFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
