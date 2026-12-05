@@ -20,6 +20,7 @@
     "geo:no:watch": "node scripts/generate-no-municipalities.mjs && next dev"
   },
   "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@react-pdf/renderer": "^4.3.2",
     "cheerio": "^1.2.0",
