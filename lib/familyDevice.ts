@@ -34,10 +34,19 @@ export function readFamilyGreetingReply(value: unknown): FamilyGreetingReply | n
     return value === "thanks" || value === "together" ? value : null;
 }
 
+export type FamilyGreetingSummary = {
+    id: string;
+    title: string;
+    sentAt: number;
+    excerpt?: string;
+    unread: boolean;
+};
+
 export type FamilyRoomData = {
     room: FamilyRoomSummary;
     device: { number: number; name?: string; expiresAt: number };
     goals: FamilyGoalProgress[];
+    archivedGreetings?: FamilyGreetingSummary[];
     assignments: Array<{
         id: string;
         data: AssignmentDoc & { updatedAt: number; createdAt: number };

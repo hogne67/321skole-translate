@@ -622,12 +622,19 @@ export default function ChildSpacePage() {
     const unreadGreetings = room?.assignments
         .filter((item) => typeof item.unreadFeedbackAt === "number")
         .sort((a, b) => (b.unreadFeedbackAt ?? 0) - (a.unreadFeedbackAt ?? 0)) ?? [];
-    const [latestGreeting, ...earlierGreetings] = room?.assignments
+    const [latestGreeting, ...earlierActiveGreetings] = room?.assignments
         .flatMap(({ id, data, greetingAt, greetingExcerpt, unreadFeedbackAt }) => typeof greetingAt === "number" ? [{
             id, title: safeString(data.title) ?? t("fallbacks.assignmentTitle"), sentAt: greetingAt,
             excerpt: greetingExcerpt, unread: typeof unreadFeedbackAt === "number",
         }] : [])
         .sort((a, b) => b.sentAt - a.sentAt) ?? [];
+    const earlierGreetings = [
+        ...earlierActiveGreetings,
+        ...(room?.archivedGreetings ?? []).map((greeting) => ({
+            ...greeting,
+            title: greeting.title || t("fallbacks.assignmentTitle"),
+        })),
+    ].sort((a, b) => b.sentAt - a.sentAt);
     const nextAssignment = sortedAssignments.find(({ id }) => !isDelivered(progressMap[id]?.status));
 
     const spaceTitle = safeString((space as Record<string, unknown> | null)?.title) ?? t("fallbacks.spaceTitle");

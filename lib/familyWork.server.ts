@@ -48,8 +48,16 @@ function roomSummary(access: FamilyAccess): FamilyRoomSummary {
     return textFields(access.room, ["title", "activeLessonId", "activeGoalId"]);
 }
 
+function isRetainedAssignment(data: Fields | undefined): data is Fields {
+    return !!data && !data.deletedAt;
+}
+
+function isArchivedAssignment(data: Fields) {
+    return data.archived === true || safeString(data.status)?.toLowerCase() === "archived";
+}
+
 function isVisibleAssignment(data: Fields | undefined): data is Fields {
-    return !!data && !data.deletedAt && data.archived !== true && safeString(data.status)?.toLowerCase() !== "archived";
+    return isRetainedAssignment(data) && !isArchivedAssignment(data);
 }
 
 function taskList(data: Fields) {
@@ -183,8 +191,8 @@ function familyWork(snapshot: DocumentSnapshot | undefined, spaceId: string, ass
 function familyLessonRows(db: Firestore, spaceId: string, docs: QueryDocumentSnapshot[], access: FamilyLearner, goals: FamilyGoalItem[]) {
     return docs.flatMap((doc) => {
         const data = doc.data();
-        if (data.deletedAt) return [];
-        const archived = !isVisibleAssignment(data);
+        if (!isRetainedAssignment(data)) return [];
+        const archived = isArchivedAssignment(data);
         const archivedAt = millis(data.archivedAt);
         if (archived && !goals.some(({ data }) => canCountArchivedLesson(data, archivedAt))) return [];
         return [{ id: doc.id, data, archived, archivedAt, refs: workRefs(db, spaceId, doc.id, access) }];
@@ -309,11 +317,20 @@ export async function readFamilyRoom(req: NextRequest, spaceId: string): Promise
     ]);
     const goals = familyGoalItems(goalDocs.docs);
     const lessons = familyLessonRows(db, spaceId, lessonDocs.docs, access, goals);
-    const rows = lessons.length > 0
-        ? await db.getAll(...lessons.flatMap(({ refs, archived }) => [
+    const archivedLessons = lessonDocs.docs.flatMap((doc) => {
+        const data = doc.data();
+        if (!isRetainedAssignment(data) || !isArchivedAssignment(data)) return [];
+        return [{ id: doc.id, title: safeString(data.title) ?? "", refs: workRefs(db, spaceId, doc.id, access) }];
+    });
+    const readRefs = [
+        ...lessons.flatMap(({ refs, archived }) => [
             ...submissionRefs(refs),
             ...(archived ? [] : [refs.review, refs.feedbackRead]),
-        ]), {
+        ]),
+        ...archivedLessons.flatMap(({ refs }) => [refs.review, refs.feedbackRead]),
+    ];
+    const rows = readRefs.length > 0
+        ? await db.getAll(...readRefs, {
             fieldMask: [
                 "uid", "userId", "studentUid", "spaceId", "assignmentId", "status", "aiFeedback",
                 "comment", "stars", "notifyChild", "reviewRevision", "reply", "replyTo", "submittedAt", "updatedAt", "createdAt",
@@ -329,6 +346,15 @@ export async function readFamilyRoom(req: NextRequest, spaceId: string): Promise
         room,
         device: access.device,
         goals: goals.flatMap((goal) => familyGoalProgress(goal, deliveries) ?? []),
+        archivedGreetings: archivedLessons.flatMap(({ id, title, refs }) => {
+            const notice = reviewNotice(workByPath.get(refs.review.path), access.ownerUid);
+            if (!notice) return [];
+            return [{
+                id, title, sentAt: notice.sentAt,
+                ...(notice.feedback.comment ? { excerpt: greetingExcerpt(notice.feedback.comment) } : {}),
+                unread: !reviewReceipt(notice, workByPath.get(refs.feedbackRead.path)).opened,
+            }];
+        }),
         assignments: lessonsWithWork.flatMap(({ id, data, refs, archived, work }) => {
             if (archived) return [];
             const review = workByPath.get(refs.review.path);
@@ -490,10 +516,10 @@ export async function readFamilyGreeting(req: NextRequest, spaceId: string, assi
     const access = await requireFamilyDevice(req, db, spaceId);
     const refs = workRefs(db, spaceId, assignmentId, access);
     const [lesson, review, receipt] = await db.getAll(refs.lesson, refs.review, refs.feedbackRead, {
-        fieldMask: ["status", "deletedAt", "archived", "uid", "comment", "stars", "notifyChild", "updatedAt", "reviewRevision", "reply", "replyTo"],
+        fieldMask: ["deletedAt", "uid", "comment", "stars", "notifyChild", "updatedAt", "reviewRevision", "reply", "replyTo"],
     });
     if (access.device.expiresAt <= Date.now()) throw new FamilyAccessError(401, "device_required");
-    if (!isVisibleAssignment(lesson.data())) throw new FamilyAccessError(404, "assignment_unavailable");
+    if (!isRetainedAssignment(lesson.data())) throw new FamilyAccessError(404, "assignment_unavailable");
     const notice = reviewNotice(review, access.ownerUid);
     if (!notice) throw new FamilyAccessError(404, "greeting_unavailable");
     await access.recordUse();
@@ -547,7 +573,9 @@ async function recordFamilyGreeting(req: NextRequest, spaceId: string, assignmen
         }
         const refs = workRefs(db, spaceId, assignmentId, access);
         const [lesson, review, receipt] = await tx.getAll(refs.lesson, refs.review, refs.feedbackRead);
-        if (!isVisibleAssignment(lesson.data())) throw new FamilyAccessError(404, "assignment_unavailable");
+        const assignment = lesson.data();
+        const available = responding ? isVisibleAssignment(assignment) : isRetainedAssignment(assignment);
+        if (!available) throw new FamilyAccessError(404, "assignment_unavailable");
         const notice = reviewNotice(review, access.ownerUid);
         if (!notice || notice.revision !== revision) throw new FamilyAccessError(409, "feedback_changed");
         const { opened, reply: previousReply } = reviewReceipt(notice, receipt);

@@ -7,9 +7,10 @@ import { useEffect, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { familyActivityGoalApi, type FamilyActivityGoal } from "@/lib/familyActivityGoal";
 import type { FamilyJointGoal } from "@/lib/familyJointGoal";
+import type { FamilyGreetingSummary } from "@/lib/familyDevice";
 import type { FamilyGoalProgress } from "@/lib/parentGoals";
 import ChildRoomWins, { type RoomWin } from "./ChildRoomWins";
-import FamilyGreetingHistory, { type FamilyGreetingHistoryItem } from "./FamilyGreetingHistory";
+import FamilyGreetingHistory from "./FamilyGreetingHistory";
 
 type RoomGoal = { title: string; done: number; target: number; pending?: boolean };
 type HighlightLink = { title: string; href: string };
@@ -91,7 +92,7 @@ export default function ChildRoomHighlights({
     completedGoals: FamilyGoalProgress[];
     next: (HighlightLink & { draft: boolean }) | null;
     greeting: (HighlightLink & { unread: boolean }) | null;
-    earlierGreetings: FamilyGreetingHistoryItem[];
+    earlierGreetings: FamilyGreetingSummary[];
     goalsHref: string;
     winsHref: string;
 }) {
@@ -115,9 +116,10 @@ export default function ChildRoomHighlights({
         return <ChildRoomWins wins={wins} roomTitle={spaceTitle} goalsHref={goalsHref} loading={activityGoals && !activity} incomplete={activity?.failed ?? false} />;
     }
 
+    const hasGreetings = Boolean(greeting) || earlierGreetings.length > 0;
     return (
         <div className="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4">
-            {next || !greeting ? <section aria-label={t("nextTitle")} className="flex min-w-0 flex-col justify-center rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm sm:col-span-2 sm:p-5">
+            {next || !hasGreetings ? <section aria-label={t("nextTitle")} className="flex min-w-0 flex-col justify-center rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm sm:col-span-2 sm:p-5">
                 <div className="flex items-start gap-3">
                     <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-900"><BookOpen aria-hidden="true" size={22} /></span>
                     <div className="min-w-0">
@@ -131,16 +133,16 @@ export default function ChildRoomHighlights({
                     </Link>
                 ) : null}
             </section> : null}
-            {greeting ? (
+            {hasGreetings ? (
                 <div className="grid min-w-0 gap-2 sm:col-span-2">
-                    <Link href={greeting.href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-amber-950 no-underline hover:bg-amber-100 sm:px-4">
+                    {greeting ? <Link href={greeting.href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-3 py-3 text-amber-950 no-underline hover:bg-amber-100 sm:px-4">
                         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white"><Mail aria-hidden="true" size={21} /></span>
                         <span className="min-w-0 flex-1">
                             <span className="block font-bold">{t(greeting.unread ? "newGreeting" : "greeting")}</span>
                             <span className="block break-words text-sm">{greeting.title}</span>
                         </span>
                         <ArrowRight aria-hidden="true" className="shrink-0" size={18} />
-                    </Link>
+                    </Link> : null}
                     {earlierGreetings.length > 0 ? <FamilyGreetingHistory key={spaceId} spaceId={spaceId} greetings={earlierGreetings} /> : null}
                 </div>
             ) : null}

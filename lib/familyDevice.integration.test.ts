@@ -804,7 +804,6 @@ test("greeting history previews and opens only published greetings in the linked
         write("sent", { notifyChild: true, comment: longComment, stars: 4 }),
         write("stars", { notifyChild: true, stars: 3 }),
         write("unsent", { notifyChild: false, comment: "Retained by the parent." }),
-        write("archived", { notifyChild: true, comment: "Archived greeting." }, { archived: true }),
         write("other", { notifyChild: true, comment: "Another room's greeting." }, {}, otherRoom),
     ]);
     const summary = await deviceRoom(spaceId, cookie);
@@ -813,13 +812,11 @@ test("greeting history previews and opens only published greetings in the linked
     assert.match(published.greetingExcerpt ?? "", /^I liked reading with you\. Let us read .*…$/);
     assert.ok((published.greetingExcerpt ?? "").length <= 97);
     assert.ok(!JSON.stringify(summary).includes("Retained by the parent."));
-    assert.ok(!summary.assignments.some(({ id }) => id === "archived"));
 
     const read = (id: string, roomId = spaceId) => greeting.GET(request({ cookie }), context(roomId, id));
     assert.equal((await greeting.GET(request(), context(spaceId, "sent"))).status, 401);
     assert.equal((await greeting.GET(request({ bearer: "owner" }), context(spaceId, "sent"))).status, 401);
     assert.equal((await read("other", otherRoom)).status, 401);
-    assert.equal((await read("archived")).status, 404);
     assert.equal((await read("unsent")).status, 404);
 
     const opened = await read("sent");
@@ -839,6 +836,85 @@ test("greeting history previews and opens only published greetings in the linked
     const devices = (await config.get()).get("devices") as Array<Record<string, unknown>>;
     await config.update({ devices: devices.map(device => ({ ...device, expiresAt: 1 })) });
     assert.equal((await read("stars")).status, 401);
+});
+
+test("archived family assignments keep only their sent greetings available to linked children", async () => {
+    const spaceId = "archived-greeting";
+    const otherRoom = "archived-greeting-other";
+    await Promise.all([provision(spaceId), provision(otherRoom)]);
+    const cookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const otherCookie = sessionCookie(await redeem(otherRoom, await invite(otherRoom)), otherRoom);
+    const sentAt = new Date("2026-12-05T10:00:00Z");
+    const comment = "I liked reading with you. " + "Let us read another story together. ".repeat(4).trimEnd();
+    const lesson = (id: string) => db.doc(`spaces/${spaceId}/lessons/${id}`);
+    const review = (id: string) => lesson(id).collection("parentReviews").doc("owner");
+    const write = (id: string, fields: object, greeting: object) => Promise.all([
+        lesson(id).set({ title: id, text: "Only the greeting belongs in history.", ...fields }),
+        review(id).set({ uid: "owner", notifyChild: true, updatedAt: sentAt, ...greeting }),
+    ]);
+    await Promise.all([
+        write("reading", {}, { comment, stars: 4 }),
+        write("legacy", { status: "archived" }, { stars: 3 }),
+        write("unsent", { archived: true }, { notifyChild: false, comment: "Private parent draft." }),
+        write("deleted", { archived: true, deletedAt: sentAt }, { comment: "Removed with its assignment." }),
+    ]);
+    const details = context(spaceId);
+    const read = (id: string, device = cookie) => greeting.GET(request({ cookie: device }), context(spaceId, id));
+    const seen = (revision: string) => feedbackRead.POST(request({ cookie, body: { revision } }), details);
+    const parentStatus = () => greetingStatus.GET(request({ bearer: "owner" }), details);
+
+    const before = await deviceRoom(spaceId, cookie);
+    assert.deepEqual(before.assignments.map(({ id }) => id), ["reading"]);
+    const beforeArchive = await (await read("reading")).json();
+    assert.equal(typeof beforeArchive.unreadFeedbackRevision, "string");
+    await lesson("reading").update({ archived: true, archivedAt: sentAt, updatedAt: sentAt });
+
+    const after = await deviceRoom(spaceId, cookie);
+    assert.deepEqual(after.assignments, []);
+    assert.deepEqual(after.archivedGreetings?.map(({ id }) => id).sort(), ["legacy", "reading"]);
+    const entry = after.archivedGreetings?.find(({ id }) => id === "reading");
+    assert.ok(entry);
+    assert.deepEqual(Object.keys(entry).sort(), ["excerpt", "id", "sentAt", "title", "unread"]);
+    assert.equal(entry.title, "reading");
+    assert.equal(entry.sentAt, sentAt.getTime());
+    assert.equal(entry.unread, true);
+    assert.match(entry.excerpt ?? "", /^I liked reading with you\..*…$/);
+    assert.ok((entry.excerpt ?? "").length <= 97);
+    assert.ok(!JSON.stringify(after).includes("Only the greeting belongs in history."));
+    assert.deepEqual(await (await read("legacy")).json().then((value) => value.review), { stars: 3 });
+
+    assert.equal((await read("reading", otherCookie)).status, 401);
+    assert.equal((await greeting.GET(request({ bearer: "owner" }), details)).status, 401);
+    assert.equal((await read("deleted")).status, 404);
+    assert.equal((await read("unsent")).status, 404);
+    assert.equal((await assignment.GET(request({ cookie }), details)).status, 404);
+    assert.equal((await assignment.POST(request({
+        cookie, body: { status: "draft", revision: null, answers: {}, childSelfReport: {} },
+    }), details)).status, 404);
+
+    const opened = await read("reading");
+    assert.equal(opened.status, 200);
+    assert.match(opened.headers.get("cache-control") ?? "", /no-store/);
+    assert.deepEqual(await opened.json(), beforeArchive);
+    const revision = beforeArchive.unreadFeedbackRevision;
+    assert.equal((await feedbackReply.POST(request({ cookie, body: { revision, reply: "thanks" } }), details)).status, 404);
+    assert.equal((await seen("1:1")).status, 409);
+    assert.deepEqual(await (await parentStatus()).json(), { status: "waiting" });
+    assert.equal((await seen(revision)).status, 200);
+    assert.equal((await seen(revision)).status, 200);
+    assert.deepEqual(await (await parentStatus()).json(), { status: "opened" });
+    assert.equal((await deviceRoom(spaceId, cookie)).archivedGreetings?.find(({ id }) => id === "reading")?.unread, false);
+
+    await review("reading").update({ notifyChild: false });
+    assert.equal((await read("reading")).status, 404);
+    await lesson("legacy").delete();
+    assert.equal((await read("legacy")).status, 404);
+    assert.equal((await review("legacy").get()).exists, true);
+    assert.deepEqual((await deviceRoom(spaceId, cookie)).archivedGreetings, []);
+
+    await db.doc(`spaces/${spaceId}`).update({ kind: "school", schoolId: "demo-school" });
+    assert.equal((await read("reading")).status, 401);
+    assert.equal((await room.GET(request({ cookie }), context(spaceId))).status, 401);
 });
 
 test("only linked devices can reply to the current greeting, and its family sees a single reply", async () => {

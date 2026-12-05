@@ -4,15 +4,7 @@ import { ChevronDown, History, Star } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { useChildRoomAccess } from "@/components/child/ChildRoomAccess";
-import { familyDeviceApi, type FamilyGreetingData } from "@/lib/familyDevice";
-
-export type FamilyGreetingHistoryItem = {
-    id: string;
-    title: string;
-    sentAt: number;
-    excerpt?: string;
-    unread: boolean;
-};
+import { familyDeviceApi, type FamilyGreetingData, type FamilyGreetingSummary } from "@/lib/familyDevice";
 
 type OpenGreeting =
     | { id: string; status: "loading" | "unavailable" | "error" }
@@ -20,7 +12,7 @@ type OpenGreeting =
 
 export default function FamilyGreetingHistory({ spaceId, greetings }: {
     spaceId: string;
-    greetings: FamilyGreetingHistoryItem[];
+    greetings: FamilyGreetingSummary[];
 }) {
     const t = useTranslations("childSpace.greetingHistory");
     const format = useFormatter();
