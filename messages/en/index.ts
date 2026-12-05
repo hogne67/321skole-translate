@@ -1,3 +1,4 @@
+import publicPages from "./publicPages.json";
 import common from "./common.json";
 import nav from "./nav.json";
 import topNav from "./topNav.json";
@@ -80,6 +81,7 @@ const messages = {
   ...nav,
   ...topNav,
   ...publicSite,
+  ...publicPages,
   ...parentsLanding,
   ...studentsLanding,
   ...modes,

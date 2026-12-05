@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {handleSchoolEnquiry} from "./schoolEnquiryHandler";
+const valid={school:"Eksempelskolen",contactName:"Test Kontakt",email:"kontakt@example.invalid"};
+const request=(body:unknown)=>new Request("http://localhost/api/school-orders",{method:"POST",body:JSON.stringify(body)});
+test("invalid enquiries never reach email sender",async()=>{let calls=0;const send=async()=>{calls++;return {ok:true as const}};for(const data of [null,{}, {...valid,email:"bad"}]){assert.equal((await handleSchoolEnquiry(request(data),send,"test@example.invalid")).status,400);}assert.equal(calls,0);});
+test("successful first enquiry sends exactly one message to existing recipient",async()=>{let calls=0;const response=await handleSchoolEnquiry(request(valid),async mail=>{calls++;assert.equal(mail.to,"test@example.invalid");assert.ok(mail.html.includes("Eksempelskolen"));return {ok:true}},"test@example.invalid");assert.equal(response.status,200);assert.deepEqual(await response.json(),{ok:true});assert.equal(calls,1);});
+test("unconfigured, rejected and thrown provider failures cannot become success",async()=>{for(const reason of ["email_not_configured","send_failed"]){const response=await handleSchoolEnquiry(request(valid),async()=>({ok:false,reason}),"test@example.invalid");assert.equal(response.status,reason==="email_not_configured"?503:502);assert.equal((await response.json()).ok,false);}const response=await handleSchoolEnquiry(request(valid),async()=>{throw Error("network")},"test@example.invalid");assert.equal(response.status,502);});

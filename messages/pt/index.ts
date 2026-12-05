@@ -1,3 +1,4 @@
+import publicPages from "./publicPages.json";
 import en from "../en/index";
 
 import common from "./common.json";
@@ -104,6 +105,7 @@ const ptMessages = {
   ...nav,
   ...topNav,
   ...publicSite,
+  ...publicPages,
   ...parentsLanding,
   ...studentsLanding,
   ...modes,

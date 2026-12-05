@@ -1,0 +1,251 @@
+{
+  "nb": {
+    "dinosaurs": {
+      "short": {
+        "title": "På sporet av dinosaurer",
+        "paragraphs": [
+          "En dinosaur går ved en elv. Den har en lang hals. Den spiser blader fra et tre.",
+          "Ved elven ligger et lite egg. Dinosauren stopper og ser på egget."
+        ],
+        "questions": [
+          "Hvor går dinosauren?",
+          "Hva spiser den?",
+          "Hva tror du er inni egget?"
+        ]
+      },
+      "long": {
+        "title": "Et spor fra en annen tid",
+        "paragraphs": [
+          "På museet oppdager Mio et stort fotspor i en stein. Det er mye større enn en menneskefot. Guiden forteller at sporet ble laget av en dinosaur for svært lenge siden.",
+          "Mio ser nøye på de tre tærne. Et fotspor kan fortelle noe om dyret som laget det. Flere spor etter hverandre kan også vise hvilken vei dyret gikk.",
+          "Hjemme lager Mio og pappa sine egne spor i våt sand. De prøver å gjette hvem som har laget hvert spor, før de lager et lite dinosaurmuseum på kjøkkenbordet."
+        ],
+        "questions": [
+          "Hva oppdager Mio på museet?",
+          "Hva kan flere fotspor fortelle oss?",
+          "Hvordan ville du laget ditt eget dinosaurmuseum?"
+        ]
+      }
+    },
+    "football": {
+      "short": {
+        "title": "En pasning til Noor",
+        "paragraphs": [
+          "Noor har en ball. Hun spiller med vennen sin. Noor sparker ballen bort til vennen.",
+          "Vennen sender ballen tilbake. De ler og prøver en gang til."
+        ],
+        "questions": [
+          "Hva har Noor?",
+          "Hvem spiller hun med?",
+          "Hva liker du å øve på sammen med noen?"
+        ]
+      },
+      "long": {
+        "title": "Laget finner en løsning",
+        "paragraphs": [
+          "Noor og vennene hennes vil spille fotball i parken. De har en ball, men ingen mål. Først tror de at de må gå hjem igjen.",
+          "Så får Noor en idé. De legger to jakker på bakken som stolper. På den andre siden bruker de to sekker. Nå har begge lagene et mål.",
+          "Etter kampen snakker de om den fineste pasningen. Det var den som gjorde at en venn fikk være med på spillet. Noor smiler. Alle fikk prøve, og alle vil spille igjen."
+        ],
+        "questions": [
+          "Hvilket problem må vennene løse?",
+          "Hva bruker de for å lage mål?",
+          "Hvordan kan dere sørge for at alle får være med i en lek?"
+        ]
+      }
+    },
+    "space": {
+      "short": {
+        "title": "En rakett av papp",
+        "paragraphs": [
+          "Lea lager en rakett. Hun bruker en eske og litt papir. Raketten får et lite vindu.",
+          "Lea ser ut av vinduet. Hun later som hun reiser til månen."
+        ],
+        "questions": [
+          "Hva lager Lea?",
+          "Hva bruker hun?",
+          "Hvor ville du reist med en liksomrakett?"
+        ]
+      },
+      "long": {
+        "title": "En reise fra stua",
+        "paragraphs": [
+          "Lea er nysgjerrig på verdensrommet. En kveld bygger hun og mamma en rakett av en stor pappeske. De tegner knapper og lager et kart over reisen.",
+          "Før avreise må de pakke. Lea velger vann, mat og en notatbok til alle oppdagelsene. Mamma spør hva de trenger for å kunne puste i verdensrommet. Det spørsmålet vil de undersøke sammen.",
+          "Raketten blir stående i stua, men fantasien tar dem langt av gårde. Etterpå tegner Lea det hun tror hun ville sett fra vinduet på en ekte romreise."
+        ],
+        "questions": [
+          "Hvordan lager Lea og mamma raketten?",
+          "Hvilket spørsmål vil de undersøke?",
+          "Hva ville du tatt med på en romreise, og hvorfor?"
+        ]
+      }
+    }
+  },
+  "en": {
+    "dinosaurs": {
+      "short": {
+        "title": "Following dinosaur tracks",
+        "paragraphs": [
+          "A dinosaur walks by a river. It has a long neck. It eats leaves from a tree.",
+          "A little egg lies by the river. The dinosaur stops and looks at the egg."
+        ],
+        "questions": [
+          "Where does the dinosaur walk?",
+          "What does it eat?",
+          "What do you think is inside the egg?"
+        ]
+      },
+      "long": {
+        "title": "A footprint from another time",
+        "paragraphs": [
+          "At the museum, Mio discovers a large footprint in a rock. It is much bigger than a human foot. The guide explains that a dinosaur made it a very long time ago.",
+          "Mio looks carefully at the three toes. A footprint can tell us something about the animal that made it. Several tracks in a row can also show which way the animal walked.",
+          "At home, Mio and Dad make their own tracks in wet sand. They try to guess who made each one, before building a little dinosaur museum on the kitchen table."
+        ],
+        "questions": [
+          "What does Mio discover at the museum?",
+          "What can several footprints tell us?",
+          "How would you make your own dinosaur museum?"
+        ]
+      }
+    },
+    "football": {
+      "short": {
+        "title": "A pass to Noor",
+        "paragraphs": [
+          "Noor has a ball. She plays with her friend. Noor kicks the ball to her friend.",
+          "Her friend passes it back. They laugh and try again."
+        ],
+        "questions": [
+          "What does Noor have?",
+          "Who does she play with?",
+          "What do you like practising with someone else?"
+        ]
+      },
+      "long": {
+        "title": "The team finds a solution",
+        "paragraphs": [
+          "Noor and her friends want to play football in the park. They have a ball, but no goals. At first, they think they will have to go home.",
+          "Then Noor has an idea. They put two jackets on the ground as goalposts. At the other end, they use two bags. Now both teams have a goal.",
+          "After the match, they talk about the best pass. It was the one that helped a friend join in. Noor smiles. Everyone had a go, and everyone wants to play again."
+        ],
+        "questions": [
+          "What problem do the friends need to solve?",
+          "What do they use to make goals?",
+          "How can you make sure everyone gets to join in a game?"
+        ]
+      }
+    },
+    "space": {
+      "short": {
+        "title": "A cardboard rocket",
+        "paragraphs": [
+          "Lea makes a rocket. She uses a box and some paper. The rocket has a little window.",
+          "Lea looks out of the window. She pretends to travel to the Moon."
+        ],
+        "questions": [
+          "What does Lea make?",
+          "What does she use?",
+          "Where would you go in a pretend rocket?"
+        ]
+      },
+      "long": {
+        "title": "A journey from the living room",
+        "paragraphs": [
+          "Lea is curious about space. One evening, she and Mum build a rocket from a big cardboard box. They draw buttons and make a map of their journey.",
+          "Before leaving, they need to pack. Lea chooses water, food and a notebook for all their discoveries. Mum asks what they would need to breathe in space. They decide to explore that question together.",
+          "The rocket stays in the living room, but their imagination takes them far away. Afterwards, Lea draws what she thinks she would see through the window on a real space journey."
+        ],
+        "questions": [
+          "How do Lea and Mum make the rocket?",
+          "What question do they want to explore?",
+          "What would you take on a space journey, and why?"
+        ]
+      }
+    }
+  },
+  "pt": {
+    "dinosaurs": {
+      "short": {
+        "title": "Seguindo pegadas de dinossauros",
+        "paragraphs": [
+          "Um dinossauro anda perto de um rio. Ele tem um pescoço comprido. Ele come folhas de uma árvore.",
+          "Há um pequeno ovo perto do rio. O dinossauro para e olha para o ovo."
+        ],
+        "questions": [
+          "Onde o dinossauro anda?",
+          "O que ele come?",
+          "O que você acha que tem dentro do ovo?"
+        ]
+      },
+      "long": {
+        "title": "Uma pegada de outro tempo",
+        "paragraphs": [
+          "No museu, Mio descobre uma grande pegada em uma pedra. Ela é muito maior do que um pé humano. A guia explica que um dinossauro fez aquela pegada há muito tempo.",
+          "Mio observa com atenção os três dedos. Uma pegada pode contar algo sobre o animal que a fez. Várias pegadas em sequência também podem mostrar em que direção o animal andava.",
+          "Em casa, Mio e o pai fazem suas próprias pegadas na areia molhada. Eles tentam adivinhar quem fez cada uma e depois montam um pequeno museu de dinossauros na mesa da cozinha."
+        ],
+        "questions": [
+          "O que Mio descobre no museu?",
+          "O que várias pegadas podem nos contar?",
+          "Como você montaria seu próprio museu de dinossauros?"
+        ]
+      }
+    },
+    "football": {
+      "short": {
+        "title": "Um passe para Noor",
+        "paragraphs": [
+          "Noor tem uma bola. Ela joga com uma amiga. Noor chuta a bola para a amiga.",
+          "A amiga devolve a bola. Elas riem e tentam mais uma vez."
+        ],
+        "questions": [
+          "O que Noor tem?",
+          "Com quem ela joga?",
+          "O que você gosta de praticar com outra pessoa?"
+        ]
+      },
+      "long": {
+        "title": "O time encontra uma solução",
+        "paragraphs": [
+          "Noor e os amigos querem jogar futebol no parque. Eles têm uma bola, mas não há traves. No início, pensam que terão de voltar para casa.",
+          "Então Noor tem uma ideia. Eles colocam duas jaquetas no chão para marcar um gol. Do outro lado, usam duas mochilas. Agora os dois times têm um gol.",
+          "Depois da partida, eles conversam sobre o melhor passe. Foi aquele que ajudou uma amiga a participar. Noor sorri. Todos tiveram a chance de jogar e todos querem jogar de novo."
+        ],
+        "questions": [
+          "Que problema os amigos precisam resolver?",
+          "O que eles usam para fazer os gols?",
+          "Como vocês podem garantir que todos participem de uma brincadeira?"
+        ]
+      }
+    },
+    "space": {
+      "short": {
+        "title": "Um foguete de papelão",
+        "paragraphs": [
+          "Lea faz um foguete. Ela usa uma caixa e um pouco de papel. O foguete tem uma pequena janela.",
+          "Lea olha pela janela. Ela faz de conta que viaja para a Lua."
+        ],
+        "questions": [
+          "O que Lea faz?",
+          "O que ela usa?",
+          "Para onde você viajaria em um foguete de faz de conta?"
+        ]
+      },
+      "long": {
+        "title": "Uma viagem que começa na sala",
+        "paragraphs": [
+          "Lea tem curiosidade sobre o espaço. Uma noite, ela e a mãe constroem um foguete com uma grande caixa de papelão. Elas desenham botões e fazem um mapa da viagem.",
+          "Antes de partir, precisam arrumar a bagagem. Lea escolhe água, comida e um caderno para registrar as descobertas. A mãe pergunta do que elas precisariam para respirar no espaço. Elas decidem investigar essa pergunta juntas.",
+          "O foguete fica na sala, mas a imaginação as leva para bem longe. Depois, Lea desenha o que imagina que veria pela janela em uma viagem espacial de verdade."
+        ],
+        "questions": [
+          "Como Lea e a mãe constroem o foguete?",
+          "Que pergunta elas querem investigar?",
+          "O que você levaria em uma viagem espacial e por quê?"
+        ]
+      }
+    }
+  }
+}
