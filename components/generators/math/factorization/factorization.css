@@ -26,6 +26,27 @@
 .factor-tree-paper-space { height: 70px; }
 .factorization-key > .factorization-key-item { display: block; padding: 14px 0; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; break-inside: avoid; }
 .factorization-key-item p { margin-top: 10px; }
+@media screen {
+  .factorization-sheet .factorization-task.length-marked { padding: 20px; }
+  .factorization-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .factorization-sheet .factorization-partial { color: #92400e; }
+  .factorization-sheet .factorization-task [data-field-status="correct"] input, .factorization-sheet input[data-field-status="correct"] { border-color: #34d399; background: #ecfdf5; }
+  .factorization-sheet .factorization-task [data-field-status="wrong"] input, .factorization-sheet input[data-field-status="wrong"] { border-color: #ef4444; background: #fef2f2; }
+  .factorization-sheet .factorization-task [data-field-status="partial"] input, .factorization-sheet .factorization-task [data-field-status="unanswered"] input, .factorization-sheet input[data-field-status="partial"], .factorization-sheet input[data-field-status="unanswered"] { border-color: #fbbf24; background: #fffbeb; }
+  .factorization-sheet [data-field-status="correct"] small { color: #047857; }
+  .factorization-sheet [data-field-status="wrong"] small { color: #b42318; }
+  .factorization-sheet [data-field-status="partial"] small, .factorization-sheet [data-field-status="unanswered"] small { color: #92400e; }
+  .factor-pair-row { flex-wrap: wrap; }
+  .factor-pair-row small { flex-basis: 100%; margin-left: 30px; font-size: 14px; line-height: 1.5; }
+  .factor-tree-field small { flex-basis: 100%; font-size: 14px; line-height: 1.5; }
+  .factor-tree-diagram [data-node-status="correct"] circle { stroke: #047857; fill: #ecfdf5; }
+  .factor-tree-diagram [data-node-status="wrong"] circle { stroke: #b42318; fill: #fef2f2; }
+  .factor-tree-diagram [data-node-status="partial"] circle, .factor-tree-diagram [data-node-status="unanswered"] circle { stroke: #b45309; fill: #fffbeb; }
+  .factorization-sheet .factorization-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .factorization-sheet .factorization-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 620px) { .factor-pairs, .factorization-answer { margin-left: 0; } .factor-pair-row { gap: 7px; } .factor-pair-row input, .factor-pair-blank { width: 65px; } }
 @media print {
   .factorization-sheet .length-brand { margin-bottom: 2mm; }

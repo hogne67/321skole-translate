@@ -34,3 +34,9 @@
   .number-line-key > div { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2mm 4mm; }
   .number-line-key p { font-size: 9pt; line-height: 1.3; }
 }
+
+@media screen {
+  .number-line-sheet .number-line-task.length-marked { padding: 14px; }
+  .number-line-sheet .length-status-wrong .number-line-selection { color: #dc2626; }
+  .number-line-sheet .number-line-correction { color: #047857; }
+}

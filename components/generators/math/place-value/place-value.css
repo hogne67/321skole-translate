@@ -19,6 +19,19 @@
 .place-value-hint { color: #475569; font-size: 12px; line-height: 1.6; margin-bottom: 10px; }
 .place-value-table-scroll:focus-visible, .place-value-table input:focus-visible, .place-value-answer input:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
 .place-value-key > .place-value-key-item { display: block; padding: 12px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; break-inside: avoid; overflow-wrap: anywhere; }
+@media screen {
+  .place-value-sheet .place-value-task.length-marked { padding: 20px; }
+  .place-value-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .place-value-sheet .place-value-partial { color: #92400e; }
+  .place-value-sheet .place-value-task .place-value-table input { border: 0; background: white; color: #0f172a; }
+  .place-value-sheet .place-value-answer [data-field-status="correct"] { border-color: #34d399; background: #ecfdf5; }
+  .place-value-sheet .place-value-answer [data-field-status="wrong"] { border-color: #ef4444; background: #fef2f2; }
+  .place-value-sheet .place-value-answer [data-field-status="partial"], .place-value-sheet .place-value-answer [data-field-status="unanswered"] { border-color: #fbbf24; background: #fffbeb; }
+  .place-value-sheet .place-value-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .place-value-sheet .place-value-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 620px) { .place-value-table { min-width: 360px; } .place-value-heading strong { font-size: 14px; } .place-value-answer { margin-left: 0; } }
 @media print {
   .place-value-sheet { --place-value-task-height: 11.5mm; --place-value-first-gap: .75mm; --place-value-next-gap: 1.5mm; }
