@@ -16,6 +16,22 @@
 .word-problems-hint { margin: 10px 0 0 30px; }
 .word-problems-key > .word-problems-key-item { display: block; padding: 12px 0; border-bottom: 1px solid #e2e8f0; break-inside: avoid; }
 .word-problems-key-item p { margin: 5px 0; }
+@media screen {
+  .word-problems-sheet .word-problems-task.length-marked { padding: 20px; }
+  .word-problems-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .word-problems-sheet .word-problems-partial { color: #92400e; }
+  .word-problems-sheet .word-problems-task [data-field-status="correct"] :is(input, select) { border-color: #34d399; background: #ecfdf5; }
+  .word-problems-sheet .word-problems-task [data-field-status="wrong"] :is(input, select) { border-color: #ef4444; background: #fef2f2; }
+  .word-problems-sheet .word-problems-task [data-field-status="unanswered"] :is(input, select) { border-color: #fbbf24; background: #fffbeb; }
+  .word-problems-sheet [data-field-status="correct"] small { color: #047857; }
+  .word-problems-sheet [data-field-status="wrong"] small { color: #b42318; }
+  .word-problems-sheet [data-field-status="unanswered"] small { color: #92400e; }
+  .word-problems-answer small { font-size: 14px; line-height: 1.5; }
+  .word-problems-sheet .word-problems-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .word-problems-sheet .word-problems-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media print {
   .word-problems-sheet .word-problems-tasks { gap: .75mm; }
   .word-problems-task { padding: 1mm 0; }

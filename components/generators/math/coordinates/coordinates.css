@@ -22,6 +22,27 @@
 .coordinates-key > div { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .coordinates-key-item { break-inside: avoid; }
 .coordinates-key .coordinates-graphic { max-width: 290px; }
+@media screen {
+  .coordinates-sheet .coordinates-task.length-marked { padding: 18px; }
+  .coordinates-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .coordinates-sheet .coordinates-partial { color: #92400e; }
+  .coordinates-sheet .coordinates-task [data-coordinate-status="correct"] input { border-color: #34d399; background: #ecfdf5; }
+  .coordinates-sheet .coordinates-task [data-coordinate-status="wrong"] input { border-color: #ef4444; background: #fef2f2; }
+  .coordinates-sheet .coordinates-task [data-coordinate-status="unanswered"] input { border-color: #fbbf24; background: #fffbeb; }
+  .coordinates-field { display: inline-flex; flex-direction: column; gap: 4px; width: 65px; }
+  .coordinates-field input { width: 100%; }
+  .coordinates-field small { display: block; font-size: 12px; line-height: 1.4; text-align: center; overflow-wrap: anywhere; }
+  .coordinates-answer-row, .coordinates-coordinate { align-items: flex-start; }
+  .coordinates-answer-row > strong, .coordinates-answer-row > span { line-height: 34px; }
+  .coordinates-sheet [data-coordinate-status="correct"], .coordinates-sheet [data-point-status="correct"], .coordinates-sheet [data-edge-status="correct"], .coordinates-sheet .coordinates-expected-point, .coordinates-grid-feedback { color: #047857; }
+  .coordinates-sheet [data-coordinate-status="wrong"], .coordinates-sheet [data-point-status="wrong"], .coordinates-sheet [data-edge-status="wrong"] { color: #b42318; }
+  .coordinates-sheet [data-coordinate-status="unanswered"] { color: #92400e; }
+  .coordinates-grid-feedback { font-size: 14px; text-align: center; }
+  .coordinates-sheet .coordinates-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .coordinates-sheet .coordinates-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 500px) { .coordinates-key > div { grid-template-columns: minmax(0, 1fr); } .coordinates-heading { font-size: 13px; } }
 @media print {
   .coordinates-sheet .length-brand { margin-bottom: 2mm; }
