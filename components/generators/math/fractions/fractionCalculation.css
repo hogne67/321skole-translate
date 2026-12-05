@@ -30,3 +30,15 @@
   .fraction-calculation .fraction-answer-key > .grid > div { gap: 1.5mm; padding-bottom: 1mm; }
   .fraction-calculation .fraction-answer-key [aria-label] { min-width: 6mm; font-size: 10pt; }
 }
+
+@media screen {
+  .fraction-calculation .fraction-calculation-marked { border: 2px solid; border-radius: 14px; padding: 12px; }
+  .fraction-calculation .fraction-calculation-correct { border-color: #34d399; background: #ecfdf5; }
+  .fraction-calculation .fraction-calculation-wrong { border-color: #f87171; background: #fef2f2; }
+  .fraction-calculation .fraction-calculation-partial { border-color: #fbbf24; background: #fffbeb; }
+  .fraction-calculation .fraction-calculation-unanswered { border-color: #cbd5e1; background: #f8fafc; }
+  .fraction-calculation .fraction-calculation-wrong .fraction-calculation-input { border-color: #ef4444; background: #fef2f2; }
+  .fraction-calculation .fraction-calculation-partial .fraction-calculation-input { border-color: #d97706; background: #fffbeb; }
+  .fraction-calculation .fraction-calculation-feedback { margin: 10px 0 0 27px; font-size: 16px; }
+  .fraction-calculation .fraction-calculation-summary { outline-offset: 4px; }
+}

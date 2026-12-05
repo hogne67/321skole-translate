@@ -266,7 +266,7 @@ function taskStatusClass(
 } {
   if (status === "correct") {
     return {
-      border: "border-emerald-300",
+      border: "border-emerald-400 bg-emerald-50/40",
       badge: "border-emerald-200 bg-emerald-50 text-emerald-900",
       label: "correct",
     };
@@ -274,7 +274,7 @@ function taskStatusClass(
 
   if (status === "partial") {
     return {
-      border: "border-amber-300",
+      border: "border-amber-400 bg-amber-50/50",
       badge: "border-amber-200 bg-amber-50 text-amber-900",
       label: "partial",
     };
@@ -282,7 +282,7 @@ function taskStatusClass(
 
   if (status === "wrong") {
     return {
-      border: "border-red-300",
+      border: "border-red-400 bg-red-50/50",
       badge: "border-red-200 bg-red-50 text-red-900",
       label: "wrong",
     };
@@ -315,7 +315,7 @@ function InlineBadge({
   const cls = fieldStateClass(state);
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${cls.badge}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-sm font-semibold ${cls.badge}`}
     >
       {statusText(cls.label, t)}
     </span>
@@ -332,7 +332,7 @@ function TaskBadge({
   const cls = taskStatusClass(status);
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${cls.badge}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-sm font-semibold ${cls.badge}`}
     >
       {statusText(cls.label, t)}
     </span>
@@ -340,15 +340,17 @@ function TaskBadge({
 }
 
 function FeedbackLine({
+  id,
   state,
   expected,
   t,
 }: {
+  id: string;
   state: boolean | null | undefined;
   expected?: unknown;
   t: TFn;
 }) {
-  if (state === null || state === undefined) return null;
+  if (state === undefined) return null;
 
   const expectedText =
     typeof expected === "string"
@@ -358,9 +360,9 @@ function FeedbackLine({
         : "";
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+    <div id={id} className="mt-2 flex flex-wrap items-center gap-2 text-sm">
       <InlineBadge state={state} t={t} />
-      {state === false && expectedText ? (
+      {state !== true && expectedText ? (
         <span className="text-slate-600">
           {getAnswerLabel(t)}: {expectedText}
         </span>
@@ -417,6 +419,8 @@ function renderTaskInputs({
         <input
           type="text"
           id={`${inputIdPrefix}-shape`}
+            aria-invalid={showInlineFeedback && shapePart?.isCorrect === false ? true : undefined}
+            aria-describedby={showInlineFeedback && shapePart ? `${inputIdPrefix}-shape-feedback` : undefined}
           aria-label={fieldLabel(getShapeNameLabel(t))}
           value={answer.shapeName ?? ""}
           disabled={readOnly}
@@ -431,7 +435,7 @@ function renderTaskInputs({
             }`}
         />
         {showInlineFeedback ? (
-          <FeedbackLine state={shapePart?.isCorrect} expected={shapePart?.expected} t={t} />
+          <FeedbackLine id={`${inputIdPrefix}-shape-feedback`} state={shapePart?.isCorrect} expected={shapePart?.expected} t={t} />
         ) : null}
       </div>
     );
@@ -449,6 +453,8 @@ function renderTaskInputs({
             type="text"
             inputMode="decimal"
             id={`${inputIdPrefix}-perimeter`}
+            aria-invalid={showInlineFeedback && perimeterPart?.isCorrect === false ? true : undefined}
+            aria-describedby={showInlineFeedback && perimeterPart ? `${inputIdPrefix}-perimeter-feedback` : undefined}
             aria-label={fieldLabel(getPerimeterAnswerLabel(t), "cm")}
             value={getPerimeterInputValue(answer)}
             disabled={readOnly}
@@ -467,7 +473,7 @@ function renderTaskInputs({
           <span className="shrink-0 text-sm font-medium text-slate-600">cm</span>
         </div>
         {showInlineFeedback ? (
-          <FeedbackLine state={perimeterPart?.isCorrect} expected={perimeterPart?.expected} t={t} />
+          <FeedbackLine id={`${inputIdPrefix}-perimeter-feedback`} state={perimeterPart?.isCorrect} expected={perimeterPart?.expected} t={t} />
         ) : null}
       </div>
     );
@@ -485,6 +491,8 @@ function renderTaskInputs({
             type="text"
             inputMode="decimal"
             id={`${inputIdPrefix}-area`}
+            aria-invalid={showInlineFeedback && areaPart?.isCorrect === false ? true : undefined}
+            aria-describedby={showInlineFeedback && areaPart ? `${inputIdPrefix}-area-feedback` : undefined}
             aria-label={fieldLabel(getAreaAnswerLabel(t), "cm²")}
             value={getAreaInputValue(answer)}
             placeholder={getNumberOnlyHelp(t)}
@@ -503,7 +511,7 @@ function renderTaskInputs({
           <span className="shrink-0 text-sm font-medium text-slate-600">cm²</span>
         </div>
         {showInlineFeedback ? (
-          <FeedbackLine state={areaPart?.isCorrect} expected={areaPart?.expected} t={t} />
+          <FeedbackLine id={`${inputIdPrefix}-area-feedback`} state={areaPart?.isCorrect} expected={areaPart?.expected} t={t} />
         ) : null}
       </div>
     );
@@ -522,6 +530,8 @@ function renderTaskInputs({
         <input
           type="text"
           id={`${inputIdPrefix}-shape`}
+            aria-invalid={showInlineFeedback && shapePart?.isCorrect === false ? true : undefined}
+            aria-describedby={showInlineFeedback && shapePart ? `${inputIdPrefix}-shape-feedback` : undefined}
           aria-label={fieldLabel(getShapeNameLabel(t))}
           value={answer.shapeName ?? ""}
           disabled={readOnly}
@@ -536,7 +546,7 @@ function renderTaskInputs({
             }`}
         />
         {showInlineFeedback ? (
-          <FeedbackLine state={shapePart?.isCorrect} expected={shapePart?.expected} t={t} />
+          <FeedbackLine id={`${inputIdPrefix}-shape-feedback`} state={shapePart?.isCorrect} expected={shapePart?.expected} t={t} />
         ) : null}
       </div>
 
@@ -549,6 +559,8 @@ function renderTaskInputs({
             type="text"
             inputMode="decimal"
             id={`${inputIdPrefix}-perimeter`}
+            aria-invalid={showInlineFeedback && perimeterPart?.isCorrect === false ? true : undefined}
+            aria-describedby={showInlineFeedback && perimeterPart ? `${inputIdPrefix}-perimeter-feedback` : undefined}
             aria-label={fieldLabel(getPerimeterAnswerLabel(t), "cm")}
             value={getPerimeterInputValue(answer)}
             placeholder={getNumberOnlyHelp(t)}
@@ -567,7 +579,7 @@ function renderTaskInputs({
           <span className="shrink-0 text-sm font-medium text-slate-600">cm</span>
         </div>
         {showInlineFeedback ? (
-          <FeedbackLine state={perimeterPart?.isCorrect} expected={perimeterPart?.expected} t={t} />
+          <FeedbackLine id={`${inputIdPrefix}-perimeter-feedback`} state={perimeterPart?.isCorrect} expected={perimeterPart?.expected} t={t} />
         ) : null}
       </div>
 
@@ -580,6 +592,8 @@ function renderTaskInputs({
             type="text"
             inputMode="decimal"
             id={`${inputIdPrefix}-area`}
+            aria-invalid={showInlineFeedback && areaPart?.isCorrect === false ? true : undefined}
+            aria-describedby={showInlineFeedback && areaPart ? `${inputIdPrefix}-area-feedback` : undefined}
             aria-label={fieldLabel(getAreaAnswerLabel(t), "cm²")}
             disabled={readOnly}
             value={getAreaInputValue(answer)}
@@ -598,7 +612,7 @@ function renderTaskInputs({
           <span className="shrink-0 text-sm font-medium text-slate-600">cm²</span>
         </div>
         {showInlineFeedback ? (
-          <FeedbackLine state={areaPart?.isCorrect} expected={areaPart?.expected} t={t} />
+          <FeedbackLine id={`${inputIdPrefix}-area-feedback`} state={areaPart?.isCorrect} expected={areaPart?.expected} t={t} />
         ) : null}
       </div>
     </div>
@@ -772,12 +786,15 @@ export default function GeometryWorksheetPracticeView({
                 const answer = getTaskAnswer(answersByTaskId, task.id);
                 const result = showInlineFeedback ? getTaskResult(auto, task.id) : undefined;
                 const taskCls = taskStatusClass(result?.status);
+                const hasFeedback = showInlineFeedback && !!result;
 
                 return (
                   <article
                     key={task.id || String(idx)}
-                    className={`rounded-3xl border bg-white p-5 shadow-sm ${showInlineFeedback ? taskCls.border : "border-slate-200"
-                      }`}
+                    role="group"
+                    aria-label={`${idx + 1}. ${getGeometryTaskPrompt(task, worksheet.language)}${hasFeedback ? ` — ${statusText(taskCls.label, t)}` : ""}`}
+                    data-answer-status={hasFeedback ? taskCls.label : undefined}
+                    className={`rounded-3xl border-2 p-5 shadow-sm ${hasFeedback ? taskCls.border : "border-slate-200 bg-white"}`}
                   >
                     <div className="mb-4 flex items-start justify-between gap-3">
                       <div className="flex items-start gap-3">
@@ -791,7 +808,7 @@ export default function GeometryWorksheetPracticeView({
                         </div>
                       </div>
 
-                      {showInlineFeedback ? (
+                      {hasFeedback ? (
                         <TaskBadge status={result?.status} t={t} />
                       ) : null}
                     </div>

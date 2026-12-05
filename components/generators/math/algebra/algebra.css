@@ -20,6 +20,19 @@
 .algebra-readonly-help { display: none; }
 .algebra-answer-space { width: 85%; height: 34px; border-bottom: 1px dashed #94a3b8; }
 .algebra-sheet .algebra-key > div { display: block; padding: 10px 0; border-bottom: 1px solid #e2e8f0; break-inside: avoid; overflow-wrap: anywhere; }
+@media screen {
+  .algebra-sheet .algebra-task.length-marked { padding: 20px; }
+  .algebra-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .algebra-sheet .algebra-partial { color: #92400e; }
+  .algebra-sheet .length-status-correct input { border-color: #34d399; background: #ecfdf5; }
+  .algebra-sheet .length-status-wrong input { border-color: #ef4444; background: #fef2f2; }
+  .algebra-sheet .length-status-partial input, .algebra-sheet .length-status-unanswered input { border-color: #fbbf24; background: #fffbeb; }
+  .algebra-sheet .length-result p { margin: 6px 0 0; }
+  .algebra-sheet .algebra-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .algebra-sheet .algebra-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 620px) { .algebra-answer { margin-left: 0; } .algebra-sheet.length-paper .algebra-tasks, .algebra-sheet.length-paper .algebra-key { grid-template-columns: minmax(0, 1fr); } }
 @media print {
   .algebra-sheet .length-brand { margin-bottom: 2mm; }

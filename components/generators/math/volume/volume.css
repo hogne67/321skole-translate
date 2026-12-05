@@ -20,6 +20,22 @@
 .volume-key > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .volume-key > div > div { display: block; break-inside: avoid; }
 .volume-key p { font-size: 12px; margin: 5px 0; }
+@media screen {
+  .volume-sheet .volume-task.length-marked { padding: 20px; }
+  .volume-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .volume-sheet .volume-partial { color: #92400e; }
+  .volume-sheet .volume-task [data-field-status="correct"] :is(input, select) { border-color: #34d399; background: #ecfdf5; }
+  .volume-sheet .volume-task [data-field-status="wrong"] :is(input, select) { border-color: #ef4444; background: #fef2f2; }
+  .volume-sheet .volume-task [data-field-status="unanswered"] :is(input, select) { border-color: #fbbf24; background: #fffbeb; }
+  .volume-sheet [data-field-status="correct"] small { color: #047857; }
+  .volume-sheet [data-field-status="wrong"] small { color: #b42318; }
+  .volume-sheet [data-field-status="unanswered"] small { color: #92400e; }
+  .volume-answer small { font-size: 14px; line-height: 1.5; }
+  .volume-sheet .volume-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .volume-sheet .volume-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 700px) { .volume-sheet .volume-tasks, .volume-key > div { grid-template-columns: minmax(0, 1fr); } }
 @media print {
   .volume-sheet .length-brand { margin-bottom: 2mm; }

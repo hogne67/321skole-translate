@@ -94,7 +94,9 @@ test("calculation views retain half credit and whole-number answers across stude
   assert.equal(student(".fraction-answer-key").length, 0);
   assert.match(student.text(), /Delvis riktig: 1/);
   assert.match(student.text(), /Score: 42%/);
-  assert.match(student("article").first().text(), /Riktig verdi.*50%/);
+  assert.equal(student("article").first().attr("data-answer-status"), "partial");
+  assert.match(student("article").first().text(), /Riktig verdi/);
+  assert.match(student("article").first().text(), /50%/);
   const teacher = load(renderToStaticMarkup(<View worksheet={worksheet} variant="embedded" answersByTaskId={answers} readOnly showIdentityFields={false} />));
   assert.equal(teacher("fieldset[disabled]").length, 6);
   assert.equal(teacher("input").length, 12);
