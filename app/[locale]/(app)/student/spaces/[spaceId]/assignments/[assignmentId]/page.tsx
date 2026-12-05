@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [algebraFeedbackRequest, setAlgebraFeedbackRequest] = useState(0);
+  useEffect(() => setAlgebraFeedbackRequest(0), [assignmentId]);
   const [powersFeedbackRequest, setPowersFeedbackRequest] = useState(0);
   useEffect(() => setPowersFeedbackRequest(0), [assignmentId]);
   const [factorizationFeedbackRequest, setFactorizationFeedbackRequest] = useState(0);
@@ -2004,6 +2006,8 @@ export default function StudentAssignmentPage() {
           setFactorizationFeedbackRequest((request) => request + 1);
         } else if (isPowersAssignment && powersWorksheet) {
           setPowersFeedbackRequest((request) => request + 1);
+        } else if (isAlgebraAssignment && algebraWorksheet) {
+          setAlgebraFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2457,7 +2461,7 @@ export default function StudentAssignmentPage() {
         ) : null}
 
         {!isReadingTest && isAlgebraAssignment && algebraWorksheet ? (
-          <AlgebraWorksheetView worksheet={algebraWorksheet} answersByTaskId={answers}
+          <AlgebraWorksheetView worksheet={algebraWorksheet} answersByTaskId={answers} feedbackRequest={algebraFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
