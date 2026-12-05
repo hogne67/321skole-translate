@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [powersFeedbackRequest, setPowersFeedbackRequest] = useState(0);
+  useEffect(() => setPowersFeedbackRequest(0), [assignmentId]);
   const [factorizationFeedbackRequest, setFactorizationFeedbackRequest] = useState(0);
   useEffect(() => setFactorizationFeedbackRequest(0), [assignmentId]);
   const [placeValueFeedbackRequest, setPlaceValueFeedbackRequest] = useState(0);
@@ -2000,6 +2002,8 @@ export default function StudentAssignmentPage() {
           setPlaceValueFeedbackRequest((request) => request + 1);
         } else if (isFactorizationAssignment && factorizationWorksheet) {
           setFactorizationFeedbackRequest((request) => request + 1);
+        } else if (isPowersAssignment && powersWorksheet) {
+          setPowersFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2459,7 +2463,7 @@ export default function StudentAssignmentPage() {
         ) : null}
 
         {!isReadingTest && isPowersAssignment && powersWorksheet ? (
-          <PowersWorksheetView worksheet={powersWorksheet} answersByTaskId={answers}
+          <PowersWorksheetView worksheet={powersWorksheet} answersByTaskId={answers} feedbackRequest={powersFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
