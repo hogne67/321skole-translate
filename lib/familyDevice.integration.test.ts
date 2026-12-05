@@ -823,11 +823,19 @@ test("greeting history previews and opens only published greetings in the linked
     assert.equal(opened.status, 200);
     assert.match(opened.headers.get("cache-control") ?? "", /no-store/);
     const data = await opened.json();
-    assert.deepEqual(Object.keys(data).sort(), ["review", "unreadFeedbackRevision"]);
+    assert.deepEqual(Object.keys(data).sort(), ["greeting", "review", "unreadFeedbackRevision"]);
     assert.deepEqual(data.review, { comment: longComment, stars: 4 });
     assert.equal(typeof data.unreadFeedbackRevision, "string");
+    assert.deepEqual(data.greeting, { revision: data.unreadFeedbackRevision, reply: null });
     assert.equal((await feedbackRead.POST(request({ cookie, body: { revision: data.unreadFeedbackRevision } }), context(spaceId, "sent"))).status, 200);
-    assert.equal((await (await read("sent")).json()).unreadFeedbackRevision, null);
+    const alreadyRead = await (await read("sent")).json();
+    assert.equal(alreadyRead.unreadFeedbackRevision, null);
+    const reply = await feedbackReply.POST(request({
+        cookie, body: { revision: alreadyRead.greeting.revision, reply: "thanks" },
+    }), context(spaceId, "sent"));
+    assert.equal(reply.status, 200);
+    assert.deepEqual(await reply.json(), { reply: "thanks" });
+    assert.equal((await (await read("sent")).json()).greeting.reply, "thanks");
     assert.deepEqual((await (await read("stars")).json()).review, { stars: 3 });
 
     await lesson("sent").collection("parentReviews").doc("owner").update({ notifyChild: false });
@@ -896,17 +904,39 @@ test("archived family assignments keep only their sent greetings available to li
     assert.equal(opened.status, 200);
     assert.match(opened.headers.get("cache-control") ?? "", /no-store/);
     assert.deepEqual(await opened.json(), beforeArchive);
-    const revision = beforeArchive.unreadFeedbackRevision;
-    assert.equal((await feedbackReply.POST(request({ cookie, body: { revision, reply: "thanks" } }), details)).status, 404);
+    const revision = beforeArchive.greeting.revision;
+    assert.equal((await feedbackReply.POST(request({ cookie, body: { revision, reply: "together" } }), details)).status, 404);
+    const sendThanks = (session = cookie, currentRevision = revision) => feedbackReply.POST(request({
+        cookie: session, body: { revision: currentRevision, reply: "thanks" },
+    }), details);
+    assert.equal((await sendThanks(otherCookie)).status, 401);
+    assert.equal((await sendThanks(cookie, "1:1")).status, 409);
     assert.equal((await seen("1:1")).status, 409);
     assert.deepEqual(await (await parentStatus()).json(), { status: "waiting" });
     assert.equal((await seen(revision)).status, 200);
     assert.equal((await seen(revision)).status, 200);
     assert.deepEqual(await (await parentStatus()).json(), { status: "opened" });
     assert.equal((await deviceRoom(spaceId, cookie)).archivedGreetings?.find(({ id }) => id === "reading")?.unread, false);
+    const alreadyRead = await (await read("reading")).json();
+    assert.equal(alreadyRead.unreadFeedbackRevision, null);
+    assert.deepEqual(alreadyRead.greeting, { revision, reply: null });
+    const [firstReply, repeatedReply, readReceipt] = await Promise.all([sendThanks(), sendThanks(), seen(revision)]);
+    assert.equal(readReceipt.status, 200);
+    for (const result of [firstReply, repeatedReply]) {
+        assert.equal(result.status, 200);
+        assert.match(result.headers.get("cache-control") ?? "", /no-store/);
+        assert.deepEqual(await result.json(), { reply: "thanks" });
+    }
+    assert.deepEqual(await (await parentStatus()).json(), { status: "opened", reply: "thanks" });
+    assert.equal((await (await read("reading")).json()).greeting.reply, "thanks");
+    for (const bearer of ["other", "teacher"]) {
+        assert.equal((await greetingStatus.GET(request({ bearer }), details)).status, 403);
+    }
 
     await review("reading").update({ notifyChild: false });
     assert.equal((await read("reading")).status, 404);
+    assert.equal((await sendThanks()).status, 409);
+    assert.deepEqual(await (await parentStatus()).json(), { status: null });
     await lesson("legacy").delete();
     assert.equal((await read("legacy")).status, 404);
     assert.equal((await review("legacy").get()).exists, true);
@@ -914,6 +944,7 @@ test("archived family assignments keep only their sent greetings available to li
 
     await db.doc(`spaces/${spaceId}`).update({ kind: "school", schoolId: "demo-school" });
     assert.equal((await read("reading")).status, 401);
+    assert.equal((await sendThanks()).status, 401);
     assert.equal((await room.GET(request({ cookie }), context(spaceId))).status, 401);
 });
 

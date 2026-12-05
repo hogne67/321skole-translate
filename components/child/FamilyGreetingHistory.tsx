@@ -4,6 +4,7 @@ import { ChevronDown, History, Star } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { useChildRoomAccess } from "@/components/child/ChildRoomAccess";
+import FamilyGreetingReplyButtons from "@/components/child/FamilyGreetingReplyButtons";
 import { familyDeviceApi, type FamilyGreetingData, type FamilyGreetingSummary } from "@/lib/familyDevice";
 
 type OpenGreeting =
@@ -25,6 +26,7 @@ export default function FamilyGreetingHistory({ spaceId, greetings }: {
 
     if (access.mode !== "device" || greetings.length === 0) return null;
     const { refreshRoom } = access;
+    const assignmentsApi = familyDeviceApi(spaceId) + "/assignments/";
     const unreadCount = greetings.filter(({ unread }) => unread).length;
 
     function closeGreeting() {
@@ -37,7 +39,7 @@ export default function FamilyGreetingHistory({ spaceId, greetings }: {
         const controller = new AbortController();
         request.current = controller;
         const { signal } = controller;
-        const assignmentApi = familyDeviceApi(spaceId) + "/assignments/" + encodeURIComponent(id);
+        const assignmentApi = assignmentsApi + encodeURIComponent(id);
         setOpen({ id, status: "loading" });
         try {
             const response = await fetch(assignmentApi + "/greeting", { cache: "no-store", signal });
@@ -84,7 +86,9 @@ export default function FamilyGreetingHistory({ spaceId, greetings }: {
                     const detail = open?.id === id ? open : null;
                     const date = new Date(sentAt);
                     const contentId = panelId + "-" + encodeURIComponent(id);
-                    const review = detail?.status === "ready" ? detail.data.review : null;
+                    const data = detail?.status === "ready" ? detail.data : null;
+                    const review = data?.review;
+                    const greeting = data?.greeting;
                     const stars = Math.min(5, Math.max(0, Math.round(review?.stars ?? 0)));
                     return (
                         <li key={id} className="min-w-0 rounded-xl border border-amber-100 bg-white">
@@ -115,6 +119,17 @@ export default function FamilyGreetingHistory({ spaceId, greetings }: {
                                 ) : null}
                                 {review?.comment ? <p className="m-0 whitespace-pre-wrap break-words text-base leading-7 text-slate-900">{review.comment}</p> : null}
                                 {stars > 0 ? <p className="m-0 flex items-center gap-1.5 text-sm font-semibold text-amber-950"><Star aria-hidden="true" size={16} /> {t("stars", { count: stars })}</p> : null}
+                                {greeting ? (
+                                    <FamilyGreetingReplyButtons
+                                        key={greeting.revision}
+                                        path={assignmentsApi + encodeURIComponent(id) + "/feedback-reply"}
+                                        revision={greeting.revision}
+                                        reply={greeting.reply}
+                                        onRefresh={() => void openGreeting(id)}
+                                        onSent={refreshRoom}
+                                        thanksOnly
+                                    />
+                                ) : null}
                             </div>
                         </li>
                     );

@@ -82,6 +82,7 @@
     "reply": {
       "prompt": "Quer responder?",
       "thanks": "Valeu!",
+      "thanksButton": "Valeu",
       "together": "Podemos ver juntos?",
       "sending": "Enviando …",
       "sent": "Você respondeu “{reply}”",
