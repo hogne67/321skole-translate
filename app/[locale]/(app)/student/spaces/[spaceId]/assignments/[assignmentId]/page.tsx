@@ -434,6 +434,44 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [sequencesFeedbackRequest, setSequencesFeedbackRequest] = useState(0);
+  useEffect(() => setSequencesFeedbackRequest(0), [assignmentId]);
+  const [scaleFeedbackRequest, setScaleFeedbackRequest] = useState(0);
+  useEffect(() => setScaleFeedbackRequest(0), [assignmentId]);
+  const [pythagorasFeedbackRequest, setPythagorasFeedbackRequest] = useState(0);
+  useEffect(() => setPythagorasFeedbackRequest(0), [assignmentId]);
+  const [volumeFeedbackRequest, setVolumeFeedbackRequest] = useState(0);
+  useEffect(() => setVolumeFeedbackRequest(0), [assignmentId]);
+  const [algebraFeedbackRequest, setAlgebraFeedbackRequest] = useState(0);
+  useEffect(() => setAlgebraFeedbackRequest(0), [assignmentId]);
+  const [powersFeedbackRequest, setPowersFeedbackRequest] = useState(0);
+  useEffect(() => setPowersFeedbackRequest(0), [assignmentId]);
+  const [factorizationFeedbackRequest, setFactorizationFeedbackRequest] = useState(0);
+  useEffect(() => setFactorizationFeedbackRequest(0), [assignmentId]);
+  const [placeValueFeedbackRequest, setPlaceValueFeedbackRequest] = useState(0);
+  useEffect(() => setPlaceValueFeedbackRequest(0), [assignmentId]);
+  const [wordProblemsFeedbackRequest, setWordProblemsFeedbackRequest] = useState(0);
+  useEffect(() => setWordProblemsFeedbackRequest(0), [assignmentId]);
+  const [coordinatesFeedbackRequest, setCoordinatesFeedbackRequest] = useState(0);
+  useEffect(() => setCoordinatesFeedbackRequest(0), [assignmentId]);
+  const [statisticsFeedbackRequest, setStatisticsFeedbackRequest] = useState(0);
+  useEffect(() => setStatisticsFeedbackRequest(0), [assignmentId]);
+  const [clockFeedbackRequest, setClockFeedbackRequest] = useState(0);
+  useEffect(() => setClockFeedbackRequest(0), [assignmentId]);
+  const [numberLineFeedbackRequest, setNumberLineFeedbackRequest] = useState(0);
+  useEffect(() => setNumberLineFeedbackRequest(0), [assignmentId]);
+  const [equationFeedbackRequest, setEquationFeedbackRequest] = useState(0);
+  useEffect(() => setEquationFeedbackRequest(0), [assignmentId]);
+  const [percentageFeedbackRequest, setPercentageFeedbackRequest] = useState(0);
+  useEffect(() => setPercentageFeedbackRequest(0), [assignmentId]);
+  const [comparisonFeedbackRequest, setComparisonFeedbackRequest] = useState(0);
+  useEffect(() => setComparisonFeedbackRequest(0), [assignmentId]);
+  const [measurementFeedbackRequest, setMeasurementFeedbackRequest] = useState(0);
+  useEffect(() => setMeasurementFeedbackRequest(0), [assignmentId]);
+  const [fractionFeedbackRequest, setFractionFeedbackRequest] = useState(0);
+  useEffect(() => setFractionFeedbackRequest(0), [assignmentId]);
+  const [geometryFeedbackRequest, setGeometryFeedbackRequest] = useState(0);
+  useEffect(() => setGeometryFeedbackRequest(0), [assignmentId]);
   const [arithmeticFeedbackRequest, setArithmeticFeedbackRequest] = useState(0);
   useEffect(() => setArithmeticFeedbackRequest(0), [assignmentId]);
   const [submissionId, setSubmissionId] = useState<string | null>(null);
@@ -1948,6 +1986,44 @@ export default function StudentAssignmentPage() {
 
         if (isArithmeticAssignment && arithmeticWorksheet) {
           setArithmeticFeedbackRequest((request) => request + 1);
+        } else if (isGeometryAssignment && geometryWorksheet) {
+          setGeometryFeedbackRequest((request) => request + 1);
+        } else if (isFractionAssignment && fractionWorksheet) {
+          setFractionFeedbackRequest((request) => request + 1);
+        } else if (isLengthAssignment && lengthWorksheet) {
+          setMeasurementFeedbackRequest((request) => request + 1);
+        } else if (isComparisonAssignment && comparisonWorksheet) {
+          setComparisonFeedbackRequest((request) => request + 1);
+        } else if (isPercentageAssignment && percentageWorksheet) {
+          setPercentageFeedbackRequest((request) => request + 1);
+        } else if (isEquationAssignment && equationWorksheet) {
+          setEquationFeedbackRequest((request) => request + 1);
+        } else if (isNumberLineAssignment && numberLineWorksheet) {
+          setNumberLineFeedbackRequest((request) => request + 1);
+        } else if (isClockAssignment && clockWorksheet) {
+          setClockFeedbackRequest((request) => request + 1);
+        } else if (isStatisticsAssignment && statisticsWorksheet) {
+          setStatisticsFeedbackRequest((request) => request + 1);
+        } else if (isCoordinatesAssignment && coordinatesWorksheet) {
+          setCoordinatesFeedbackRequest((request) => request + 1);
+        } else if (isWordProblemsAssignment && wordProblemsWorksheet) {
+          setWordProblemsFeedbackRequest((request) => request + 1);
+        } else if (isPlaceValueAssignment && placeValueWorksheet) {
+          setPlaceValueFeedbackRequest((request) => request + 1);
+        } else if (isFactorizationAssignment && factorizationWorksheet) {
+          setFactorizationFeedbackRequest((request) => request + 1);
+        } else if (isPowersAssignment && powersWorksheet) {
+          setPowersFeedbackRequest((request) => request + 1);
+        } else if (isAlgebraAssignment && algebraWorksheet) {
+          setAlgebraFeedbackRequest((request) => request + 1);
+        } else if (isVolumeAssignment && volumeWorksheet) {
+          setVolumeFeedbackRequest((request) => request + 1);
+        } else if (isPythagorasAssignment && pythagorasWorksheet) {
+          setPythagorasFeedbackRequest((request) => request + 1);
+        } else if (isScaleAssignment && scaleWorksheet) {
+          setScaleFeedbackRequest((request) => request + 1);
+        } else if (isSequencesAssignment && sequencesWorksheet) {
+          setSequencesFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2291,6 +2367,7 @@ export default function StudentAssignmentPage() {
           lock={lock}
           isGeometryAssignment={isGeometryAssignment}
           showGeometryAutoTop={showGeometryAutoTop}
+          geometryFeedbackRequest={geometryFeedbackRequest}
           t={tString}
           tGeometry={tGeometryAny}
           translatedTeacherText={translatedTeacherText}
@@ -2347,6 +2424,8 @@ export default function StudentAssignmentPage() {
         {!isReadingTest && isGeometryAssignment && geometryWorksheet ? (
           <GeometryWorksheetPracticeView
             worksheet={geometryWorksheet}
+            auto={liveGeometryAuto}
+            showInlineFeedback={showGeometryAutoTop}
             answersByTaskId={normalizeGeometryAnswersByTaskId(answers)}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)}
             readOnly={lock || submitted}
@@ -2358,6 +2437,7 @@ export default function StudentAssignmentPage() {
         {!isReadingTest && isFractionAssignment && fractionWorksheet ? (
           <FractionWorksheetView
             worksheet={fractionWorksheet}
+            feedbackRequest={fractionFeedbackRequest}
             showAnswerKey={false}
             answersByTaskId={answers as Record<string, string>}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)}
@@ -2385,98 +2465,98 @@ export default function StudentAssignmentPage() {
         ) : null}
 
         {!isReadingTest && isEquationAssignment && equationWorksheet ? (
-          <EquationWorksheetView worksheet={equationWorksheet} answersByTaskId={answers}
+          <EquationWorksheetView worksheet={equationWorksheet} answersByTaskId={answers} feedbackRequest={equationFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isPercentageAssignment && percentageWorksheet ? (
-          <PercentageWorksheetView worksheet={percentageWorksheet} answersByTaskId={answers}
+          <PercentageWorksheetView worksheet={percentageWorksheet} answersByTaskId={answers} feedbackRequest={percentageFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isAlgebraAssignment && algebraWorksheet ? (
-          <AlgebraWorksheetView worksheet={algebraWorksheet} answersByTaskId={answers}
+          <AlgebraWorksheetView worksheet={algebraWorksheet} answersByTaskId={answers} feedbackRequest={algebraFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isPowersAssignment && powersWorksheet ? (
-          <PowersWorksheetView worksheet={powersWorksheet} answersByTaskId={answers}
+          <PowersWorksheetView worksheet={powersWorksheet} answersByTaskId={answers} feedbackRequest={powersFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isFactorizationAssignment && factorizationWorksheet ? (
-          <FactorizationWorksheetView worksheet={factorizationWorksheet} answersByTaskId={answers}
+          <FactorizationWorksheetView worksheet={factorizationWorksheet} answersByTaskId={answers} feedbackRequest={factorizationFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isPlaceValueAssignment && placeValueWorksheet ? (
-          <PlaceValueWorksheetView worksheet={placeValueWorksheet} answersByTaskId={answers}
+          <PlaceValueWorksheetView worksheet={placeValueWorksheet} answersByTaskId={answers} feedbackRequest={placeValueFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isWordProblemsAssignment && wordProblemsWorksheet ? (
-          <WordProblemsWorksheetView worksheet={wordProblemsWorksheet} answersByTaskId={answers}
+          <WordProblemsWorksheetView worksheet={wordProblemsWorksheet} answersByTaskId={answers} feedbackRequest={wordProblemsFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isVolumeAssignment && volumeWorksheet ? (
-          <VolumeWorksheetView worksheet={volumeWorksheet} answersByTaskId={answers}
+          <VolumeWorksheetView worksheet={volumeWorksheet} answersByTaskId={answers} feedbackRequest={volumeFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isPythagorasAssignment && pythagorasWorksheet ? (
-          <PythagorasWorksheetView worksheet={pythagorasWorksheet} answersByTaskId={answers}
+          <PythagorasWorksheetView worksheet={pythagorasWorksheet} answersByTaskId={answers} feedbackRequest={pythagorasFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isSequencesAssignment && sequencesWorksheet ? (
-          <SequencesWorksheetView worksheet={sequencesWorksheet} answersByTaskId={answers}
+          <SequencesWorksheetView worksheet={sequencesWorksheet} answersByTaskId={answers} feedbackRequest={sequencesFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isScaleAssignment && scaleWorksheet ? (
-          <ScaleWorksheetView worksheet={scaleWorksheet} answersByTaskId={answers}
+          <ScaleWorksheetView worksheet={scaleWorksheet} answersByTaskId={answers} feedbackRequest={scaleFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isCoordinatesAssignment && coordinatesWorksheet ? (
-          <CoordinatesWorksheetView worksheet={coordinatesWorksheet} answersByTaskId={answers}
+          <CoordinatesWorksheetView worksheet={coordinatesWorksheet} answersByTaskId={answers} feedbackRequest={coordinatesFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isStatisticsAssignment && statisticsWorksheet ? (
-          <StatisticsWorksheetView worksheet={statisticsWorksheet} answersByTaskId={answers}
+          <StatisticsWorksheetView worksheet={statisticsWorksheet} answersByTaskId={answers} feedbackRequest={statisticsFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isClockAssignment && clockWorksheet ? (
-          <ClockWorksheetView worksheet={clockWorksheet} answersByTaskId={answers}
+          <ClockWorksheetView worksheet={clockWorksheet} answersByTaskId={answers} feedbackRequest={clockFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isNumberLineAssignment && numberLineWorksheet ? (
-          <NumberLineWorksheetView worksheet={numberLineWorksheet} answersByTaskId={answers}
+          <NumberLineWorksheetView worksheet={numberLineWorksheet} answersByTaskId={answers} feedbackRequest={numberLineFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isComparisonAssignment && comparisonWorksheet ? (
-          <ComparisonWorksheetView worksheet={comparisonWorksheet} answersByTaskId={answers}
+          <ComparisonWorksheetView worksheet={comparisonWorksheet} answersByTaskId={answers} feedbackRequest={comparisonFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
 
         {!isReadingTest && isLengthAssignment && lengthWorksheet ? (
-          <LengthWorksheetView worksheet={lengthWorksheet} answersByTaskId={answers}
+          <LengthWorksheetView worksheet={lengthWorksheet} answersByTaskId={answers} feedbackRequest={measurementFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}

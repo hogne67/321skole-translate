@@ -19,6 +19,23 @@
 .powers-exponent-blank { width: 26px; height: 26px; border: 1px dashed #94a3b8; }
 .powers-answer-space { width: 80%; height: 30px; border-bottom: 1px dashed #94a3b8; }
 .powers-sheet .powers-key > div { display: block; padding: 10px 0; border-bottom: 1px solid #e2e8f0; break-inside: avoid; overflow-wrap: anywhere; }
+@media screen {
+  .powers-sheet .powers-task.length-marked { padding: 20px; }
+  .powers-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .powers-sheet .powers-partial { color: #92400e; }
+  .powers-sheet .powers-task [data-field-status="correct"] input, .powers-sheet input[data-field-status="correct"] { border-color: #34d399; background: #ecfdf5; }
+  .powers-sheet .powers-task [data-field-status="wrong"] input, .powers-sheet input[data-field-status="wrong"] { border-color: #ef4444; background: #fef2f2; }
+  .powers-sheet .powers-task [data-field-status="unanswered"] input, .powers-sheet input[data-field-status="unanswered"], .powers-sheet input[data-field-status="partial"] { border-color: #fbbf24; background: #fffbeb; }
+  .powers-power-answer small { font-size: 12px; line-height: 1.4; max-width: 80px; overflow-wrap: anywhere; }
+  .powers-sheet [data-field-status="correct"] small { color: #047857; }
+  .powers-sheet [data-field-status="wrong"] small { color: #b42318; }
+  .powers-sheet [data-field-status="unanswered"] small { color: #92400e; }
+  .powers-original-answer { margin: 12px 0 0 30px; overflow-wrap: anywhere; }
+  .powers-sheet .powers-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .powers-sheet .powers-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 620px) { .powers-answer { margin-left: 0; } }
 @media print {
   .powers-sheet .length-brand { margin-bottom: 2mm; }

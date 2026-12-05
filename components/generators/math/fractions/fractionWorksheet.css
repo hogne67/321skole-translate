@@ -71,3 +71,11 @@
   .fraction-visual-worksheet .fraction-answer-key .fraction-visual[data-visual="circle"] { width: 14mm !important; }
   .fraction-visual-worksheet .fraction-answer-key [aria-label] { font-size: 10pt; }
 }
+
+@media screen {
+  .fraction-visual-worksheet .fraction-feedback { border: 2px solid; border-radius: 16px; padding: 16px; }
+  .fraction-visual-worksheet .fraction-feedback-correct { border-color: #34d399; background: #ecfdf5; }
+  .fraction-visual-worksheet .fraction-feedback-wrong { border-color: #f87171; background: #fef2f2; }
+  .fraction-visual-worksheet .fraction-feedback-unanswered { border-color: #fbbf24; background: #fffbeb; }
+  .fraction-visual-worksheet .fraction-auto-summary { outline-offset: 4px; }
+}

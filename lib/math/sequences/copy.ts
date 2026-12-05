@@ -1,4 +1,5 @@
 const nb = {
+  teacherAssessed: "Tegningen vurderes av læreren.",
   title: "Tallrekker og mønstre", subtitle: "Utforsk tallrekker, finn regler og bygg videre på figurmønstre.",
   instructions: "Følg den oppgitte regeltypen og fyll inn feltene. Likeverdige brøker og desimaltall godtas. Bruk bokstaver og romertall som i rekken, men vanlige tall i regler. Tegn neste figur og skriv antall ruter.",
   taskType: "Oppgavetype", continue: "Fortsett rekken", missing: "Finn manglende ledd", rule: "Finn regelen", figures: "Voksende figurmønstre", mixed: "Blandet",
@@ -14,6 +15,7 @@ const nb = {
 };
 export type SequencesCopy = { [K in keyof typeof nb]: string };
 const en: SequencesCopy = {
+  teacherAssessed: "Your teacher assesses the drawing.",
   title: "Sequences and patterns", subtitle: "Explore sequences, find rules and extend growing shape patterns.",
   instructions: "Follow the stated rule type and fill in the fields. Equivalent fractions and decimals are accepted. Use letters or Roman numerals as in the sequence, but ordinary numbers in rules. Draw the next figure and count its squares.",
   taskType: "Problem type", continue: "Continue the sequence", missing: "Find missing terms", rule: "Find the rule", figures: "Growing shape patterns", mixed: "Mixed", level: "Level", steps: "1 – constant steps", multiply: "2 – multiplication and division", advanced: "3 – combined patterns",
@@ -26,6 +28,7 @@ const en: SequencesCopy = {
   checkNote: "Each answer field has equal weight within a problem. Your teacher assesses the drawing and explanation. Use a fraction such as 3/4 or a decimal. For letter and Roman numeral sequences, use the same notation as the sequence.",
 };
 const pt: SequencesCopy = {
+  teacherAssessed: "O professor avalia o desenho.",
   title: "Sequências e padrões", subtitle: "Explora sequências, encontra regras e continua padrões de figuras.",
   instructions: "Segue a regra indicada e preenche os espaços. São aceites frações e decimais equivalentes. Usa letras e números romanos como na sequência, mas números comuns nas regras. Desenha a figura seguinte e conta os quadrados.",
   taskType: "Tipo de exercício", continue: "Continuar a sequência", missing: "Encontrar termos em falta", rule: "Encontrar a regra", figures: "Padrões de figuras", mixed: "Misto", level: "Nível", steps: "1 – saltos constantes", multiply: "2 – multiplicação e divisão", advanced: "3 – padrões compostos",

@@ -26,6 +26,24 @@
 .sequences-working{display:flex;align-items:end;gap:6px;font-size:11px;margin-top:9px;color:#475569;}.sequences-working>span:last-child{flex:1;border-bottom:1px solid #cbd5e1;height:7mm;}
 .sequences-sheet :is(input,textarea,button):focus-visible{outline:2px solid #0f766e;outline-offset:2px;}
 .sequences-key>div{grid-template-columns:repeat(2,minmax(0,1fr));}.sequences-key>div>div{display:block;break-inside:avoid;}.sequences-key p{font-size:12px;margin:5px 0;}
+@media screen {
+ .sequences-sheet .sequences-task.length-marked{padding:20px;}
+ .sequences-sheet .length-status-partial{border-color:#fbbf24;background:#fffbeb;}
+ .sequences-sheet .sequences-partial{color:#92400e;}
+ .sequences-sheet .sequences-task [data-field-status="correct"] input{border-color:#34d399;background:#ecfdf5;}
+ .sequences-sheet .sequences-task [data-field-status="wrong"] input{border-color:#ef4444;background:#fef2f2;}
+ .sequences-sheet .sequences-task [data-field-status="unanswered"] input{border-color:#fbbf24;background:#fffbeb;}
+ .sequences-sheet [data-field-status="correct"] small{color:#047857;}
+ .sequences-sheet [data-field-status="wrong"] small{color:#b42318;}
+ .sequences-sheet [data-field-status="unanswered"] small{color:#92400e;}
+ .sequences-sheet .length-marked .sequences-strip{align-items:start;}
+ .sequences-sheet .length-marked .sequences-given{margin-top:19px;}
+ .sequences-sheet .length-marked .sequences-slot input{border-style:solid;}
+ .sequences-slot small,.sequences-field small{font-size:11px;line-height:1.4;overflow-wrap:anywhere;}
+ .sequences-manual-note{display:block;color:#475569;font-size:11px;line-height:1.5;margin-top:5px;}
+ .sequences-sheet .sequences-summary-cards{grid-template-columns:repeat(5,minmax(0,1fr));}
+}
+@media screen and (max-width:620px){.sequences-sheet .sequences-summary-cards{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:700px){.sequences-sheet .sequences-tasks,.sequences-key>div{grid-template-columns:minmax(0,1fr);}}
 @media print{
  .sequences-sheet .length-brand{margin-bottom:2mm;}.sequences-sheet h2{font-size:14pt;line-height:1.2;margin:0 0 2mm;}

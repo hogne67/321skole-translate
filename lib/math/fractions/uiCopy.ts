@@ -13,6 +13,7 @@ const nb = {
   generateFailed: "Kunne ikke lage brøkarket.", saveFailed: "Kunne ikke lagre brøkarket.", shareFailed: "Kunne ikke dele brøkarket.", login: "Du må være logget inn for å lagre eller dele.", invalidRange: "Velg mellom 2 og 12 deler. Minste verdi kan ikke være større enn største.",
   selectSpace: "Velg Space", searchSpaces: "Søk etter navn eller kode", loadingSpaces: "Laster Spaces...", noSpaces: "Ingen Spaces funnet.", untitledSpace: "Space uten navn", close: "Lukk", code: "Kode", open: "Åpent", closed: "Lukket", shareHere: "Del hit",
   school: "skole", worksheet: "Arbeidsark", name: "Navn", date: "Dato", classLabel: "Klasse", answer: "Svar", task: "Oppgave", numerator: "Teller", denominator: "Nevner",
+  autoSummaryTitle: "Automatisk retting", wrong: "Feil", unanswered: "Ubesvart", score: "Poeng", correctAnswerLabel: "Riktig svar",
   shaded: "fargelagte deler", part: "Del", of: "av", marked: "Markert", answered: "Besvart", correct: "Riktig", tryAgain: "Ikke helt. Prøv igjen.", correctAnswer: "Ikke helt. Riktig svar er",
   shadePrompt: "Fargelegg", writePrompt: "Skriv brøken som er fargelagt.",
 };
@@ -31,6 +32,7 @@ const en: Copy = {
   generateFailed: "Could not create the worksheet.", saveFailed: "Could not save the worksheet.", shareFailed: "Could not share the worksheet.", login: "Sign in to save or share.", invalidRange: "Choose between 2 and 12 parts. The minimum cannot exceed the maximum.",
   selectSpace: "Select Space", searchSpaces: "Search by name or code", loadingSpaces: "Loading Spaces...", noSpaces: "No Spaces found.", untitledSpace: "Untitled Space", close: "Close", code: "Code", open: "Open", closed: "Closed", shareHere: "Share here",
   school: "school", worksheet: "Worksheet", name: "Name", date: "Date", classLabel: "Class", answer: "Answer", task: "Task", numerator: "Numerator", denominator: "Denominator",
+  autoSummaryTitle: "Automatic marking", wrong: "Wrong", unanswered: "Unanswered", score: "Score", correctAnswerLabel: "Correct answer",
   shaded: "shaded parts", part: "Part", of: "of", marked: "Marked", answered: "Answered", correct: "Correct", tryAgain: "Not quite. Try again.", correctAnswer: "Not quite. The correct answer is",
   shadePrompt: "Shade", writePrompt: "Write the fraction that is shaded.",
 };
@@ -47,6 +49,7 @@ const pt: Copy = {
   generateFailed: "Não foi possível criar a ficha.", saveFailed: "Não foi possível guardar a ficha.", shareFailed: "Não foi possível partilhar a ficha.", login: "Inicia sessão para guardar ou partilhar.", invalidRange: "Escolhe entre 2 e 12 partes. O mínimo não pode exceder o máximo.",
   selectSpace: "Seleciona um Space", searchSpaces: "Pesquisar por nome ou código", loadingSpaces: "A carregar Spaces...", noSpaces: "Nenhum Space encontrado.", untitledSpace: "Space sem nome", close: "Fechar", code: "Código", open: "Aberto", closed: "Fechado", shareHere: "Partilhar aqui",
   school: "escola", worksheet: "Ficha", name: "Nome", date: "Data", classLabel: "Turma", answer: "Resposta", task: "Tarefa", numerator: "Numerador", denominator: "Denominador",
+  autoSummaryTitle: "Correção automática", wrong: "Incorreto", unanswered: "Sem resposta", score: "Pontuação", correctAnswerLabel: "Resposta correta",
   shaded: "partes pintadas", part: "Parte", of: "de", marked: "Marcadas", answered: "Respondidas", correct: "Correto", tryAgain: "Ainda não. Tenta novamente.", correctAnswer: "Ainda não. A resposta correta é",
   shadePrompt: "Pinta", writePrompt: "Escreve a fração que está pintada.",
 };
