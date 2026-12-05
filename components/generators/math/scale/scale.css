@@ -26,6 +26,23 @@
 .scale-key > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .scale-key > div > div { display: block; break-inside: avoid; }
 .scale-key p { font-size: 12px; margin: 5px 0; }
+.scale-ratio-input .scale-ratio-part { display: flex; align-items: center; gap: 10px; min-width: 0; }
+@media screen {
+  .scale-sheet .scale-task.length-marked { padding: 20px; }
+  .scale-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .scale-sheet .scale-partial { color: #92400e; }
+  .scale-sheet .scale-task [data-field-status="correct"] :is(input, select) { border-color: #34d399; background: #ecfdf5; }
+  .scale-sheet .scale-task [data-field-status="wrong"] :is(input, select) { border-color: #ef4444; background: #fef2f2; }
+  .scale-sheet .scale-task :is([data-field-status="unanswered"], [data-field-status="partial"]) :is(input, select) { border-color: #fbbf24; background: #fffbeb; }
+  .scale-sheet [data-field-status="correct"] small { color: #047857; }
+  .scale-sheet [data-field-status="wrong"] small { color: #b42318; }
+  .scale-sheet :is([data-field-status="unanswered"], [data-field-status="partial"]) small { color: #92400e; }
+  .scale-answer small { font-size: 14px; line-height: 1.5; }
+  .scale-sheet .scale-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .scale-sheet .scale-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 700px) { .scale-sheet .scale-tasks, .scale-key > div { grid-template-columns: minmax(0, 1fr); } }
 @media print {
   .scale-sheet .length-brand { margin-bottom: 2mm; }
