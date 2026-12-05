@@ -1,16 +1,170 @@
 {
   "studentsLanding": {
     "metaTitle": "For learners and students | 321school",
-    "metaDescription": "Read, listen and practise at your own pace. Find activities from your teacher or explore your interests with 321school.",
-    "hero": { "eyebrow": "For learners and students", "titleStart": "Learn at your pace.", "titleEnd": "Find your next step.", "copy": "Read, listen and practise what you want to understand better. Work on activities from your teacher, or explore your interests through self study.", "start": "Find your way in", "demo": "Try an example", "imageAlt": "A student wearing headphones writes in a notebook beside a computer." },
-    "classroom": { "title": "Got activities from your teacher?", "copy": "Use the code, link or account your teacher has given you. Find your activities, keep working and submit when you are ready.", "code": "Use room and pupil codes", "account": "Log in with an account", "note": "Have a link from your school or teacher? Open it directly.", "detailsTitle": "Which way should I sign in?", "details": "With a room code and personal pupil code, use the code entry. Use your school's link if you have one. If your teacher asks you to use an account, sign in using the method chosen by your school or teacher." },
-    "selfStudy": { "title": "Learn because you want to.", "copy": "Choose a topic, language and level. Find activities in the library, or create your own for what you want to practise.", "action": "Get started with self study", "note": "Choose self study during account setup. For schoolwork, follow your school's sign-in and room access instructions.", "detailsTitle": "What can I do in self study?", "details": "Explore ready-made activities, create content around your interests and continue saved work. Choose the language and level and adapt the activity before using it. See pricing for content and capacity in each plan." },
-    "practice": { "title": "Try a little learning moment.", "copy": "Read the text. Open the word help if you like, and try the question. You can always read it again.", "textTitle": "A break by the river", "passage": "Sam has had a busy day. Now Sam walks along the river. The phone stays in a pocket. Sam stops by a bench and listens to the water. After a few minutes, Sam feels calmer.", "showHelp": "Show word help", "hideHelp": "Hide word help", "words": [ { "word": "busy", "meaning": "Having a lot to do." }, { "word": "along", "meaning": "Beside something, moving in the same direction." }, { "word": "calmer", "meaning": "More relaxed than before." } ], "question": "What does Sam do during the break?", "choices": ["Listens to the water", "Calls a friend", "Runs home"], "correct": "Yes! Sam stops by a bench and listens to the water.", "hint": "Look at the text again. What does Sam stop to do?", "reset": "Try again", "example": "Example", "note": "This is a demonstration. Your answer is not saved." },
-    "interests": { "title": "Your curiosity is a good place to begin.", "copy": "Practise something you enjoy, or find a new interest. Languages, maths and texts can open more doors.", "topics": ["Languages", "Nature", "Maths", "Everyday life"], "action": "Explore the library", "note": "The library's usual sign-in and access options apply." },
-    "session": { "title": "Pick up where you left off.", "copy": "Find saved work and see your next step. In a room, follow your teacher's activities and feedback.", "example": "Example steps in a learning session", "read": "Read and understand", "practise": "Try and think for yourself", "continue": "Look back and keep going", "action": "See a learning session", "dialogTitle": "Small steps to help you move forward", "dialogNote": "An example of a learning session. Activities and available support vary with the content and how you access it.", "steps": [ { "title": "Begin with what you want to understand", "text": "Open an activity from your teacher or find something you want to practise yourself. Take your time reading the instructions." }, { "title": "Use the support that helps you", "text": "Read again, listen or use word help where available. Try an answer and look back at the text whenever you need to." }, { "title": "Take the next step", "text": "Continue your saved work. In a room, you can submit to your teacher and use feedback to guide what you do next." } ], "openAccount": "Log in to my page" },
-    "support": { "title": "More ways to understand.", "copy": "Read, listen and take breaks. Language support and level adaptation offer more ways into a topic.", "detailsTitle": "Find a way of working that suits you", "details": "Try breaking a text into smaller parts, reading with someone or switching between text and audio. Use the support available in the activity and ask your teacher when you get stuck." },
-    "trust": { "title": "Clarity and safe use.", "copy": "Read about privacy, access and using 321school. Your teacher or school manages access to activities in their rooms.", "action": "Read about safe use", "parents": "Are you a parent or carer?" },
-    "closing": { "title": "What would you like to learn today?", "copy": "Choose the way in that fits what you want to do.", "classroom": "I have activities to do", "selfStudy": "I want to study on my own" },
-    "closeDialog": "Close window"
+    "metaDescription": "Learn languages, strengthen your reading and maths, follow your progress and experience achievement – wherever you start.",
+    "hero": {
+      "eyebrow": "For learners and students",
+      "titleStart": "Learn at your pace.",
+      "titleEnd": "Find your next step.",
+      "copy": "Read, listen and practise what you want to understand better. Work on activities from your teacher, or explore your interests through self study.",
+      "start": "Find your way in",
+      "demo": "Try an example",
+      "imageAlt": "A student wearing headphones writes in a notebook beside a computer."
+    },
+    "classroom": {
+      "title": "Got activities from your teacher?",
+      "copy": "Use the code, link or account your teacher has given you. Find your activities, keep working and submit when you are ready.",
+      "code": "Use room and pupil codes",
+      "account": "Log in with an account",
+      "note": "Have a link from your school or teacher? Open it directly.",
+      "detailsTitle": "Which way should I sign in?",
+      "details": "With a room code and personal pupil code, use the code entry. Use your school's link if you have one. If your teacher asks you to use an account, sign in using the method chosen by your school or teacher."
+    },
+    "selfStudy": {
+      "title": "Learn because you want to.",
+      "copy": "Choose a topic, language and level. Find activities in the library, or create your own for what you want to practise.",
+      "action": "Get started with self study",
+      "note": "Choose self study during account setup. For schoolwork, follow your school's sign-in and room access instructions.",
+      "detailsTitle": "What can I do in self study?",
+      "details": "Explore ready-made activities, create content around your interests and continue saved work. Choose the language and level and adapt the activity before using it. See pricing for content and capacity in each plan."
+    },
+    "practice": {
+      "title": "Try a little learning moment.",
+      "copy": "Read the text. Open the word help if you like, and try the question. You can always read it again.",
+      "textTitle": "A break by the river",
+      "passage": "Sam has had a busy day. Now Sam walks along the river. The phone stays in a pocket. Sam stops by a bench and listens to the water. After a few minutes, Sam feels calmer.",
+      "showHelp": "Show word help",
+      "hideHelp": "Hide word help",
+      "words": [
+        {
+          "word": "busy",
+          "meaning": "Having a lot to do."
+        },
+        {
+          "word": "along",
+          "meaning": "Beside something, moving in the same direction."
+        },
+        {
+          "word": "calmer",
+          "meaning": "More relaxed than before."
+        }
+      ],
+      "question": "What does Sam do during the break?",
+      "choices": [
+        "Listens to the water",
+        "Calls a friend",
+        "Runs home"
+      ],
+      "correct": "Yes! Sam stops by a bench and listens to the water.",
+      "hint": "Look at the text again. What does Sam stop to do?",
+      "reset": "Try again",
+      "example": "Example",
+      "note": "This is a demonstration. Your answer is not saved."
+    },
+    "interests": {
+      "title": "Your curiosity is a good place to begin.",
+      "copy": "Practise something you enjoy, or find a new interest. Languages, maths and texts can open more doors.",
+      "topics": [
+        "Languages",
+        "Nature",
+        "Maths",
+        "Everyday life"
+      ],
+      "action": "Explore the library",
+      "note": "The library's usual sign-in and access options apply."
+    },
+    "session": {
+      "title": "Pick up where you left off.",
+      "copy": "Find saved work and see your next step. In a room, follow your teacher's activities and feedback.",
+      "example": "Example steps in a learning session",
+      "read": "Read and understand",
+      "practise": "Try and think for yourself",
+      "continue": "Look back and keep going",
+      "action": "See a learning session",
+      "dialogTitle": "Small steps to help you move forward",
+      "dialogNote": "An example of a learning session. Activities and available support vary with the content and how you access it.",
+      "steps": [
+        {
+          "title": "Begin with what you want to understand",
+          "text": "Open an activity from your teacher or find something you want to practise yourself. Take your time reading the instructions."
+        },
+        {
+          "title": "Use the support that helps you",
+          "text": "Read again, listen or use word help where available. Try an answer and look back at the text whenever you need to."
+        },
+        {
+          "title": "Take the next step",
+          "text": "Continue your saved work. In a room, you can submit to your teacher and use feedback to guide what you do next."
+        }
+      ],
+      "openAccount": "Log in to my page"
+    },
+    "support": {
+      "title": "More ways to understand.",
+      "copy": "Read, listen and take breaks. Language support and level adaptation offer more ways into a topic.",
+      "detailsTitle": "Find a way of working that suits you",
+      "details": "Try breaking a text into smaller parts, reading with someone or switching between text and audio. Use the support available in the activity and ask your teacher when you get stuck."
+    },
+    "trust": {
+      "title": "Clarity and safe use.",
+      "copy": "Read about privacy, access and using 321school. Your teacher or school manages access to activities in their rooms.",
+      "action": "Read about safe use",
+      "parents": "Are you a parent or carer?"
+    },
+    "closing": {
+      "title": "What would you like to learn today?",
+      "copy": "Choose the way in that fits what you want to do.",
+      "classroom": "I have activities to do",
+      "selfStudy": "I want to study on my own"
+    },
+    "closeDialog": "Close window",
+    "showcase": {
+      "heroLabel": "Student · Learn, practise and reach your goals",
+      "heroTitle": "Grow your skills.",
+      "heroAccent": "At your level.",
+      "heroBody": "Learn languages, strengthen your reading and maths, follow your progress and experience achievement – wherever you start.",
+      "plans": "Find your plan",
+      "seeBenefits": "Explore the possibilities",
+      "adultAlt": "A young student with headphones and a laptop celebrates her progress in a mountain landscape. A glowing path suggests the way forward.",
+      "modules": "Learning possibilities",
+      "levelsTitle": "At your level.",
+      "levelsBody": "Find languages and activities that suit you.",
+      "levelsMore": "Explore levels",
+      "levelsDetail": "Choose a language and level, then find texts and activities for what you want to learn. A1–C2 follows the CEFR scale. A1 start is our own beginner level.",
+      "readingTitle": "Read. Listen. Understand.",
+      "readingBody": "Use the support that helps you.",
+      "readingMore": "Explore learning support",
+      "readingDetail": "Listen to the text, adjust text size and use translation where available. Choose the way of working that helps you understand the content.",
+      "feedbackTitle": "Feedback that helps.",
+      "feedbackBody": "Notice your progress. Find a next step.",
+      "feedbackMore": "How feedback works",
+      "feedbackDetail": "Activities with automatic marking offer quick feedback on answers. AI feedback can suggest concrete ways to practise further. Support depends on the activity and your access; teacher assessment follows its own process.",
+      "adultModuleAlt": "An adult woman wearing a hijab learning at a laptop at home.",
+      "adultModuleTitle": "Adults choose 321school!",
+      "adultModuleBody": "Audio and translation. Support along the way.",
+      "adultModuleMore": "Explore support in the lesson",
+      "adultModuleDetail": "Text, activities and feedback can be played as audio and translated within the lesson. Request feedback on your answers and use the suggestions to practise further. Features follow the access and usage limits of your plan.",
+      "resultsTitle": "Work towards better results!",
+      "resultsBody": "Practise what you want to improve.",
+      "resultsMore": "Learn with a goal",
+      "resultsDetail": "For improving a grade, refreshing your knowledge or learning something new. Choose a topic and level, try your own answers and use feedback to understand what to work on next.",
+      "classAlt": "A pupil with headphones working on a digital reading activity in a classroom.",
+      "classTitle": "In the classroom, too.",
+      "classBody": "Work on activities from your teacher.",
+      "classMore": "Do you have a code or school account?",
+      "classDetail": "Use the link, code or account your teacher or school has given you. Schoolwork follows the school’s sign-in and room access.",
+      "codeEntry": "Use room and pupil codes",
+      "accountEntry": "Log in with an account",
+      "mathTitle": "Learn maths at your level",
+      "mathBody": "Get answers straight away!",
+      "mathMore": "Explore the possibilities",
+      "mathDetail": "Create your own activities with our powerful maths generators. Solve them at your own pace and get immediate feedback.",
+      "closingTitle": "Make room for what you want to learn.",
+      "closingBody": "Find a plan that fits your goals.",
+      "seePlans": "See subscriptions",
+      "extrasTitle": "Would you like to use paper too?",
+      "extrasBody": "Many activities can be used digitally and printed. Printing is an extra option when it suits you, with more emphasis possible on the Parent and Teacher pages.",
+      "paperLink": "See the original geometry sheet"
+    }
   }
 }

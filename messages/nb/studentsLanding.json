@@ -1,16 +1,170 @@
 {
   "studentsLanding": {
     "metaTitle": "For elever og studenter | 321school",
-    "metaDescription": "Les, lytt og øv i ditt tempo. Finn oppgaver fra læreren eller utforsk egne interesser med 321school.",
-    "hero": { "eyebrow": "For elever og studenter", "titleStart": "Lær i ditt tempo.", "titleEnd": "Finn din vei videre.", "copy": "Les, lytt og øv på det du vil forstå bedre. Jobb med oppgaver fra læreren, eller utforsk egne interesser i egenstudier.", "start": "Finn din inngang", "demo": "Prøv et eksempel", "imageAlt": "En student med hodetelefoner skriver i en bok ved siden av en datamaskin." },
-    "classroom": { "title": "Har du fått oppgaver fra læreren?", "copy": "Bruk koden, lenken eller kontoen læreren har gitt deg. Finn oppgavene dine, jobb videre og lever når du er klar.", "code": "Bruk romkode og elevkode", "account": "Logg inn med konto", "note": "Har du fått en lenke fra skolen eller læreren? Åpne den direkte.", "detailsTitle": "Hvilken inngang skal jeg bruke?", "details": "Med romkode og personlig elevkode bruker du kodeinngangen. Bruk skolens lenke hvis du har fått en slik. Hvis læreren ber deg bruke konto, logger du inn med den innloggingsmåten skolen eller læreren har valgt." },
-    "selfStudy": { "title": "Lær noe fordi du har lyst.", "copy": "Velg tema, språk og nivå. Finn oppgaver i biblioteket, eller lag egne opplegg til det du vil øve på.", "action": "Kom i gang med egenstudier", "note": "Velg egenstudier i kontooppsettet. For skolearbeid følger du skolens innlogging og romtilgang.", "detailsTitle": "Hva kan jeg gjøre i egenstudier?", "details": "Utforsk ferdige oppgaver, lag innhold rundt egne interesser og fortsett med lagret arbeid. Du velger språk og nivå og kan tilpasse opplegget før du bruker det. Se priser for innhold og kapasitet i de ulike abonnementene." },
-    "practice": { "title": "Prøv en liten læringsstund.", "copy": "Les teksten. Åpne ordstøtten hvis du vil, og prøv spørsmålet. Det er lov å lese én gang til.", "textTitle": "En pause ved elva", "passage": "Sam har hatt en travel dag. Nå går Sam en tur langs elva. Mobilen ligger i lomma. Ved en benk stopper Sam og lytter til vannet. Etter noen minutter kjenner Sam seg roligere.", "showHelp": "Vis ordstøtte", "hideHelp": "Skjul ordstøtte", "words": [ { "word": "travel", "meaning": "Når det er mye å gjøre." }, { "word": "langs", "meaning": "Ved siden av, i samme retning som noe." }, { "word": "roligere", "meaning": "Mer avslappet enn før." } ], "question": "Hva gjør Sam i pausen?", "choices": ["Lytter til vannet", "Ringer en venn", "Løper hjem"], "correct": "Ja! Sam stopper ved en benk og lytter til vannet.", "hint": "Se i teksten én gang til. Hva stopper Sam for å gjøre?", "reset": "Prøv på nytt", "example": "Eksempel", "note": "Dette er en demonstrasjon. Svaret ditt lagres ikke." },
-    "interests": { "title": "Din nysgjerrighet er et godt sted å starte.", "copy": "Øv på noe du liker, eller finn en ny interesse. Språk, matematikk og tekster kan åpne flere dører.", "topics": ["Språk", "Natur", "Matematikk", "Hverdagsliv"], "action": "Utforsk biblioteket", "note": "Du møter bibliotekets vanlige valg for innlogging og tilgang." },
-    "session": { "title": "Fortsett der du slapp.", "copy": "Finn igjen lagret arbeid og se hva neste steg er. I et rom følger du oppgavene og tilbakemeldingene fra læreren.", "example": "Eksempel på steg i en læringsøkt", "read": "Les og forstå", "practise": "Prøv og tenk selv", "continue": "Se tilbake og jobb videre", "action": "Se en læringsøkt", "dialogTitle": "Små steg som hjelper deg videre", "dialogNote": "Et eksempel på hvordan en læringsøkt kan se ut. Oppgaver og tilgjengelig støtte varierer med innholdet og inngangen du bruker.", "steps": [ { "title": "Begynn med det du vil forstå", "text": "Åpne en oppgave fra læreren eller finn noe du vil øve på selv. Les oppgaveteksten i ro og mak." }, { "title": "Bruk støtten som hjelper deg", "text": "Les én gang til, lytt eller bruk ordstøtten der den er tilgjengelig. Prøv et svar, og se tilbake på teksten når du trenger det." }, { "title": "Ta neste steg", "text": "Jobb videre med lagret arbeid. I et rom kan du levere til læreren og bruke tilbakemeldinger i det videre arbeidet." } ], "openAccount": "Logg inn til min side" },
-    "support": { "title": "Flere måter å forstå på.", "copy": "Les, lytt og ta pauser. Språkstøtte og nivåtilpasning gir flere veier inn i et tema.", "detailsTitle": "Finn en arbeidsmåte som passer deg", "details": "Det kan hjelpe å dele teksten opp, lese sammen med noen eller veksle mellom tekst og lyd. Bruk støtten som finnes i oppgaven, og spør læreren når du står fast." },
-    "trust": { "title": "Trygghet og oversikt.", "copy": "Les om personvern, tilgang og hvordan 321school brukes. Læreren eller skolen bestemmer tilgangen til oppgavene i sine rom.", "action": "Les om trygg bruk", "parents": "Er du forelder eller foresatt?" },
-    "closing": { "title": "Hva vil du lære i dag?", "copy": "Velg inngangen som passer det du vil gjøre.", "classroom": "Jeg har fått oppgaver", "selfStudy": "Jeg vil studere selv" },
-    "closeDialog": "Lukk vinduet"
+    "metaDescription": "Lær språk, styrk lesing og matte, følg fremgangen din og opplev mestring – uansett hvor du starter.",
+    "hero": {
+      "eyebrow": "For elever og studenter",
+      "titleStart": "Lær i ditt tempo.",
+      "titleEnd": "Finn din vei videre.",
+      "copy": "Les, lytt og øv på det du vil forstå bedre. Jobb med oppgaver fra læreren, eller utforsk egne interesser i egenstudier.",
+      "start": "Finn din inngang",
+      "demo": "Prøv et eksempel",
+      "imageAlt": "En student med hodetelefoner skriver i en bok ved siden av en datamaskin."
+    },
+    "classroom": {
+      "title": "Har du fått oppgaver fra læreren?",
+      "copy": "Bruk koden, lenken eller kontoen læreren har gitt deg. Finn oppgavene dine, jobb videre og lever når du er klar.",
+      "code": "Bruk romkode og elevkode",
+      "account": "Logg inn med konto",
+      "note": "Har du fått en lenke fra skolen eller læreren? Åpne den direkte.",
+      "detailsTitle": "Hvilken inngang skal jeg bruke?",
+      "details": "Med romkode og personlig elevkode bruker du kodeinngangen. Bruk skolens lenke hvis du har fått en slik. Hvis læreren ber deg bruke konto, logger du inn med den innloggingsmåten skolen eller læreren har valgt."
+    },
+    "selfStudy": {
+      "title": "Lær noe fordi du har lyst.",
+      "copy": "Velg tema, språk og nivå. Finn oppgaver i biblioteket, eller lag egne opplegg til det du vil øve på.",
+      "action": "Kom i gang med egenstudier",
+      "note": "Velg egenstudier i kontooppsettet. For skolearbeid følger du skolens innlogging og romtilgang.",
+      "detailsTitle": "Hva kan jeg gjøre i egenstudier?",
+      "details": "Utforsk ferdige oppgaver, lag innhold rundt egne interesser og fortsett med lagret arbeid. Du velger språk og nivå og kan tilpasse opplegget før du bruker det. Se priser for innhold og kapasitet i de ulike abonnementene."
+    },
+    "practice": {
+      "title": "Prøv en liten læringsstund.",
+      "copy": "Les teksten. Åpne ordstøtten hvis du vil, og prøv spørsmålet. Det er lov å lese én gang til.",
+      "textTitle": "En pause ved elva",
+      "passage": "Sam har hatt en travel dag. Nå går Sam en tur langs elva. Mobilen ligger i lomma. Ved en benk stopper Sam og lytter til vannet. Etter noen minutter kjenner Sam seg roligere.",
+      "showHelp": "Vis ordstøtte",
+      "hideHelp": "Skjul ordstøtte",
+      "words": [
+        {
+          "word": "travel",
+          "meaning": "Når det er mye å gjøre."
+        },
+        {
+          "word": "langs",
+          "meaning": "Ved siden av, i samme retning som noe."
+        },
+        {
+          "word": "roligere",
+          "meaning": "Mer avslappet enn før."
+        }
+      ],
+      "question": "Hva gjør Sam i pausen?",
+      "choices": [
+        "Lytter til vannet",
+        "Ringer en venn",
+        "Løper hjem"
+      ],
+      "correct": "Ja! Sam stopper ved en benk og lytter til vannet.",
+      "hint": "Se i teksten én gang til. Hva stopper Sam for å gjøre?",
+      "reset": "Prøv på nytt",
+      "example": "Eksempel",
+      "note": "Dette er en demonstrasjon. Svaret ditt lagres ikke."
+    },
+    "interests": {
+      "title": "Din nysgjerrighet er et godt sted å starte.",
+      "copy": "Øv på noe du liker, eller finn en ny interesse. Språk, matematikk og tekster kan åpne flere dører.",
+      "topics": [
+        "Språk",
+        "Natur",
+        "Matematikk",
+        "Hverdagsliv"
+      ],
+      "action": "Utforsk biblioteket",
+      "note": "Du møter bibliotekets vanlige valg for innlogging og tilgang."
+    },
+    "session": {
+      "title": "Fortsett der du slapp.",
+      "copy": "Finn igjen lagret arbeid og se hva neste steg er. I et rom følger du oppgavene og tilbakemeldingene fra læreren.",
+      "example": "Eksempel på steg i en læringsøkt",
+      "read": "Les og forstå",
+      "practise": "Prøv og tenk selv",
+      "continue": "Se tilbake og jobb videre",
+      "action": "Se en læringsøkt",
+      "dialogTitle": "Små steg som hjelper deg videre",
+      "dialogNote": "Et eksempel på hvordan en læringsøkt kan se ut. Oppgaver og tilgjengelig støtte varierer med innholdet og inngangen du bruker.",
+      "steps": [
+        {
+          "title": "Begynn med det du vil forstå",
+          "text": "Åpne en oppgave fra læreren eller finn noe du vil øve på selv. Les oppgaveteksten i ro og mak."
+        },
+        {
+          "title": "Bruk støtten som hjelper deg",
+          "text": "Les én gang til, lytt eller bruk ordstøtten der den er tilgjengelig. Prøv et svar, og se tilbake på teksten når du trenger det."
+        },
+        {
+          "title": "Ta neste steg",
+          "text": "Jobb videre med lagret arbeid. I et rom kan du levere til læreren og bruke tilbakemeldinger i det videre arbeidet."
+        }
+      ],
+      "openAccount": "Logg inn til min side"
+    },
+    "support": {
+      "title": "Flere måter å forstå på.",
+      "copy": "Les, lytt og ta pauser. Språkstøtte og nivåtilpasning gir flere veier inn i et tema.",
+      "detailsTitle": "Finn en arbeidsmåte som passer deg",
+      "details": "Det kan hjelpe å dele teksten opp, lese sammen med noen eller veksle mellom tekst og lyd. Bruk støtten som finnes i oppgaven, og spør læreren når du står fast."
+    },
+    "trust": {
+      "title": "Trygghet og oversikt.",
+      "copy": "Les om personvern, tilgang og hvordan 321school brukes. Læreren eller skolen bestemmer tilgangen til oppgavene i sine rom.",
+      "action": "Les om trygg bruk",
+      "parents": "Er du forelder eller foresatt?"
+    },
+    "closing": {
+      "title": "Hva vil du lære i dag?",
+      "copy": "Velg inngangen som passer det du vil gjøre.",
+      "classroom": "Jeg har fått oppgaver",
+      "selfStudy": "Jeg vil studere selv"
+    },
+    "closeDialog": "Lukk vinduet",
+    "showcase": {
+      "heroLabel": "Student · Lær, øv og nå dine mål",
+      "heroTitle": "Utvikle deg.",
+      "heroAccent": "På ditt nivå.",
+      "heroBody": "Lær språk, styrk lesing og matte, følg fremgangen din og opplev mestring – uansett hvor du starter.",
+      "plans": "Finn din plan",
+      "seeBenefits": "Se mulighetene",
+      "adultAlt": "En ung student med hodetelefoner og en bærbar datamaskin feirer mestring foran et fjellandskap. En lysende vei antyder fremgang.",
+      "modules": "Læringsmuligheter",
+      "levelsTitle": "På ditt nivå.",
+      "levelsBody": "Finn språk og oppgaver som passer deg.",
+      "levelsMore": "Utforsk nivåer",
+      "levelsDetail": "Velg språk og nivå, og finn tekster og oppgaver til det du vil lære. A1–C2 følger CEFR-skalaen. A1 start er vårt eget begynnernivå.",
+      "readingTitle": "Les. Lytt. Forstå.",
+      "readingBody": "Bruk støtten som hjelper deg.",
+      "readingMore": "Se læringsstøtten",
+      "readingDetail": "Lytt til teksten, tilpass tekststørrelsen og bruk oversettelse der det er tilgjengelig. Velg den arbeidsmåten som gjør innholdet lettere å forstå.",
+      "feedbackTitle": "Respons som hjelper.",
+      "feedbackBody": "Oppdag mestring. Finn et neste steg.",
+      "feedbackMore": "Slik får du respons",
+      "feedbackDetail": "Oppgaver med automatisk retting gir rask svarrespons. KI-tilbakemelding kan gi konkrete råd for videre øving. Støtten varierer med oppgaven og tilgangen din; lærerens vurdering følger sin egen flyt.",
+      "adultModuleAlt": "En voksen kvinne med hijab lærer ved en datamaskin hjemme.",
+      "adultModuleTitle": "Voksne velger 321skole!",
+      "adultModuleBody": "Lyd og oversettelse. Støtte hele veien.",
+      "adultModuleMore": "Se støtten i leksjonen",
+      "adultModuleDetail": "Både tekst, oppgaver og tilbakemelding kan spilles av med lyd og oversettes inne i leksjonen. Be om tilbakemelding på besvarelsen, og bruk rådene til videre øving. Funksjonene følger tilgangen og bruksgrensene i planen din.",
+      "resultsTitle": "Få bedre resultater!",
+      "resultsBody": "Øv på det du vil bli bedre på.",
+      "resultsMore": "Lær med et mål",
+      "resultsDetail": "For deg som vil forbedre en karakter, friske opp kunnskap eller lære noe nytt. Velg tema og nivå, prøv egne svar og bruk tilbakemeldingene til å forstå hva du kan jobbe videre med.",
+      "classAlt": "En elev med hodetelefoner arbeider med en digital leseoppgave i et klasserom.",
+      "classTitle": "Også i klasserommet.",
+      "classBody": "Jobb med oppgavene fra læreren.",
+      "classMore": "Har du fått en kode eller skolekonto?",
+      "classDetail": "Bruk lenken, koden eller kontoen læreren eller skolen har gitt deg. Skolearbeid følger skolens innlogging og romtilgang.",
+      "codeEntry": "Bruk romkode og elevkode",
+      "accountEntry": "Logg inn med konto",
+      "mathTitle": "Lær matte på ditt nivå",
+      "mathBody": "Få svar med en gang!",
+      "mathMore": "Se mulighetene",
+      "mathDetail": "På 321skole kan du lage egne oppgaver med våre kraftige mattegeneratorer. Løs dem i ditt tempo og få umiddelbar tilbakemelding.",
+      "closingTitle": "Gjør plass til det du vil lære.",
+      "closingBody": "Finn en plan som passer målene dine.",
+      "seePlans": "Se abonnementene",
+      "extrasTitle": "Vil du bruke papir også?",
+      "extrasBody": "Mange opplegg kan brukes digitalt og skrives ut. Utskrift er et ekstra valg når det passer, og kan få større plass på Foreldre- og Lærer-sidene.",
+      "paperLink": "Se det originale geometriarket"
+    }
   }
 }
