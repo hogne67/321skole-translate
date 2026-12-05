@@ -399,15 +399,15 @@ export async function readParentGreetingStatus(req: NextRequest, spaceId: string
 
     const refs = workRefs(db, spaceId, assignmentId, owner);
     const [lesson, review, receipt] = await db.getAll(refs.lesson, refs.review, refs.feedbackRead, {
-        fieldMask: ["deletedAt", "status", "archived", "uid", "comment", "stars", "notifyChild", "updatedAt", "reviewRevision", "reply", "replyTo"],
+        fieldMask: ["deletedAt", "uid", "comment", "stars", "notifyChild", "updatedAt", "reviewRevision", "reply", "replyTo"],
     });
-    if (!lesson.exists || lesson.get("deletedAt")) throw new FamilyAccessError(404, "assignment_unavailable");
+    if (!isRetainedAssignment(lesson.data())) throw new FamilyAccessError(404, "assignment_unavailable");
     const notice = reviewNotice(review, owner.ownerUid);
     if (!notice) return { status: null };
     const { opened, reply } = reviewReceipt(notice, receipt);
     return {
         status: opened ? "opened" : "waiting",
-        ...(reply && supportsFamilyActivityGoals(owner.space) && isVisibleAssignment(lesson.data()) ? { reply } : {}),
+        ...(reply && supportsFamilyActivityGoals(owner.space) ? { reply } : {}),
     };
 }
 
@@ -522,10 +522,12 @@ export async function readFamilyGreeting(req: NextRequest, spaceId: string, assi
     if (!isRetainedAssignment(lesson.data())) throw new FamilyAccessError(404, "assignment_unavailable");
     const notice = reviewNotice(review, access.ownerUid);
     if (!notice) throw new FamilyAccessError(404, "greeting_unavailable");
+    const { opened, reply } = reviewReceipt(notice, receipt);
     await access.recordUse();
     return {
         review: notice.feedback,
-        unreadFeedbackRevision: reviewReceipt(notice, receipt).opened ? null : notice.revision,
+        unreadFeedbackRevision: opened ? null : notice.revision,
+        ...(supportsFamilyActivityGoals(access.room) ? { greeting: { revision: notice.revision, reply } } : {}),
     };
 }
 
@@ -574,7 +576,8 @@ async function recordFamilyGreeting(req: NextRequest, spaceId: string, assignmen
         const refs = workRefs(db, spaceId, assignmentId, access);
         const [lesson, review, receipt] = await tx.getAll(refs.lesson, refs.review, refs.feedbackRead);
         const assignment = lesson.data();
-        const available = responding ? isVisibleAssignment(assignment) : isRetainedAssignment(assignment);
+        const allowArchived = !responding || reply === "thanks";
+        const available = allowArchived ? isRetainedAssignment(assignment) : isVisibleAssignment(assignment);
         if (!available) throw new FamilyAccessError(404, "assignment_unavailable");
         const notice = reviewNotice(review, access.ownerUid);
         if (!notice || notice.revision !== revision) throw new FamilyAccessError(409, "feedback_changed");

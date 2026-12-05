@@ -82,6 +82,7 @@
     "reply": {
       "prompt": "Want to reply?",
       "thanks": "Thank you!",
+      "thanksButton": "Thank you",
       "together": "Can we look at it together?",
       "sending": "Sending …",
       "sent": "You replied “{reply}”",

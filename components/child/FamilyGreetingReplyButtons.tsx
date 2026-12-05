@@ -6,12 +6,15 @@ import { useEffect, useRef, useState } from "react";
 import { FAMILY_GREETING_REPLIES, readFamilyGreetingReply, type FamilyGreetingReply } from "@/lib/familyDevice";
 
 const icons = { thanks: Heart, together: Handshake };
+const thanksReply = ["thanks"] as const;
 
-export default function FamilyGreetingReplyButtons({ path, revision, reply, onRefresh }: {
+export default function FamilyGreetingReplyButtons({ path, revision, reply, onRefresh, onSent, thanksOnly = false }: {
     path: string;
     revision: string;
     reply: FamilyGreetingReply | null;
     onRefresh: () => void;
+    onSent?: () => void;
+    thanksOnly?: boolean;
 }) {
     const t = useTranslations("childAssignment.reply");
     const [sent, setSent] = useState<FamilyGreetingReply | null>(null);
@@ -46,7 +49,10 @@ export default function FamilyGreetingReplyButtons({ path, revision, reply, onRe
             const { reply: value } = await res.json();
             const recorded = readFamilyGreetingReply(value);
             if (!recorded) throw new Error("Missing reply");
-            if (!controller.signal.aborted) setSent(recorded);
+            if (!controller.signal.aborted) {
+                setSent(recorded);
+                onSent?.();
+            }
         } catch {
             if (!controller.signal.aborted) setError("failed");
         } finally {
@@ -59,13 +65,13 @@ export default function FamilyGreetingReplyButtons({ path, revision, reply, onRe
         <div className="mt-4 border-t border-amber-200 pt-3">
             {!visibleReply ? (
                 <>
-                    <p className="m-0 mb-2 text-sm font-bold text-amber-950">{t("prompt")}</p>
+                    {!thanksOnly ? <p className="m-0 mb-2 text-sm font-bold text-amber-950">{t("prompt")}</p> : null}
                     <div className="flex flex-wrap gap-2">
-                        {FAMILY_GREETING_REPLIES.map((choice) => {
+                        {(thanksOnly ? thanksReply : FAMILY_GREETING_REPLIES).map((choice) => {
                             const Icon = icons[choice];
                             return (
                                 <button key={choice} type="button" disabled={saving} onClick={() => void send(choice)} className="inline-flex min-h-12 max-w-full items-center gap-2 rounded-xl border border-amber-300 bg-white px-3 py-2 text-left font-bold text-amber-950 hover:bg-amber-100 disabled:opacity-60">
-                                    <Icon aria-hidden="true" className="shrink-0" size={18} /> {t(choice)}
+                                    <Icon aria-hidden="true" className="shrink-0" size={18} /> {t(thanksOnly ? "thanksButton" : choice)}
                                 </button>
                             );
                         })}

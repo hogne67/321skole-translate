@@ -29,6 +29,7 @@ export type FamilyGreetingStatus = "waiting" | "opened" | null;
 export const FAMILY_GREETING_REPLIES = ["thanks", "together"] as const;
 export type FamilyGreetingReply = typeof FAMILY_GREETING_REPLIES[number];
 export type FamilyGreetingReceipt = { status: FamilyGreetingStatus; reply?: FamilyGreetingReply };
+type FamilyGreetingReplyState = { revision: string; reply: FamilyGreetingReply | null };
 
 export function readFamilyGreetingReply(value: unknown): FamilyGreetingReply | null {
     return value === "thanks" || value === "together" ? value : null;
@@ -69,13 +70,14 @@ export type FamilyAssignmentData = {
     submission: SubmissionDoc | null;
     parentReview: ParentReviewDoc | null;
     unreadFeedbackRevision: string | null;
-    greeting?: { revision: string; reply: FamilyGreetingReply | null };
+    greeting?: FamilyGreetingReplyState;
     revision: string | null;
 };
 
 export type FamilyGreetingData = {
     review: ParentReviewDoc;
     unreadFeedbackRevision: string | null;
+    greeting?: FamilyGreetingReplyState;
 };
 
 export const FAMILY_GREETING_ID = "parent-greeting";
