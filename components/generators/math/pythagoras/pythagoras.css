@@ -20,6 +20,22 @@
 .pythagoras-key > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pythagoras-key > div > div { display: block; break-inside: avoid; }
 .pythagoras-key p { font-size: 12px; margin: 5px 0; }
+@media screen {
+  .pythagoras-sheet .pythagoras-task.length-marked { padding: 20px; }
+  .pythagoras-sheet .length-status-partial { border-color: #fbbf24; background: #fffbeb; }
+  .pythagoras-sheet .pythagoras-partial { color: #92400e; }
+  .pythagoras-sheet .pythagoras-task [data-field-status="correct"] :is(input, select) { border-color: #34d399; background: #ecfdf5; }
+  .pythagoras-sheet .pythagoras-task [data-field-status="wrong"] :is(input, select) { border-color: #ef4444; background: #fef2f2; }
+  .pythagoras-sheet .pythagoras-task [data-field-status="unanswered"] :is(input, select) { border-color: #fbbf24; background: #fffbeb; }
+  .pythagoras-sheet [data-field-status="correct"] small { color: #047857; }
+  .pythagoras-sheet [data-field-status="wrong"] small { color: #b42318; }
+  .pythagoras-sheet [data-field-status="unanswered"] small { color: #92400e; }
+  .pythagoras-answer small { font-size: 14px; line-height: 1.5; }
+  .pythagoras-sheet .pythagoras-summary-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 620px) {
+  .pythagoras-sheet .pythagoras-summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 700px) { .pythagoras-sheet .pythagoras-tasks, .pythagoras-key > div { grid-template-columns: minmax(0, 1fr); } }
 @media print {
   .pythagoras-sheet .length-brand { margin-bottom: 2mm; }

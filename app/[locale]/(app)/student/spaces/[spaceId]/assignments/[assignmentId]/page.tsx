@@ -434,6 +434,8 @@ export default function StudentAssignmentPage() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const [submitted, setSubmitted] = useState(false);
+  const [pythagorasFeedbackRequest, setPythagorasFeedbackRequest] = useState(0);
+  useEffect(() => setPythagorasFeedbackRequest(0), [assignmentId]);
   const [volumeFeedbackRequest, setVolumeFeedbackRequest] = useState(0);
   useEffect(() => setVolumeFeedbackRequest(0), [assignmentId]);
   const [algebraFeedbackRequest, setAlgebraFeedbackRequest] = useState(0);
@@ -2012,6 +2014,8 @@ export default function StudentAssignmentPage() {
           setAlgebraFeedbackRequest((request) => request + 1);
         } else if (isVolumeAssignment && volumeWorksheet) {
           setVolumeFeedbackRequest((request) => request + 1);
+        } else if (isPythagorasAssignment && pythagorasWorksheet) {
+          setPythagorasFeedbackRequest((request) => request + 1);
         } else {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }
@@ -2499,7 +2503,7 @@ export default function StudentAssignmentPage() {
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
         {!isReadingTest && isPythagorasAssignment && pythagorasWorksheet ? (
-          <PythagorasWorksheetView worksheet={pythagorasWorksheet} answersByTaskId={answers}
+          <PythagorasWorksheetView worksheet={pythagorasWorksheet} answersByTaskId={answers} feedbackRequest={pythagorasFeedbackRequest}
             onAnswerChange={(taskId, value) => setAnswer(taskId, value)} readOnly={lock || submitted}
             showAutoCheck={submitted || ["submitted", "reviewed", "approved", "needs_work"].includes(normalizeStatus(liveStatus ?? ""))} />
         ) : null}
