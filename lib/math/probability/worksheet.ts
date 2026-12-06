@@ -1,6 +1,7 @@
 import { normalizeMathWorksheetLanguage, type MathWorksheetLanguage } from "../taxonomy";
 import { getProbabilityCopy, probabilityTemplate as template } from "./copy";
 import { PROBABILITY_MAX_TASK_COUNT } from "./printLayout";
+import { PROBABILITY_ANSWER_FORMATS, type ProbabilityAnswerFormat } from "./answerFormat";
 export { getProbabilityCopy } from "./copy";
 export const PROBABILITY_TASK_TYPES = ["classify", "probability", "compare", "compound"] as const;
 export const PROBABILITY_MODES = [...PROBABILITY_TASK_TYPES, "mixed"] as const;
@@ -8,7 +9,7 @@ export const PROBABILITY_LEVELS = ["easy", "medium", "hard"] as const;
 export type ProbabilitySettings = { taskType: typeof PROBABILITY_MODES[number]; level: typeof PROBABILITY_LEVELS[number]; showSupport: boolean; taskCount: number };
 export type ProbabilityExperiment = { kind: "bag" | "spinner" | "die" | "coin"; counts: number[] };
 export type ProbabilityTask = { id: string; type: typeof PROBABILITY_TASK_TYPES[number]; level: ProbabilitySettings["level"]; experiment: ProbabilityExperiment; other: ProbabilityExperiment | null; event: number[]; sum: number | null; replacement: boolean };
-export type ProbabilityAnswer = { value: string; favourable: string; working: string };
+export type ProbabilityAnswer = { value: string; favourable: string; working: string; format?: ProbabilityAnswerFormat };
 export type ProbabilityWorksheet = { version: 1; kind: "probability"; language: MathWorksheetLanguage; title: string; instructions: string; settings: ProbabilitySettings; tasks: ProbabilityTask[]; showAnswerKey: boolean };
 export const DEFAULT_PROBABILITY_SETTINGS: ProbabilitySettings = { taskType: "probability", level: "easy", taskCount: 6, showSupport: true };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -57,7 +58,7 @@ export function probabilityMatches(raw: string, n: number, d: number): boolean {
   return digits >= 2 && Math.abs(value - Math.round(expected * 10 ** digits) / 10 ** digits) < 1e-10;
 }
 export function readProbabilityAnswer(value: unknown): ProbabilityAnswer {
-  return { value: record(value) && typeof value.value === "string" ? value.value.slice(0, 40) : "", favourable: record(value) && typeof value.favourable === "string" ? value.favourable.slice(0, 40) : "", working: record(value) && typeof value.working === "string" ? value.working.slice(0, 2000) : "" };
+  return { value: record(value) && typeof value.value === "string" ? value.value.slice(0, 40) : "", favourable: record(value) && typeof value.favourable === "string" ? value.favourable.slice(0, 40) : "", working: record(value) && typeof value.working === "string" ? value.working.slice(0, 2000) : "", ...(record(value) && PROBABILITY_ANSWER_FORMATS.includes(value.format as ProbabilityAnswerFormat) ? { format: value.format as ProbabilityAnswerFormat } : {}) };
 }
 export function gradeProbabilityTask(task: ProbabilityTask, value: unknown) {
   const answer = readProbabilityAnswer(value), expected = probabilityExpected(task), outcomes = probabilityOutcomes(task);

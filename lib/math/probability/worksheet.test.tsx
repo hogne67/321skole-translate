@@ -3,7 +3,8 @@ import test from "node:test";
 import { createRequire } from "node:module";
 import { renderToStaticMarkup } from "react-dom/server";
 import { load } from "cheerio";
-import { DEFAULT_PROBABILITY_SETTINGS, PROBABILITY_LEVELS, PROBABILITY_MODES, generateProbabilityWorksheet, gradeProbabilityTask, gradeProbabilityWorksheet, normalizeProbabilitySettings, probabilityExpected, probabilityMatches, probabilityOutcomes, probabilityTaskPrompt, sanitizeProbabilityWorksheet, type ProbabilityTask } from "./worksheet";
+import { DEFAULT_PROBABILITY_SETTINGS, PROBABILITY_LEVELS, PROBABILITY_MODES, generateProbabilityWorksheet, gradeProbabilityTask, gradeProbabilityWorksheet, normalizeProbabilitySettings, probabilityExpected, probabilityMatches, probabilityOutcomes, probabilityTaskPrompt, readProbabilityAnswer, sanitizeProbabilityWorksheet, type ProbabilityTask } from "./worksheet";
+import { PROBABILITY_ANSWER_FORMATS, probabilityAnswerFormat, probabilityAnswerParts } from "./answerFormat";
 import { probabilityFullPageCounts, probabilityPrintPages } from "./printLayout";
 import { getAssignmentDerivedState } from "@/app/[locale]/(app)/student/spaces/[spaceId]/assignments/[assignmentId]/assignmentDerivedState";
 import { mathEditorHref } from "../editor";
@@ -83,7 +84,51 @@ test("paper hides answers; digital marking is field-specific and teacher view ag
   const pupil = load(renderToStaticMarkup(<View worksheet={sheet} answersByTaskId={answers} showAutoCheck readOnly />));
   const teacher = load(renderToStaticMarkup(<View worksheet={sheet} answersByTaskId={answers} showAutoCheck readOnly showSummary={false} />));
   assert.equal(pupil('[data-answer-status="correct"]').length, 1); assert.equal(pupil('[data-answer-status="partial"]').length, 1); assert.equal(pupil('[data-answer-status="unanswered"]').length, 10);
-  assert.equal(pupil('[aria-invalid="true"]').length, 1); assert.equal(pupil(".length-key").length, 0);
+  assert.equal(pupil('[aria-invalid="true"]').length, 2); assert.equal(pupil(".length-key").length, 0);
   assert.deepEqual(pupil("[data-answer-status]").map((_, e) => pupil(e).text()).get(), teacher("[data-answer-status]").map((_, e) => teacher(e).text()).get());
   assert.ok(pupil("input,select,textarea").toArray().every(e => pupil(e).attr("aria-label")));
+});
+
+test("fraction drafts, old answers and selected formats survive reading without changing grades", () => {
+  for (const value of ["", "3/", "/10", "6/20", "0,3", "30%", "0", "1", "1/0", "wrong"]) for (const format of PROBABILITY_ANSWER_FORMATS) {
+    const draft = { value, favourable: "", working: "synthetic explanation", format };
+    const reopened = readProbabilityAnswer(JSON.parse(JSON.stringify(draft)));
+    assert.deepEqual(reopened, draft);
+    assert.equal(gradeProbabilityTask(bag, reopened).points, gradeProbabilityTask(bag, { value }).points);
+    const snapshot = JSON.stringify(reopened);
+    probabilityAnswerParts(reopened.value, format);
+    assert.equal(JSON.stringify(reopened), snapshot, "Changing presentation cannot change the stored answer");
+  }
+  assert.equal(readProbabilityAnswer({ value: "3/10", format: "forged" }).format, undefined);
+  assert.equal(probabilityAnswerFormat(""), "fraction");
+  assert.equal(probabilityAnswerFormat("0,3"), "decimal");
+  assert.equal(probabilityAnswerFormat("30%"), "percent");
+  assert.deepEqual(probabilityAnswerParts("3/", "fraction"), { numerator: "3", denominator: "", scalar: "3/" });
+  assert.deepEqual(probabilityAnswerParts("/10", "fraction"), { numerator: "", denominator: "10", scalar: "/10" });
+  assert.equal(probabilityAnswerParts("1/3", "decimal").scalar, "0.333333");
+  assert.equal(probabilityAnswerParts("1/3", "percent").scalar, "33.333333");
+  assert.equal(probabilityAnswerParts("0,30", "decimal").scalar, "0,30", "Keep typed precision and decimal comma");
+  assert.equal(probabilityAnswerParts("30,00%", "percent").scalar, "30,00");
+});
+
+test("default fractions have labelled touch inputs; old decimal/percent answers and paper remain usable", () => {
+  for (const language of ["nb", "en", "pt"]) {
+    const sheet = generateProbabilityWorksheet(DEFAULT_PROBABILITY_SETTINGS, language, false, seeded(8));
+    const blank = load(renderToStaticMarkup(<View worksheet={sheet} />));
+    assert.equal(blank('.probability-format button[aria-pressed="true"]').length, 6);
+    assert.equal(blank('.probability-fraction-input input[inputmode="numeric"]').length, 12);
+    assert.ok(blank(".probability-fraction-input input").toArray().every(e => blank(e).attr("aria-label")));
+    const answers = { [sheet.tasks[0].id]: { value: "0,30" }, [sheet.tasks[1].id]: { value: "30%" }, [sheet.tasks[2].id]: { value: "3/10", format: "percent" } };
+    const old = load(renderToStaticMarkup(<View worksheet={sheet} answersByTaskId={answers} readOnly />));
+    assert.equal(old(".probability-format button").length, 0);
+    assert.deepEqual(old(".probability-scalar input").map((_, e) => old(e).attr("value")).get(), ["0,30", "30", "30"]);
+    assert.ok(old("input,textarea").toArray().every(e => old(e).attr("readonly") !== undefined));
+    const paper = load(renderToStaticMarkup(<View worksheet={sheet} printMode />));
+    assert.equal(paper(".probability-print-fraction").length, 6);
+    assert.equal(paper("input,button,.length-key").length, 0);
+    const key = load(renderToStaticMarkup(<View worksheet={{ ...sheet, showAnswerKey: true }} printMode />));
+    assert.equal(key(".probability-key .probability-fraction").length >= 6, true);
+    const choice = load(renderToStaticMarkup(<View worksheet={{ ...sheet, tasks: sheet.tasks.map(t => ({ ...t, type: "classify" })) }} />));
+    assert.equal(choice("select").length, 6); assert.equal(choice(".probability-answer-input").length, 0);
+  }
 });
