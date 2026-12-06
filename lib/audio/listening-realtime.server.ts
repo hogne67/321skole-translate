@@ -42,9 +42,15 @@ const listeningInstructions = {
 type ListeningRealtimeLanguage = keyof typeof listeningInstructions;
 
 export function listeningRealtimeLanguage(projectId: string | undefined, code: string): ListeningRealtimeLanguage | undefined {
-  if (code === "nb" && process.env.NODE_ENV === "production" && process.env.LISTENING_REALTIME_BOKMAL === "true") return code;
-  if (process.env.LOCAL_LISTENING_REALTIME === "true" && isLocalDemoEmulator(projectId)
-    && Object.hasOwn(listeningInstructions, code)) return code as ListeningRealtimeLanguage;
+  if (!Object.hasOwn(listeningInstructions, code)) return;
+  const language = code as ListeningRealtimeLanguage;
+  if (process.env.NODE_ENV === "production") {
+    const enabled = language === "nb"
+      ? process.env.LISTENING_REALTIME_BOKMAL === "true"
+      : process.env.LISTENING_REALTIME_LANGUAGES?.split(",").some(value => value.trim() === language);
+    return enabled ? language : undefined;
+  }
+  if (process.env.LOCAL_LISTENING_REALTIME === "true" && isLocalDemoEmulator(projectId)) return language;
 }
 
 export function splitListeningManuscript(script: string): string[] {
