@@ -3,15 +3,16 @@
 import { useEffect, useId, useRef, type Ref } from "react";
 import MathText from "../MathTextSupport";
 import { getMeasurementCopy } from "@/lib/math/measurement/worksheet";
-import { formatNumberLineValue, getNumberLineCopy, gradeNumberLineTask, gradeNumberLineWorksheet, numberLinePrompt, numberLineValue, type NumberLineWorksheet } from "@/lib/math/number-line/worksheet";
+import { formatNumberLineValue, getNumberLineCopy, gradeNumberLineTask, gradeNumberLineWorksheet, numberLinePrompt, numberLineValue, readNumberLineAnswer, type NumberLineAnswer, type NumberLineWorksheet } from "@/lib/math/number-line/worksheet";
 import { numberLinePrintPages } from "@/lib/math/number-line/printLayout";
 import NumberLineDiagram from "./NumberLineDiagram";
+import NumberLineAnswerInput, { NumberLineText } from "./NumberLineAnswerInput";
 import "../length/length.css";
 import "./numberLine.css";
 
 export default function NumberLineWorksheetView({ worksheet, answersByTaskId = {}, onAnswerChange, readOnly = false, showAutoCheck = false, printMode = false, printRef, showSummary = true, feedbackRequest = 0 }: {
   showSummary?: boolean; feedbackRequest?: number;
-  worksheet: NumberLineWorksheet; answersByTaskId?: Record<string, unknown>; onAnswerChange?: (id: string, value: string) => void;
+  worksheet: NumberLineWorksheet; answersByTaskId?: Record<string, unknown>; onAnswerChange?: (id: string, value: string | NumberLineAnswer) => void;
   readOnly?: boolean; showAutoCheck?: boolean; printMode?: boolean; printRef?: Ref<HTMLDivElement>;
 }) {
   const summaryRef = useRef<HTMLElement>(null);
@@ -44,7 +45,7 @@ export default function NumberLineWorksheetView({ worksheet, answersByTaskId = {
       </> : <h2 className="length-continuation">{worksheet.title}</h2>}
       <div className="length-tasks number-line-tasks">{tasks.map((task, index) => {
         const number = startIndex + index + 1;
-        const answer = typeof answersByTaskId[task.id] === "string" ? answersByTaskId[task.id] as string : "";
+        const answer = readNumberLineAnswer(answersByTaskId[task.id]);
         const result = gradeNumberLineTask(task, answersByTaskId[task.id]), prompt = numberLinePrompt(task, worksheet.settings, worksheet.language);
         const expected = formatNumberLineValue(numberLineValue(task), worksheet.settings.form, worksheet.language);
         const showFeedback = showAutoCheck && !printMode;
@@ -53,19 +54,19 @@ export default function NumberLineWorksheetView({ worksheet, answersByTaskId = {
         const descriptionId = feedbackId + "-" + number;
         const inputId = feedbackId + "-answer-" + number;
         return <div className={"length-task number-line-task" + (showFeedback ? " length-marked length-status-" + status : "")} role="group" aria-label={common.task + " " + number + (showFeedback ? " — " + statusLabel : "")} aria-describedby={showFeedback ? descriptionId : undefined} data-answer-status={showFeedback ? status : undefined} data-task-type={task.type} key={task.id}>
-          <div className="number-line-heading"><span className="length-number">{number}</span><span className="number-line-prompt"><MathText text={prompt} /></span>
-            {printMode && task.type !== "place" ? <div className="number-line-answer number-line-paper-answer">{common.answer}: <span className="length-answer-space" /></div> : null}
+          <div className="number-line-heading"><span className="length-number">{number}</span><span className="number-line-prompt"><MathText text={prompt}><NumberLineText text={prompt} language={worksheet.language} /></MathText></span>
+            {printMode && task.type !== "place" ? <div className="number-line-answer number-line-paper-answer">{common.answer}: {worksheet.settings.form === "fractions" ? <span className="number-line-paper-fraction"><span /><span /></span> : <span className="length-answer-space" />}</div> : null}
           </div>
           <NumberLineDiagram task={task} settings={worksheet.settings} language={worksheet.language} answer={printMode ? undefined : answer}
             correctionLabel={showFeedback && !result.isCorrect && task.type === "place" ? `${common.correctAnswer}: ${expected}` : undefined}
-            onSelect={!printMode && !readOnly && task.type === "place" ? value => onAnswerChange?.(task.id, value) : undefined} />
-          {!printMode ? <div className="number-line-answer"><label htmlFor={inputId}>{common.answer}:</label><input id={inputId} type="text" autoComplete="off" inputMode="text" maxLength={40}
-            aria-label={`${common.task} ${number}: ${common.answer}`} aria-invalid={showFeedback && result.isAnswered && !result.isCorrect ? true : undefined} aria-describedby={showFeedback ? descriptionId : undefined} value={answer} readOnly={readOnly} onChange={event => onAnswerChange?.(task.id, event.target.value)} />
+            onSelect={!printMode && !readOnly && task.type === "place" ? value => onAnswerChange?.(task.id, worksheet.settings.form === "fractions" ? { ...answer, value } : value) : undefined} />
+          {!printMode ? <div className="number-line-answer">{worksheet.settings.form === "fractions" ? <NumberLineAnswerInput answer={answer} language={worksheet.language} label={`${common.task} ${number}: ${common.answer}`} readOnly={readOnly} invalid={showFeedback && result.isAnswered && !result.isCorrect} describedBy={showFeedback ? descriptionId : undefined} onChange={value => onAnswerChange?.(task.id, value)} /> : <><label htmlFor={inputId}>{common.answer}:</label><input id={inputId} type="text" autoComplete="off" inputMode="text" maxLength={40}
+            aria-label={`${common.task} ${number}: ${common.answer}`} aria-invalid={showFeedback && result.isAnswered && !result.isCorrect ? true : undefined} aria-describedby={showFeedback ? descriptionId : undefined} value={answer.value} readOnly={readOnly} onChange={event => onAnswerChange?.(task.id, event.target.value)} /></>}
             {task.type === "place" && !readOnly ? <small>{copy.selectMark}</small> : null}</div> : null}
-          {showFeedback ? <p id={descriptionId} className={`length-result ${result.isCorrect ? "length-correct" : result.isAnswered ? "length-wrong" : "length-unanswered"}`}><strong>{statusLabel}</strong>{!result.isCorrect ? <span> · {common.correctAnswer}: {expected}</span> : null}</p> : null}
+          {showFeedback ? <p id={descriptionId} className={`length-result ${result.isCorrect ? "length-correct" : result.isAnswered ? "length-wrong" : "length-unanswered"}`}><strong>{statusLabel}</strong>{!result.isCorrect ? <span> · {common.correctAnswer}: <NumberLineText text={expected} language={worksheet.language} /></span> : null}</p> : null}
         </div>;
       })}</div>
     </section>)}
-    {printMode && worksheet.showAnswerKey ? <section className="length-key number-line-key"><h2>{common.answerKey}</h2><p className="number-line-key-note">{copy.positionKey}</p><div>{worksheet.tasks.map((task, index) => <p key={task.id}><small>{index + 1}.</small> {formatNumberLineValue(numberLineValue(task), worksheet.settings.form, worksheet.language)} ({copy.mark} {task.targetIndex})</p>)}</div></section> : null}
+    {printMode && worksheet.showAnswerKey ? <section className="length-key number-line-key"><h2>{common.answerKey}</h2><p className="number-line-key-note">{copy.positionKey}</p><div>{worksheet.tasks.map((task, index) => <p key={task.id}><small>{index + 1}.</small> <NumberLineText text={formatNumberLineValue(numberLineValue(task), worksheet.settings.form, worksheet.language)} language={worksheet.language} /> ({copy.mark} {task.targetIndex})</p>)}</div></section> : null}
   </div>;
 }

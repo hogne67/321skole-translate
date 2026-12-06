@@ -44,15 +44,15 @@ export function MathTextSupportProvider({ children, targetLang, sourceLang, audi
   return <Context.Provider value={{ targetLang, sourceLang, audioBusy, results, translate, play: onPlay, t }}>{children}</Context.Provider>;
 }
 
-export default function MathText({ text, hideOriginal = false }: { text: string; hideOriginal?: boolean }) {
+export default function MathText({ text, hideOriginal = false, children }: { text: string; hideOriginal?: boolean; children?: ReactNode }) {
   const support = useContext(Context);
-  if (!support || !text.trim()) return hideOriginal ? null : <>{text}</>;
+  if (!support || !text.trim()) return hideOriginal ? null : <>{children ?? text}</>;
   const { targetLang, sourceLang, results, audioBusy, translate, play, t } = support;
   const result = results[JSON.stringify([targetLang, text])];
   const canTranslate = !sameMathLanguage(targetLang, sourceLang);
   const iconClass = "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-teal-700 hover:bg-teal-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 disabled:opacity-50";
   return <span className="block min-w-0">
-    <span className="flex flex-wrap items-start gap-2"><span className={hideOriginal ? "sr-only" : "min-w-0 flex-[1_1_180px] whitespace-pre-line"}>{text}</span><span className="inline-flex shrink-0 gap-1 print:hidden">
+    <span className="flex flex-wrap items-start gap-2"><span className={hideOriginal ? "sr-only" : "min-w-0 flex-[1_1_180px] whitespace-pre-line"}>{children ?? text}</span><span className="inline-flex shrink-0 gap-1 print:hidden">
       <button type="button" title={t("tts.playAudio")} aria-label={t("tts.playAudio")} className={iconClass} disabled={audioBusy} onClick={() => play(text, sourceLang)}><Volume2 size={17} aria-hidden="true" /></button>
       {canTranslate ? <button type="button" title={t("translate.text")} aria-label={t("translate.text")} className={iconClass} disabled={result?.busy} onClick={() => void translate(text)}>{result?.busy ? <LoaderCircle size={17} className="animate-spin" aria-hidden="true" /> : <Languages size={17} aria-hidden="true" />}</button> : null}
     </span></span>

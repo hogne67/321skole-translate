@@ -11,6 +11,8 @@ import { assignmentToLesson, hasSnapshotContent } from "@/app/[locale]/(app)/stu
 import { assignmentSnapshotToLesson, hasAssignmentSnapshotContent, isFractionWorksheet, isMathWorksheet, readAutoGrade } from "@/lib/submissions/readers";
 import { isFractionWorksheet as studentFractionGuard } from "@/app/[locale]/(app)/student/spaces/[spaceId]/assignments/[assignmentId]/worksheetTypeGuards";
 import { mathEditorHref } from "../editor";
+import { numberLineAnswerParts, readNumberLineAnswer } from "./worksheet";
+import MathText, { MathTextSupportProvider } from "@/components/generators/math/MathTextSupport";
 
 const require = createRequire(import.meta.url);
 require.extensions[".css"] = () => {};
@@ -161,4 +163,63 @@ test("generation API accepts every mode and rejects invalid requests", async () 
     assert.equal(response.status, 400);
   }
   assert.equal((await POST(new Request("http://localhost", { method: "POST", body: "{" }))).status, 400);
+});
+
+test("old answers and fraction/decimal drafts preserve exact values and do not mark empty format choices answered", () => {
+  for (const value of ["", "1/", "/3", "-1/", "-3/4", "0,5", "1/3", "0", "1/0", "not a number"]) {
+    for (const format of ["fraction", "decimal"] as const) {
+      const saved = JSON.parse(JSON.stringify({ value, format }));
+      assert.deepEqual(readNumberLineAnswer(saved), saved);
+      assert.equal(gradeNumberLineTask(half, saved).isCorrect, gradeNumberLineTask(half, value).isCorrect);
+      assert.equal(gradeNumberLineTask(half, saved).isAnswered, value.trim() !== "");
+      const before = JSON.stringify(saved); numberLineAnswerParts(saved, format, "nb");
+      assert.equal(JSON.stringify(saved), before);
+    }
+  }
+  assert.equal(parseNumberLineAnswer({ value: "2/4", format: "fraction" })?.equals("1/2"), true);
+  assert.equal(parseNumberLineAnswer({ value: "1/0", format: "decimal" }), null);
+  assert.equal(parseNumberLineAnswer({ value: "1".repeat(41) }), null);
+  assert.deepEqual(readNumberLineAnswer({ value: "1/3", format: "forged" }), { value: "1/3" });
+  const forged = generateNumberLineWorksheet(defaults);
+  assert.equal(sanitizeNumberLineWorksheet({ ...forged, tasks: forged.tasks.map(t => ({ ...t, start: { value: t.start, format: "fraction" } })) }), null, "Answer objects are accepted only as answers, not as worksheet axis data");
+  assert.equal(numberLineAnswerParts({ value: "1/3" }, "decimal", "nb").rounded, true);
+  assert.equal(numberLineAnswerParts({ value: "-1/4" }, "decimal", "nb").decimal, "-0,25");
+  assert.equal(numberLineAnswerParts({ value: "0,50" }, "decimal", "nb").decimal, "0,50");
+  assert.equal(numberLineAnswerParts({ value: "0" }, "fraction", "nb").denominator, "1");
+});
+
+test("fractions are stacked in task text, answer fields, corrections, diagram corrections and paper keys", () => {
+  for (const language of ["nb", "en", "pt"]) {
+    const sheet = generateNumberLineWorksheet({ ...defaults, form: "fractions", step: "1/4", minimum: -2, maximum: 2, taskCount: 3, taskType: "mixed" }, language, true);
+    const tasks = sheet.tasks.map((task, i) => ({ ...task, start: "-1", step: "1/4", targetIndex: 1, type: (["read", "missing", "place"] as const)[i] }));
+    const worksheet = { ...sheet, tasks };
+    const empty = load(renderToStaticMarkup(<View worksheet={worksheet} />));
+    assert.equal(empty(".number-line-fraction-input input").length, 6);
+    assert.equal(empty('.number-line-format button[aria-pressed="true"]').length, 3);
+    assert.equal(empty(".number-line-prompt .number-line-fraction").length, 1);
+    assert.ok(empty("input").toArray().every(e=>empty(e).attr("aria-label")));
+    const answers = { [tasks[0].id]: { value: "-6/8", format: "fraction" }, [tasks[1].id]: { value: "0,5", format: "decimal" }, [tasks[2].id]: "1/4" };
+    const pupil = load(renderToStaticMarkup(<View worksheet={worksheet} answersByTaskId={answers} readOnly showAutoCheck />));
+    const teacher = load(renderToStaticMarkup(<View worksheet={worksheet} answersByTaskId={answers} readOnly showAutoCheck showSummary={false} />));
+    assert.equal(pupil('[data-answer-status="correct"]').length, 1);
+    assert.equal(pupil('[data-answer-status="wrong"]').length, 2);
+    assert.equal(pupil(".length-result .number-line-fraction").length, 2);
+    assert.equal(pupil(".number-line-correction text").text(), "-34");
+    assert.equal(pupil(".number-line-format button").length, 0);
+    assert.deepEqual(pupil(".number-line-task").map((_,e)=>pupil(e).text()).get(), teacher(".number-line-task").map((_,e)=>teacher(e).text()).get());
+    const paper = load(renderToStaticMarkup(<View worksheet={worksheet} printMode answersByTaskId={answers} />));
+    assert.equal(paper("input,button,[data-answer-status],.number-line-selection").length, 0);
+    assert.equal(paper(".number-line-paper-fraction").length, 2);
+    assert.equal(paper(".number-line-key .number-line-fraction").length, 3);
+    const withoutKey = load(renderToStaticMarkup(<View worksheet={{ ...worksheet, showAnswerKey: false }} printMode />));
+    assert.equal(withoutKey(".length-key").length, 0);
+  }
+});
+
+test("rich fraction text keeps the original string for translation and speech support", () => {
+  const html = renderToStaticMarkup(<MathTextSupportProvider targetLang="en" sourceLang="nb" audioBusy={false} translateText={async text=>text} onPlay={()=>{}} t={key=>key}><MathText text="Plasser -3/4 på tallinjen."><strong data-rich-number>-3 over 4</strong></MathText></MathTextSupportProvider>);
+  const $ = load(html);
+  assert.equal($("[data-rich-number]").text(), "-3 over 4");
+  assert.equal($("button").length, 2);
+  assert.equal(load(renderToStaticMarkup(<MathText text="Unchanged plain text" />)).text(), "Unchanged plain text");
 });

@@ -18,6 +18,7 @@ export type NumberLineSettings = {
   step: string; intervals: number; taskCount: number; showSupport: boolean;
 };
 export type NumberLineTask = { id: string; type: NumberLineType; start: string; step: string; intervals: number; targetIndex: number };
+export type NumberLineAnswer = { value: string; format?: "fraction" | "decimal" };
 export type NumberLineWorksheet = {
   version: 1; kind: "number_line"; language: MathWorksheetLanguage; title: string; instructions: string;
   settings: NumberLineSettings; tasks: NumberLineTask[]; showAnswerKey: boolean;
@@ -29,7 +30,26 @@ export const DEFAULT_NUMBER_LINE_SETTINGS: NumberLineSettings = {
 };
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
 
+export function readNumberLineAnswer(answer: unknown): NumberLineAnswer {
+  if (typeof answer === "string") return { value: answer };
+  if (!record(answer) || typeof answer.value !== "string") return { value: "" };
+  return { value: answer.value, ...(answer.format === "fraction" || answer.format === "decimal" ? { format: answer.format } : {}) };
+}
+
+export function numberLineAnswerParts(answer: NumberLineAnswer, format: "fraction" | "decimal", language: string) {
+  const raw = answer.value.trim().replaceAll("−", "-");
+  const fraction = /^([+-]?\d*)\s*\/\s*([+-]?\d*)$/.exec(raw);
+  if (format === "fraction" && fraction) return { numerator: fraction[1], denominator: fraction[2], decimal: raw, rounded: false };
+  const number = parseNumberLineAnswer(raw);
+  if (!number) return { numerator: raw, denominator: "", decimal: raw, rounded: false };
+  const [numerator, denominator = "1"] = number.toFraction().split("/");
+  const sameFormat = !raw.includes("/");
+  const decimal = sameFormat ? raw : number.valueOf().toFixed(8).replace(/\.?0+$/, "");
+  return { numerator, denominator, decimal: decimal.replace(".", language === "en" ? "." : ","), rounded: !sameFormat && !parseNumberLineAnswer(decimal)?.equals(number) };
+}
+
 export function parseNumberLineAnswer(value: unknown): Fraction | null {
+  if (record(value)) value = readNumberLineAnswer(value).value;
   if (typeof value !== "string" || value.length > 40) return null;
   const text = value.trim().replaceAll("−", "-").replace(",", ".");
   if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:\s*\/\s*[+-]?\d+)?$/.test(text)) return null;
@@ -109,6 +129,7 @@ export function sanitizeNumberLineWorksheet(value: unknown): NumberLineWorksheet
       if (!record(raw) || typeof raw.id !== "string" || !/^[\w-]{1,80}$/.test(raw.id) || ids.has(raw.id)) throw new Error("task");
       if (!NUMBER_LINE_TYPES.includes(raw.type as NumberLineType) || (settings.taskType !== "mixed" && raw.type !== settings.taskType) || raw.step !== settings.step || raw.intervals !== settings.intervals) throw new Error("type");
       if (!Number.isInteger(raw.targetIndex) || Number(raw.targetIndex) < 1 || Number(raw.targetIndex) >= settings.intervals) throw new Error("target");
+      if (typeof raw.start !== "string") throw new Error("start");
       const start = parseNumberLineAnswer(raw.start);
       if (!start) throw new Error("start");
       const index = start.div(settings.step);
@@ -122,7 +143,7 @@ export function sanitizeNumberLineWorksheet(value: unknown): NumberLineWorksheet
 }
 export function gradeNumberLineTask(task: NumberLineTask, answer: unknown) {
   const value = parseNumberLineAnswer(answer), expected = numberLineValue(task);
-  const isAnswered = typeof answer === "string" ? answer.trim() !== "" : answer !== undefined && answer !== null;
+  const isAnswered = typeof answer === "string" || record(answer) && typeof answer.value === "string" ? readNumberLineAnswer(answer).value.trim() !== "" : answer !== undefined && answer !== null;
   return { type: "number_line" as const, isCorrect: !!value && value.equals(expected), isAnswered, studentAnswer: answer ?? "", correctAnswer: expected.toFraction() };
 }
 export function gradeNumberLineWorksheet(worksheet: NumberLineWorksheet, answers: Record<string, unknown>) {
@@ -132,6 +153,7 @@ export function gradeNumberLineWorksheet(worksheet: NumberLineWorksheet, answers
 }
 
 const nb = {
+  answerFormat: "Svarformat", fractionAnswer: "Brøk", decimalAnswer: "Desimaltall", numerator: "Teller", denominator: "Nevner", over: "over", roundedAnswer: "Desimalvisningen er avrundet. Bruk brøk for et nøyaktig svar; formatbytte endrer ikke den lagrede verdien.",
   title: "Tallinje", subtitle: "Les av, finn manglende tall og plasser tall på tallinjen.",
   pageHint: "Første ark har plass til {first} oppgaver og navn, dato og klasse. Deretter er det plass til {following} oppgaver per ark. Velg eget antall ved behov.",
   instructions: "Se på tallinjen og løs oppgavene. Merkene har like stor avstand. Du kan skrive brøk eller desimaltall som svar.",
@@ -144,6 +166,7 @@ const nb = {
 };
 type Copy = { [K in keyof typeof nb]: string };
 const en: Copy = {
+  answerFormat: "Answer format", fractionAnswer: "Fraction", decimalAnswer: "Decimal", numerator: "Numerator", denominator: "Denominator", over: "over", roundedAnswer: "The decimal display is rounded. Use a fraction for an exact answer; changing format does not change the stored value.",
   title: "Number line", subtitle: "Read marked numbers, find missing numbers and place numbers on a number line.",
   pageHint: "The first sheet fits {first} tasks and name, date and class. Each following sheet fits {following} tasks. Choose a custom count if needed.",
   instructions: "Look at each number line and complete the tasks. The marks are equally spaced. You may answer with a fraction or a decimal.",
@@ -155,6 +178,7 @@ const en: Copy = {
   invalid: "Choose a valid range between −1000 and 1000, 4–10 intervals and 1–60 tasks. Use whole-number bounds for integers and fractions.", incompatible: "The range is too small for this spacing and number of intervals. Widen the range, reduce the number of intervals or use smaller spacing.",
 };
 const pt: Copy = {
+  answerFormat: "Formato da resposta", fractionAnswer: "Fração", decimalAnswer: "Decimal", numerator: "Numerador", denominator: "Denominador", over: "sobre", roundedAnswer: "A apresentação decimal é arredondada. Usa uma fração para uma resposta exata; mudar de formato não altera o valor guardado.",
   title: "Reta numérica", subtitle: "Ler números assinalados, encontrar números em falta e colocar números na reta numérica.",
   pageHint: "A primeira folha inclui {first} exercícios e nome, data e turma. Cada folha seguinte inclui {following} exercícios. Podes escolher outra quantidade.",
   instructions: "Observa cada reta numérica e resolve os exercícios. As marcas estão à mesma distância. Podes responder com uma fração ou um número decimal.",

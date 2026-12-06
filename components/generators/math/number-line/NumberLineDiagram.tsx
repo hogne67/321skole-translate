@@ -3,18 +3,18 @@
 import { useId } from "react";
 import { formatNumberLineValue, getNumberLineCopy, numberLineValue, parseNumberLineAnswer, type NumberLineSettings, type NumberLineTask } from "@/lib/math/number-line/worksheet";
 
-function TickLabel({ task, index, x, form, language }: {
-  task: NumberLineTask; index: number; x: number; form: NumberLineSettings["form"]; language: string;
+function TickLabel({ task, index, x, form, language, baseline = 82 }: {
+  task: NumberLineTask; index: number; x: number; form: NumberLineSettings["form"]; language: string; baseline?: number;
 }) {
   const value = numberLineValue(task, index);
   if (form === "fractions" && value.d !== BigInt(1)) {
     const [numerator, denominator] = value.toFraction().split("/");
     const width = Math.max(numerator.length, denominator.length) * 9;
-    return <g><text x={x} y="73" textAnchor="middle" fontSize="15">{numerator}</text><path d={`M${x - width / 2} 79H${x + width / 2}`} stroke="currentColor" /><text x={x} y="96" textAnchor="middle" fontSize="15">{denominator}</text></g>;
+    return <g><text x={x} y={baseline - 9} textAnchor="middle" fontSize="15">{numerator}</text><path d={`M${x - width / 2} ${baseline - 3}H${x + width / 2}`} stroke="currentColor" /><text x={x} y={baseline + 14} textAnchor="middle" fontSize="15">{denominator}</text></g>;
   }
   const label = formatNumberLineValue(value, form, language);
   const fontSize = Math.min(18, (576 / task.intervals - 8) / (label.length * .62));
-  return <text x={x} y="82" textAnchor="middle" fontSize={fontSize}>{label}</text>;
+  return <text x={x} y={baseline} textAnchor="middle" fontSize={fontSize}>{label}</text>;
 }
 
 export default function NumberLineDiagram({ task, settings, language, answer, onSelect, answerKey = false, correctionLabel }: {
@@ -45,7 +45,7 @@ export default function NumberLineDiagram({ task, settings, language, answer, on
       })}
       {showTarget ? <g className="number-line-marker"><path d={`M${x(task.targetIndex)} 38L${x(task.targetIndex) - 7} 26H${x(task.targetIndex) + 7}Z`} fill="currentColor" /><text x={x(task.targetIndex)} y="20" textAnchor="middle" fontSize="18" fontWeight="700">A</text></g> : null}
       {task.type === "place" && selectedIndex !== null && !answerKey ? <circle className="number-line-selection" cx={x(selectedIndex)} cy="44" r="7" fill="currentColor" /> : null}
-      {task.type === "place" && correctionLabel ? <g className="number-line-correction"><circle cx={x(task.targetIndex)} cy="44" r="11" fill="none" stroke="currentColor" strokeWidth="2" /><text x={x(task.targetIndex)} y="20" textAnchor="middle" fontSize="13">{correctionLabel}</text></g> : null}
+      {task.type === "place" && correctionLabel ? <g className="number-line-correction"><circle cx={x(task.targetIndex)} cy="44" r="11" fill="none" stroke="currentColor" strokeWidth="2" />{settings.form === "fractions" ? <TickLabel task={task} index={task.targetIndex} x={x(task.targetIndex)} form={settings.form} language={language} baseline={14} /> : <text x={x(task.targetIndex)} y="20" textAnchor="middle" fontSize="13">{correctionLabel}</text>}</g> : null}
     </svg>
     {onSelect ? <div role="group" aria-label={copy.selectMark}>
       {Array.from({ length: task.intervals + 1 }, (_, index) => <button key={index} type="button" className="number-line-mark-button" style={{ left: `${x(index) / 640 * 100}%` }}

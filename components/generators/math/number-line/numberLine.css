@@ -13,6 +13,23 @@
 .number-line-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
 .number-line-answer input { width: 100px; min-height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; }
 .number-line-answer input:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+.number-line-answer-input { display: grid; gap: 10px; }
+.number-line-format { display: flex; gap: 5px; }
+.number-line-format button { min-height: 40px; padding: 6px 10px; border: 1px solid #94a3b8; border-radius: 6px; background: white; color: #334155; }
+.number-line-format button[aria-pressed="true"] { color: #115e59; background: #ccfbf1; border-color: #0f766e; font-weight: 700; }
+.number-line-format button:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+.number-line-fraction-input { width: 110px; display: grid; gap: 5px; }
+.number-line-fraction-input label { display: grid; gap: 4px; text-align: center; color: #475569; font-size: 11px; }
+.number-line-answer .number-line-fraction-input input { width: 100%; min-height: 44px; text-align: center; font-size: 20px; }
+.number-line-fraction-bar { height: 2px; background: #334155; }
+.number-line-decimal-input { display: grid; gap: 4px; }
+.number-line-answer .number-line-decimal-input input { width: 160px; max-width: 100%; min-height: 44px; font-size: 20px; }
+.number-line-fraction { display: inline-grid; text-align: center; vertical-align: middle; min-width: 1.3em; margin: 0 .2em; line-height: 1.2; }
+.number-line-fraction > span:first-child { border-bottom: 1px solid currentColor; padding: 0 .15em .1em; }
+.number-line-fraction > span:last-child { padding: .1em .15em 0; }
+.number-line-paper-fraction { display: inline-grid; width: 13mm; }
+.number-line-paper-fraction span { height: 3mm; }
+.number-line-paper-fraction span:first-child { border-bottom: 1px solid #334155; }
 .number-line-answer small { flex: 1 1 220px; color: #475569; }
 .number-line-paper-answer { flex: 0 0 auto; margin-left: auto; font-weight: 400; }
 .number-line-paper-answer .length-answer-space { display: inline-block; }
