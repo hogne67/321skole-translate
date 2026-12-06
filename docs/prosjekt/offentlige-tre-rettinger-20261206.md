@@ -18,4 +18,19 @@ Begge rene kandidater bygges med produksjonsinnstillingene og domenetildeling av
 
 Tilbakeføring skjer per domene til samme bygg som før utgivelsen: 321school.com til `dpl_29fyyeMZQKXFx1sf5iQp2wukF7jG`; øvrige seks til `dpl_4vPZBrp3sqhMp2N6MDnwJ7a12qqj`. Eksisterende 308-videresendinger beholdes. Ingen migrering kreves.
 
-Endelige apprevisjoner, bygg og testresultater registreres etter kontroll.
+## Publisert og kontrollert
+
+| Domenemål | Apprevisjon | READY-produksjonsbygg |
+| --- | --- | --- |
+| 321school.com | `6264e817d8be97997f0f5727063b9082c58e5ed2` | `dpl_HeFjARQs2wzZFJtxUHRW4QcLRE2w` / `321skole-translate-izb1mpblx-jan-hogne-christiansens-projects.vercel.app` |
+| Øvrige seks domener | `c484a13c52078827ea6ed69f28a079e22521a5b1` | `dpl_4D66AMa5Qd7m177eXw7bf9nXUPeV` / `321skole-translate-6uxtjr9f5-jan-hogne-christiansens-projects.vercel.app` |
+
+Begge bygg brukte låste produksjonsavhengigheter med Next 16.4.6. Kompilering, full TypeScript-kontroll og sidegenerering bestod; funksjonsregionen er `fra1`. ESLint på prisvisningen og 19 eksisterende tester for priser, offentlig navigasjon og foreldre-/studentinnhold bestod. Alle seks JSON-meldingsfiler og avgrenset diff bestod kontroll.
+
+Sju sidekontroller mot kandidatbyggene svarte 200 og inneholdt de forventede endringene uten localhost-lenker. Før domenebytte ble alle sju tildelinger kontrollert mot oppstartstilstanden. Deretter ble domenene flyttet enkeltvis, med eksisterende redirect og statuskode. Etterkontroll bekreftet riktig bygg og uendrede videresendinger for alle sju.
+
+På publisert 321school.com ble lærerplanene prøvd ved 320px: dokumentbredde 305px, fire synlige kort og alle 14 funksjoner i utvidet Plus. Listen ble åpnet med klikk og lukket med Enter. Den eksisterende innloggede økten fikk fortsatt `/nb/account/billing` som mål for alle fire valgknapper; ingen kjøpshandling ble utført. Standard bred visning viste sammenligningstabellen. Lærersidens utvidelse viste hele den nye teksten, og forsiden viste den nye overskriften og sidetittelen. Nettleserens midlertidige mobilstørrelse er tilbakestilt.
+
+Portugisiske priser og lærertekst på Brasil-domenet, samt norsk forside på prosjektets vercel.app-domene, svarte 200 med riktig nytt innhold etter byttet. Eksisterende kode for grammatikk, sannsynlighet, øvrige innloggede funksjoner, API-er og regler i 321school.com-kandidaten er kontrollert identisk med den tidligere aktive kilden. Ingen øvrige lokale endringer er publisert.
+
+Appkandidatene er pushet til `codex/public-three-fixes-321school-20261206` og `codex/public-three-fixes-release-20261206`. Etterkontrollen lagres som egne dokumentasjonscommits; appversjonene i tabellen er de faktisk publiserte. GitHub-master er ikke flyttet av dette sporet. Tilbakeføringsmålene over gjelder fortsatt.
