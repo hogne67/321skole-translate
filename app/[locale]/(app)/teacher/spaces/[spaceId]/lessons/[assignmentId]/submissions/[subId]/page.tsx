@@ -74,6 +74,7 @@ import WordProblemsWorksheetView from "@/components/generators/math/word-problem
 import VolumeWorksheetView from "@/components/generators/math/volume/VolumeWorksheetView";
 import PythagorasWorksheetView from "@/components/generators/math/pythagoras/PythagorasWorksheetView";
 import SequencesWorksheetView from "@/components/generators/math/sequences/SequencesWorksheetView";
+import FunctionsWorksheetView from "@/components/generators/math/functions/FunctionsWorksheetView";
 import AnglesWorksheetView from "@/components/generators/math/angles/AnglesWorksheetView";
 import ProbabilityWorksheetView from "@/components/generators/math/probability/ProbabilityWorksheetView";
 import ScaleWorksheetView from "@/components/generators/math/scale/ScaleWorksheetView";
@@ -86,6 +87,7 @@ import { sanitizeWordProblemsWorksheet } from "@/lib/math/word-problems/workshee
 import { sanitizeVolumeWorksheet } from "@/lib/math/volume/worksheet";
 import { sanitizePythagorasWorksheet } from "@/lib/math/pythagoras/worksheet";
 import { sanitizeSequencesWorksheet } from "@/lib/math/sequences/worksheet";
+import { sanitizeFunctionsWorksheet } from "@/lib/math/functions/worksheet";
 import { sanitizeAnglesWorksheet } from "@/lib/math/angles/worksheet";
 import { sanitizeProbabilityWorksheet } from "@/lib/math/probability/worksheet";
 import { sanitizeScaleWorksheet } from "@/lib/math/scale/worksheet";
@@ -575,6 +577,7 @@ function Inner() {
   const volumeWorksheet = useMemo(() => sanitizeVolumeWorksheet(lesson?.mathWorksheet) ?? sanitizeVolumeWorksheet(sub?.mathWorksheet), [lesson?.mathWorksheet, sub?.mathWorksheet]);
   const pythagorasWorksheet = useMemo(() => sanitizePythagorasWorksheet(lesson?.mathWorksheet) ?? sanitizePythagorasWorksheet(sub?.mathWorksheet), [lesson?.mathWorksheet, sub?.mathWorksheet]);
   const sequencesWorksheet = useMemo(() => sanitizeSequencesWorksheet(lesson?.mathWorksheet) ?? sanitizeSequencesWorksheet(sub?.mathWorksheet), [lesson?.mathWorksheet, sub?.mathWorksheet]);
+  const functionsWorksheet = useMemo(() => sanitizeFunctionsWorksheet(lesson?.mathWorksheet) ?? sanitizeFunctionsWorksheet(sub?.mathWorksheet), [lesson?.mathWorksheet, sub?.mathWorksheet]);
   const anglesWorksheet = useMemo(() => sanitizeAnglesWorksheet(lesson?.mathWorksheet) ?? sanitizeAnglesWorksheet(sub?.mathWorksheet), [lesson?.mathWorksheet, sub?.mathWorksheet]);
   const probabilityWorksheet = useMemo(() => sanitizeProbabilityWorksheet(lesson?.mathWorksheet) ?? sanitizeProbabilityWorksheet(sub?.mathWorksheet), [lesson?.mathWorksheet, sub?.mathWorksheet]);
   const scaleWorksheet = useMemo(() => sanitizeScaleWorksheet(lesson?.mathWorksheet) ?? sanitizeScaleWorksheet(sub?.mathWorksheet), [lesson?.mathWorksheet, sub?.mathWorksheet]);
@@ -587,6 +590,7 @@ function Inner() {
   const isVolumeAssignment = !!volumeWorksheet || assignment?.contentType === "volume_worksheet";
   const isPythagorasAssignment = !!pythagorasWorksheet || assignment?.contentType === "pythagoras_worksheet";
   const isSequencesAssignment = !!sequencesWorksheet || assignment?.contentType === "sequences_worksheet";
+  const isFunctionsAssignment = !!functionsWorksheet || assignment?.contentType === "functions_worksheet";
   const isAnglesAssignment = !!anglesWorksheet || assignment?.contentType === "angles_worksheet";
   const isProbabilityAssignment = !!probabilityWorksheet || assignment?.contentType === "probability_worksheet";
   const isScaleAssignment = !!scaleWorksheet || assignment?.contentType === "scale_worksheet";
@@ -1060,7 +1064,7 @@ function Inner() {
     isGeometryAssignment && !isFractionAssignment ? null : readAutoGrade(sub);
 
   const showPartialAutoCount = fractionWorksheet?.topic === "calculation" ||
-    isEquationAssignment || isPercentageAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment;
+    isEquationAssignment || isPercentageAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isFunctionsAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment;
 
   const geometryAuto =
     isGeometryAssignment && !isFractionAssignment ? readGeometryAuto(sub) : null;
@@ -1369,21 +1373,21 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {correctLabel}
               </div>
-              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isFunctionsAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.correctAuto}
               </div>
             </div>
 
             {showPartialAutoCount ? <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">{partialLabel}</div>
-              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>{auto.partialAuto ?? 0}</div>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isFunctionsAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>{auto.partialAuto ?? 0}</div>
             </div> : null}
 
             <div className="rounded-2xl border border-blue-200 bg-white px-3 py-3 text-center shadow-sm">
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {wrongLabel}
               </div>
-              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isFunctionsAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.wrongAuto}
               </div>
             </div>
@@ -1392,7 +1396,7 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {unansweredLabel}
               </div>
-              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
+              <div className={`mt-1 font-black text-slate-950 ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isFunctionsAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
                 {auto.unansweredAuto}
               </div>
             </div>
@@ -1401,7 +1405,7 @@ function Inner() {
               <div className="text-xs font-bold uppercase tracking-wide text-slate-500">
                 {scoreLabel}
               </div>
-              <div className={`mt-1 font-black ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"} ${scoreTextClass(auto.percentAuto)}`}>
+              <div className={`mt-1 font-black ${isFractionAssignment || isLengthAssignment || isComparisonAssignment || isPercentageAssignment || isEquationAssignment || isNumberLineAssignment || isClockAssignment || isStatisticsAssignment || isCoordinatesAssignment || isWordProblemsAssignment || isPlaceValueAssignment || isFactorizationAssignment || isPowersAssignment || isAlgebraAssignment || isVolumeAssignment || isPythagorasAssignment || isFunctionsAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isSequencesAssignment ? "text-3xl sm:text-4xl" : "text-2xl"} ${scoreTextClass(auto.percentAuto)}`}>
                 {auto.percentAuto ?? "—"}%
               </div>
             </div>
@@ -1508,7 +1512,7 @@ function Inner() {
           </div>
 
           <div className="mt-4 grid gap-4">
-            {isGeometryAssignment || isFractionAssignment || isArithmeticAssignment || isLengthAssignment || isAlgebraAssignment || isPowersAssignment || isFactorizationAssignment || isPlaceValueAssignment || isWordProblemsAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isCoordinatesAssignment || isStatisticsAssignment || isClockAssignment || isNumberLineAssignment || isComparisonAssignment || isEquationAssignment || isPercentageAssignment ? (
+            {isGeometryAssignment || isFractionAssignment || isArithmeticAssignment || isLengthAssignment || isAlgebraAssignment || isPowersAssignment || isFactorizationAssignment || isPlaceValueAssignment || isWordProblemsAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isFunctionsAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isCoordinatesAssignment || isStatisticsAssignment || isClockAssignment || isNumberLineAssignment || isComparisonAssignment || isEquationAssignment || isPercentageAssignment ? (
               <div className="grid gap-1">
                 <div className="break-words text-lg font-semibold text-slate-900">
                   {lessonTitle}
@@ -1539,7 +1543,7 @@ function Inner() {
             ) : null}
 
             {isGrammarTest ? <div><h2 className="text-lg font-semibold">{lessonTitle}</h2><p>Lydstøtte i prøven: {assignment?.grammarAudioEnabled===true?"På":"Av"}</p>{grammarTasks ? <GrammarTestPlayer tasks={grammarTasks} answers={answersMap} disabled showResults audioEnabled={assignment?.grammarAudioEnabled===true} audioSource={spaceId&&assignmentId?{spaceId,assignmentId}:undefined}/> : <p role="alert">Kunne ikke lese oppgavene i denne prøven.</p>}</div> : null}
-            {!isGrammarTest && !isGeometryAssignment && !isFractionAssignment && !isArithmeticAssignment && !isLengthAssignment && !isAlgebraAssignment && !isPowersAssignment && !isFactorizationAssignment && !isPlaceValueAssignment && !isWordProblemsAssignment && !isVolumeAssignment && !isPythagorasAssignment && !isSequencesAssignment && !isAnglesAssignment && !isProbabilityAssignment && !isScaleAssignment && !isCoordinatesAssignment && !isStatisticsAssignment && !isClockAssignment && !isNumberLineAssignment && !isComparisonAssignment && !isEquationAssignment && !isPercentageAssignment && !isPodcastWorkshop ? (
+            {!isGrammarTest && !isGeometryAssignment && !isFractionAssignment && !isArithmeticAssignment && !isLengthAssignment && !isAlgebraAssignment && !isPowersAssignment && !isFactorizationAssignment && !isPlaceValueAssignment && !isWordProblemsAssignment && !isVolumeAssignment && !isPythagorasAssignment && !isSequencesAssignment && !isFunctionsAssignment && !isAnglesAssignment && !isProbabilityAssignment && !isScaleAssignment && !isCoordinatesAssignment && !isStatisticsAssignment && !isClockAssignment && !isNumberLineAssignment && !isComparisonAssignment && !isEquationAssignment && !isPercentageAssignment && !isPodcastWorkshop ? (
               <StandardSubmissionView
                 lessonTitle={lessonTitle}
                 lessonLevel={lessonLevelLabel}
@@ -1555,7 +1559,7 @@ function Inner() {
               />
             ) : null}
 
-            {isGeometryAssignment || isFractionAssignment || isArithmeticAssignment || isLengthAssignment || isAlgebraAssignment || isPowersAssignment || isFactorizationAssignment || isPlaceValueAssignment || isWordProblemsAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isCoordinatesAssignment || isStatisticsAssignment || isClockAssignment || isNumberLineAssignment || isComparisonAssignment || isEquationAssignment || isPercentageAssignment ? (
+            {isGeometryAssignment || isFractionAssignment || isArithmeticAssignment || isLengthAssignment || isAlgebraAssignment || isPowersAssignment || isFactorizationAssignment || isPlaceValueAssignment || isWordProblemsAssignment || isVolumeAssignment || isPythagorasAssignment || isSequencesAssignment || isFunctionsAssignment || isAnglesAssignment || isProbabilityAssignment || isScaleAssignment || isCoordinatesAssignment || isStatisticsAssignment || isClockAssignment || isNumberLineAssignment || isComparisonAssignment || isEquationAssignment || isPercentageAssignment ? (
               <div>
                 <div className="mb-3 text-base font-semibold text-slate-900">
                   {isGeometryAssignment
@@ -1602,6 +1606,8 @@ function Inner() {
                   <PythagorasWorksheetView worksheet={pythagorasWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isSequencesAssignment && sequencesWorksheet ? (
                   <SequencesWorksheetView worksheet={sequencesWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
+                ) : isFunctionsAssignment && functionsWorksheet ? (
+                  <FunctionsWorksheetView worksheet={functionsWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
                 ) : isAnglesAssignment && anglesWorksheet ? (
                   <AnglesWorksheetView worksheet={anglesWorksheet} answersByTaskId={answersMap} readOnly showAutoCheck showSummary={false} />
 ) : isProbabilityAssignment && probabilityWorksheet ? (

@@ -1,4 +1,5 @@
 export const MATH_GENERATORS = [
+  { id: "functions", path: "functions" },
   { id: "angles", path: "angles" },
   { id: "probability", path: "probability" },
   { id: "sequences", path: "sequences" },
@@ -25,6 +26,7 @@ export const MATH_GENERATORS = [
 ] as const;
 
 const nb = {
+  functions: "Funksjoner og grafer", functionsDescription: "Utforsk funksjonsmaskiner, verditabeller, grafer og regler.",
   angles: "Vinkler og vinkelregning", anglesDescription: "Les av, tegn og klassifiser vinkler, og finn manglende vinkler.",
   probability: "Sannsynlighet og tilfeldighet", probabilityDescription: "Vurder sjanser, beregn sannsynlighet og utforsk tilfeldige forsøk.",
   sequences: "Tallrekker og mønstre", sequencesDescription: "Fortsett rekker, finn manglende ledd og regler, og utforsk figurmønstre.",
@@ -52,6 +54,7 @@ const nb = {
 };
 type Copy = { [K in keyof typeof nb]: string };
 const en: Copy = {
+  functions: "Functions and graphs", functionsDescription: "Explore function machines, value tables, graphs and rules.",
   angles: "Angles and angle calculations", anglesDescription: "Read, draw and classify angles, and find missing angles.",
   probability: "Probability and chance", probabilityDescription: "Describe and compare chances, calculate probabilities and explore random trials.",
   sequences: "Sequences and patterns", sequencesDescription: "Continue sequences, find missing terms and rules, and explore growing shape patterns.",
@@ -78,6 +81,7 @@ const en: Copy = {
   fractionCalculation: "Fraction arithmetic", fractionCalculationDescription: "Four operations with equal or different denominators.",
 };
 const pt: Copy = {
+  functions: "Funções e gráficos", functionsDescription: "Explora máquinas de funções, tabelas, gráficos e regras.",
   angles: "Ângulos e cálculo de ângulos", anglesDescription: "Lê, desenha e classifica ângulos e encontra ângulos em falta.",
   probability: "Probabilidade e acaso", probabilityDescription: "Avalia e compara possibilidades, calcula probabilidades e explora experiências aleatórias.",
   sequences: "Sequências e padrões", sequencesDescription: "Continua sequências, encontra termos e regras e explora padrões de figuras.",
