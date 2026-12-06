@@ -45,6 +45,7 @@ export function isFractionWorksheet(value: unknown): value is FractionWorksheet 
         v.kind !== "volume" &&
         v.kind !== "pythagoras" &&
         v.kind !== "sequences" &&
+        v.kind !== "angles" &&
         v.kind !== "probability" &&
         v.kind !== "scale" &&
         v.kind !== "coordinates" &&

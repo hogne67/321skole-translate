@@ -1,4 +1,5 @@
 export const MATH_GENERATORS = [
+  { id: "angles", path: "angles" },
   { id: "probability", path: "probability" },
   { id: "sequences", path: "sequences" },
   { id: "scale", path: "scale" },
@@ -24,6 +25,7 @@ export const MATH_GENERATORS = [
 ] as const;
 
 const nb = {
+  angles: "Vinkler og vinkelregning", anglesDescription: "Les av, tegn og klassifiser vinkler, og finn manglende vinkler.",
   probability: "Sannsynlighet og tilfeldighet", probabilityDescription: "Vurder sjanser, beregn sannsynlighet og utforsk tilfeldige forsøk.",
   sequences: "Tallrekker og mønstre", sequencesDescription: "Fortsett rekker, finn manglende ledd og regler, og utforsk figurmønstre.",
   scale: "Målestokk og formlikhet", scaleDescription: "Regn mellom tegning og virkelighet, finn målestokk og sider i formlike figurer.",
@@ -50,6 +52,7 @@ const nb = {
 };
 type Copy = { [K in keyof typeof nb]: string };
 const en: Copy = {
+  angles: "Angles and angle calculations", anglesDescription: "Read, draw and classify angles, and find missing angles.",
   probability: "Probability and chance", probabilityDescription: "Describe and compare chances, calculate probabilities and explore random trials.",
   sequences: "Sequences and patterns", sequencesDescription: "Continue sequences, find missing terms and rules, and explore growing shape patterns.",
   scale: "Scale and similarity", scaleDescription: "Calculate drawing and real-life lengths, find scales and sides in similar figures.",
@@ -75,6 +78,7 @@ const en: Copy = {
   fractionCalculation: "Fraction arithmetic", fractionCalculationDescription: "Four operations with equal or different denominators.",
 };
 const pt: Copy = {
+  angles: "Ângulos e cálculo de ângulos", anglesDescription: "Lê, desenha e classifica ângulos e encontra ângulos em falta.",
   probability: "Probabilidade e acaso", probabilityDescription: "Avalia e compara possibilidades, calcula probabilidades e explora experiências aleatórias.",
   sequences: "Sequências e padrões", sequencesDescription: "Continua sequências, encontra termos e regras e explora padrões de figuras.",
   scale: "Escalas e semelhança", scaleDescription: "Calcula medidas no desenho e na realidade, escalas e lados de figuras semelhantes.",
