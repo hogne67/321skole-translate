@@ -291,7 +291,7 @@ export async function POST(
       return json({ error: "No access to this space" }, 403);
     }
     if (isSpaceRoomClosed(access.space)) return json({ error: "room_closed" }, 409);
-    if (isWritingAiDisabled(space) || await isSpaceAiDisabled(db, space, "writing")) {
+    if (isWritingAiDisabled(space) || await isSpaceAiDisabled(db, space, "writingPupilHelp")) {
       return json({ error: "Writing AI is disabled for this space", code: "writing_ai_disabled" }, 403);
     }
     if (!process.env.OPENAI_API_KEY) {

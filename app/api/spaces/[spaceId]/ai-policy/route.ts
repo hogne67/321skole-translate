@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
-import { isSpaceAiDisabled } from "@/lib/security/schoolAiPolicy.server";
+import { readEffectiveSpaceAiRestrictions } from "@/lib/security/schoolAiPolicy.server";
 
 export const runtime = "nodejs";
 
@@ -24,12 +24,8 @@ export async function GET(req: Request, context: { params: Promise<{ spaceId: st
     if (!decoded.uid) return json({ ok: false, error: "Unauthorized" }, 401);
     const access = await getSpaceAccess(db, spaceId, decoded.uid, undefined, decoded);
     if (!access.canRead) return json({ ok: false, error: "Forbidden" }, 403);
-    const space = access.space as Record<string, unknown>;
-    const [lessonFeedbackDisabled, writingDisabled] = await Promise.all([
-      isSpaceAiDisabled(db, space, "lessonFeedback"),
-      isSpaceAiDisabled(db, space, "writing"),
-    ]);
-    return json({ ok: true, lessonFeedbackDisabled, writingDisabled });
+    const policy = await readEffectiveSpaceAiRestrictions(db, access.space);
+    return json({ ok: true, ...policy });
   } catch (error) {
     return json({ ok: false, error: "Could not load space AI policy" }, accountErrorStatus(error) ?? 500);
   }

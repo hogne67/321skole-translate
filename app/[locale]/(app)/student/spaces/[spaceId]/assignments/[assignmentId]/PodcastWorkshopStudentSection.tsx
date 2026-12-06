@@ -17,6 +17,7 @@ import {
 } from "@/lib/audio/studentAudio";
 import { auth } from "@/lib/firebase";
 import { onAuthStateChanged } from "firebase/auth";
+import { readEffectiveSpaceAiPolicy } from "@/lib/security/spaceAiPolicy.client";
 import { authedPost } from "@/lib/authedPost";
 import { getSoundDuration, playPodcastSound, PODCAST_SOUND_GROUPS } from "@/lib/podcastSoundLibrary";
 
@@ -238,7 +239,7 @@ export default function PodcastWorkshopStudentSection({
   spaceId,
   assignmentId,
   title,
-  config,
+  config: assignmentConfig,
   value,
   disabled,
   submitted,
@@ -248,8 +249,57 @@ export default function PodcastWorkshopStudentSection({
   onRoomChange,
 }: Props) {
   const [activeRoom, setActiveRoom] = useState<StudentRoomKey>("assignment");
+  const [policy, setPolicy] = useState<{
+    spaceId: string;
+    uid: string;
+    status: "allowed" | "blocked" | "unavailable";
+  } | null>(null);
+  const assignmentAiEnabled = assignmentConfig.aiSupport === "coach" && assignmentConfig.aiUsageLimit > 0;
+  const policyStatus = policy?.spaceId === spaceId && policy.uid === auth.currentUser?.uid ? policy.status : null;
+  const aiEnabled = assignmentAiEnabled && policyStatus === "allowed";
+  const aiPolicyNotice = assignmentAiEnabled && policyStatus === "blocked"
+    ? t("podcastWorkshop.aiPolicyBlocked") : undefined;
+  const config = useMemo<PodcastWorkshopConfig>(
+    () => aiEnabled ? assignmentConfig : { ...assignmentConfig, aiSupport: "off", aiUsageLimit: 0 },
+    [aiEnabled, assignmentConfig],
+  );
   const readOnly = disabled || submitted;
   const segments = useMemo(() => getPodcastWorkshopSegments(config, value), [config, value]);
+
+  useEffect(() => {
+    if (!assignmentAiEnabled) return;
+    let active = true;
+    let request = 0;
+
+    async function refreshPolicy() {
+      const actor = auth.currentUser;
+      if (!actor) return;
+      const expected = ++request;
+      const stillCurrent = () => active && request === expected && auth.currentUser === actor;
+
+      try {
+        const effective = await readEffectiveSpaceAiPolicy(spaceId, actor);
+        if (stillCurrent()) setPolicy({ spaceId, uid: actor.uid, status: effective.pupilHelpDisabled ? "blocked" : "allowed" });
+      } catch {
+        if (stillCurrent()) setPolicy({ spaceId, uid: actor.uid, status: "unavailable" });
+      }
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, () => { void refreshPolicy(); });
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void refreshPolicy();
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    const interval = window.setInterval(refreshWhenVisible, 60_000);
+    return () => {
+      active = false;
+      unsubscribe();
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.clearInterval(interval);
+    };
+  }, [assignmentAiEnabled, spaceId]);
 
   useEffect(() => {
     if (activeRoom !== "assignment") onRoomChange?.(activeRoom);
@@ -344,13 +394,19 @@ export default function PodcastWorkshopStudentSection({
   }
 
   async function requestAiSupport(args: PodcastAiSupportRequest) {
-    return await authedPost<PodcastAiSupportResponse>(
-      `/api/spaces/${encodeURIComponent(spaceId)}/lessons/${encodeURIComponent(assignmentId)}/podcast-ai-support`,
-      {
-        ...args,
-        podcastWorkshop: value,
+    const actor = auth.currentUser;
+    try {
+      return await authedPost<PodcastAiSupportResponse>(
+        `/api/spaces/${encodeURIComponent(spaceId)}/lessons/${encodeURIComponent(assignmentId)}/podcast-ai-support`,
+        { ...args, podcastWorkshop: value },
+      );
+    } catch (error) {
+      if (error instanceof Error && error.message === "pupil_help_disabled" && actor && auth.currentUser === actor) {
+        setPolicy({ spaceId, uid: actor.uid, status: "blocked" });
+        throw new Error(t("podcastWorkshop.aiPolicyBlocked"));
       }
-    );
+      throw error;
+    }
   }
 
   function addCustomSegment() {
@@ -403,6 +459,7 @@ export default function PodcastWorkshopStudentSection({
             room="ideas"
             sectionId="podcastName"
             currentText={value.podcastName ?? ""}
+            aiPolicyNotice={aiPolicyNotice}
             onAiHelp={requestAiSupport}
           >
             <div>
@@ -431,6 +488,7 @@ export default function PodcastWorkshopStudentSection({
             room="ideas"
             sectionId="ideas"
             currentText={value.ideas}
+            aiPolicyNotice={aiPolicyNotice}
             onAiHelp={requestAiSupport}
           >
             <div>
@@ -459,6 +517,7 @@ export default function PodcastWorkshopStudentSection({
             room="ideas"
             sectionId="participants"
             currentText={value.participants ?? ""}
+            aiPolicyNotice={aiPolicyNotice}
             onAiHelp={requestAiSupport}
           >
             <div>
@@ -487,6 +546,7 @@ export default function PodcastWorkshopStudentSection({
             room="ideas"
             sectionId="importantPoints"
             currentText={value.importantPoints ?? ""}
+            aiPolicyNotice={aiPolicyNotice}
             onAiHelp={requestAiSupport}
           >
             <div>
@@ -515,6 +575,7 @@ export default function PodcastWorkshopStudentSection({
             room="ideas"
             sectionId="listenerTakeaway"
             currentText={value.listenerTakeaway ?? ""}
+            aiPolicyNotice={aiPolicyNotice}
             onAiHelp={requestAiSupport}
           >
             <div>
@@ -548,6 +609,7 @@ export default function PodcastWorkshopStudentSection({
             onPlan={patchPlan}
             onScript={patchScript}
             supportFallbackId="segment"
+            aiPolicyNotice={aiPolicyNotice}
             onAiHelp={requestAiSupport}
           />
         </RoomCard>
@@ -573,6 +635,7 @@ export default function PodcastWorkshopStudentSection({
             onScript={patchScript}
             onAddSegment={addCustomSegment}
             supportFallbackId="segment"
+            aiPolicyNotice={aiPolicyNotice}
             onAiHelp={requestAiSupport}
           />
         </RoomCard>
@@ -657,6 +720,13 @@ export default function PodcastWorkshopStudentSection({
         </div>
 
       </div>
+
+      {assignmentAiEnabled && (policyStatus === "unavailable"
+        || (aiPolicyNotice && activeRoom === "assignment")) ? (
+        <p role="status" className="m-0 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
+          {aiPolicyNotice ?? t("podcastWorkshop.aiPolicyUnavailable")}
+        </p>
+      ) : null}
 
       <nav aria-label={t("podcastWorkshop.roomsLabel")} className="podcastWorkshopRooms">
         {rooms.map((room) => {
@@ -1443,6 +1513,7 @@ function IdeaWorkCard({
   room,
   sectionId,
   currentText,
+  aiPolicyNotice,
   onAiHelp,
   children,
 }: {
@@ -1458,6 +1529,7 @@ function IdeaWorkCard({
   room: RoomKey;
   sectionId: string;
   currentText: string;
+  aiPolicyNotice?: string;
   onAiHelp: (args: PodcastAiSupportRequest) => Promise<PodcastAiSupportResponse>;
   children: ReactNode;
 }) {
@@ -1511,7 +1583,7 @@ function IdeaWorkCard({
           <button type="button" onClick={() => setShowSupportWords((current) => !current)}>
             {showSupportWords ? t("podcastWorkshop.hideVocabulary") : t("podcastWorkshop.showVocabulary")}
           </button>
-          {allowAi ? (
+          {allowAi ? aiPolicyNotice ?? (
             <button type="button" disabled={aiDisabled} onClick={handleAiHelp}>
               {aiLoading ? t("podcastWorkshop.aiLoading") : t("podcastWorkshop.getAiHelp")}
             </button>
@@ -1524,7 +1596,7 @@ function IdeaWorkCard({
             {usageText ? <small>{usageText}</small> : null}
           </div>
         ) : null}
-        {aiError ? <div className="podcastAiError">{aiError}</div> : null}
+        {aiError && !aiPolicyNotice ? <div className="podcastAiError">{aiError}</div> : null}
         {showSupportWords ? (
           <div className="podcastIdeaSupportWords">
             {visibleWords.length > 0 ? (
@@ -1821,6 +1893,7 @@ function SegmentFields({
   onScript,
   onAddSegment,
   supportFallbackId,
+  aiPolicyNotice,
   onAiHelp,
 }: {
   config: PodcastWorkshopConfig;
@@ -1835,6 +1908,7 @@ function SegmentFields({
   onScript: (segmentId: string, text: string) => void;
   onAddSegment?: () => void;
   supportFallbackId: string;
+  aiPolicyNotice?: string;
   onAiHelp: (args: PodcastAiSupportRequest) => Promise<PodcastAiSupportResponse>;
 }) {
   return (
@@ -1926,6 +2000,7 @@ function SegmentFields({
               sectionTitle={segment.title}
               currentText={mode === "plan" ? value.segmentPlans[segment.id] ?? "" : value.segmentScripts[segment.id] ?? ""}
               mode={mode === "plan" ? "plan" : "script"}
+              aiPolicyNotice={aiPolicyNotice}
               onAiHelp={onAiHelp}
               t={t}
             />
@@ -1977,6 +2052,7 @@ function SegmentSupportCard({
   sectionTitle,
   currentText,
   mode,
+  aiPolicyNotice,
   onAiHelp,
   t,
 }: {
@@ -1989,6 +2065,7 @@ function SegmentSupportCard({
   sectionTitle: string;
   currentText: string;
   mode: "plan" | "script";
+  aiPolicyNotice?: string;
   onAiHelp: (args: PodcastAiSupportRequest) => Promise<PodcastAiSupportResponse>;
   t: TFn;
 }) {
@@ -2038,9 +2115,11 @@ function SegmentSupportCard({
               ? t("podcastWorkshop.hideVocabulary")
               : t("podcastWorkshop.showVocabulary")}
         </button>
-        <button type="button" disabled={aiDisabled} onClick={handleAiHelp}>
-          {aiLoading ? t("podcastWorkshop.aiLoading") : t("podcastWorkshop.getAiHelp")}
-        </button>
+        {aiPolicyNotice ?? (
+          <button type="button" disabled={aiDisabled} onClick={handleAiHelp}>
+            {aiLoading ? t("podcastWorkshop.aiLoading") : t("podcastWorkshop.getAiHelp")}
+          </button>
+        )}
       </div>
       {aiText ? (
         <div className="segmentAiResponse">
@@ -2049,7 +2128,7 @@ function SegmentSupportCard({
           {usageText ? <small>{usageText}</small> : null}
         </div>
       ) : null}
-      {aiError ? <div className="segmentAiError">{aiError}</div> : null}
+      {aiError && !aiPolicyNotice ? <div className="segmentAiError">{aiError}</div> : null}
       {showSupportWords ? (
         <div className="segmentSupportWords">
           {visibleWords.length > 0 ? (

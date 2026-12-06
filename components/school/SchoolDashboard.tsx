@@ -7,6 +7,7 @@ import SchoolStatisticsCards from "./SchoolStatisticsCards";
 import type { SchoolStatistics } from "@/lib/schools/server/aggregateStatistics";
 import SchoolNav from "@/components/school/SchoolNav";
 import PupilAccessSettings from "./PupilAccessSettings";
+import SchoolAiSettings from "./SchoolAiSettings";
 import "./schoolAdmin.css";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -160,15 +161,20 @@ export default function SchoolDashboard({ view = "overview" }: { view?: "overvie
             </>
           ) : null}
           {view === "license" && user && !user.isAnonymous && summary.schoolId === schoolId ? (
-            <section style={styles.card}>
-              <PupilAccessSettings
-                key={`${user.uid}:${schoolId}`}
-                schoolId={schoolId}
-                user={user}
-                initialAllowCode={school.allowPupilCodeAccess !== false}
-                initialProviders={school.pupilAccountProviders}
-              />
-            </section>
+            <>
+              <section style={styles.card}>
+                <PupilAccessSettings
+                  key={`${user.uid}:${schoolId}`}
+                  schoolId={schoolId}
+                  user={user}
+                  initialAllowCode={school.allowPupilCodeAccess !== false}
+                  initialProviders={school.pupilAccountProviders}
+                />
+              </section>
+              <section id="school-ai-settings" aria-labelledby="school-ai-settings-title" style={styles.card}>
+                <SchoolAiSettings key={`${user.uid}:${schoolId}`} schoolId={schoolId} user={user} />
+              </section>
+            </>
           ) : null}
           {view === "license" ? <section style={styles.card}>
             <div style={styles.cardHeader}>

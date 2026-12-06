@@ -298,9 +298,14 @@ export default function TeacherWritingSubmissionDetailPage() {
   const subId = params.subId;
 
   const [space, setSpace] = useState<SpaceDocLite | null>(null);
-  const [schoolWritingDisabled, setSchoolWritingDisabled] = useState(true);
+  const [writingAiPolicy, setWritingAiPolicy] = useState<Awaited<ReturnType<typeof readEffectiveSpaceAiPolicy>> | null>(null);
   const archived = isSpaceRoomArchived(space);
-  const writingAiDisabled = !space || isWritingAiDisabled(space) || schoolWritingDisabled;
+  const writingAiDisabled = !space || isWritingAiDisabled(space) || writingAiPolicy?.writingFeedbackDisabled !== false;
+  const writingAiNotice = writingAiPolicy?.school.writingFeedbackDisabled
+    ? t("sectionAi.disabledBySchool")
+    : writingAiPolicy?.writingFeedbackDisabled
+      ? t("sectionAi.roomDisabled")
+      : null;
   const [activity, setActivity] = useState<WritingActivity | null>(null);
   const [submission, setSubmission] = useState<SubmissionData | null>(null);
   const [member, setMember] = useState<SpaceMemberDoc | null>(null);
@@ -330,12 +335,12 @@ export default function TeacherWritingSubmissionDetailPage() {
     let roomExists = false;
     const refreshPolicy = () => {
       if (!roomExists || !auth.currentUser) {
-        setSchoolWritingDisabled(true);
+        setWritingAiPolicy(null);
         return;
       }
       void readEffectiveSpaceAiPolicy(spaceId, auth.currentUser).then((policy) => {
-        if (active) setSchoolWritingDisabled(policy.writingDisabled);
-      }).catch(() => { if (active) setSchoolWritingDisabled(true); });
+        if (active) setWritingAiPolicy(policy);
+      }).catch(() => { if (active) setWritingAiPolicy(null); });
     };
     const unsubscribe = onSnapshot(doc(db, "spaces", spaceId), (snap) => {
       roomExists = snap.exists();
@@ -634,11 +639,6 @@ export default function TeacherWritingSubmissionDetailPage() {
     <AuthGate requireRole="teacher">
       <main className="mx-auto w-full max-w-6xl space-y-4">
         {archived ? <SpaceRoomClosedNotice teaching archived /> : null}
-        {space && writingAiDisabled ? (
-          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">
-            {t("sectionAi.roomDisabled")}
-          </p>
-        ) : null}
         <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
           <Link href={listHref} className="text-sm font-semibold text-emerald-900 underline">
             {t("actions.backToSubmissions")}
@@ -707,6 +707,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                   >
                     {suggestingPlanningFeedback ? t("sectionAi.working") : t("sectionAi.planButton")}
                   </button>
+                  {writingAiNotice ? <p className="mt-2 text-xs text-amber-950" role="status">{writingAiNotice}</p> : null}
                 </div>
               </div>
               <div className="mt-4 grid gap-4">
@@ -873,6 +874,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                       >
                         {suggestingOverallFeedback ? t("sectionAi.working") : t("sectionAi.finalButton")}
                       </button>
+                      {writingAiNotice ? <p className="mt-2 text-xs text-amber-950" role="status">{writingAiNotice}</p> : null}
                     </div>
                   ) : null}
                 </div>
@@ -1001,6 +1003,7 @@ export default function TeacherWritingSubmissionDetailPage() {
                     >
                       {processAiBusy ? t("sectionAi.working") : processAiButton}
                     </button>
+                    {writingAiNotice ? <p className="basis-full text-xs text-amber-950" role="status">{writingAiNotice}</p> : null}
                   </div>
                 </div>
               </div>

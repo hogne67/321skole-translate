@@ -55,7 +55,8 @@ beforeEach(() => {
     records.set(`spaces/room-${String(i).padStart(2, "0")}`, {
       schoolId: "school", title: `Room ${i}`, ownerId: "teacher", isOpen: true,
       ...(i === 1 ? { ownerUid: "different-owner" } : {}),
-      writingAiDisabled: i === 0, secretStudentData: "private",
+      lessonAiFeedbackDisabled: i === 2 ? "invalid" : undefined,
+      writingAiDisabled: i === 3 ? "invalid" : i === 0, secretStudentData: "private",
     });
   }
   mock.method(auth, "verifyIdToken", async (token: string) => {
@@ -86,6 +87,8 @@ test("pagination stays within school and returns no student content", async () =
   assert.equal(page1.rooms.length, 50);
   assert.equal(page1.rooms[0].writingAiDisabled, true);
   assert.equal(page1.rooms[1].ownerUid, "");
+  assert.equal(page1.rooms[2].lessonAiFeedbackDisabled, true);
+  assert.equal(page1.rooms[3].writingAiDisabled, true);
   assert.equal(page1.nextCursor, "room-49");
   assert.equal(JSON.stringify(page1).includes("secretStudentData"), false);
   const page2 = await (await GET(request("admin", page1.nextCursor), context)).json();
