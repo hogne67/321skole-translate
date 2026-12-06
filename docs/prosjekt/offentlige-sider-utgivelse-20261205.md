@@ -51,3 +51,5 @@ Firebase-regler og regelversjonene over er uendret. Ingen migrering eller endrin
 ## Lokal tekstretting 6. desember
 
 Designsporet fortsetter fra `d9a742d0` i samme isolerte arbeidskopi. Etter produkteiers ønske er den norske forsideoverskriften og sidetittelen endret til «Et nytt univers med læring.». JSON og avgrenset diff er kontrollert. Gjelder alle offentlige besøkende på norsk; ingen data eller regler er endret. Ikke publisert. Kan tilbakeføres ved å reversere tekstcommiten.
+
+Lærersidens «Lyd, oversettelse og respons» er deretter språkvasket fra `4c9ff028` etter produkteiers forslag. Teksten fremhever automatisk retting, lærerens vurdering, elevens innlesing og framovermeldinger som hjelper eleven å forbedre svarene. Norsk, engelsk og portugisisk er samordnet. JSON og avgrenset diff er kontrollert; eksisterende komponent bruker samme tekstnøkkel. Ingen funksjoner, priser, data eller regler er endret. Rettelsen er lokal og kan reverseres med egen tekstcommit.
