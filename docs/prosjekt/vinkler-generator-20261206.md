@@ -30,3 +30,16 @@ Prøvene bruker isolert lokal app på port 3144 og demo-emulatorer på 18387/193
 Ingen produksjon, Firebase-regler eller tilganger er endret. Appens regelkilder er Firestore `b2e74899` og Storage `87a78afb`; sist dokumenterte produksjonsregelutgivelser er `e01955a` og `21498da`. Komplett manuell Space-knappflyt, faktisk PDF-eksport, liveprøve og ekte KI-tilbakemelding er ikke bekreftet av denne runden. Den syntetiske Space-prøven bruker appens ordinære API-er og den samme kanoniske elevadapteren som visningen.
 
 Før publisering kan den avgrensede endringen reverseres i egen gren. Etter eventuell elevbruk beholdes leser, renderer og retting for `angles_worksheet`, slik at delte ark og lagrede svar fortsatt kan åpnes. Det kreves ingen migrering av eksisterende data.
+## Publisering 6. desember 2026
+
+Produkteier godkjente push og publisering på 321school.com. Mattesporet integrerte leveransen `744fe0a7` med verifisert master `c5269fb5`, nyere master `d7f32989` og den aktive grammatikkrevisjonen `f5817e39`. Publisert appkilde er `508405a9020079fe66ca2196099a476763d7326a`, pushet til `codex/angles-release-20261206`. Vercel-bygget `dpl_4DBTdEvozfz8icnxdtZZVFAkjWUH` er READY. Rett før byttet ble det bekreftet at aktiv kilde `f5817e39` er en forgjenger av publisert kilde.
+
+Kun 321school.com ble tildelt det nye bygget. Tilbakelesing av alle sju offentlige tildelinger bekreftet at de seks øvrige byggenes tildelinger og alle omdirigeringer er uendret. Forrige bygg på 321school.com var `dpl_6Pp9EWJpGXuArwGqFj4sh2UDN3H3`. Tidligere klargjorte Vinkler-bygg `dpl_4UkQ5awuCSRUU71Sk4XJtDt7hU1E` og `dpl_GGPzU5zY7LdKpdUWwRs5TtUkyvkQ` ble ikke tildelt domenet.
+
+17/17 målrettede tester bestod på `2e8e7063`; alle 28 filer fra Vinkler-leveransen er identiske i `508405a9`. Produksjonsbygget og TypeScript-kontrollen bestod. En valgfri bred matematikkjøring ble stoppet etter 366 beståtte og ingen feil; den kjøringen er ufullført og regnes ikke som en bestått full regresjonstest.
+
+Etter publisering bestod 73 offentlige kontroller av generatorruter på tre språk, kompilert elevkomponent, utskriftsstiler, 30 genereringsvarianter, vinkelsummer, eksisterende generatorer/grammatikk og avvisning av ugyldige eller uinnloggede forespørsler. Første driftsoppslag på det publiserte bygget ga ingen error- eller fatal-treff. Detaljert, ikke-sporet bevis ligger i `tmp/release-qa/publication.json`, `live-check.json` og bygg-/testlogger i utgivelsesarbeidskopien.
+
+Hovedsporets separate lokale PDF- og Space-prøve er registrert i felles plan: 14 identiske blandede oppgaver ga to A4-elevark uten fasit og en separat fasitside ved fasitvalg. Ordinær «Del til Space» med syntetisk lærer/elev bekreftet identisk lagret ark og romkopi, sperret stengt rom, elevåpning og tastaturjustering av vinkel. Den prøvde Vinkler-koden er bevart i publisert kilde. Produkteier prøver PDF og elevopplevelsen live.
+
+Ingen Firebase-regler, miljøinnstillinger, identitet eller medlemskap er endret. Regelversjonene er uendret fra avgrensningen ovenfor. Ved behov kan bare 321school.com tilbakeføres til forrige bygg etter kontroll av fersk aktiv kilde; etter elevbruk må leser, renderer og retting for angles_worksheet bevares ved kodebasert tilbakeføring.
