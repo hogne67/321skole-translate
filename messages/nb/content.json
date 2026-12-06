@@ -111,6 +111,7 @@
       "openDigital": "Åpne oppgave",
       "openPreview": "Åpne preview",
       "subtypes": {
+        "probability": "Sannsynlighet og tilfeldighet",
         "sequences": "Tallrekker og mønstre",
         "scale": "Målestokk og formlikhet",
         "pythagoras": "Pytagoras",

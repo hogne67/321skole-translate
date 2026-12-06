@@ -22,9 +22,24 @@ Egen arbeidskopi `tmp/probability-generator-20261206`, gren `codex/probability-g
 - Lokal API-prøve bestod med bevarte syntetiske kontoer i demo-Firebase: generering ga seks oppgaver, lagring var privat, gjenlest kilde og delt Space-kopi var identiske, eleven kunne lese oppgaven, kladd beholdt svarene uten autoresultat, levering beholdt alle svar og ga forventet 2 riktige / 2 delvis riktige / 1 feil / 1 ubesvart / 50 %. Eierlæreren kunne lese besvarelsen. Annen lærer ble avvist både ved lesing og forsøk på innlevering. Lagring uten innlogging ga 401 og ugyldig ark ga 400. [API-bevis](../../tmp/probability-qa/api-flow-result.json). Alle prøvens påstander fullførte; hjelpeprosessen ble avsluttet etterpå fordi Firestore holdt en åpen klientforbindelse.
 - Appens uendrede regelkilder er Firestore `b2e74899` (SHA-256 `D50E51D471259A1B7C25FEF66245E9514A314F96FFA63C1E5AE576BC706F625E`) og Storage `87a78afb` (SHA-256 `C183BC8A9D0A5F56675D0C6EE93355455452E61D30380E70A331D76F4DA8931F`). Ingen regelutrulling eller kontroll av aktive produksjonsregler inngår i oppdraget.
 
-## Åpent og lokalt testoppsett
+## Manuell Space-prøve 6. desember – fullført
 
-Manuell nettleser-/PDF-prøve og faktisk knappflyt for lagring/deling/levering er **ikke bekreftet**. IAB kunne ikke opprette testfanen; forsøk på å binde en gammel feilfane ble avvist. Native nettleserkontroll ble deretter stoppet fordi verktøyet ikke kunne fastslå aktiv URL med tilstrekkelig sikkerhet. Ingen videre UI-inndata ble sendt etter stoppet. Ikke merk disse kontrollene som bestått ut fra komponent- eller API-tester.
+Prøven startet på `b050fdf0` i det lokale utviklingsbygget med syntetisk lærer og kontoelev. Ingen produksjonsdata eller sikkerhetsinnstillinger ble endret.
+
+1. Læreren genererte seks oppgaver med standardinnstillingene, visuell støtte på og fasit av, og åpnet utskriften. Samme ark ble lagret med «Lagre til mitt innhold».
+2. «Mitt innhold» → «Rediger» åpnet samme seks oppgaver, med identisk oppgavetekst og bevarte innstillinger. «Del til Space» → «Del her» tildelte arket til det private øvingsrommet. [Bevis for lagring/gjenåpning/deling](../../tmp/probability-qa/manual-flow.json).
+3. Eleven åpnet oppgaven fra sin oppgaveoversikt. Svarene `6/14`, `0%`, `1/3`, tomt, `4/7`, `1/2` og forklaringen ble skrevet i de faktiske feltene. «Lagre kladd» og sidegjenåpning beholdt alle 12 svar-/forklaringsfelt; automatisk retting var skjult.
+4. «Send til lærer» ga forventet 3 riktige, 2 feil, 1 ubesvart og 50 %. `6/14` ble godkjent som `3/7`. Resultatregionen fikk fokus og ble rullet til ca. 96 px fra toppen; resultatverdiene hadde 30 px skrift ved den smale testvisningen. [Elevbevis](../../tmp/probability-qa/manual-student.json) · [skjermbilde](../../tmp/probability-qa/manual-student.jpg).
+5. Læreren åpnet samme innlevering gjennom rommets «Se alle besvarelser» → «Åpne besvarelse». Alle svar og forklaringen samsvarte, feltene var skrivebeskyttet, og riktige/feil/ubesvarte oppgaver hadde identiske markeringer. [Lærerbevis](../../tmp/probability-qa/manual-teacher.json) · [skjermbilde](../../tmp/probability-qa/manual-teacher.jpg).
+6. Et tidligere API-innsendt syntetisk ark med to forsøk ble også åpnet manuelt hos læreren. To oppgaver var delvis riktige med gul oppgaveramme, grønt riktig felt og rødt feil felt. Dette er en visningskontroll av den tidligere API-innleveringen, ikke en ny manuell elevlevering. [Bevis](../../tmp/probability-qa/manual-partial.json) · [skjermbilde](../../tmp/probability-qa/manual-partial.jpg).
+
+Prøven avdekket manglende subtype-tekst i Mitt innhold. Teksten er lagt til i bokmål, engelsk og portugisisk. JSON-filene ble validert, og faktisk bokmålsvisning ble kontrollert etterpå: riktig oppgavenavn vises uten oversettelsesnøkkel. Ingen øvrig applikasjonskode måtte endres.
+
+Hele emulatoroppsettet etter elevleveringen er eksportert til `tmp/probability-qa/private/manual-ui-export-20261206`. Eksporten og tidligere oppsett er bevart separat og inngår ikke i Git. Appens uendrede regelkilder er fortsatt Firestore `b2e74899` og Storage `87a78afb`.
+
+## PDF-kontroll og lokalt testoppsett
+
+**PDF-kontrollen er fortsatt åpen.** Læreren åpnet faktisk utskrift av seksoppgavearket uten fasit. Utskriftsdialogen krevde manuell håndtering, og produkteier bekreftet deretter at PDF-en var lagret og dialogen lukket. Filen finnes imidlertid ikke på den avtalte stien `tmp/probability-qa/sannsynlighet-6-uten-fasit.pdf`, og avgrenset søk i testmappen samt aktuelle standardmapper fant den ikke. Full filsti er etterspurt. Sidetall, sidefylling og fravær av fasit i den faktisk lagrede PDF-en skal ikke merkes som manuelt bekreftet før filen er funnet og gjengitt. De tidligere feilene i nettleserverktøyet er historikk; Space-knappflyten over ble fullført etter at kontrollen kunne gjenopptas.
 
 Lokal adresse: `http://127.0.0.1:3141/nb/producer/math/probability`. Appen kjøres med testmiljøvariabler og separat lokal bootstrap som bare godtar demo-prosjektet `demo-math-feedback-20261205` på loopback. Ingen produksjonsnøkler er hentet, ingen KI-/lydkall er gjort og ingen reelle elevdata brukes. Midlertidige scripts, logger, eksport og automatisk Next-generert AGENTS.md er ikke del av leveransen. De ordinære app- og regelkildene er bevart.
 

@@ -111,6 +111,7 @@
       "openDigital": "Open Task",
       "openPreview": "Open preview",
       "subtypes": {
+        "probability": "Probability and chance",
         "sequences": "Sequences and patterns",
         "scale": "Scale and similarity",
         "pythagoras": "Pythagoras",
