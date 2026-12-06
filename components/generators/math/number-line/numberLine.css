@@ -43,6 +43,8 @@
   .number-line-sheet .number-line-task { padding: .5mm 0; break-inside: avoid; page-break-inside: avoid; }
   .number-line-heading { font-size: 10pt; line-height: 1.2; min-height: 6mm; align-items: center; gap: 2mm; }
   .number-line-graphic { max-width: 146mm; margin: 0 auto; }
+  /* Use the empty space above the axis in paper diagrams without the A marker. */
+  .number-line-sheet.length-paper .number-line-task[data-task-type="place"] .number-line-graphic { margin-top: -5mm; }
   .number-line-sheet .length-identity { grid-template-columns: 2fr 1fr 1fr; }
   .number-line-sheet .length-identity span:last-child { grid-column: auto; }
   .number-line-answer { font-size: 9pt; line-height: 1.2; gap: 2mm; }
