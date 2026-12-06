@@ -60,9 +60,10 @@ export default function GrammarTestTool({locale}:{locale:string}){
     }
     void load();return()=>controller.abort();
   },[editId]);
-  async function run(action:"generate"|"save"){
+  async function run(action:"generate"|"save"|"share"){
     if(pending.current)return;
-    const controller=new AbortController();pending.current=controller;setBusy(action);setError("");setNotice("");
+    if(action==="share"&&unchanged){setError("");setNotice("");setSharing(true);return;}
+    const controller=new AbortController();pending.current=controller;setBusy(action==="share"?"save":action);setError("");setNotice("");
     try{
       if(action==="generate"){
         const data=await request("/api/grammar-tests/generate",{language:selection.language,level:selection.level,focus:selection.focus,count:selection.count,topic},controller),generated=parseGrammarTest(data.test);
@@ -74,7 +75,9 @@ export default function GrammarTestTool({locale}:{locale:string}){
         if(!parseGrammarTest(test))throw Error("Kontroller at oppgavearket har 10, 12 eller 15 ulike setninger med ett tomrom, unike alternativer og gyldig fasit.");
         const data=await request("/api/grammar-tests/saved",{test,...saved?.version},controller);
         if(!validGrammarId(data.id)||!validGrammarId(data.revision))throw Error("Kunne ikke bekrefte lagringen.");
-        setSaved({version:data,json:JSON.stringify(test)});loaded.current=data.id;router.replace(grammarEditHref(locale,data.id),{scroll:false});setNotice("Lagret i Mitt innhold. Del øvingen til et Space for å få elevens innlevering.");
+        setSaved({version:data,json:JSON.stringify(test)});loaded.current=data.id;router.replace(grammarEditHref(locale,data.id),{scroll:false});
+        setSharing(action==="share");
+        setNotice(action==="share"?"Lagret i Mitt innhold. Velg et Space for å dele øvingen.":"Lagret i Mitt innhold. Del øvingen til et Space for å få elevens innlevering.");
       }
     }catch(cause){if(!controller.signal.aborted)setError(cause instanceof Error?cause.message:"Kunne ikke fullføre. Prøv igjen.");}
     finally{if(pending.current===controller){pending.current=null;setBusy(null);}}
@@ -98,10 +101,10 @@ export default function GrammarTestTool({locale}:{locale:string}){
     </section>
     {test&&<section className="grammar-panel grammar-use"><h2>Bruk øvingen</h2><p>Lagre i Mitt innhold, del til et Space eller skriv ut elevark og separat fasit.</p>
         <label className="grammar-audio-setting"><input type="checkbox" checked={test.audioEnabled} disabled={!!busy} onChange={event=>setTest({...test,audioEnabled:event.target.checked})}/> Tillat lydstøtte</label>
-        <p className="grammar-help">Eleven kan høre setningen med pause ved tomrommet. Etter retting kan hele fasitsetningen høres. Valget følger øvingen ved deling til Space. Lagre og del på nytt for å endre valget i en utdelt øving.</p>
+        <p className="grammar-help">Eleven kan høre setningen med pause ved tomrommet. Etter retting kan hele fasitsetningen høres. Valget følger øvingen ved deling til Space. Del øvingen på nytt for å bruke endret lydvalg i Space.</p>
         {!valid&&<p className="grammar-error">Kontroller alle setninger, alternativer og fasit før du lagrer eller deler.</p>}
-        <div className="grammar-actions"><button type="button" className="grammar-primary" disabled={!valid||!!busy||unchanged} onClick={()=>void run("save")}>{unchanged?"Lagret i Mitt innhold":"Lagre i Mitt innhold"}</button><button type="button" disabled={!valid||!!busy||!unchanged} onClick={()=>setSharing(true)}>Del til Space</button><button type="button" disabled={!valid||!!busy} onClick={()=>{setPreview(!preview);setAnswers({});setChecked(false);}}>Prøv elevvisningen</button><Link href={`/${locale}/content`}>Mitt innhold</Link></div>
-        {!unchanged&&saved&&<p className="grammar-help">Lagre endringene før du deler.</p>}
+        <div className="grammar-actions"><button type="button" className="grammar-primary" disabled={!valid||!!busy||unchanged} onClick={()=>void run("save")}>{unchanged?"Lagret i Mitt innhold":"Lagre i Mitt innhold"}</button><button type="button" disabled={!valid||!!busy} onClick={()=>void run("share")}>Del til Space</button><button type="button" disabled={!valid||!!busy} onClick={()=>{setPreview(!preview);setAnswers({});setChecked(false);}}>Prøv elevvisningen</button><Link href={`/${locale}/content`}>Mitt innhold</Link></div>
+        <p className="grammar-help">Når du trykker «Del til Space», lagres øvingen først automatisk i Mitt innhold.</p>
         <ReadingTestPrintPreview content={printable} locale={locale} previewTarget={printPreviewTarget}/>
       </section>}
     </aside>
