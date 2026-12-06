@@ -1,5 +1,8 @@
 import type { GrammarFocus, GrammarLevel } from "./types";
 export const GRAMMAR_PRACTICE_HREF = "/tools/grammar-tests";
+export const PRACTICE_LEVELS = ["A1Start", "A1", "A2", "B1", "B2"] as const;
+export type PracticeLevel = typeof PRACTICE_LEVELS[number];
+export function isPracticeLevel(level: unknown): level is PracticeLevel { return PRACTICE_LEVELS.includes(level as PracticeLevel); }
 // Content-language availability is independent of the interface language.
 export const PRACTICE_LANGUAGES = [{ id: "nb", label: "Norsk (bokmål)" }] as const;
 export const PRACTICE_AREAS = [{ id: "spelling", label: "Rettskriving" }, { id: "grammar", label: "Grammatikk" }] as const;

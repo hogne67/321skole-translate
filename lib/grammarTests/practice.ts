@@ -1,6 +1,7 @@
 import {validGrammarTaskCount,type GrammarFocus,type GrammarTask,type GrammarTest} from "./types";
-import type { PracticeSelection } from "./catalog";
+import { isPracticeLevel, type PracticeSelection } from "./catalog";
 import { PRACTICE_BANK } from "./practiceBank";
+import { PRACTICE_LEVEL_BANK } from "./practiceLevelBank";
 
 export { GRAMMAR_PRACTICE_HREF } from "./catalog";
 
@@ -37,13 +38,17 @@ export function createOgAaPractice(count=12): GrammarTest {
 }
 
 export function createPracticeWorksheet(selection: PracticeSelection): GrammarTest | null {
-  if(selection.language!=="nb"||selection.level!=="A2"||!validGrammarTaskCount(selection.count))return null;
-  if(selection.focus==="og_aa")return createOgAaPractice(selection.count);
-  const makeTasks=(focus:Exclude<GrammarFocus,"og_aa"|"mixed_words">):GrammarTask[]=>PRACTICE_BANK[focus].map(([prompt,correctAnswer,explanation,...distractors],index)=>{
-    const options=focus==="den_det"?["den","det"]:[correctAnswer,...distractors],offset=[1,0,2,1,2,0,0,2,1,2,0,1,0,1,2][index]%options.length;
-    return {id:`${focus}-${index+1}`,order:index+1,type:"mcq",focus,prompt,correctAnswer,explanation,options:[...options.slice(offset),...options.slice(0,offset)]};
-  });
-  const bank=selection.focus==="mixed_words"?[...createOgAaPractice().tasks.slice(0,Math.ceil(selection.count/2)),...makeTasks("den_det").slice(0,Math.floor(selection.count/2))]:makeTasks(selection.focus).slice(0,selection.count);
+  if(selection.language!=="nb"||!isPracticeLevel(selection.level)||!validGrammarTaskCount(selection.count))return null;
+  const level=selection.level;
+  const makeTasks=(focus:Exclude<GrammarFocus,"mixed_words">):GrammarTask[]=>{
+    if(level==="A2"&&focus==="og_aa")return createOgAaPractice(15).tasks;
+    const rows=level==="A2"?PRACTICE_BANK[focus as Exclude<GrammarFocus,"og_aa"|"mixed_words">]:PRACTICE_LEVEL_BANK[level][focus];
+    return rows.map(([prompt,correctAnswer,explanation,...distractors],index)=>{
+      const options=focus==="den_det"?["den","det"]:focus==="og_aa"?["og","å"]:[correctAnswer,...distractors],offset=[1,0,2,1,2,0,0,2,1,2,0,1,0,1,2][index]%options.length;
+      return {id:`${focus==="og_aa"?"og-aa":focus}-${index+1}`,order:index+1,type:"mcq",focus,prompt,correctAnswer,explanation,options:[...options.slice(offset),...options.slice(0,offset)]};
+    });
+  };
+  const bank=selection.focus==="mixed_words"?[...makeTasks("og_aa").slice(0,Math.ceil(selection.count/2)),...makeTasks("den_det").slice(0,Math.floor(selection.count/2))]:makeTasks(selection.focus).slice(0,selection.count);
   const titles:Record<GrammarFocus,string>={og_aa:"Og eller å",den_det:"Den eller det",verb:"Riktig form av verbet",noun:"Riktig form av substantivet",mixed_words:"Blandet ordvalg"};
-  return {version:1,title:titles[selection.focus],language:"nb",level:"A2",focus:selection.focus,topic:"Hverdag",audioEnabled:false,tasks:bank.map((task,index)=>({...task,order:index+1}))};
+  return {version:1,title:titles[selection.focus],language:"nb",level,focus:selection.focus,topic:level==="B2"?"Samfunn og arbeidsliv":"Hverdag",audioEnabled:false,tasks:bank.map((task,index)=>({...task,order:index+1}))};
 }
