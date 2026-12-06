@@ -43,4 +43,16 @@ Hele emulatoroppsettet etter elevleveringen er eksportert til `tmp/probability-q
 
 Lokal adresse: `http://127.0.0.1:3141/nb/producer/math/probability`. Appen kjøres med testmiljøvariabler og separat lokal bootstrap som bare godtar demo-prosjektet `demo-math-feedback-20261205` på loopback. Ingen produksjonsnøkler er hentet, ingen KI-/lydkall er gjort og ingen reelle elevdata brukes. Midlertidige scripts, logger, eksport og automatisk Next-generert AGENTS.md er ikke del av leveransen. De ordinære app- og regelkildene er bevart.
 
-Ingen push eller publisering er utført for generatoren. Ved eventuell reversering fjernes generatorens commit etter avstemming med nyere arbeid; bevar eksisterende mattepakke og lesestøtte for eventuelle lagrede sannsynlighetsark dersom generatoren tas i bruk.
+## Brøkfelt og godkjent liveprøve
+
+Produkteier har 6. desember bedt om brøk som standard, teller over nevner, egne valg for desimaltall og prosent, samt push og publisering på 321school.com for videre liveprøve. Den tidligere manuelle PDF-kontrollen er fortsatt ubekreftet; etter produkteiers nye prioritering er den ikke lenger et krav om lokal medvirkning før publisering.
+
+Brøkfeltene har tydelige navn og numerisk mobiltastatur. Prosenttegnet står ved feltet. Valgt format lagres som et valgfritt presentasjonsfelt i sannsynlighetens eget svarobjekt; den eksisterende `value`-strengen og felles innleveringskonvolutt er bevart. Formatbytte endrer bare visningen, slik at eksempelvis `1/3` ikke blir avrundet i lagringen ved prosentvisning. Gamle desimal- og prosentsvar gjenkjennes. Fasit, riktig-svar-tilbakemelding og papirfelt viser oppstilt brøk. Ingen andre generatorers inndata er endret.
+
+Implementering `ea4b96ce` er samlet med verifisert GitHub-master / aktiv produksjonskilde `8abb2fd0` i `c53f30fb`. Ny grammatikk, Spaces og Realtime-språk fra master er dermed bevart. Ansvarlig spor: Mattegeneratorer; integrator: samme spor. Identitet, medlemskap, Firebase-regler og filtilgang er uendret.
+
+32 målrettede tester for sannsynlighet, tallrekker og målestokk bestod, samt ESLint på endrede TypeScript-filer. Testene omfatter gamle svar, uferdige brøker, ugyldige formater, bevaring av presisjon, retting, tre språk, papir uten svar og separat fasit. React-kontrollen bekreftet navngitte felter, tastaturbetjente formatknapper, eksisterende feilbeskrivelser og skrivebeskyttet lærervisning.
+
+På det samlede lokale bygget ble en separat syntetisk oppgave `EDYid09QdkManetT1wkN` tildelt fra det samme tidligere kontrollerte seksoppgavearket. Tidligere oppsett/innleveringer er bevart. Elevens kladd beholdt `6/14`, prosent `0`, desimaltall `0,33`, `4/7` og uferdig `1/`. Etter gjenåpning ble siste brøk fullført til `1/3` og vist som prosent. Levering ga forventet **4 riktige, 1 feil, 1 ubesvart / 67 %**, inkludert godkjent likeverdig brøk. Alle felt ble skrivebeskyttet, feil viste riktig svar som oppstilt brøk, og resultatregionen fikk fokus og rullet til ca. 96 px fra toppen. Bevis: `tmp/probability-qa/fraction-student.json` og `fraction-scroll.json`.
+
+Produksjonsbygg og etterkontroll registreres nedenfor. Returpunkt før publisering er `8abb2fd0` / `dpl_4vPZBrp3sqhMp2N6MDnwJ7a12qqj`. Ved tilbakeføring må eventuelle nyere leveranser avstemmes, og lagrede sannsynlighetsark bevares.
