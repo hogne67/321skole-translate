@@ -12,10 +12,10 @@ export default function NumberLineAnswerInput({ answer, language, label, readOnl
   return <div className="number-line-answer-input" role="group" aria-label={label}>
     {!readOnly ? <div className="number-line-format" role="group" aria-label={`${label}: ${copy.answerFormat}`}>{(["fraction", "decimal"] as const).map(mode => <button type="button" key={mode} aria-pressed={mode === format} onClick={() => onChange({ ...answer, format: mode })}>{copy[mode === "fraction" ? "fractionAnswer" : "decimalAnswer"]}</button>)}</div> : null}
     {format === "fraction" ? <div className="number-line-fraction-input">
-      <label>{copy.numerator}<input {...props} inputMode="text" aria-label={`${label}: ${copy.numerator}`} value={parts.numerator} onChange={e => onChange({ format, value: !e.target.value && !parts.denominator ? "" : `${e.target.value}/${parts.denominator}` })} /></label>
+      <label htmlFor={`${id}-numerator`}>{copy.numerator}<input {...props} id={`${id}-numerator`} inputMode="text" aria-label={`${label}: ${copy.numerator}`} value={parts.numerator} onChange={e => onChange({ format, value: !e.target.value && !parts.denominator ? "" : `${e.target.value}/${parts.denominator}` })} /></label>
       <span className="number-line-fraction-bar" aria-hidden="true" />
-      <label><input {...props} inputMode="numeric" aria-label={`${label}: ${copy.denominator}`} value={parts.denominator} onChange={e => onChange({ format, value: !parts.numerator && !e.target.value ? "" : `${parts.numerator}/${e.target.value}` })} />{copy.denominator}</label>
-    </div> : <label className="number-line-decimal-input">{copy.decimalAnswer}<input {...props} inputMode="text" aria-label={`${label}: ${copy.decimalAnswer}`} value={parts.decimal} onChange={e => onChange({ format, value: e.target.value })} /></label>}
+      <label htmlFor={`${id}-denominator`}><input {...props} id={`${id}-denominator`} inputMode="numeric" aria-label={`${label}: ${copy.denominator}`} value={parts.denominator} onChange={e => onChange({ format, value: !parts.numerator && !e.target.value ? "" : `${parts.numerator}/${e.target.value}` })} />{copy.denominator}</label>
+    </div> : <label className="number-line-decimal-input" htmlFor={`${id}-decimal`}>{copy.decimalAnswer}<input {...props} id={`${id}-decimal`} inputMode="text" aria-label={`${label}: ${copy.decimalAnswer}`} value={parts.decimal} onChange={e => onChange({ format, value: e.target.value })} /></label>}
     {parts.rounded ? <small id={`${id}-rounded`}>{copy.roundedAnswer}</small> : null}
   </div>;
 }

@@ -53,11 +53,12 @@ test("saved custom counts and settings retain digital fields, clickable marks an
     assert.equal(gradeNumberLineWorksheet(worksheet, answers).percentAuto, 100);
     const $ = load(renderToStaticMarkup(<View worksheet={worksheet} onAnswerChange={() => {}} />));
     assert.equal($(".length-page").length, 1);
-    assert.equal($("input").length, taskCount);
-    assert.equal($("button").length, worksheet.tasks.filter(task => task.type === "place").length * 9);
+    assert.equal($("input").length, taskCount * 2);
+    assert.equal($(".number-line-mark-button").length, worksheet.tasks.filter(task => task.type === "place").length * 9);
+    assert.equal($(".number-line-format button").length, taskCount * 2);
     assert.equal($(".length-key, .length-result").length, 0);
     const teacher = load(renderToStaticMarkup(<View worksheet={worksheet} answersByTaskId={answers} readOnly showAutoCheck />));
-    assert.equal(teacher("input[readonly], .length-correct").length, taskCount * 2);
+    assert.equal(teacher("input[readonly], .length-correct").length, taskCount * 3);
     assert.equal(teacher(".length-summary").length, 1);
     assert.equal(teacher("button").length, 0);
   }

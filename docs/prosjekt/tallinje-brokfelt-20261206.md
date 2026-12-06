@@ -28,3 +28,11 @@ Faktisk PDF-utskrift er ikke manuelt kontrollert i denne runden. Papirmarkup, se
 Appkilde er oppgitt over. Regelkilder er uendret: Firestore `b2e74899`, Storage `87a78afb`; sist dokumenterte produksjonsregelutgivelser er henholdsvis `e01955a` og `21498da`. Ingen regler er utrullet.
 
 Ved eventuell tilbakeføring etter at nye svar er tatt i bruk, behold lesestøtten for `{value, format}` og vis `value` i et enkelt felt. En full retur til eldre kode uten lesestøtte vil skjule nye svarobjekter. Ingen migrering eller sletting av elevsvar skal utføres. Ved senere publisering avstemmes fersk master og aktiv produksjonskilde, slik at øvrige godkjente leveranser og lydinnstillinger beholdes.
+
+## Utgivelseskandidat etter publiseringsgodkjenning
+
+Produkteier har uttrykkelig godkjent push/publisering på 321school.com og vil prøve PDF videre live. Verifisert GitHub-master `6264e817` og den aktive grammatikkdelingen `6860ff89` er tatt inn i kandidaten. Grammatikkdeling og lydkode er identiske med den publiserte kilden. Begge bokmålslydbryterne ble lest tilbake som true og språklisten som `en,pt-BR` før utrullingen.
+
+Hovedagentens manuelt kontrollerte utskriftsrettelse `5a11e7c3` er tatt inn som `78e4c45b`. Den bruker tomrommet over tallinjen i plasseringsoppgaver. De faktiske kontroll-PDF-ene i `output/pdf/tallinje-a4-20261206` ble kontrollert med PDF-verktøy: sju oppgaver på én A4-side uten fasit, to sider med separat fasit. Førstesiden ble gjengitt og visuelt kontrollert. Hovedagenten bekreftet også 15 plasseringsoppgaver fordelt 7 + 8 på to elevark og fasit på side 3. En alternativ lokal CSS-komprimering er forkastet. Den midlertidige egenutskriftssiden er fjernet og inngår ikke i leveransen.
+
+**71 regresjonstester bestod uten feil** på den samlede kandidaten: Tallinje, tilbakemeldinger på tre språk med/uten støtte for elev/lærer, flersiders papir, felles tekststøtte/oversikt, Sannsynlighet og Tallrekker. Tidligere tester som forutsatte ett felt per brøk er tilpasset to felt og oppstilt visning. Etikettene har nå også eksplisitte feltkoblinger. Oversiktstesten inkluderer alle 22 generatorer. ESLint og diff-kontroll bestod. Produksjonsbygg med full TypeScript-kontroll og etterkontroll registreres ved publisering.

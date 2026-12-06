@@ -27,8 +27,8 @@ for (const language of ["nb", "en", "pt"] as const) for (const showSupport of [f
         const $ = load(renderToStaticMarkup(<View worksheet={worksheet} answersByTaskId={answers} readOnly showAutoCheck showSummary={role === "student"} />));
         const items = $(".number-line-task");
         assert.deepEqual(items.toArray().map(el => $(el).attr("data-answer-status")), worksheet.tasks.map((_, i) => ["correct", "wrong", "unanswered"][i % 3]));
-        assert.equal($("input[readonly]").length, 9);
-        assert.equal($("[aria-invalid]").length, 3);
+        assert.equal($("input[readonly]").length, form === "fractions" ? 15 : 9);
+        assert.equal($("[aria-invalid]").length, form === "fractions" ? 6 : 3);
         assert.equal($(".number-line-mark-button, .length-key").length, 0);
         assert.equal($(".number-line-selection").length, 2);
         assert.equal($(".number-line-correction").length, 2);
@@ -37,7 +37,11 @@ for (const language of ["nb", "en", "pt"] as const) for (const showSupport of [f
         assert.ok(Math.abs(Number(wrongPlace.find(".number-line-selection").attr("cx")) - 204.8) < 0.000001);
         assert.equal(wrongPlace.find(".number-line-correction circle").attr("cx"), "320");
         assert.ok(wrongPlace.find("desc").text().includes(getMeasurementCopy(language).correctAnswer));
-        assert.ok(wrongPlace.find(".length-result").text().includes(formatNumberLineValue(numberLineValue(worksheet.tasks[7]), form, language)));
+        const expected = formatNumberLineValue(numberLineValue(worksheet.tasks[7]), form, language);
+        if (form === "fractions") {
+          const fraction = wrongPlace.find(".length-result .number-line-fraction");
+          assert.equal(fraction.children().first().text() + "/" + fraction.children().last().text(), expected);
+        } else assert.ok(wrongPlace.find(".length-result").text().includes(expected));
         $("input").each((_, el) => {
           assert.equal($("label").filter((_, label) => $(label).attr("for") === $(el).attr("id")).length, 1);
           assert.equal($("[id]").filter((_, node) => $(node).attr("id") === $(el).attr("aria-describedby")).length, 1);
@@ -60,7 +64,7 @@ for (const language of ["nb", "en", "pt"] as const) for (const showSupport of [f
       const $ = load(renderToStaticMarkup(<View worksheet={worksheet} answersByTaskId={answersFor(worksheet)} showAutoCheck={printMode} printMode={printMode} />));
       assert.equal($("[data-answer-status], [aria-invalid], .length-summary, .length-result, .length-key, .number-line-correction").length, 0);
       assert.equal($(".number-line-task").length, 9);
-      assert.equal($("input").length, printMode ? 0 : 9);
+      assert.equal($("input").length, printMode ? 0 : form === "fractions" ? 15 : 9);
       assert.equal($(".number-line-mark-button").length, printMode ? 0 : 33);
     }
   });
