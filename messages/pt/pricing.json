@@ -25,6 +25,7 @@
       }
     },
     "compare": {
+      "features": "Ver recursos",
       "function": "Função",
       "choose": "Escolher este"
     },
