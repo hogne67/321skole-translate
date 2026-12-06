@@ -25,3 +25,13 @@ Dette er komponent- og API-prøver, ikke en komplett manuell Space-knappflyt ell
 ## Tilbakeføring
 
 Før publisering kan kildeendringen reverseres i denne grenen. Etter eventuell elevbruk bør lesingen av det valgfrie `formats`-kartet beholdes ved tilbakeføring, slik at visningsvalg i nye kladder fortsatt kan åpnes. Svarverdiene ligger fortsatt i de gamle strengfeltene og krever ingen datamigrering. Tallinjens standardpresisjon skal beholdes på åtte desimaler.
+
+## Publisert på 321school.com
+
+Produkteier godkjente push og publisering 6. desember 2026 og tester PDF videre live. Utgivelsen er appkilde **`9f343043445c930f036a037af757fdf7917a57d5`**, pushet til `codex/sequences-fraction-release-20261206`, og READY-bygg **`dpl_9VQtCRVsr7hjjnrGUb3e2Tr2e9Q8`**. Utgivelsen er sammensatt i en ny, ren arbeidskopi fra verifisert master `6264e817`. Den bevarer den faktisk aktive skole-KI-kilden `e049f7a9`, Tallinje `25442925`, grammatikkdelingen `6860ff89` og hele Tallrekker-endringen `ee4379e0`. Sammenslåingen ga ingen konflikter; bare de avtalte mattefilene og dokumentasjonen skiller seg fra aktiv kilde.
+
+94 av 94 regresjonstester bestod i utgivelseskopien. Vercels ordinære produksjonsbygg og TypeScript-kontroll bestod. Bygget ble laget med produksjonsmiljøet og uten automatisk domenetildeling. Domenet ble lest tilbake umiddelbart før det avgrensede byttet. Bare `321school.com` ble flyttet; alle sju offentlige aliaser ble kontrollert etterpå, med seks øvrige tildelinger og eksisterende omdirigeringer uendret. Ingen konfigurasjon, regel, identitet eller tilgang ble endret.
+
+78 offentlige etterkontroller bestod: faktisk generatorrute og kompilerte brøk-/desimalkomponenter, oppdatert tekst, visuell støtte, papirfelt og bevarte Tallinje-stiler; generering på tre språk, med/uten støtte, alle oppgavemoduser og talltyper; øvrige relevante ruter og forventede 400/401-avvisninger. Første tekstkontroll måtte justeres for JavaScripts `\\x`-koding av norske bokstaver i minifiserte filer; produktkoden var riktig og ble ikke endret. Første driftsoppslag ga ingen error-/fatal-treff. Bevis og logger ligger lokalt i utgivelseskopiens `tmp/release-qa`, inkludert `publication.json` og `live-check.json`.
+
+Forrige 321school.com-bygg er `dpl_CqbeRhK71i85BVAtVYHCJURt6wrM`, fra `e049f7a9`. Ved eventuell tilbakeføring etter elevbruk bør leseren for nye Tallrekker-formatvalg beholdes, sammen med eksisterende Tallinje-leser og håndhevingen av skolens lagrede KI-valg. Hovedagenten er varslet om fullført byttevindu og om å bevare `9f343043` ved neste felles utrulling. Manuell PDF-sidekontroll og komplett live Space-knappflyt er fortsatt ikke bekreftet av denne publiseringskontrollen.
