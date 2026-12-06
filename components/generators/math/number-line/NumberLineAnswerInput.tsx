@@ -2,12 +2,12 @@
 import { useId } from "react";
 import { getNumberLineCopy, numberLineAnswerParts, type NumberLineAnswer } from "@/lib/math/number-line/worksheet";
 
-export default function NumberLineAnswerInput({ answer, language, label, readOnly, invalid, describedBy, onChange }: {
-  answer: NumberLineAnswer; language: string; label: string; readOnly: boolean; invalid: boolean; describedBy?: string; onChange: (answer: NumberLineAnswer) => void;
+export default function NumberLineAnswerInput({ answer, language, label, readOnly, invalid, describedBy, onChange, decimalPlaces = 8 }: {
+  answer: NumberLineAnswer; language: string; label: string; readOnly: boolean; invalid: boolean; describedBy?: string; onChange: (answer: NumberLineAnswer) => void; decimalPlaces?: 6 | 8;
 }) {
   const id = useId(), copy = getNumberLineCopy(language);
   const format = answer.format ?? (/[.,]/.test(answer.value) ? "decimal" : "fraction");
-  const parts = numberLineAnswerParts(answer, format, language);
+  const parts = numberLineAnswerParts(answer, format, language, decimalPlaces);
   const props = { type: "text", readOnly, autoComplete: "off", maxLength: 40, "aria-invalid": invalid || undefined, "aria-describedby": [describedBy, parts.rounded ? `${id}-rounded` : undefined].filter(Boolean).join(" ") || undefined } as const;
   return <div className="number-line-answer-input" role="group" aria-label={label}>
     {!readOnly ? <div className="number-line-format" role="group" aria-label={`${label}: ${copy.answerFormat}`}>{(["fraction", "decimal"] as const).map(mode => <button type="button" key={mode} aria-pressed={mode === format} onClick={() => onChange({ ...answer, format: mode })}>{copy[mode === "fraction" ? "fractionAnswer" : "decimalAnswer"]}</button>)}</div> : null}

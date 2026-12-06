@@ -1,4 +1,5 @@
 import { formatSequencesValue, getSequencesCopy, sequencesValues, type SequencesTask } from "@/lib/math/sequences/worksheet";
+import { NumberLineText } from "../number-line/NumberLineAnswerInput";
 
 export function PatternFigures({task,language}:{task:SequencesTask;language:string}) {
   const copy=getSequencesCopy(language),values=sequencesValues(task);
@@ -18,8 +19,8 @@ export default function SequenceSupport({task,language}:{task:SequencesTask;lang
   if(task.rule.kind==="add"&&task.rule.a.n<0)labels.reverse();
   if(task.rule.kind==="add")return <figure className="sequences-line" aria-label={`${copy.support}: ${labels.join(", ")}`}>
     <svg viewBox="0 0 600 100" aria-hidden="true"><path d="M25 38H575M25 38L35 31M25 38L35 45M575 38L565 31M575 38L565 45" fill="none" stroke="currentColor" strokeWidth={2}/>
-      {labels.map((label,i)=><g key={i}><path d={`M${50+i*100} 29v18`} stroke="currentColor" strokeWidth={2}/><text x={50+i*100} y={77} textAnchor="middle">{label}</text></g>)}
+      {labels.map((label,i)=>{const fraction=/^(-?\d+)\/(\d+)$/.exec(label),x=50+i*100,halfWidth=fraction?Math.max(18,Math.max(fraction[1].length,fraction[2].length)*6+3):0;return <g key={i}><path d={`M${x} 29v18`} stroke="currentColor" strokeWidth={2}/>{fraction?<g className="sequences-support-fraction"><text x={x} y={67} textAnchor="middle" fontSize={20}>{fraction[1]}</text><path d={`M${x-halfWidth} 74H${x+halfWidth}`} stroke="currentColor"/><text x={x} y={96} textAnchor="middle" fontSize={20}>{fraction[2]}</text></g>:<text x={x} y={77} textAnchor="middle">{label}</text>}</g>;})}
     </svg>
   </figure>;
-  return <table className="sequences-table"><tbody><tr><th>{copy.position}</th>{labels.map((_,i)=><td key={i}>{i+1}</td>)}</tr><tr><th>{copy.term}</th>{labels.map((label,i)=><td key={i}>{label}</td>)}</tr></tbody></table>;
+  return <table className="sequences-table"><tbody><tr><th>{copy.position}</th>{labels.map((_,i)=><td key={i}>{i+1}</td>)}</tr><tr><th>{copy.term}</th>{labels.map((label,i)=><td key={i}><NumberLineText text={label} language={language}/></td>)}</tr></tbody></table>;
 }

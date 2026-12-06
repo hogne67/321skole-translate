@@ -48,11 +48,11 @@ for (const language of ["nb", "en", "pt"] as const) for (const showSupport of [f
       assert.deepEqual(items.eq(1).find("[data-field-status]").toArray().map(el => $(el).attr("data-field-status")), ["correct", "wrong"]);
       assert.deepEqual(items.eq(2).find("[data-field-status]").toArray().map(el => $(el).attr("data-field-status")), ["correct", "unanswered"]);
       assert.deepEqual(items.eq(3).find("[data-field-status]").toArray().map(el => $(el).attr("data-field-status")), ["correct", "wrong"]);
-      assert.equal(items.eq(1).find("input").first().attr("value"), "10/4");
+      assert.deepEqual(items.eq(1).find("input").toArray().map(el => $(el).attr("value")), ["10", "4", "2", "1"]);
       assert.equal(items.eq(1).find("textarea").text(), answers.fraction.working);
       assert.equal(items.eq(4).find("input").first().attr("value"), "5");
       assert.equal(items.eq(6).find("input").first().attr("value"), "ø");
-      assert.equal(items.eq(12).find("input").length, 1);
+      assert.equal(items.eq(12).find("input").length, 2);
       assert.equal($("textarea[aria-invalid], .sequences-drawing [data-field-status], .sequences-drawing [aria-invalid]").length, 0);
       assert.equal(items.eq(3).find('.sequences-drawing button[aria-pressed="true"]').length, 3);
       assert.equal(items.eq(9).find('.sequences-drawing button[aria-pressed="true"]').length, 1);
@@ -61,13 +61,18 @@ for (const language of ["nb", "en", "pt"] as const) for (const showSupport of [f
       items.each((index, el) => {
         const item = $(el), result = item.find(".length-result");
         if (statuses[index] === "partial") { assert.ok(result.text().includes("50%")); assert.ok(result.text().includes(copy.partial)); }
-        if (statuses[index] !== "correct") assert.ok(result.text().includes(sequencesAnswerText(tasks[index], language)));
+        const plainResult = result.clone();
+        plainResult.find(".number-line-fraction").each((_, fraction) => {
+          const parts = $(fraction).children().toArray().map(part => $(part).text());
+          $(fraction).replaceWith(parts.join("/"));
+        });
+        if (statuses[index] !== "correct") assert.ok(plainResult.text().includes(sequencesAnswerText(tasks[index], language)));
         assert.equal(item.find("[data-field-status]").length, Object.keys(sequencesExpected(tasks[index])).length);
         item.find("[data-field-status]").each((_, field) => assert.equal($(field).find("input").attr("aria-invalid"), $(field).attr("data-field-status") === "wrong" ? "true" : undefined));
       });
       $("input,.sequences-task,.sequences-drawing").each((_, el) => {
-        const id = $(el).attr("aria-describedby"); assert.ok(id);
-        assert.equal($("[id]").filter((_, node) => $(node).attr("id") === id).length, 1);
+        const ids = $(el).attr("aria-describedby"); assert.ok(ids);
+        for (const id of ids.split(/\s+/)) assert.equal($("[id]").filter((_, node) => $(node).attr("id") === id).length, 1);
       });
       assert.equal($(".length-summary").length, role === "student" ? 1 : 0);
       if (role === "student") {
