@@ -1,0 +1,39 @@
+.angles-tasks {gap:24px;}
+.angles-heading {display:flex;align-items:baseline;gap:8px;line-height:1.45;font-size:14px;}
+.angles-heading strong {flex:1;min-width:0;}
+.angles-diagram {display:block;width:100%;max-width:280px;height:auto;margin:auto;color:#334155;font-family:Arial,sans-serif;}
+.angles-interactive {touch-action:none;cursor:crosshair;}
+.angles-polygon {margin:0;}.angles-polygon figcaption {font-size:10px;text-align:center;color:#64748b;}
+.angles-hint,.angles-note {font-size:12px;line-height:1.5;color:#475569;}
+.angles-answer {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0;}
+.angles-answer :is(input,select) {padding:8px;border:1px solid #94a3b8;border-radius:6px;min-height:44px;background:white;font-size:18px;max-width:100%;}
+.angles-answer input {width:100px;}.angles-answer select {font-size:14px;}
+.angles-drawing-controls {display:grid;gap:8px;font-size:13px;margin:8px 0;}
+.angles-drawing-controls input {width:100%;min-height:44px;accent-color:#0f766e;}
+.angles-drawing-controls>div {display:flex;gap:12px;}
+.angles-drawing-controls button {min-width:60px;min-height:44px;border:1px solid #94a3b8;background:white;border-radius:6px;font-size:16px;}
+.angles-working {display:grid;gap:5px;font-size:12px;margin-top:10px;color:#475569;}
+.angles-working textarea {padding:7px;min-width:0;width:100%;border:1px solid #94a3b8;border-radius:6px;background:white;color:#0f172a;}
+.angles-sheet :is(input,textarea,select,button):focus-visible {outline:2px solid #0f766e;outline-offset:3px;}
+.angles-sheet [aria-invalid=true] {border-color:#ef4444;background:#fef2f2;}
+.angles-key>div {grid-template-columns:repeat(2,minmax(0,1fr));}.angles-key>div>div {break-inside:avoid;}.angles-key .angles-diagram {max-width:160px;}
+.angles-paper-working {display:flex;gap:5px;font-size:10px;}.angles-paper-working span {flex:1;border-bottom:1px solid #cbd5e1;}
+@media screen {.angles-sheet .length-result{margin-left:0;}.angles-sheet input:disabled {opacity:1;}.angles-sheet .length-marked select:disabled {opacity:1;color:inherit;}}
+@media print {
+ .angles-sheet .length-brand {margin-bottom:2mm;}.angles-sheet h2 {font-size:14pt;margin:0 0 2mm;}
+ .angles-sheet .length-instructions {font-size:8pt;line-height:1.3;margin-bottom:2mm;}.angles-sheet .length-identity {margin-bottom:3mm;}
+ .angles-sheet .angles-tasks {grid-template-columns:repeat(2,minmax(0,1fr));gap:2mm 6mm;grid-auto-rows:69mm;}
+ .angles-sheet .angles-page+.angles-page .angles-tasks {grid-auto-rows:61mm;}
+ .angles-sheet.angles-missing .angles-tasks {grid-auto-rows:51mm;}.angles-sheet.angles-missing .angles-page+.angles-page .angles-tasks {grid-auto-rows:48mm;}
+ .angles-sheet.angles-compact .angles-page .angles-tasks {grid-auto-rows:34mm;}
+ .angles-task {padding:1mm 0;min-height:0;display:flex;flex-direction:column;}
+ .angles-heading {font-size:8.5pt;line-height:1.2;gap:1.5mm;}.angles-heading .length-number {width:3mm;}
+ .angles-task .angles-diagram {width:100%;max-width:68mm;max-height:54mm;flex:1;min-height:0;}
+ .angles-page+.angles-page .angles-task .angles-diagram {max-height:47mm;}
+ .angles-sheet.angles-missing .angles-task .angles-diagram {max-width:56mm;max-height:36mm;}
+ .angles-sheet.angles-compact .angles-task .angles-diagram {max-height:24mm;}
+ .angles-polygon {display:flex;flex-direction:column;flex:1;min-height:0;}.angles-polygon figcaption {font-size:6pt;}
+ .angles-answer {font-size:8.5pt;margin:1mm 0;gap:1.5mm;}.angles-answer .length-answer-space {height:4mm;}
+ .angles-paper-working {font-size:7pt;min-height:4mm;}
+ .angles-key>div {grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;}.angles-key strong {display:block;font-size:9pt;line-height:1.3;}.angles-key p {font-size:9pt;}.angles-key .angles-diagram {max-width:36mm;max-height:24mm;}
+}

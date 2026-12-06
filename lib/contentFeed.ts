@@ -309,6 +309,7 @@ function deriveMathMeta(d: unknown): string[] {
   if (joined.includes("math_volume") || joined.includes("volume_worksheet") || joined.includes("math-volume-generator")) out.push("volume");
   if (joined.includes("math_pythagoras") || joined.includes("pythagoras_worksheet") || joined.includes("math-pythagoras-generator")) out.push("pythagoras");
   if (joined.includes("math_sequences") || joined.includes("sequences_worksheet") || joined.includes("math-sequences-generator")) out.push("sequences");
+  if (joined.includes("math_angles") || joined.includes("angles_worksheet") || joined.includes("math-angles-generator")) out.push("angles");
   if (joined.includes("math_probability") || joined.includes("probability_worksheet") || joined.includes("math-probability-generator")) out.push("probability");
   if (joined.includes("math_scale") || joined.includes("scale_worksheet") || joined.includes("math-scale-generator")) out.push("scale");
   if (joined.includes("coordinates")) out.push("coordinates");

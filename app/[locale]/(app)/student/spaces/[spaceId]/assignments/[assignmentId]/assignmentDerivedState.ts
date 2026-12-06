@@ -10,6 +10,7 @@ import { sanitizeWordProblemsWorksheet } from "@/lib/math/word-problems/workshee
 import { sanitizeVolumeWorksheet } from "@/lib/math/volume/worksheet";
 import { sanitizePythagorasWorksheet } from "@/lib/math/pythagoras/worksheet";
 import { sanitizeSequencesWorksheet } from "@/lib/math/sequences/worksheet";
+import { sanitizeAnglesWorksheet } from "@/lib/math/angles/worksheet";
 import { sanitizeProbabilityWorksheet } from "@/lib/math/probability/worksheet";
 import { sanitizeScaleWorksheet } from "@/lib/math/scale/worksheet";
 import { sanitizeCoordinatesWorksheet } from "@/lib/math/coordinates/worksheet";
@@ -232,6 +233,7 @@ export function getAssignmentDerivedState(
     const volumeWorksheet = sanitizeVolumeWorksheet(lesson?.mathWorksheet);
     const pythagorasWorksheet = sanitizePythagorasWorksheet(lesson?.mathWorksheet);
     const sequencesWorksheet = sanitizeSequencesWorksheet(lesson?.mathWorksheet);
+    const anglesWorksheet = sanitizeAnglesWorksheet(lesson?.mathWorksheet);
     const probabilityWorksheet = sanitizeProbabilityWorksheet(lesson?.mathWorksheet);
     const scaleWorksheet = sanitizeScaleWorksheet(lesson?.mathWorksheet);
     const coordinatesWorksheet = sanitizeCoordinatesWorksheet(lesson?.mathWorksheet);
@@ -243,6 +245,7 @@ export function getAssignmentDerivedState(
     const isVolumeAssignment = !!volumeWorksheet || [lesson?.contentType, assignment?.contentType].includes("volume_worksheet");
     const isPythagorasAssignment = !!pythagorasWorksheet || [lesson?.contentType, assignment?.contentType].includes("pythagoras_worksheet");
     const isSequencesAssignment = !!sequencesWorksheet || [lesson?.contentType, assignment?.contentType].includes("sequences_worksheet");
+    const isAnglesAssignment = !!anglesWorksheet || [lesson?.contentType, assignment?.contentType].includes("angles_worksheet");
     const isProbabilityAssignment = !!probabilityWorksheet || [lesson?.contentType, assignment?.contentType].includes("probability_worksheet");
     const isScaleAssignment = !!scaleWorksheet || [lesson?.contentType, assignment?.contentType].includes("scale_worksheet");
     const isCoordinatesAssignment = !!coordinatesWorksheet || [lesson?.contentType, assignment?.contentType].includes("coordinates_worksheet");
@@ -264,6 +267,7 @@ export function getAssignmentDerivedState(
         volumeWorksheet,
         pythagorasWorksheet,
         sequencesWorksheet,
+        anglesWorksheet,
         probabilityWorksheet,
         scaleWorksheet,
         coordinatesWorksheet,
@@ -275,6 +279,7 @@ export function getAssignmentDerivedState(
         isVolumeAssignment,
         isPythagorasAssignment,
         isSequencesAssignment,
+        isAnglesAssignment,
         isProbabilityAssignment,
         isScaleAssignment,
         isCoordinatesAssignment,

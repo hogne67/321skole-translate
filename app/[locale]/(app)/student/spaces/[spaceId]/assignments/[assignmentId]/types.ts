@@ -14,6 +14,7 @@ import type { WordProblemsWorksheet } from "@/lib/math/word-problems/worksheet";
 import type { VolumeWorksheet } from "@/lib/math/volume/worksheet";
 import type { PythagorasWorksheet } from "@/lib/math/pythagoras/worksheet";
 import type { SequencesWorksheet } from "@/lib/math/sequences/worksheet";
+import type { AnglesWorksheet } from "@/lib/math/angles/worksheet";
 import type { ProbabilityWorksheet } from "@/lib/math/probability/worksheet";
 import type { ScaleWorksheet } from "@/lib/math/scale/worksheet";
 import type { CoordinatesWorksheet } from "@/lib/math/coordinates/worksheet";
@@ -47,7 +48,7 @@ export type Lesson = {
     readingTestConfig?: ReadingTestConfig | null;
     textSize?: TextSize;
     allowAnswerPaste?: boolean;
-    mathWorksheet?: MathWorksheet | LengthWorksheet | ComparisonWorksheet | PercentageWorksheet | EquationWorksheet | AlgebraWorksheet | PowersWorksheet | FactorizationWorksheet | PlaceValueWorksheet | WordProblemsWorksheet | VolumeWorksheet | PythagorasWorksheet | SequencesWorksheet | ProbabilityWorksheet | ScaleWorksheet | CoordinatesWorksheet | StatisticsWorksheet | ClockWorksheet | NumberLineWorksheet | null;
+    mathWorksheet?: MathWorksheet | LengthWorksheet | ComparisonWorksheet | PercentageWorksheet | EquationWorksheet | AlgebraWorksheet | PowersWorksheet | FactorizationWorksheet | PlaceValueWorksheet | WordProblemsWorksheet | VolumeWorksheet | PythagorasWorksheet | SequencesWorksheet | AnglesWorksheet | ProbabilityWorksheet | ScaleWorksheet | CoordinatesWorksheet | StatisticsWorksheet | ClockWorksheet | NumberLineWorksheet | null;
     lengthWorksheet?: LengthWorksheet | null;
     measurementWorksheet?: LengthWorksheet | null;
     fractionWorksheet?: FractionWorksheet | null;
@@ -92,7 +93,7 @@ export type AssignmentDoc = {
     textSize?: TextSize;
     allowAnswerPaste?: boolean;
 
-    mathWorksheet?: MathWorksheet | LengthWorksheet | ComparisonWorksheet | PercentageWorksheet | EquationWorksheet | AlgebraWorksheet | PowersWorksheet | FactorizationWorksheet | PlaceValueWorksheet | WordProblemsWorksheet | VolumeWorksheet | PythagorasWorksheet | SequencesWorksheet | ProbabilityWorksheet | ScaleWorksheet | CoordinatesWorksheet | StatisticsWorksheet | ClockWorksheet | NumberLineWorksheet | null;
+    mathWorksheet?: MathWorksheet | LengthWorksheet | ComparisonWorksheet | PercentageWorksheet | EquationWorksheet | AlgebraWorksheet | PowersWorksheet | FactorizationWorksheet | PlaceValueWorksheet | WordProblemsWorksheet | VolumeWorksheet | PythagorasWorksheet | SequencesWorksheet | AnglesWorksheet | ProbabilityWorksheet | ScaleWorksheet | CoordinatesWorksheet | StatisticsWorksheet | ClockWorksheet | NumberLineWorksheet | null;
     lengthWorksheet?: LengthWorksheet | null;
     measurementWorksheet?: LengthWorksheet | null;
     fractionWorksheet?: FractionWorksheet | null;
@@ -157,7 +158,7 @@ export type TeacherFeedback = {
 };
 
 export type AutoGradeEntry = {
-    type: "mcq" | "truefalse" | "arithmetic" | "length" | "measurement" | "comparison" | "percentage" | "equations" | "algebra" | "powers" | "factorization" | "place_value" | "word_problems" | "volume" | "pythagoras" | "sequences" | "probability" | "scale" | "coordinates" | "statistics" | "clock" | "number_line";
+    type: "mcq" | "truefalse" | "arithmetic" | "length" | "measurement" | "comparison" | "percentage" | "equations" | "algebra" | "powers" | "factorization" | "place_value" | "word_problems" | "volume" | "pythagoras" | "sequences" | "angles" | "probability" | "scale" | "coordinates" | "statistics" | "clock" | "number_line";
     isCorrect: boolean;
     studentAnswer: unknown;
     correctAnswer: unknown;
