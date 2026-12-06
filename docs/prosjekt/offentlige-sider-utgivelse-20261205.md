@@ -38,4 +38,16 @@ Appgrunnlag: `73d7c9d3e6d6a3282f5bd6ef0e5072b3f8d76ea5`. Uendrede regelkilder: F
 
 Verifisert tilbakeføringsbygg er `dpl_9yVzuwsC2gGotLmTcZFo79Hpfycd` (`321skole-translate-d82ha6opw-jan-hogne-christiansens-projects.vercel.app`) på samme appgrunnlag, med alle sju domenene. En tilbakeføring kan sende produksjonstrafikken til dette bygget og reversere den avgrensede appcommiten. Ingen datamigrering kreves.
 
-Produksjonsrevisjon, bygg og etterkontroll registreres når utrullingen er ferdig.
+## Publisert og kontrollert
+
+Apprevisjon `91828f146afe3c4f20872a73b198f85236802a56` er sendt til GitHub-master. Git-utløst produksjonsbygg `dpl_3K3SudM5ZZ1khNsEsKxoXhZkv8p7` er READY, uten aliasfeil, i region `fra1`. Alle sju eksisterende domener peker på dette bygget: `321school.com`, `www.321school.com`, `321skole.no`, `www.321skole.no`, `321escola.com.br`, `www.321escola.com.br` og `321skole-translate.vercel.app`. Eksisterende videresendinger er beholdt.
+
+Før master ble oppdatert, bestod et eget produksjonskandidatbygg med de låste avhengighetene (Next 16.4.6), og åtte side-/språkkontroller svarte 200. De 14 eksisterende testene for offentlig navigasjon og foreldre-/studentinnhold bestod, i tillegg til de sju nye testene.
+
+Etter utrulling er alle fem norske sider besøkt i nettleser på `321school.com`. Dialog åpnet og lukket med fokus tilbake på utløseren. Menylenkene til lærer, foreldre og skole fungerte, og skolesidens lenke åpnet det enkle skjemaet. Tom innsending ble stoppet av obligatorisk skolefelt uten sending. Engelsk lærerside, portugisisk foreldreside og portugisisk skolehenvendelse på Brasil-domenet svarte 200 med riktige titler og uten localhost-lenker. Ingen ekte testhenvendelse er sendt fra produksjon; leverandørens levering er derfor ikke prøvd med en ekte e-post.
+
+Firebase-regler og regelversjonene over er uendret. Ingen migrering eller endring i Stripe er utført. Denne etterkontrollen lagres som egen dokumentasjonscommit på utgivelsesgrenen; produksjonens apprevisjon er fortsatt `91828f14`.
+
+## Lokal tekstretting 6. desember
+
+Designsporet fortsetter fra `d9a742d0` i samme isolerte arbeidskopi. Etter produkteiers ønske er den norske forsideoverskriften og sidetittelen endret til «Et nytt univers med læring.». JSON og avgrenset diff er kontrollert. Gjelder alle offentlige besøkende på norsk; ingen data eller regler er endret. Ikke publisert. Kan tilbakeføres ved å reversere tekstcommiten.
