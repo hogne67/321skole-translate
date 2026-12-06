@@ -4,6 +4,9 @@ export const GRAMMAR_LEVELS = ["A1Start", "A1", "A2", "B1", "B2", "C1", "C2"] as
 export const GRAMMAR_FOCUSES = ["mixed_words", "og_aa", "den_det", "verb", "noun"] as const;
 export type GrammarLevel = typeof GRAMMAR_LEVELS[number];
 export type GrammarFocus = typeof GRAMMAR_FOCUSES[number];
+export const GRAMMAR_TASK_COUNTS = [10,12,15] as const;
+export type GrammarTaskCount = typeof GRAMMAR_TASK_COUNTS[number];
+export function validGrammarTaskCount(value: unknown): value is GrammarTaskCount { return GRAMMAR_TASK_COUNTS.includes(value as GrammarTaskCount); }
 export type GrammarTask = { id: string; order: number; type: "mcq"; prompt: string; options: string[]; correctAnswer: string; explanation: string; focus: Exclude<GrammarFocus,"mixed_words"> };
 export type GrammarTest = { version: 1; title: string; language: "nb"; level: GrammarLevel; focus: GrammarFocus; topic: string; tasks: GrammarTask[]; audioEnabled: boolean };
 export const FOCUS_LABELS: Record<GrammarFocus,string> = { mixed_words:"Og/å og den/det", og_aa:"Og eller å", den_det:"Den eller det", verb:"Riktig form av verbet", noun:"Riktig form av substantivet" };
@@ -12,7 +15,7 @@ export function grammarEditHref(locale:string,id:string){ return `/${locale}/too
 function record(raw:unknown):raw is Record<string,unknown>{return !!raw&&typeof raw==="object"&&!Array.isArray(raw);}
 function text(raw:unknown,max:number){return typeof raw==="string"&&raw.trim().length>0&&raw.trim().length<=max?raw.trim():null;}
 export function parseGrammarTasks(raw:unknown):GrammarTask[]|null {
-  if(!Array.isArray(raw)||raw.length!==10)return null;
+  if(!Array.isArray(raw)||!validGrammarTaskCount(raw.length))return null;
   const ids=new Set<string>(),sentences=new Set<string>(),tasks:GrammarTask[]=[];
   for(const [i,item] of raw.entries()){
     if(!record(item)||!validGrammarId(item.id)||ids.has(item.id)||item.type!=="mcq")return null;
@@ -35,7 +38,7 @@ export function parseGrammarTest(raw:unknown):GrammarTest|null {
   if(!record(raw)||raw.version!==1||raw.language!=="nb"||!GRAMMAR_LEVELS.includes(raw.level as GrammarLevel)||!GRAMMAR_FOCUSES.includes(raw.focus as GrammarFocus))return null;
   const title=text(raw.title,160),topic=typeof raw.topic==="string"&&raw.topic.length<=1500?raw.topic.trim():null,tasks=parseGrammarTasks(raw.tasks);
   if(!title||topic===null||!tasks)return null;
-  if(raw.focus==="mixed_words" ? tasks.filter(task=>task.focus==="og_aa").length!==5||tasks.filter(task=>task.focus==="den_det").length!==5 : tasks.some(task=>task.focus!==raw.focus))return null;
+  if(raw.focus==="mixed_words" ? tasks.filter(task=>task.focus==="og_aa").length!==Math.ceil(tasks.length/2)||tasks.filter(task=>task.focus==="den_det").length!==Math.floor(tasks.length/2) : tasks.some(task=>task.focus!==raw.focus))return null;
   if(raw.audioEnabled!==undefined&&typeof raw.audioEnabled!=="boolean")return null;
   return {version:1,title,topic,tasks,language:"nb",level:raw.level as GrammarLevel,focus:raw.focus as GrammarFocus,audioEnabled:raw.audioEnabled===true};
 }

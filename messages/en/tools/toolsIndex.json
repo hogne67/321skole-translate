@@ -1,5 +1,11 @@
 {
   "toolsIndex": {
+    "grammarPractice": {
+      "title": "Grammar and spelling",
+      "language": "Norwegian Bokmål",
+      "description": "Choose an available practice language, area, topic and level. Get a worksheet or create one with AI, edit it and use it on paper or in Spaces.",
+      "open": "Open grammar and spelling"
+    },
     "title": "Tools",
     "subtitle": "Learning resources for school and home.",
     "open": "Open tool",

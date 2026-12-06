@@ -4,6 +4,12 @@
     "subtitle": "Læringsressurser for skole og hjem.",
     "open": "Åpne verktøy",
     "loginOpen": "Logg inn for å åpne",
+    "grammarPractice": {
+      "title": "Grammatikk og rettskriving",
+      "language": "Bokmål",
+      "description": "Velg språk, område, emne og nivå. Hent et oppgaveark eller lag et med KI. Tilpass innholdet og bruk det på papir eller i Spaces.",
+      "open": "Åpne grammatikk og rettskriving"
+    },
     "badges": {
       "NEW": "Ny",
       "POPULAR": "Populær",

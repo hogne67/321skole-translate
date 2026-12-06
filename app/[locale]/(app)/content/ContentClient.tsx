@@ -650,7 +650,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
       if (isMathContent(it)) return safeMsg("cardTypes.mathWorksheet", "Matteoppgave");
       if (isReadingTestLesson(it)) return safeMsg("cardTypes.readingTest", "Lesetest");
     if (isListeningTestLesson(it)) return getListeningCopy(locale).studentTitle;
-    if (isGrammarTestLesson(it)) return "Setninger og grammatikk";
+    if (isGrammarTestLesson(it)) return "Grammatikk og rettskriving";
       if (isQuizLesson(it)) return safeMsg("cardTypes.quiz", "Quiz");
       if (isAudioReadingLesson(it)) return safeMsg("cardTypes.audioReading", "Lydlesing");
       if (isPodcastWorkshopLesson(it)) return safeMsg("cardTypes.podcastWorkshop", "Podcastverksted");
@@ -1493,7 +1493,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
 
   function cleanMetaForCard(it: ContentItem): string {
     if (isListeningTestLesson(it)) return `${getListeningCopy(locale).studentTitle} · Beta · ${it.type === "lesson" ? it.level ?? "" : ""}`;
-    if (isGrammarTestLesson(it)) return `Setninger og grammatikk · Beta · ${it.type === "lesson" ? it.level ?? "" : ""}`;
+    if (isGrammarTestLesson(it)) return `Grammatikk og rettskriving · Beta · ${it.type === "lesson" ? it.level ?? "" : ""}`;
     const meta = it.meta?.filter(Boolean) ?? [];
     const hasLessonTitle = meta.some((m) => typeof m === "string" && m.startsWith("Lesson: "));
     const mathUiTags = new Set([

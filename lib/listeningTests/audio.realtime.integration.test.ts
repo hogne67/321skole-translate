@@ -7,6 +7,7 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { Speech } from "openai/resources/audio/speech";
 import { POST } from "../../app/api/listening-tests/audio/route";
+import { listeningRealtimeLanguage } from "../audio/listening-realtime.server";
 import { realtimeModel } from "../audio/realtime-reading-speech.server";
 import { getQuotaBucket } from "../featureAccess";
 import { getUsageAdmin } from "../usageAdmin";
@@ -235,18 +236,33 @@ test("other languages and a disabled local flag continue to use the existing Spe
   assert.equal(realtimeCalls.length, beforeRealtime);
 });
 
-test("independent rollout flags keep the deployed listening route on Bokmål only", async () => {
+test("production routes only the enabled listening languages to Realtime", async () => {
   const oldEnv = {
     NODE_ENV: process.env.NODE_ENV,
     READING_REALTIME_BOKMAL: process.env.READING_REALTIME_BOKMAL,
     LISTENING_REALTIME_BOKMAL: process.env.LISTENING_REALTIME_BOKMAL,
+    LISTENING_REALTIME_LANGUAGES: process.env.LISTENING_REALTIME_LANGUAGES,
   };
   const beforeSpeech = speechCalls;
   const beforeRealtime = realtimeCalls.length;
   Object.assign(process.env, { NODE_ENV: "production", READING_REALTIME_BOKMAL: "true", LISTENING_REALTIME_BOKMAL: "false" });
   try {
+    delete process.env.LISTENING_REALTIME_LANGUAGES;
     assert.equal((await POST(request(teacher.idToken))).status, 200);
+    assert.equal((await POST(request(teacher.idToken, "A short message.", "A1", "en"))).status, 200);
+    assert.equal((await POST(request(teacher.idToken, "Uma mensagem curta.", "A1", "pt-BR"))).status, 200);
     assert.equal(realtimeCalls.length, beforeRealtime);
+
+    process.env.LISTENING_REALTIME_LANGUAGES = "en";
+    assert.equal(listeningRealtimeLanguage(projectId, "en"), "en");
+    assert.equal(listeningRealtimeLanguage(projectId, "pt-BR"), undefined);
+    process.env.LISTENING_REALTIME_LANGUAGES = "pt-BR";
+    assert.equal(listeningRealtimeLanguage(projectId, "pt-BR"), "pt-BR");
+    assert.equal(listeningRealtimeLanguage(projectId, "en"), undefined);
+    process.env.LISTENING_REALTIME_LANGUAGES = "en, pt-BR, nb, nn";
+    assert.equal(listeningRealtimeLanguage(projectId, "nb"), undefined);
+    assert.equal(listeningRealtimeLanguage(projectId, "nn"), undefined);
+
     process.env.LISTENING_REALTIME_BOKMAL = "true";
     assert.equal((await POST(request(teacher.idToken))).status, 200);
     assert.equal((await POST(request(teacher.idToken, "A short message.", "A1", "en"))).status, 200);
@@ -254,7 +270,8 @@ test("independent rollout flags keep the deployed listening route on Bokmål onl
     assert.equal((await POST(request(teacher.idToken, "Ei kort melding.", "A1", "nn"))).status, 200);
     assert.equal((await POST(request(pupil.idToken))).status, 403);
     assert.equal(speechCalls, beforeSpeech + 4);
-    assert.equal(realtimeCalls.length, beforeRealtime + 1);
+    assert.equal(realtimeCalls.length, beforeRealtime + 3);
+    assert.deepEqual(realtimeCalls.slice(-2), ["A short message.", "Uma mensagem curta."]);
   } finally {
     for (const [key, value] of Object.entries(oldEnv)) {
       if (value === undefined) delete process.env[key];

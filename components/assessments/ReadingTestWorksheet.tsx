@@ -20,7 +20,7 @@ export default function ReadingTestWorksheet({ content, locale, mode, layout = "
     <article className={`reading-test-print-sheet${listening ? " listening-test-print-sheet" : ""}${grammar ? " grammar-test-print-sheet" : ""}`} data-sheet={mode}>
       <header className="reading-test-sheet-header">
         <p className="reading-test-sheet-brand">{copy.brand}</p>
-        <p className="reading-test-sheet-kind">{grammar ? "Setninger og grammatikk · " : listening ? `${listenCopy.studentTitle} · ` : ""}{isKey ? listening ? listenCopy.teacherPrint : copy.key : copy.learner} · {copy.level}: {content.level==="A1Start"?startCopy.label:content.level} · {copy.tasks}: {tasks.length}</p>
+        <p className="reading-test-sheet-kind">{grammar ? "Grammatikk og rettskriving · " : listening ? `${listenCopy.studentTitle} · ` : ""}{isKey ? listening ? listenCopy.teacherPrint : copy.key : copy.learner} · {copy.level}: {content.level==="A1Start"?startCopy.label:content.level} · {copy.tasks}: {tasks.length}</p>
         <h2 dir="auto">{content.title}</h2>
         {isKey ? <p className="reading-test-sheet-note">{listening ? content.listeningClips?startCopy.printNote:listenCopy.printNote : copy.teacherNote}</p> : (
           <div className="reading-test-sheet-identity"><span>{copy.name}: <span className="reading-test-sheet-line" /></span><span>{copy.date}: <span className="reading-test-sheet-line reading-test-sheet-line-short" /></span></div>

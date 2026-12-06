@@ -1,12 +1,20 @@
-# Setninger og grammatikk (beta)
+# Grammatikk og rettskriving (beta)
 
 Entry: `/{locale}/tools/grammar-tests`, linked from the assessment overview.
 
-The first version generates exactly ten Norwegian Bokmål gap sentences. Choose mixed og/å and den/det (five of each), either word pair alone, verb forms, or noun forms. A1 Start–C2 changes vocabulary and surrounding syntax; these focused exercises do not establish a learner's CEFR level.
+The **Grammatikk og rettskriving** card on `/{locale}/tools` opens the existing editor's controls. Choose practice language, area, topic, level and item count; then **Hent oppgaveark** or **Lag med KI**. No sentences open automatically, including through older `?preset=og-aa` links. Existing `?edit=` links still restore saved content. A new worksheet opens in a separate tab to preserve the current draft. See [local version 2 acceptance](prosjekt/grammatikk-rettskriving-lokal-v2.md).
+
+The default is twelve Norwegian Bokmål gap sentences, with ten and fifteen also supported. Spelling offers og/å; grammar offers den/det, verb forms, noun forms and mixed word choices. Ready worksheets are explicitly A2; other levels use AI rather than relabelling an A2 worksheet. A1 Start–C2 changes vocabulary and surrounding syntax; these focused exercises do not establish a learner's CEFR level. Bokmål is currently the only available content-language package, independently of whether the interface uses Norwegian, English or Portuguese. Further languages require their own rules, targets and reviewed content; punctuation is not offered yet.
+
+The item-count allowlist is shared within grammar validation. Generation schemas, target banks, reconstruction and independent review all use the exact requested count. Existing clients which omit `count` retain ten; the new editor explicitly sends twelve by default. Mixed sets have ceil(count/2) og/å items and floor(count/2) den/det items. Saved data retains the existing `grammar_test`, version 1 and MCQ structure.
 
 `lib/grammarTests/targets.ts` supplies reviewed forms and grammatical frames. Generation writes context and explanations. A separate semantic review must accept every item, including all distractors and explanations. Invalid structures, duplicate sentences and failed reviews are rejected. The request has a 110-second total deadline and at most two attempts. Only accepted generation consumes the existing assessment quota.
 
-The teacher can edit all ten items, preview dropdowns, and print a learner sheet and separate key. Teacher edits require teacher review. Learner-preview answers stay in component state.
+Language quality has a separate gate. Before review, local checks reject malformed capitalization of common Bokmål function words (such as `FØr`) and verb/noun answer forms copied elsewhere in the prompt. Legitimate names, acronyms, and recurring conjunctions/pronouns are preserved. The independent review must explicitly approve natural word order, spelling/capitalization and absence of answer hints, in addition to the existing grammatical checks. It must return the literal completed sentence; silently rewriting a defective sentence in the audit cannot approve the original. Known local defects and any missing/false review check trigger repair of the draft within the same bounded attempt budget. Two failed attempts return 422 with no worksheet and no worksheet quota consumption. These generation gates do not alter the saved content format or retroactively reject teacher-edited or older saved worksheets. See [the language-control acceptance note](prosjekt/grammatikk-sprakkontroll-20261130.md).
+
+Punctuation is now an independent, mandatory `punctuationCorrect` check for the complete sentence and explanation. A narrow local guard also catches the documented missing comma in a simple declarative modal clause followed by `ellers blir … forsinket`. It requires a clear pronoun/modal prefix, no question or embedded-clause cues, and a complete consequence at the end. Explicit punctuation, ordinary adverbial uses, direct/quoted questions and uncertain prefixes are left to the full audit rather than rejected by this fixed rule. Local punctuation failures trigger the existing repair loop before model review; model-reported punctuation failures trigger repair as well. No automatic rewriting of prompts, saved content or ready worksheets is performed.
+
+The teacher can edit every item, preview dropdowns, and print a learner sheet and separate key. Teacher edits require teacher review. Learner-preview answers stay in component state.
 
 Optional audio is off for existing and newly generated tests. The teacher enables it before saving and sharing. `grammarAudioEnabled` is copied into the Space assignment snapshot; changing the original requires saving and sharing again. The teacher's submission view shows whether audio was allowed.
 
@@ -23,7 +31,13 @@ To collect answers: save → share to Space → pupil selects answers → Send t
 Verification:
 
 - `node --import tsx --test lib/grammarTests/grammar.test.tsx lib/readingTests/print.test.tsx lib/listeningTests/listening.test.tsx lib/listeningTests/start.test.tsx`
+- Version 2 count/catalogue coverage: `node --import tsx --test lib/grammarTests/practice.test.tsx`.
+- Language regressions: `node --import tsx --test lib/grammarTests/languageQuality.test.ts`.
+- Punctuation regressions: `node --import tsx --test lib/grammarTests/punctuation.test.ts`.
+- Language route/repair/usage coverage: isolated `FIRESTORE_EMULATOR_HOST=127.0.0.1:8314`, `GOOGLE_CLOUD_PROJECT=demo-grammar-practice-v2-20261130`, then `node --conditions=react-server --import tsx --test lib/grammarTests/languageReview.integration.test.ts`. The provider is mocked; this test uses only its own synthetic profile and usage document and never clears the emulator.
 - Integration tests require an isolated Firestore emulator on `127.0.0.1:8286`, `GOOGLE_CLOUD_PROJECT=demo-grammar-beta-local` and `node --conditions=react-server --import tsx --test lib/grammarTests/spaces.integration.test.ts`.
 - Browser QA covers generation, save/reopen, sharing controls, dropdown marking, mobile width and print output. Synthetic live-generation checks cover all three modes and A1 Start/C2.
 
 To extend: add a focus, its labels, a target bank and validation rules; retain a unique answer and independent review. Additional languages need their own grammar rules and target banks.
+
+Rollback for version 2 must retain a reader accepting twelve and fifteen items. The local compatibility revision is `65154ac053ff8d7e763503f5c1b1ceb9e50a33fb`; reverting directly to `e4ee950` would leave new sets unreadable in the editor. Select an equivalent verified compatibility point before any eventual production rollout.

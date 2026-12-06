@@ -22,7 +22,7 @@ export async function saveGrammar(decoded:DecodedIdToken,body:unknown){
   const uid=decoded.uid;
   if(!body||typeof body!=="object")throw new GrammarSaveError(400,"Ugyldig prøve.");
   const value=body as Record<string,unknown>,test=parseGrammarTest(value.test);
-  if(!test||value.id!=null&&!validGrammarId(value.id))throw new GrammarSaveError(400,"Kontroller setninger, alternativer og fasit. Prøven skal ha 10 setninger.");
+  if(!test||value.id!=null&&!validGrammarId(value.id))throw new GrammarSaveError(400,"Kontroller setninger, alternativer og fasit. Oppgavearket skal ha 10, 12 eller 15 setninger.");
   const {db}=getAdmin(),id=value.id as string|undefined??db.collection("lessons").doc().id,revision=randomUUID();
   await db.runTransaction(async tx=>{
     const ref=db.doc(`lessons/${id}`),[lesson,profile]=await tx.getAll(ref,db.doc(`users/${uid}`));
