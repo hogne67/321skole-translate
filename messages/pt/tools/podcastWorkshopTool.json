@@ -5,10 +5,6 @@
     "beta": "Beta",
     "title": "Oficina de podcast",
     "subtitle": "Crie uma atividade de produção oral em que os estudantes passam de ideias e planejamento para roteiro, gravação e podcast final.",
-    "video": {
-      "title": "Ver vídeo de podcast",
-      "text": "Espaço reservado para uma breve explicação de como criar uma oficina de podcast."
-    },
     "assignment": {
       "title": "Tarefa",
       "description": "Defina a estrutura do podcast que os estudantes vão criar."

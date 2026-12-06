@@ -23,7 +23,6 @@ import {
 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import TrainingVideoPlayer from "@/components/TrainingVideoPlayer";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
@@ -2480,15 +2479,6 @@ function FastTrackPanel({
             Alle forslag kan redigeres etterpå.
           </p>
         </div>
-        <TrainingVideoPlayer
-          title="Slik bruker du fast track i 321Planner"
-          videoUrl="https://youtu.be/LiI0CUAzhDo"
-          buttonLabel="Se video"
-          buttonTitle="Se instruksjonsvideo for fast track"
-          closeLabel="Lukk"
-          iconOnly
-          className="h-12 w-12"
-        />
       </div>
 
       <div className="mt-4 grid gap-2">

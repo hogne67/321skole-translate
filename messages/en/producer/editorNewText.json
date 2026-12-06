@@ -77,10 +77,7 @@
       "reportTitle": "Fact-check report"
     },
     "intro": {
-      "finishLesson": "Now finish the lesson with metadata, cover image and final adjustments.",
-      "videoTitle": "Instruction video",
-      "videoPlaceholder": "See how to finish the lesson",
-      "closeVideo": "Close video"
+      "finishLesson": "Now finish the lesson with metadata, cover image and final adjustments."
     },
     "summary": {
       "title": "Title",

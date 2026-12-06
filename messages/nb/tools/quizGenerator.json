@@ -2,13 +2,6 @@
   "quizGenerator": {
     "title": "Quiz-generator",
     "subtitle": "Lag en redigerbar quiz fra et tema eller en tekst. Når quizen er klar, legger du til bilde og lagrer den i Mitt innhold.",
-    "video": {
-      "title": "Instruksjonsvideo for quiz",
-      "text": "En kort gjennomgang av hvordan du lager en quiz.",
-      "button": "Se quiz-video",
-      "buttonTitle": "Se instruksjonsvideo for quiz-generatoren",
-      "close": "Lukk video"
-    },
     "sourceModes": {
       "topic": "Tema",
       "text": "Tekst"

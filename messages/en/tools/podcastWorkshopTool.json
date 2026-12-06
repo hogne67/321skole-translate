@@ -5,10 +5,6 @@
     "beta": "Beta",
     "title": "Podcast workshop",
     "subtitle": "Create an oral production task where students move from ideas and planning to script, recording, and a finished podcast.",
-    "video": {
-      "title": "Watch podcast video",
-      "text": "Placeholder for a short walkthrough of how to create a podcast workshop."
-    },
     "assignment": {
       "title": "Assignment",
       "description": "Set the frame for the podcast students will create."

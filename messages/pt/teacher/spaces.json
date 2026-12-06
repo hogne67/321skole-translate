@@ -32,13 +32,6 @@
     "newSpaceLockedShort": "+ Bloqueado",
     "newSpaceTitle": "Criar um novo space",
     "newSpaceLockedTitle": "Requer validação + modo Professor/Criador",
-    "trainingVideo": {
-      "button": "Vídeo de instrução",
-      "buttonTitle": "Ver guia sobre spaces",
-      "description": "Veja como criar e compartilhar spaces",
-      "close": "Fechar",
-      "title": "Guia: spaces"
-    },
     "access": {
       "title": "Spaces são para professores",
       "subtitle": "Entre com uma conta de professor para criar e gerenciar suas salas. Alunos entram por código ou link."

@@ -18,11 +18,6 @@
       "help": "Preenche tarefa, critérios e palavras de apoio. Você pode editar tudo depois.",
       "applied": "A sugestão foi inserida. Revise e edite antes de salvar."
     },
-    "video": {
-      "title": "Vídeo de instrução",
-      "text": "Espaço para um vídeo curto mostrando como usar o construtor de texto.",
-      "play": "▶"
-    },
     "steps": {
       "frame": {
         "title": "Moldura",

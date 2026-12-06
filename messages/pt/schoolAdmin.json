@@ -86,11 +86,6 @@
       "teacherUnavailable": "O professor deve ter acesso ativo nesta escola.",
       "membershipConflict": "O professor já tem acesso à sala ou a permissão mudou. Recarregue a sala."
     },
-    "productAnalytics": {
-      "title": "A análise de produto está desativada",
-      "description": "O Google Analytics e os nossos eventos de análise de produto estão desativados para todos os utilizadores e áreas, incluindo antes do início de sessão. Não existe uma opção para ativar a análise.",
-      "necessaryLogging": "Mantêm-se os registos necessários de operação e segurança, a contabilização de quotas e as estatísticas pedagógicas. Estes são separados da análise de produto."
-    },
     "aggregate": {
   "description": "Esta página apresenta totais administrativos. As estatísticas dos alunos são apresentadas apenas para grupos suficientemente grandes e em intervalos amplos.",
   "submissions": "Entregas",

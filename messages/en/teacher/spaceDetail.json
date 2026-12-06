@@ -98,12 +98,6 @@
         "openHub": "Open Studio"
       }
     },
-    "assignTrainingVideo": {
-      "button": "Watch guide",
-      "buttonTitle": "Watch the guide for assigning tasks",
-      "close": "Close",
-      "title": "Guide: assign task"
-    },
     "spaceToggle": {
       "openLabel": "Space is open",
       "closedLabel": "Space is closed",

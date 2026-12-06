@@ -32,13 +32,6 @@
     "newSpaceLockedShort": "+ Låst",
     "newSpaceTitle": "Opprett et nytt space",
     "newSpaceLockedTitle": "Krever attestering + lærer-/produsentmodus",
-    "trainingVideo": {
-      "button": "Instruksjonsvideo",
-      "buttonTitle": "Se opplæring om spaces",
-      "description": "Se hvordan du oppretter og deler spaces",
-      "close": "Lukk",
-      "title": "Opplæring: spaces"
-    },
     "access": {
       "title": "Spaces er for lærere",
       "subtitle": "Logg inn med en lærerbruker for å opprette og administrere egne rom. Elever blir med via kode eller lenke."

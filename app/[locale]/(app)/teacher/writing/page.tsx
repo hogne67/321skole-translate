@@ -76,17 +76,6 @@ function TeacherWritingInner() {
             </div>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{t("hub.subtitle")}</p>
           </div>
-          <div className="flex min-w-64 items-center gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-3">
-            <div className="grid h-14 w-20 shrink-0 place-items-center rounded-xl border border-sky-100 bg-white">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-blue-700 text-sm font-black text-white">
-                {t("hub.videoPlay")}
-              </span>
-            </div>
-            <div>
-              <div className="text-sm font-black text-slate-950">{t("hub.videoTitle")}</div>
-              <p className="mt-1 text-xs leading-5 text-slate-600">{t("hub.videoSubtitle")}</p>
-            </div>
-          </div>
         </div>
       </section>
 

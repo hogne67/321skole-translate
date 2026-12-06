@@ -26,11 +26,6 @@
       "answerKey": "4. Fasit",
       "generate": "5. Generer"
     },
-    "video": {
-      "title": "Instruksjonsvideo",
-      "placeholder": "Video kommer her"
-    },
-
     "language": "Språk",
     "languages": {
       "nb": "Norsk",

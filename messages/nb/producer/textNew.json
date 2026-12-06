@@ -18,11 +18,6 @@
       "help": "Fyller oppgave, kriterier og støtteord. Du kan redigere alt etterpå.",
       "applied": "Forslaget er lagt inn. Se over og rediger før du lagrer."
     },
-    "video": {
-      "title": "Instruksjonsvideo",
-      "text": "Plass til en kort video som viser hvordan tekstbyggeren brukes.",
-      "play": "▶"
-    },
     "steps": {
       "frame": {
         "title": "Ramme",
