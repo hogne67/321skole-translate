@@ -1,5 +1,7 @@
 # Grammatikk og rettskriving – lokal versjon 2
 
+Nyere lokal kandidat: [nivåtilpassede ferdigark A1 Start–B2 og ryddigere venstrekolonne](grammatikk-nivaark-20261206.md). Eldre C1-/C2-sett forblir lesbare og redigerbare.
+
 Ansvarlig spor: Kartlegging og prøver. Produkteiers oppdrag 30. november 2026: velg språk, område, emne og nivå før innhold åpnes, med 12 oppgaver som standard og samme utskrift/Spaces-flyt. Arbeidskopi/gren: `codex/grammar-practice-v2-20261130`. Grunnlaget er ferskt verifisert GitHub-master `e4ee950bcc4152530e50a16f9efb414409175851` med forrige lokale levering `0b2d8d8` som `0d41696`. Sluttcommit følger leveransen. Ingen push eller produksjonssetting.
 
 ## Avgrensning og aksept
