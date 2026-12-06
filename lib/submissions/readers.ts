@@ -14,6 +14,7 @@ import { sanitizeWordProblemsWorksheet } from "@/lib/math/word-problems/workshee
 import { sanitizeVolumeWorksheet } from "@/lib/math/volume/worksheet";
 import { sanitizePythagorasWorksheet } from "@/lib/math/pythagoras/worksheet";
 import { sanitizeSequencesWorksheet } from "@/lib/math/sequences/worksheet";
+import { sanitizeProbabilityWorksheet } from "@/lib/math/probability/worksheet";
 import { sanitizeScaleWorksheet } from "@/lib/math/scale/worksheet";
 import { sanitizeCoordinatesWorksheet } from "@/lib/math/coordinates/worksheet";
 import { sanitizeStatisticsWorksheet } from "@/lib/math/statistics/worksheet";
@@ -66,6 +67,7 @@ export function isFractionWorksheet(value: unknown): value is FractionWorksheet 
         v.kind !== "volume" &&
         v.kind !== "pythagoras" &&
         v.kind !== "sequences" &&
+        v.kind !== "probability" &&
         v.kind !== "scale" &&
         v.kind !== "coordinates" &&
         v.kind !== "statistics" &&
@@ -122,7 +124,7 @@ export function hasAssignmentSnapshotContent(a: AssignmentDoc | null): boolean {
 
     if (isPodcastWorkshop && !hasPodcastWorkshop) return false;
 
-    return hasText || hasTasks || hasImage || hasMathWorksheet || hasFractionWorksheet || hasArithmeticWorksheet || hasPodcastWorkshop || isLengthWorksheet(a.measurementWorksheet ?? a.lengthWorksheet ?? a.mathWorksheet) || !!sanitizeAlgebraWorksheet(a.mathWorksheet) || !!sanitizePowersWorksheet(a.mathWorksheet) || !!sanitizeFactorizationWorksheet(a.mathWorksheet) || !!sanitizePlaceValueWorksheet(a.mathWorksheet) || !!sanitizeWordProblemsWorksheet(a.mathWorksheet) || !!sanitizeVolumeWorksheet(a.mathWorksheet) || !!sanitizePythagorasWorksheet(a.mathWorksheet) || !!sanitizeSequencesWorksheet(a.mathWorksheet) || !!sanitizeScaleWorksheet(a.mathWorksheet) || !!sanitizeCoordinatesWorksheet(a.mathWorksheet) || !!sanitizeStatisticsWorksheet(a.mathWorksheet) || !!sanitizeClockWorksheet(a.mathWorksheet) || !!sanitizeNumberLineWorksheet(a.mathWorksheet) || !!sanitizeComparisonWorksheet(a.mathWorksheet) || !!sanitizePercentageWorksheet(a.mathWorksheet) || !!sanitizeEquationWorksheet(a.mathWorksheet);
+    return hasText || hasTasks || hasImage || hasMathWorksheet || hasFractionWorksheet || hasArithmeticWorksheet || hasPodcastWorkshop || isLengthWorksheet(a.measurementWorksheet ?? a.lengthWorksheet ?? a.mathWorksheet) || !!sanitizeAlgebraWorksheet(a.mathWorksheet) || !!sanitizePowersWorksheet(a.mathWorksheet) || !!sanitizeFactorizationWorksheet(a.mathWorksheet) || !!sanitizePlaceValueWorksheet(a.mathWorksheet) || !!sanitizeWordProblemsWorksheet(a.mathWorksheet) || !!sanitizeVolumeWorksheet(a.mathWorksheet) || !!sanitizePythagorasWorksheet(a.mathWorksheet) || !!sanitizeSequencesWorksheet(a.mathWorksheet) || !!sanitizeProbabilityWorksheet(a.mathWorksheet) || !!sanitizeScaleWorksheet(a.mathWorksheet) || !!sanitizeCoordinatesWorksheet(a.mathWorksheet) || !!sanitizeStatisticsWorksheet(a.mathWorksheet) || !!sanitizeClockWorksheet(a.mathWorksheet) || !!sanitizeNumberLineWorksheet(a.mathWorksheet) || !!sanitizeComparisonWorksheet(a.mathWorksheet) || !!sanitizePercentageWorksheet(a.mathWorksheet) || !!sanitizeEquationWorksheet(a.mathWorksheet);
 }
 
 export function assignmentSnapshotToLesson(a: AssignmentDoc): Lesson {

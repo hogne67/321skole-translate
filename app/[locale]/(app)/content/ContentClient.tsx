@@ -362,6 +362,7 @@ function getMathSubtype(it: ContentItem): string | null {
   if (all.has("volume") || all.has("volume_worksheet") || all.has("math_volume")) return "volume";
   if (all.has("pythagoras") || all.has("pythagoras_worksheet") || all.has("math_pythagoras")) return "pythagoras";
   if (all.has("sequences") || all.has("sequences_worksheet") || all.has("math_sequences")) return "sequences";
+  if (all.has("probability") || all.has("probability_worksheet") || all.has("math_probability")) return "probability";
   if (all.has("scale") || all.has("scale_worksheet") || all.has("math_scale")) return "scale";
   if (all.has("coordinates") || all.has("coordinates_worksheet") || all.has("math_coordinates")) return "coordinates";
   if (all.has("statistics") || all.has("statistics_worksheet") || all.has("math_statistics")) return "statistics";
@@ -555,7 +556,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
       return readingTestPlayHref(it.activePublishedId || it.id);
     }
     const mathSubtype = getMathSubtype(it);
-    if (mathSubtype === "algebra" || mathSubtype === "powers" || mathSubtype === "factorization" || mathSubtype === "place_value" || mathSubtype === "word_problems" || mathSubtype === "volume" || mathSubtype === "pythagoras" || mathSubtype === "sequences" || mathSubtype === "scale" || mathSubtype === "coordinates" || mathSubtype === "statistics" || mathSubtype === "clock" || mathSubtype === "number_line" || mathSubtype === "measurement" || mathSubtype === "comparison" || mathSubtype === "percentage" || mathSubtype === "equations") {
+    if (mathSubtype === "algebra" || mathSubtype === "powers" || mathSubtype === "factorization" || mathSubtype === "place_value" || mathSubtype === "word_problems" || mathSubtype === "volume" || mathSubtype === "pythagoras" || mathSubtype === "sequences" || mathSubtype === "probability" || mathSubtype === "scale" || mathSubtype === "coordinates" || mathSubtype === "statistics" || mathSubtype === "clock" || mathSubtype === "number_line" || mathSubtype === "measurement" || mathSubtype === "comparison" || mathSubtype === "percentage" || mathSubtype === "equations") {
       return `/${locale}/producer/math/${it.id}/preview`;
     }
     if (mathSubtype === "geometry") {
@@ -1527,6 +1528,8 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
       "sequences",
       "sequences_worksheet",
       "scale",
+      "probability",
+      "probability_worksheet",
       "scale_worksheet",
       "coordinates",
       "coordinates_worksheet",
@@ -1956,7 +1959,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
     if (isMathArchive) {
       return [
         ...restoreAction,
-        ...(isStudent && !isDeleted && mathSubtype !== "algebra" && mathSubtype !== "powers" && mathSubtype !== "factorization" && mathSubtype !== "place_value" && mathSubtype !== "word_problems" && mathSubtype !== "volume" && mathSubtype !== "pythagoras" && mathSubtype !== "sequences" && mathSubtype !== "scale" && mathSubtype !== "coordinates" && mathSubtype !== "statistics" && mathSubtype !== "clock" && mathSubtype !== "number_line" && mathSubtype !== "comparison" && mathSubtype !== "percentage" && mathSubtype !== "equations"
+        ...(isStudent && !isDeleted && mathSubtype !== "algebra" && mathSubtype !== "powers" && mathSubtype !== "factorization" && mathSubtype !== "place_value" && mathSubtype !== "word_problems" && mathSubtype !== "volume" && mathSubtype !== "pythagoras" && mathSubtype !== "sequences" && mathSubtype !== "probability" && mathSubtype !== "scale" && mathSubtype !== "coordinates" && mathSubtype !== "statistics" && mathSubtype !== "clock" && mathSubtype !== "number_line" && mathSubtype !== "comparison" && mathSubtype !== "percentage" && mathSubtype !== "equations"
           ? [
             {
               key: "openMath",

@@ -26,6 +26,7 @@ import WordProblemsWorksheetView from "@/components/generators/math/word-problem
 import VolumeWorksheetView from "@/components/generators/math/volume/VolumeWorksheetView";
 import PythagorasWorksheetView from "@/components/generators/math/pythagoras/PythagorasWorksheetView";
 import SequencesWorksheetView from "@/components/generators/math/sequences/SequencesWorksheetView";
+import ProbabilityWorksheetView from "@/components/generators/math/probability/ProbabilityWorksheetView";
 import ScaleWorksheetView from "@/components/generators/math/scale/ScaleWorksheetView";
 import CoordinatesWorksheetView from "@/components/generators/math/coordinates/CoordinatesWorksheetView";
 import { sanitizeAlgebraWorksheet, type AlgebraWorksheet } from "@/lib/math/algebra/worksheet";
@@ -36,6 +37,7 @@ import { sanitizeWordProblemsWorksheet, type WordProblemsWorksheet } from "@/lib
 import { sanitizeVolumeWorksheet, type VolumeWorksheet } from "@/lib/math/volume/worksheet";
 import { sanitizePythagorasWorksheet, type PythagorasWorksheet } from "@/lib/math/pythagoras/worksheet";
 import { sanitizeSequencesWorksheet, type SequencesWorksheet } from "@/lib/math/sequences/worksheet";
+import { sanitizeProbabilityWorksheet, type ProbabilityWorksheet } from "@/lib/math/probability/worksheet";
 import { sanitizeScaleWorksheet, type ScaleWorksheet } from "@/lib/math/scale/worksheet";
 import { sanitizeCoordinatesWorksheet, type CoordinatesWorksheet } from "@/lib/math/coordinates/worksheet";
 import StatisticsWorksheetView from "@/components/generators/math/statistics/StatisticsWorksheetView";
@@ -99,6 +101,7 @@ export default function MathWorksheetPrintPage() {
   const [volumeWorksheet, setVolumeWorksheet] = useState<VolumeWorksheet | null>(null);
   const [pythagorasWorksheet, setPythagorasWorksheet] = useState<PythagorasWorksheet | null>(null);
   const [sequencesWorksheet, setSequencesWorksheet] = useState<SequencesWorksheet | null>(null);
+  const [probabilityWorksheet, setProbabilityWorksheet] = useState<ProbabilityWorksheet | null>(null);
   const [scaleWorksheet, setScaleWorksheet] = useState<ScaleWorksheet | null>(null);
   const [coordinatesWorksheet, setCoordinatesWorksheet] = useState<CoordinatesWorksheet | null>(null);
   const [statisticsWorksheet, setStatisticsWorksheet] = useState<StatisticsWorksheet | null>(null);
@@ -258,6 +261,12 @@ export default function MathWorksheetPrintPage() {
           setWorksheet(null); setFractionWorksheet(null); setArithmeticWorksheet(null);
           setSequencesWorksheet(sequences); setLoading(false); return;
         }
+        const probability = sanitizeProbabilityWorksheet(loadedRecord.mathWorksheet);
+        if (probability) {
+          setLesson(loadedLesson);
+          setWorksheet(null); setFractionWorksheet(null); setArithmeticWorksheet(null);
+          setProbabilityWorksheet(probability); setLoading(false); return;
+        }
         const scale = sanitizeScaleWorksheet(loadedRecord.mathWorksheet);
         if (scale) {
           setLesson(loadedLesson);
@@ -365,7 +374,7 @@ export default function MathWorksheetPrintPage() {
   }, [lessonId, t, localizeError]);
 
   useEffect(() => {
-    if (!worksheet && !fractionWorksheet && !arithmeticWorksheet && !lengthWorksheet && !algebraWorksheet && !powersWorksheet && !factorizationWorksheet && !placeValueWorksheet && !wordProblemsWorksheet && !volumeWorksheet && !pythagorasWorksheet && !sequencesWorksheet && !scaleWorksheet && !coordinatesWorksheet && !statisticsWorksheet && !clockWorksheet && !numberLineWorksheet && !comparisonWorksheet && !equationWorksheet && !percentageWorksheet) return;
+    if (!worksheet && !fractionWorksheet && !arithmeticWorksheet && !lengthWorksheet && !algebraWorksheet && !powersWorksheet && !factorizationWorksheet && !placeValueWorksheet && !wordProblemsWorksheet && !volumeWorksheet && !pythagorasWorksheet && !sequencesWorksheet && !probabilityWorksheet && !scaleWorksheet && !coordinatesWorksheet && !statisticsWorksheet && !clockWorksheet && !numberLineWorksheet && !comparisonWorksheet && !equationWorksheet && !percentageWorksheet) return;
 
     let alive = true;
     const status =
@@ -413,7 +422,7 @@ export default function MathWorksheetPrintPage() {
     return () => {
       alive = false;
     };
-  }, [worksheet, fractionWorksheet, arithmeticWorksheet, lengthWorksheet, algebraWorksheet, powersWorksheet, factorizationWorksheet, placeValueWorksheet, wordProblemsWorksheet, volumeWorksheet, pythagorasWorksheet, sequencesWorksheet, scaleWorksheet, coordinatesWorksheet, statisticsWorksheet, clockWorksheet,
+  }, [worksheet, fractionWorksheet, arithmeticWorksheet, lengthWorksheet, algebraWorksheet, powersWorksheet, factorizationWorksheet, placeValueWorksheet, wordProblemsWorksheet, volumeWorksheet, pythagorasWorksheet, sequencesWorksheet, probabilityWorksheet, scaleWorksheet, coordinatesWorksheet, statisticsWorksheet, clockWorksheet,
  numberLineWorksheet, comparisonWorksheet, equationWorksheet, percentageWorksheet, lesson, lessonId, t]);
 
   const handlePrint = () => { void printMathWorksheet(); };
@@ -474,7 +483,7 @@ export default function MathWorksheetPrintPage() {
     return <main style={{ padding: 20 }}>{t("loading")}</main>;
   }
 
-  if (err || !lesson || (!worksheet && !fractionWorksheet && !arithmeticWorksheet && !lengthWorksheet && !algebraWorksheet && !powersWorksheet && !factorizationWorksheet && !placeValueWorksheet && !wordProblemsWorksheet && !volumeWorksheet && !pythagorasWorksheet && !sequencesWorksheet && !scaleWorksheet && !coordinatesWorksheet && !statisticsWorksheet && !clockWorksheet && !numberLineWorksheet && !comparisonWorksheet && !equationWorksheet && !percentageWorksheet)) {
+  if (err || !lesson || (!worksheet && !fractionWorksheet && !arithmeticWorksheet && !lengthWorksheet && !algebraWorksheet && !powersWorksheet && !factorizationWorksheet && !placeValueWorksheet && !wordProblemsWorksheet && !volumeWorksheet && !pythagorasWorksheet && !sequencesWorksheet && !probabilityWorksheet && !scaleWorksheet && !coordinatesWorksheet && !statisticsWorksheet && !clockWorksheet && !numberLineWorksheet && !comparisonWorksheet && !equationWorksheet && !percentageWorksheet)) {
     return (
       <main style={{ padding: 20, maxWidth: 980, margin: "0 auto" }}>
         <h1 style={{ fontSize: 22, fontWeight: 800 }}>{t("pageTitle")}</h1>
@@ -500,7 +509,7 @@ export default function MathWorksheetPrintPage() {
     );
   }
 
-  const editorHref = mathEditorHref(locale, lessonId, algebraWorksheet ? "algebra" : powersWorksheet ? "powers" : factorizationWorksheet ? "factorization" : placeValueWorksheet ? "place_value" : wordProblemsWorksheet ? "word_problems" : volumeWorksheet ? "volume" : pythagorasWorksheet ? "pythagoras" : sequencesWorksheet ? "sequences" : scaleWorksheet ? "scale" : coordinatesWorksheet ? "coordinates" : statisticsWorksheet ? "statistics" : clockWorksheet ? "clock" : numberLineWorksheet ? "number_line" : equationWorksheet ? "equations" : percentageWorksheet ? "percentage" : comparisonWorksheet ? "comparison" : lengthWorksheet ? "measurement" : arithmeticWorksheet ? "arithmetic" : fractionWorksheet ? "fractions" : "geometry", "", fractionWorksheet ?? undefined);
+  const editorHref = mathEditorHref(locale, lessonId, algebraWorksheet ? "algebra" : powersWorksheet ? "powers" : factorizationWorksheet ? "factorization" : placeValueWorksheet ? "place_value" : wordProblemsWorksheet ? "word_problems" : volumeWorksheet ? "volume" : pythagorasWorksheet ? "pythagoras" : sequencesWorksheet ? "sequences" : probabilityWorksheet ? "probability" : scaleWorksheet ? "scale" : coordinatesWorksheet ? "coordinates" : statisticsWorksheet ? "statistics" : clockWorksheet ? "clock" : numberLineWorksheet ? "number_line" : equationWorksheet ? "equations" : percentageWorksheet ? "percentage" : comparisonWorksheet ? "comparison" : lengthWorksheet ? "measurement" : arithmeticWorksheet ? "arithmetic" : fractionWorksheet ? "fractions" : "geometry", "", fractionWorksheet ?? undefined);
 
   return (
     <main className="min-h-screen bg-slate-50 print:bg-white">
@@ -536,6 +545,8 @@ export default function MathWorksheetPrintPage() {
               <PythagorasWorksheetView worksheet={pythagorasWorksheet} printMode printRef={printRef} />
             ) : sequencesWorksheet ? (
               <SequencesWorksheetView worksheet={sequencesWorksheet} printMode printRef={printRef} />
+            ) : probabilityWorksheet ? (
+              <ProbabilityWorksheetView worksheet={probabilityWorksheet} printMode printRef={printRef} />
             ) : scaleWorksheet ? (
               <ScaleWorksheetView worksheet={scaleWorksheet} printMode printRef={printRef} />
             ) : coordinatesWorksheet ? (
