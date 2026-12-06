@@ -24,3 +24,7 @@
   .grammar-test-print-sheet[data-sheet="key"] .reading-test-sheet-prompt { margin-bottom:1mm; }
   .grammar-test-print-sheet[data-sheet="key"] .reading-test-sheet-task > td { padding-bottom:1.5mm; }
 }
+
+.grammar-ai-selection { margin-top:20px; }
+.grammar-ai-selection .grammar-source-actions { margin-top:12px; }
+.grammar-use .grammar-share-help { margin:0; }

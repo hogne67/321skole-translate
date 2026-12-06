@@ -1,5 +1,5 @@
 import type { GrammarFocus } from "./types";
-type Sentence = readonly [prompt: string, answer: string, explanation: string, ...alternatives: string[]];
+export type Sentence = readonly [prompt: string, answer: string, explanation: string, ...alternatives: string[]];
 export const PRACTICE_BANK: Record<Exclude<GrammarFocus, "og_aa" | "mixed_words">, Sentence[]> = {
   den_det: [
     ["Kan du hente ___ blå jakken i gangen?", "den", "Jakken står i hankjønn. Derfor bruker vi den."],
@@ -37,19 +37,19 @@ export const PRACTICE_BANK: Record<Exclude<GrammarFocus, "og_aa" | "mixed_words"
   ],
   noun: [
     ["Det står to ___ utenfor huset.", "biler", "Etter to bruker vi ubestemt flertall: biler.", "bil", "bilen"],
-    ["Denne ___ går til sentrum.", "bussen", "Etter denne bruker vi bestemt entall: bussen.", "buss", "busser"],
-    ["De nye ___ ligger ved skolen.", "husene", "De nye krever her bestemt flertall: husene.", "hus", "huset"],
+    ["Denne ___ går til sentrum.", "bussen", "Denne viser til én buss. Her passer bussen.", "bussene", "busser"],
+    ["De nye ___ ligger ved skolen.", "husene", "De nye viser til flere hus. Her passer husene.", "huset"],
     ["Vi låner flere ___ på biblioteket.", "bøker", "Etter flere bruker vi ubestemt flertall: bøker.", "bok", "boken"],
     ["Mitt ___ ligger i matboksen.", "eple", "Etter mitt bruker vi ubestemt entall: eple.", "eplet", "epler"],
-    ["Disse ___ trenger nye lys.", "syklene", "Etter disse bruker vi bestemt flertall: syklene.", "sykkel", "sykler"],
+    ["Disse ___ trenger nye lys.", "syklene", "Disse viser til flere sykler. Her passer syklene.", "sykkel", "sykkelen"],
     ["Min ___ kommer på besøk i kveld.", "venn", "Etter min bruker vi ubestemt entall: venn.", "vennen", "venner"],
     ["Vi trenger et ___ til møtet.", "rom", "Etter et bruker vi ubestemt entall: rom.", "rommet", "rommene"],
     ["Mine ___ er snart ferdige.", "oppgaver", "Etter mine bruker vi ubestemt flertall: oppgaver.", "oppgave", "oppgaven"],
-    ["Dette ___ har mange fine turstier.", "området", "Etter dette bruker vi bestemt entall: området.", "område", "områder"],
+    ["Dette ___ har mange fine turstier.", "området", "Dette viser til ett område. Her passer området.", "områdene", "områder"],
     ["Hun setter tre ___ på bordet.", "kopper", "Etter tre bruker vi ubestemt flertall: kopper.", "kopp", "koppen"],
-    ["Den varme ___ står klar på komfyren.", "suppen", "Den varme krever her bestemt entall: suppen.", "suppe", "supper"],
+    ["Den varme ___ står klar på komfyren.", "suppen", "Den varme viser her til én suppe. Her passer suppen.", "suppene", "supper"],
     ["Han kjøper en ___ til kjøkkenet.", "stol", "Etter en bruker vi ubestemt entall: stol.", "stolen", "stoler"],
     ["Våre ___ er hjemme i dag.", "barn", "Etter våre bruker vi ubestemt flertall: barn.", "barnet", "barna"],
-    ["Alle ___ står åpne i sommerhuset.", "vinduene", "Blant alternativene er bare vinduene flertall, som kreves etter alle.", "vindu", "vinduet"],
+    ["Alle ___ står åpne i sommerhuset.", "vinduene", "Alle viser her til flere vinduer. Blant alternativene passer vinduene.", "vinduet"],
   ],
 };

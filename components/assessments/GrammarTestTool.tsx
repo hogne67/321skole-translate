@@ -99,12 +99,11 @@ export default function GrammarTestTool({locale}:{locale:string}){
       <GrammarPracticeControls selection={selection} onChange={setSelection} topic={topic} onTopicChange={setTopic} onPrepared={openPrepared} onGenerate={()=>void run("generate")} busy={!!busy} hasWorksheet={!!test} locale={locale}/>
       {busy&&<div className="grammar-actions"><p role="status">{busy==="generate"?"Kontrollerer at setningene har ett riktig svar.":busy==="load"?"Åpner settet …":"Lagrer …"} {seconds} sekunder</p><button type="button" onClick={cancel}>Avbryt</button></div>}
     </section>
-    {test&&<section className="grammar-panel grammar-use"><h2>Bruk øvingen</h2><p>Lagre i Mitt innhold, del til et Space eller skriv ut elevark og separat fasit.</p>
+    {test&&<section className="grammar-panel grammar-use"><h2>Bruk øvingen</h2>
         <label className="grammar-audio-setting"><input type="checkbox" checked={test.audioEnabled} disabled={!!busy} onChange={event=>setTest({...test,audioEnabled:event.target.checked})}/> Tillat lydstøtte</label>
         <p className="grammar-help">Eleven kan høre setningen med pause ved tomrommet. Etter retting kan hele fasitsetningen høres. Valget følger øvingen ved deling til Space. Del øvingen på nytt for å bruke endret lydvalg i Space.</p>
         {!valid&&<p className="grammar-error">Kontroller alle setninger, alternativer og fasit før du lagrer eller deler.</p>}
-        <div className="grammar-actions"><button type="button" className="grammar-primary" disabled={!valid||!!busy||unchanged} onClick={()=>void run("save")}>{unchanged?"Lagret i Mitt innhold":"Lagre i Mitt innhold"}</button><button type="button" disabled={!valid||!!busy} onClick={()=>void run("share")}>Del til Space</button><button type="button" disabled={!valid||!!busy} onClick={()=>{setPreview(!preview);setAnswers({});setChecked(false);}}>Prøv elevvisningen</button><Link href={`/${locale}/content`}>Mitt innhold</Link></div>
-        <p className="grammar-help">Når du trykker «Del til Space», lagres øvingen først automatisk i Mitt innhold.</p>
+        <div className="grammar-actions"><button type="button" className="grammar-primary" disabled={!valid||!!busy||unchanged} onClick={()=>void run("save")}>{unchanged?"Lagret i Mitt innhold":"Lagre i Mitt innhold"}</button><button type="button" disabled={!valid||!!busy} onClick={()=>void run("share")}>Del til Space</button><p className="grammar-help grammar-share-help">Lagres automatisk i Mitt innhold ved deling.</p><button type="button" disabled={!valid||!!busy} onClick={()=>{setPreview(!preview);setAnswers({});setChecked(false);}}>Prøv elevvisningen</button></div>
         <ReadingTestPrintPreview content={printable} locale={locale} previewTarget={printPreviewTarget}/>
       </section>}
     </aside>

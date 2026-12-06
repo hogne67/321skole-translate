@@ -1,3 +1,4 @@
+import { isPracticeLevel } from "@/lib/grammarTests/catalog";
 import "server-only";
 import OpenAI from "openai";
 import { randomInt } from "node:crypto";
@@ -6,7 +7,7 @@ import { getRequestUserContext } from "@/lib/readingTests/generate.server";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { emailVerificationRequiredWebResponse } from "@/lib/emailVerificationGuard";
 import { getFeatureStatusAdmin,consumeFeatureAdmin } from "@/lib/featureGuardAdmin";
-import { GRAMMAR_FOCUSES,GRAMMAR_LEVELS,validGrammarTaskCount,type GrammarFocus,type GrammarLevel } from "@/lib/grammarTests/types";
+import { GRAMMAR_FOCUSES,validGrammarTaskCount,type GrammarFocus,type GrammarLevel } from "@/lib/grammarTests/types";
 import { generationSchema,generationInstructions,LEVEL_GUIDANCE,reviewSchema,REVIEW_INSTRUCTIONS,LANGUAGE_REVIEW_INSTRUCTIONS,parseGenerated,reviewAccepted,grammarReviewInput,visibleHintFeedback } from "@/lib/grammarTests/generation";
 import {grammarLanguageIssues} from "@/lib/grammarTests/languageQuality";
 export const runtime="nodejs";
@@ -18,7 +19,7 @@ export async function POST(req:Request){
     if(!(await getFeatureStatusAdmin({...user,feature:"producer_create_reading_test"})).allowed)return Response.json({error:"Prøvegeneratoren er ikke tilgjengelig for kontoen nå."},{status:403});
     const raw=await req.text();if(raw.length>8000)return Response.json({error:"For lang forespørsel."},{status:413});
     let body;try{body=JSON.parse(raw);}catch{return Response.json({error:"Ugyldig forespørsel."},{status:400});}
-    if(!body||!GRAMMAR_LEVELS.includes(body.level)||!GRAMMAR_FOCUSES.includes(body.focus)||typeof body.topic!=="string"||body.topic.length>1500||body.language!==undefined&&body.language!=="nb")return Response.json({error:"Velg bokmål, nivå og emne."},{status:400});
+    if(!body||!isPracticeLevel(body.level)||!GRAMMAR_FOCUSES.includes(body.focus)||typeof body.topic!=="string"||body.topic.length>1500||body.language!==undefined&&body.language!=="nb")return Response.json({error:"Velg bokmål, et nivå fra A1 Start til B2 og emne."},{status:400});
     // Requests from an older editor omit count; preserve their ten-item contract.
     const count=body.count===undefined?10:body.count;
     if(!validGrammarTaskCount(count))return Response.json({error:"Velg 10, 12 eller 15 oppgaver."},{status:400});
