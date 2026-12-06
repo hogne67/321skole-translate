@@ -438,7 +438,13 @@ export default function StudentWritingActivityPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [activity, setActivity] = useState<WritingActivity | null>(null);
-  const [writingAiDisabled, setWritingAiDisabled] = useState<boolean | null>(null);
+  const [writingAiPolicy, setWritingAiPolicy] = useState<Awaited<ReturnType<typeof readEffectiveSpaceAiPolicy>> | null>(null);
+  const writingAiDisabled = writingAiPolicy?.writingPupilHelpDisabled !== false;
+  const writingAiNotice = writingAiPolicy?.school.writingPupilHelpDisabled
+    ? t("ai.disabledBySchool")
+    : writingAiPolicy?.writingPupilHelpDisabled
+      ? t("ai.roomDisabled")
+      : null;
   const [answersByFieldId, setAnswersByFieldId] = useState<AnswersByFieldId>({});
   const [sectionDrafts, setSectionDrafts] = useState<SectionDrafts>({});
   const [activeRoomId, setActiveRoomId] = useState<string | null>(null);
@@ -460,22 +466,22 @@ export default function StudentWritingActivityPage() {
   const [sourceDraft, setSourceDraft] = useState<Omit<SourceEntry, "id">>(EMPTY_SOURCE_DRAFT);
 
   useEffect(() => {
-    setWritingAiDisabled(null);
+    setWritingAiPolicy(null);
     let active = true;
     let roomExists = false;
     const refreshPolicy = () => {
       if (!roomExists || !auth.currentUser) {
-        setWritingAiDisabled(true);
+        setWritingAiPolicy(null);
         return;
       }
       void readEffectiveSpaceAiPolicy(spaceId, auth.currentUser).then((policy) => {
-        if (active) setWritingAiDisabled(policy.writingDisabled);
-      }).catch(() => { if (active) setWritingAiDisabled(true); });
+        if (active) setWritingAiPolicy(policy);
+      }).catch(() => { if (active) setWritingAiPolicy(null); });
     };
     const unsubscribe = onSnapshot(doc(db, "spaces", spaceId), (snap) => {
       roomExists = snap.exists();
       refreshPolicy();
-    }, () => setWritingAiDisabled(true));
+    }, () => setWritingAiPolicy(null));
     const onVisible = () => { if (document.visibilityState === "visible") refreshPolicy(); };
     window.addEventListener("focus", refreshPolicy);
     document.addEventListener("visibilitychange", onVisible);
@@ -778,7 +784,7 @@ export default function StudentWritingActivityPage() {
 
   async function generatePrintImage() {
     if (roomClosed) return;
-    if (!activity || printImageBusy === "ai" || writingAiDisabled !== false) return;
+    if (!activity || printImageBusy === "ai" || writingAiDisabled) return;
 
     setPrintImageBusy("ai");
     setMsg(null);
@@ -914,7 +920,7 @@ export default function StudentWritingActivityPage() {
 
   async function requestAiSupport(section: WritingSectionTemplate, action: WritingAiAction) {
     if (roomClosed) return;
-    if (!activity || writingAiDisabled !== false) return;
+    if (!activity || writingAiDisabled) return;
 
     const sectionText = sectionTextForAi(section, answersByFieldId, sectionDrafts);
 
@@ -1034,11 +1040,6 @@ export default function StudentWritingActivityPage() {
     <main className="mx-auto w-full max-w-5xl space-y-4 pb-28">
       <SpacePupilIdentity spaceId={spaceId} returnToContent={Boolean(returnHref)} />
       {roomClosed ? <SpaceRoomClosedNotice archived={roomArchived} /> : null}
-      {writingAiDisabled === true ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">
-          {t("ai.roomDisabled")}
-        </p>
-      ) : null}
       <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm">
         <Link href={backHref} className="text-sm font-semibold text-emerald-900 underline">
           {backLabel}
@@ -1160,7 +1161,8 @@ export default function StudentWritingActivityPage() {
           const supportWords = defaultSupportWords(section);
           const aiUses = aiUsage.filter((item) => item.sectionId === section.id).length;
           const aiMax = section.aiPolicy?.maxUses ?? 2;
-          const aiAvailable = writingAiDisabled === false && !!section.aiPolicy?.enabled && activity.aiPolicy?.enabled !== false;
+          const offersAi = !!section.aiPolicy?.enabled && activity.aiPolicy?.enabled !== false;
+          const aiAvailable = offersAi && !writingAiDisabled;
           const aiAction = preferredAction(section);
           const supportOpen = supportOpenBySection[section.id] === true;
           const sectionTeacherFeedback = sectionFeedback?.[section.id];
@@ -1587,6 +1589,9 @@ export default function StudentWritingActivityPage() {
                     ) : null}
                   </div>
 
+                  {offersAi && writingAiNotice ? (
+                    <p className="mt-2 text-sm text-amber-950" role="status">{writingAiNotice}</p>
+                  ) : null}
                   {supportOpen && supportWords.length ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {supportWords.map((word) => (
@@ -1688,7 +1693,7 @@ export default function StudentWritingActivityPage() {
                   <button
                     type="button"
                     onClick={() => void generatePrintImage()}
-                    disabled={roomClosed || writingAiDisabled !== false || Boolean(printImageBusy) || printProfile.aiImageGenerated === true}
+                    disabled={roomClosed || writingAiDisabled || Boolean(printImageBusy) || printProfile.aiImageGenerated === true}
                     className="rounded-full border border-emerald-200 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-emerald-400 disabled:opacity-60"
                   >
                     {printImageBusy === "ai"
@@ -1697,6 +1702,7 @@ export default function StudentWritingActivityPage() {
                         ? t("printProduct.aiImageUsed")
                         : t("printProduct.aiImage")}
                   </button>
+                  {writingAiNotice ? <p className="basis-full text-xs text-amber-950" role="status">{writingAiNotice}</p> : null}
                   {printProfile.imageUrl ? (
                     <button
                       type="button"

@@ -134,7 +134,7 @@ export async function POST(req: NextRequest) {
     }
     if (body.context === "student_writing_print") {
       if (!studentWritingAccess?.ok || isWritingAiDisabled(studentWritingAccess.space)
-        || await isSpaceAiDisabled(db, studentWritingAccess.space, "writing")) {
+        || await isSpaceAiDisabled(db, studentWritingAccess.space, "writingPupilHelp")) {
         return NextResponse.json({ error: "Writing AI is disabled for this space", code: "writing_ai_disabled" }, { status: 403 });
       }
     }

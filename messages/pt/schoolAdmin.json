@@ -1,5 +1,26 @@
 {
   "schoolAdmin": {
+    "aiSettings": {
+      "title": "IA nos Spaces",
+      "description": "Escolha quais recursos de IA alunos e professores podem usar nos Spaces da escola.",
+      "pupilHelp": "Ajuda de IA para alunos",
+      "teacherFeedback": "Sugestões de IA para professores sobre atividades dos alunos",
+      "on": "Ativada",
+      "off": "Desativada",
+      "mixed": "Configurações diferentes em Lessons e na oficina de escrita",
+      "mixedHelp": "Escolha Ativada ou Desativada para aplicar a mesma configuração aos dois.",
+      "save": "Salvar configurações de IA",
+      "saving": "Salvando …",
+      "saved": "Configurações de IA salvas.",
+      "loading": "Carregando configurações de IA …",
+      "loadFailed": "Não foi possível carregar as configurações de IA.",
+      "retry": "Tentar novamente",
+      "saveFailed": "Não foi possível salvar as configurações de IA. Tente novamente.",
+      "unauthorized": "Entre novamente.",
+      "forbidden": "Somente um administrador ativo desta escola pode acessar as configurações de IA.",
+      "readonly": "As configurações de IA estão bloqueadas para edição.",
+      "conflict": "As configurações de IA foram alteradas em outro lugar. Revise antes de salvar novamente."
+    },
     "pupilAccess": {
       "overview": {
         "scope": "Aplica-se aos alunos nas salas da escola. Os métodos de início de sessão também precisam estar disponíveis para a escola.",

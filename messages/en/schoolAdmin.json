@@ -1,5 +1,26 @@
 {
   "schoolAdmin": {
+    "aiSettings": {
+      "title": "AI in Spaces",
+      "description": "Choose what AI help pupils and teachers can use in the school’s Spaces.",
+      "pupilHelp": "AI help for pupils",
+      "teacherFeedback": "AI suggestions for teachers on pupil work",
+      "on": "On",
+      "off": "Off",
+      "mixed": "Different in Lessons and the writing workshop",
+      "mixedHelp": "Choose On or Off to use the same setting in both.",
+      "save": "Save AI settings",
+      "saving": "Saving …",
+      "saved": "AI settings saved.",
+      "loading": "Loading AI settings …",
+      "loadFailed": "Could not load AI settings.",
+      "retry": "Try again",
+      "saveFailed": "Could not save AI settings. Try again.",
+      "unauthorized": "Sign in again.",
+      "forbidden": "Only an active administrator at this school can access its AI settings.",
+      "readonly": "AI settings are locked for editing.",
+      "conflict": "The AI settings changed elsewhere. Review them before saving again."
+    },
     "pupilAccess": {
       "overview": {
         "scope": "Applies to pupils in the school’s rooms. Sign-in methods also need to be available to the school.",

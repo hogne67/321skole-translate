@@ -329,7 +329,7 @@ function Inner() {
   const role = useMemo(() => readRole(profile), [profile]);
   const isGlobalTeacherLike = role === "teacher" || role === "creator" || role === "admin";
   const [canTeachHere, setCanTeachHere] = useState(false);
-  const [lessonAiPolicy, setLessonAiPolicy] = useState<{ spaceId: string; uid: string; disabled: boolean } | null>(null);
+  const [lessonAiPolicy, setLessonAiPolicy] = useState<{ spaceId: string; uid: string; disabled: boolean; schoolDisabled: boolean } | null>(null);
   const currentLessonAiPolicy =
     lessonAiPolicy && lessonAiPolicy.spaceId === spaceId && lessonAiPolicy.uid === user?.uid ? lessonAiPolicy : null;
   const { archived } = useSpaceRoomState(spaceId, user?.uid);
@@ -481,14 +481,26 @@ function Inner() {
     const uid = user?.uid;
     if (!spaceId || !uid || !user) return;
     let active = true;
-    const unsubscribe = onSnapshot(doc(db, "spaces", spaceId), (snap) => {
-      setLessonAiPolicy(null);
-      if (!snap.exists()) return;
+    let roomExists = false;
+    const refreshPolicy = () => {
+      if (!roomExists) return;
       void readEffectiveSpaceAiPolicy(spaceId, user).then((policy) => {
-        if (active) setLessonAiPolicy({ spaceId, uid, disabled: policy.lessonFeedbackDisabled });
-      }).catch(() => { if (active) setLessonAiPolicy({ spaceId, uid, disabled: true }); });
+        if (active) setLessonAiPolicy({
+          spaceId, uid, disabled: policy.lessonFeedbackDisabled, schoolDisabled: policy.school.lessonFeedbackDisabled,
+        });
+      }).catch(() => { if (active) setLessonAiPolicy(null); });
+    };
+    const unsubscribe = onSnapshot(doc(db, "spaces", spaceId), (snap) => {
+      roomExists = snap.exists();
+      if (roomExists) refreshPolicy();
+      else setLessonAiPolicy(null);
     }, () => setLessonAiPolicy(null));
-    return () => { active = false; unsubscribe(); };
+    window.addEventListener("focus", refreshPolicy);
+    return () => {
+      active = false;
+      unsubscribe();
+      window.removeEventListener("focus", refreshPolicy);
+    };
   }, [spaceId, user]);
 
   const geometryWorksheet = useMemo(() => {
@@ -1619,7 +1631,7 @@ function Inner() {
         <div className="rightCol">
           {currentLessonAiPolicy?.disabled && (
             <div className="rounded-2xl border border-slate-300 bg-white p-4 text-sm text-slate-700 shadow-md" role="status">
-              {t("ai.disabledForSpace")}
+              {t(currentLessonAiPolicy.schoolDisabled ? "ai.disabledBySchool" : "ai.disabledForSpace")}
             </div>
           )}
           {currentLessonAiPolicy?.disabled === false && <AiFeedbackPanel
