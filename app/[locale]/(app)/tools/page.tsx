@@ -8,7 +8,7 @@ import StudentSelfStudyPrompt from "@/components/StudentSelfStudyPrompt";
 import { isSpaceOnlyStudent } from "@/lib/studentAccessMode";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { useLocale, useTranslations } from "next-intl";
-import { GRAMMAR_PRACTICE_HREF } from "@/lib/grammarTests/practice";
+import { GRAMMAR_PRACTICE_HREF } from "@/lib/grammarTests/catalog";
 
 type ToolBadge = "NEW" | "POPULAR" | "BETA" | "PREMIUM";
 
@@ -25,6 +25,7 @@ const premiumTools: Tool[] = [
   { id: "imageWritingGenerator", href: "/producer/image-writing", badge: "NEW" },
   { id: "learningPosterGenerator", href: "/producer/learning-posters", badge: "BETA" },
   { id: "assessments", href: "/tools/assessments", badge: "NEW" },
+  { id: "grammarPractice", href: GRAMMAR_PRACTICE_HREF, badge: "BETA" },
   { id: "mathematics", href: "/producer/math", badge: "PREMIUM" },
   { id: "academyGenerator", href: "/teacher/courses/generate", badge: "PREMIUM" },
   { id: "podcastWorkshop", href: "/tools/podcast-workshop", badge: "BETA" },
@@ -82,14 +83,6 @@ export default function ToolsPage() {
           {t("title")}
         </h1>
         <p className="mt-2 text-sm text-slate-600">{t("subtitle")}</p>
-      </section>
-
-      <section className="mb-8" aria-label={t("grammarPractice.title")}>
-        <Link href={toolHref(GRAMMAR_PRACTICE_HREF)} className="block rounded-2xl border border-sky-300 bg-sky-50 p-4 no-underline shadow-sm transition hover:border-sky-500 hover:bg-sky-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold text-slate-900">{t("grammarPractice.title")}</h2><span className="rounded-full border border-indigo-200 bg-white px-3 py-1 text-xs font-bold text-indigo-700">{t("grammarPractice.language")} · {t("badges.BETA")}</span></div>
-          <p className="mt-2 text-sm leading-6 text-slate-600">{t("grammarPractice.description")}</p>
-          <span className="mt-4 inline-block text-sm font-semibold text-sky-800">{isGuestPreview ? t("loginOpen") : t("grammarPractice.open")}</span>
-        </Link>
       </section>
 
       {/* Premium */}

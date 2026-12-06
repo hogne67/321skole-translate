@@ -2,7 +2,9 @@
 .grammar-tool:has(.grammar-workbench) { max-width:1400px; }
 .grammar-workbench { display:grid; grid-template-columns:minmax(290px,350px) minmax(0,1fr); gap:24px; align-items:start; }
 .grammar-tool .grammar-workbench .grammar-panel { margin:0 0 20px; }
-.grammar-settings { position:sticky; top:20px; }
+.grammar-sidebar { min-width:0; }
+.grammar-use .grammar-actions { display:grid; grid-template-columns:minmax(0,1fr); }
+.grammar-use .grammar-actions > button,.grammar-use > .reading-test-print-preview > button { width:100%; }
 .grammar-selection { border:0; padding:0; margin:0; min-width:0; }
 .grammar-selection > label,.grammar-selection .grammar-grid { margin-top:16px; }
 .grammar-selection select,.grammar-selection textarea { width:100%; }

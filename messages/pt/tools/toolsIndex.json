@@ -1,11 +1,5 @@
 {
   "toolsIndex": {
-    "grammarPractice": {
-      "title": "Gramática e ortografia",
-      "language": "Norueguês bokmål",
-      "description": "Escolha o idioma disponível para os exercícios, a área, o tema e o nível. Obtenha uma ficha ou crie uma com IA e utilize-a em papel ou nos Spaces.",
-      "open": "Abrir gramática e ortografia"
-    },
     "title": "Ferramentas",
     "subtitle": "Recursos de aprendizagem para escola e casa.",
     "open": "Abrir ferramenta",
@@ -74,6 +68,10 @@
         "learningPosterGenerator": {
           "title": "Cartaz de aprendizagem",
           "description": "Crie apoio visual para uma lição: sons, padrões de frases e palavras-chave."
+        },
+        "grammarPractice": {
+          "title": "Gramática e ortografia",
+          "description": "Norueguês bokmål. Escolha o idioma disponível para os exercícios, a área, o tema e o nível. Obtenha uma ficha ou crie uma com IA e utilize-a em papel ou nos Spaces."
         }
       }
     },

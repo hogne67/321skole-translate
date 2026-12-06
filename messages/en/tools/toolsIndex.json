@@ -1,11 +1,5 @@
 {
   "toolsIndex": {
-    "grammarPractice": {
-      "title": "Grammar and spelling",
-      "language": "Norwegian Bokmål",
-      "description": "Choose an available practice language, area, topic and level. Get a worksheet or create one with AI, edit it and use it on paper or in Spaces.",
-      "open": "Open grammar and spelling"
-    },
     "title": "Tools",
     "subtitle": "Learning resources for school and home.",
     "open": "Open tool",
@@ -74,6 +68,10 @@
         "learningPosterGenerator": {
           "title": "Learning poster",
           "description": "Create visual support for a lesson: sound words, sentence patterns and keywords."
+        },
+        "grammarPractice": {
+          "title": "Grammar and spelling",
+          "description": "Norwegian Bokmål. Choose an available practice language, area, topic and level. Get a worksheet or create one with AI, edit it and use it on paper or in Spaces."
         }
       }
     },

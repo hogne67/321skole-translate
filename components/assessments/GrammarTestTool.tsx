@@ -3,7 +3,6 @@ import { useEffect,useMemo,useRef,useState } from "react";
 import { getAuth,onAuthStateChanged } from "firebase/auth";
 import { useRouter,useSearchParams } from "next/navigation";
 import Link from "next/link";
-import AssessmentBackLink from "./AssessmentBackLink";
 import GrammarTestPlayer from "./GrammarTestPlayer";
 import ReadingTestPrintPreview from "./ReadingTestPrintPreview";
 import MathSpacePicker from "@/components/generators/math/MathSpacePicker";
@@ -22,6 +21,9 @@ export default function GrammarTestTool({locale}:{locale:string}){
   const [saved,setSaved]=useState<{version:Version;json:string}|null>(null);
   const [busy,setBusy]=useState<"generate"|"save"|"load"|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState("");
   const [preview,setPreview]=useState(false),[answers,setAnswers]=useState<Record<string,unknown>>({}),[checked,setChecked]=useState(false),[sharing,setSharing]=useState(false),[seconds,setSeconds]=useState(0);
+  const studentPreview=useRef<HTMLElement|null>(null);
+  useEffect(()=>{if(preview)studentPreview.current?.focus();},[preview]);
+  const [printPreviewTarget,setPrintPreviewTarget]=useState<HTMLDivElement|null>(null);
   const pending=useRef<AbortController|null>(null),loaded=useRef(""),owner=useRef<string|null>(null);
   const valid=!!parseGrammarTest(test),unchanged=!!test&&saved?.json===JSON.stringify(test);
   const printable=useMemo<ReadingTestPrintContent>(()=>({title:test?.title??"",sourceText:"",level:test?.level??selection.level,language:"nb",tasks:test?.tasks??[],modality:"grammar"}),[test,selection.level]);
@@ -86,14 +88,25 @@ export default function GrammarTestTool({locale}:{locale:string}){
     setNotice(`Oppgavearket «${prepared.title}» er hentet. Tilpass det før du lagrer, skriver ut eller deler.`);
   }
   return <main className="grammar-tool">
-    <nav className="grammar-entry-links" aria-label="Tilbake"><Link href={`/${locale}/tools`}>← Ny oppgave</Link><AssessmentBackLink locale={locale}/></nav>
+    <nav className="grammar-entry-links" aria-label="Tilbake"><Link href={`/${locale}/tools`}>← Ny oppgave</Link></nav>
     <header><span className="grammar-beta">Beta · Norsk bokmål</span><h1>Grammatikk og rettskriving</h1><p>Velg språk, område, emne og nivå. Hent et oppgaveark eller lag et med KI, og bruk det på papir eller i Spaces.</p></header>
     <div className="grammar-workbench">
-    <aside className="grammar-panel grammar-settings">
+    <aside className="grammar-sidebar">
+    <section className="grammar-panel grammar-settings">
       <GrammarPracticeControls selection={selection} onChange={setSelection} topic={topic} onTopicChange={setTopic} onPrepared={openPrepared} onGenerate={()=>void run("generate")} busy={!!busy} hasWorksheet={!!test} locale={locale}/>
       {busy&&<div className="grammar-actions"><p role="status">{busy==="generate"?"Kontrollerer at setningene har ett riktig svar.":busy==="load"?"Åpner settet …":"Lagrer …"} {seconds} sekunder</p><button type="button" onClick={cancel}>Avbryt</button></div>}
+    </section>
+    {test&&<section className="grammar-panel grammar-use"><h2>Bruk øvingen</h2><p>Lagre i Mitt innhold, del til et Space eller skriv ut elevark og separat fasit.</p>
+        <label className="grammar-audio-setting"><input type="checkbox" checked={test.audioEnabled} disabled={!!busy} onChange={event=>setTest({...test,audioEnabled:event.target.checked})}/> Tillat lydstøtte</label>
+        <p className="grammar-help">Eleven kan høre setningen med pause ved tomrommet. Etter retting kan hele fasitsetningen høres. Valget følger øvingen ved deling til Space. Lagre og del på nytt for å endre valget i en utdelt øving.</p>
+        {!valid&&<p className="grammar-error">Kontroller alle setninger, alternativer og fasit før du lagrer eller deler.</p>}
+        <div className="grammar-actions"><button type="button" className="grammar-primary" disabled={!valid||!!busy||unchanged} onClick={()=>void run("save")}>{unchanged?"Lagret i Mitt innhold":"Lagre i Mitt innhold"}</button><button type="button" disabled={!valid||!!busy||!unchanged} onClick={()=>setSharing(true)}>Del til Space</button><button type="button" disabled={!valid||!!busy} onClick={()=>{setPreview(!preview);setAnswers({});setChecked(false);}}>Prøv elevvisningen</button><Link href={`/${locale}/content`}>Mitt innhold</Link></div>
+        {!unchanged&&saved&&<p className="grammar-help">Lagre endringene før du deler.</p>}
+        <ReadingTestPrintPreview content={printable} locale={locale} previewTarget={printPreviewTarget}/>
+      </section>}
     </aside>
     <div className="grammar-work-area">
+    <div ref={setPrintPreviewTarget}/>
     {error&&<p role="alert" className="grammar-error">{error}</p>}{notice&&<p role="status" className="grammar-notice">{notice}</p>}
     {!test&&!busy&&<section className="grammar-panel grammar-empty"><h2>Oppgavearket vises her</h2><p>Velg innhold og trykk «Hent oppgaveark» eller «Lag med KI».</p><p>Deretter kan du tilpasse setninger og fasit, skrive ut eller dele digitalt.</p></section>}
     {test&&<>
@@ -104,15 +117,7 @@ export default function GrammarTestTool({locale}:{locale:string}){
           <label>Forklaring til fasiten<textarea value={task.explanation} maxLength={800} onChange={event=>changeTask(index,{explanation:event.target.value})}/></label>
         </fieldset>)}
       </section>
-      <section className="grammar-panel"><h2>3. Bruk øvingen</h2><p>Lagre øvingen i Mitt innhold og del den til et Space, eller skriv ut elevark og separat fasit. Eleven velger svar og trykker «Send til lærer». Du ser elevens svar og automatisk retting i innleveringen.</p>
-        <label className="grammar-audio-setting"><input type="checkbox" checked={test.audioEnabled} disabled={!!busy} onChange={event=>setTest({...test,audioEnabled:event.target.checked})}/> Tillat lydstøtte</label>
-        <p className="grammar-help">Eleven kan høre setningen med pause ved tomrommet. Etter retting kan hele fasitsetningen høres. Valget følger øvingen ved deling til Space. Lagre og del på nytt for å endre valget i en utdelt øving.</p>
-        {!valid&&<p className="grammar-error">Kontroller alle setninger, alternativer og fasit før du lagrer eller deler.</p>}
-        <div className="grammar-actions"><button type="button" className="grammar-primary" disabled={!valid||!!busy||unchanged} onClick={()=>void run("save")}>{unchanged?"Lagret i Mitt innhold":"Lagre i Mitt innhold"}</button><button type="button" disabled={!valid||!!busy||!unchanged} onClick={()=>setSharing(true)}>Del til Space</button><button type="button" disabled={!valid||!!busy} onClick={()=>{setPreview(!preview);setAnswers({});setChecked(false);}}>Prøv elevvisningen</button><Link href={`/${locale}/content`}>Mitt innhold</Link></div>
-        {!unchanged&&saved&&<p className="grammar-help">Lagre endringene før du deler.</p>}
-        <ReadingTestPrintPreview content={printable} locale={locale}/>
-        {preview&&<div><h3>Forhåndsvisning for læreren</h3><p className="grammar-help">Svar her sendes ikke inn.</p><GrammarTestPlayer tasks={test.tasks} answers={answers} onChange={setAnswers} disabled={checked} showResults={checked} audioEnabled={test.audioEnabled} audioSource={unchanged&&saved?{lessonId:saved.version.id,revision:saved.version.revision}:undefined}/><div className="grammar-actions"><button type="button" onClick={()=>setChecked(true)} disabled={checked}>Rett svarene</button><button type="button" onClick={()=>{setAnswers({});setChecked(false);}}>Prøv på nytt</button></div></div>}
-      </section>
+      {preview&&<section className="grammar-panel grammar-preview" ref={studentPreview} tabIndex={-1} aria-label="Elevvisning"><div><h2>Forhåndsvisning for læreren</h2><p className="grammar-help">Svar her sendes ikke inn.</p><GrammarTestPlayer tasks={test.tasks} answers={answers} onChange={setAnswers} disabled={checked} showResults={checked} audioEnabled={test.audioEnabled} audioSource={unchanged&&saved?{lessonId:saved.version.id,revision:saved.version.revision}:undefined}/><div className="grammar-actions"><button type="button" onClick={()=>setChecked(true)} disabled={checked}>Rett svarene</button><button type="button" onClick={()=>{setAnswers({});setChecked(false);}}>Prøv på nytt</button></div></div></section>}
     </>}
     </div></div>
     {sharing&&unchanged&&saved&&test&&<MathSpacePicker worksheetId={saved.version.id} title={test.title} language="nb" onClose={()=>setSharing(false)} onShared={()=>{setSharing(false);setNotice("Øvingen er delt til Space. Elevene kan nå sende svarene til læreren.");}}/>}

@@ -9,8 +9,8 @@ import { getReadingTestPrintCopy } from "@/lib/readingTests/printCopy";
 import { getListeningCopy } from "@/lib/listeningTests/copy";
 import "./readingTestPrint.css";
 
-export default function ReadingTestPrintPreview({ content, locale, initiallyOpen = false, initialMode = "learner" }: {
-  content: ReadingTestPrintContent; locale: string; initiallyOpen?: boolean; initialMode?: "learner" | "key";
+export default function ReadingTestPrintPreview({ content, locale, initiallyOpen = false, initialMode = "learner", previewTarget }: {
+  content: ReadingTestPrintContent; locale: string; initiallyOpen?: boolean; initialMode?: "learner" | "key"; previewTarget?: HTMLElement | null;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [mode, setMode] = useState(initialMode);
@@ -34,6 +34,10 @@ export default function ReadingTestPrintPreview({ content, locale, initiallyOpen
   const calculating = hasSource && mode === "learner" && layout === "auto" && !measured;
 
   useEffect(() => { setMounted(true); }, []);
+
+  useEffect(() => {
+    if (open && previewTarget) previewTarget.scrollIntoView({ block: "start" });
+  }, [open, previewTarget]);
 
   useEffect(() => {
     const before = () => { printingDocument.current = true; };
@@ -73,13 +77,7 @@ export default function ReadingTestPrintPreview({ content, locale, initiallyOpen
     finally { setPrinting(false); }
   }
 
-  return (
-    <section className="reading-test-print-preview">
-      <button ref={toggle} type="button" className="reading-test-print-button" aria-expanded={open} aria-controls={id} disabled={!ready} onClick={() => setOpen(previous => !previous)}>
-        <Printer size={17} aria-hidden="true" />{copy.open}
-      </button>
-      {!ready && <p className="reading-test-print-help" role={unsupported ? "alert" : undefined}>{unsupported ? copy.unsupportedTasks : copy.incomplete}</p>}
-      {open && ready && (
+  const panel = open && ready ? (
         <div id={id} className="reading-test-print-panel">
           <div className="reading-test-print-toolbar">
             <div><h2>{copy.title}</h2><p>{content.modality === "grammar" ? "Skriv ut elevark og separat fasit med forklaringer." : isListening ? listenCopy.check : copy.description}</p></div>
@@ -97,7 +95,14 @@ export default function ReadingTestPrintPreview({ content, locale, initiallyOpen
             document.body,
           )}
         </div>
-      )}
+      ) : null;
+  return (
+    <section className="reading-test-print-preview">
+      <button ref={toggle} type="button" className="reading-test-print-button" aria-expanded={open} aria-controls={id} disabled={!ready} onClick={() => setOpen(previous => !previous)}>
+        <Printer size={17} aria-hidden="true" />{copy.open}
+      </button>
+      {!ready && <p className="reading-test-print-help" role={unsupported ? "alert" : undefined}>{unsupported ? copy.unsupportedTasks : copy.incomplete}</p>}
+      {previewTarget && panel ? createPortal(panel, previewTarget) : panel}
     </section>
   );
 }
