@@ -25,6 +25,7 @@
       }
     },
     "compare": {
+      "features": "View features",
       "function": "Feature",
       "choose": "Choose this"
     },
