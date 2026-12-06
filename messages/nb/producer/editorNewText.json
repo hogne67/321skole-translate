@@ -66,10 +66,7 @@
       "missingAuthToken": "Mangler autentiseringstoken."
     },
     "intro": {
-      "finishLesson": "Nå ferdigstiller du oppgaven med metadata, forsidebilde og siste justeringer.",
-      "videoTitle": "Instruksjonsvideo",
-      "videoPlaceholder": "Se hvordan du ferdigstiller oppgaven",
-      "closeVideo": "Lukk video"
+      "finishLesson": "Nå ferdigstiller du oppgaven med metadata, forsidebilde og siste justeringer."
     },
     "summary": {
       "title": "Tittel",

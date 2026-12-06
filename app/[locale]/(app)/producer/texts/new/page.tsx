@@ -4,7 +4,6 @@
 import { FactCheckReport, type FactCheckDisplay } from "@/components/LessonFactCheck";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import { getAuth } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { LANGUAGES } from "@/lib/languages";
@@ -28,10 +27,8 @@ import { useUserProfile } from "@/lib/useUserProfile";
 import { trackCreateLesson } from "@/lib/analytics";
 import { trackEvent } from "@/lib/trackEvent";
 import { getTextTypeLabel, type TextTypeKey } from "@/lib/textTypes";
-import { Check, FileText, Sparkles, X } from "lucide-react";
+import { Check, FileText, Sparkles } from "lucide-react";
 
-const GUIDE_IMAGE_WIDTH = 1024;
-const GUIDE_IMAGE_HEIGHT = 1536;
 
 type ContentPack = {
   title: string;
@@ -575,34 +572,6 @@ export default function NewTextPage() {
   const locale = useLocale();
   const t = useTranslations("generateNewText");
   const { profile } = useUserProfile();
-  const guideCopy = useMemo(() => {
-    const lang = locale.toLocaleLowerCase();
-    if (lang.startsWith("en")) {
-      return {
-        title: "Guide: Create new assignment",
-        body: "See the flow from level and text to tasks and finalization",
-        close: "Close",
-        download: "Download PNG",
-        imageUrl: "/guides/teacher-assignment-generator-guide-en.png",
-      };
-    }
-    if (lang.startsWith("pt")) {
-      return {
-        title: "Guia: Criar nova tarefa",
-        body: "Veja o fluxo do nível e texto até tarefas e finalização",
-        close: "Fechar",
-        download: "Baixar PNG",
-        imageUrl: "/guides/teacher-assignment-generator-guide-pt-br.png",
-      };
-    }
-    return {
-      title: "Guide: Lag ny oppgave",
-      body: "Se flyten fra nivå og tekst til oppgaver og ferdigstilling",
-      close: "Lukk",
-      download: "Last ned PNG",
-      imageUrl: "/guides/teacher-assignment-generator-guide-no.png",
-    };
-  }, [locale]);
 
   useEffect(() => {
     trackEvent("lesson_generator_open", {
@@ -700,86 +669,12 @@ export default function NewTextPage() {
     color: "#0f172a",
   });
 
-  const videoLink: CSSProperties = {
-    minWidth: 250,
-    flex: "0 1 320px",
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: "#bfdbfe",
-    borderRadius: 20,
-    background: "rgba(255,255,255,0.88)",
-    padding: 10,
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    color: "inherit",
-    boxShadow: "0 10px 24px rgba(37,99,235,0.09)",
-    cursor: "pointer",
-    textAlign: "left",
-  };
 
-  const videoThumb: CSSProperties = {
-    position: "relative",
-    width: 92,
-    aspectRatio: "16 / 9",
-    borderRadius: 14,
-    overflow: "hidden",
-    background: "#dbeafe",
-    flex: "0 0 auto",
-  };
 
-  const videoOverlay: CSSProperties = {
-    position: "fixed",
-    inset: 0,
-    zIndex: 50,
-    display: "grid",
-    placeItems: "center",
-    background: "rgba(15,23,42,0.72)",
-    padding: 16,
-  };
 
-  const videoModal: CSSProperties = {
-    width: "min(960px, 100%)",
-    maxHeight: "94vh",
-    overflow: "hidden",
-    borderRadius: 22,
-    background: "#ffffff",
-    boxShadow: "0 24px 70px rgba(0,0,0,0.28)",
-    display: "flex",
-    flexDirection: "column",
-  };
 
-  const videoModalHeader: CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 14,
-    borderBottomWidth: 1,
-    borderBottomStyle: "solid",
-    borderBottomColor: "#e2e8f0",
-    padding: "16px 18px",
-  };
 
-  const closeVideoButton: CSSProperties = {
-    borderWidth: 1,
-    borderStyle: "solid",
-    borderColor: "#cbd5e1",
-    borderRadius: 12,
-    background: "#ffffff",
-    color: "#334155",
-    width: 38,
-    height: 38,
-    display: "grid",
-    placeItems: "center",
-    cursor: "pointer",
-  };
 
-  const videoFrameShell: CSSProperties = {
-    minHeight: 0,
-    overflow: "auto",
-    background: "#f1f5f9",
-    padding: 16,
-  };
 
   const [isNarrow, setIsNarrow] = useState(false);
   useEffect(() => {
@@ -883,7 +778,6 @@ export default function NewTextPage() {
   const [textGenerationMode, setTextGenerationMode] = useState<"standard" | "factcheck" | null>(null);
   const [loadingTasks, setLoadingTasks] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [videoOpen, setVideoOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [tasksDirty, setTasksDirty] = useState(false);
@@ -903,21 +797,6 @@ export default function NewTextPage() {
       : effectiveA1StartPatternTopic;
   const effectiveTopic = isA1Start ? effectiveA1StartTopic : prompt.trim();
 
-  useEffect(() => {
-    if (!videoOpen) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setVideoOpen(false);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [videoOpen]);
 
   useEffect(() => {
     const nextLanguage = getDefaultContentLanguage(locale);
@@ -1642,77 +1521,8 @@ export default function NewTextPage() {
             <p style={{ marginTop: 0, marginBottom: 0, opacity: 0.8 }}>{t("subtitle")}</p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setVideoOpen(true)}
-            style={videoLink}
-            aria-label={guideCopy.title}
-          >
-            <div style={videoThumb}>
-              <Image
-                src={guideCopy.imageUrl}
-                alt=""
-                fill
-                sizes="92px"
-                style={{ objectFit: "cover" }}
-                aria-hidden="true"
-              />
-            </div>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 900, color: "#0f172a" }}>{guideCopy.title}</div>
-              <div style={{ marginTop: 3, fontSize: 13, color: "#64748b" }}>{guideCopy.body}</div>
-            </div>
-          </button>
         </div>
 
-        {videoOpen ? (
-          <div style={videoOverlay} role="dialog" aria-modal="true" aria-label={guideCopy.title} onClick={() => setVideoOpen(false)}>
-            <div style={videoModal} onClick={(event) => event.stopPropagation()}>
-              <div style={videoModalHeader}>
-                <div>
-                  <div style={{ fontSize: 18, fontWeight: 950, color: "#0f172a" }}>{guideCopy.title}</div>
-                  <div style={{ marginTop: 4, fontSize: 13, color: "#64748b" }}>{guideCopy.body}</div>
-                </div>
-                <button type="button" onClick={() => setVideoOpen(false)} style={closeVideoButton} aria-label={guideCopy.close}>
-                  <X size={18} strokeWidth={2.5} />
-                </button>
-              </div>
-              <div style={videoFrameShell}>
-                <Image
-                  src={guideCopy.imageUrl}
-                  alt={guideCopy.title}
-                  width={GUIDE_IMAGE_WIDTH}
-                  height={GUIDE_IMAGE_HEIGHT}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    maxWidth: GUIDE_IMAGE_WIDTH,
-                    height: "auto",
-                    margin: "0 auto",
-                    borderRadius: 14,
-                    boxShadow: "0 1px 3px rgba(15,23,42,0.10)",
-                  }}
-                />
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: 10,
-                  borderTop: "1px solid #e2e8f0",
-                  padding: "12px 18px",
-                }}
-              >
-                <a href={guideCopy.imageUrl} download style={{ ...buttonSecondary, textDecoration: "none" }}>
-                  {guideCopy.download}
-                </a>
-                <button type="button" onClick={() => setVideoOpen(false)} style={buttonPrimary}>
-                  {guideCopy.close}
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : null}
 
         <section
           style={{

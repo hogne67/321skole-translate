@@ -86,11 +86,6 @@
       "teacherUnavailable": "The teacher must have active access at this school.",
       "membershipConflict": "The teacher already has room access, or the grant has changed. Reload the room."
     },
-    "productAnalytics": {
-      "title": "Product analytics is disabled",
-      "description": "Google Analytics and our own product analytics events are disabled for all users and surfaces, including before sign-in. There is no switch to enable analytics.",
-      "necessaryLogging": "Necessary operational and security logging, quota accounting and teaching statistics remain. These are separate from product analytics."
-    },
     "aggregate": {
   "description": "This overview shows administrative totals. Pupil statistics are shown only for sufficiently large groups, as broad ranges.",
   "submissions": "Submissions",

@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { User } from "firebase/auth";
 import { useTranslations } from "next-intl";
@@ -13,6 +14,29 @@ const options = [
   { value: "account-only", allowCode: false, label: "accountOnly" },
   { value: "account-and-code", allowCode: true, label: "accountAndCode" },
 ] as const;
+
+const choiceCardClass = [
+  "flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-solid border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-950 hover:bg-slate-100",
+  "peer-checked:border-emerald-800 peer-checked:bg-emerald-50 peer-checked:font-semibold peer-checked:text-emerald-950",
+  "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-800",
+  "peer-disabled:cursor-default peer-disabled:opacity-65",
+].join(" ");
+
+function ChoiceMark({ type, checked }: { type: "radio" | "checkbox"; checked: boolean }) {
+  if (type === "radio") {
+    return (
+      <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-full border-2 border-solid bg-white ${checked ? "border-emerald-800 text-emerald-800" : "border-slate-500"}`}>
+        {checked ? <svg viewBox="0 0 10 10" className="size-2.5 fill-current"><circle cx="5" cy="5" r="5" /></svg> : null}
+      </span>
+    );
+  }
+
+  return (
+    <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded border-2 border-solid ${checked ? "border-emerald-800 bg-emerald-800 text-white" : "border-slate-500 bg-white"}`}>
+      {checked ? <Check className="size-3.5" strokeWidth={3} /> : null}
+    </span>
+  );
+}
 
 function sameProviders(left: PupilAccountProvider[], right: PupilAccountProvider[]) {
   return left.length === right.length && left.every((provider, index) => provider === right[index]);
@@ -76,47 +100,59 @@ export default function PupilAccessSettings({ schoolId, user, initialAllowCode, 
         <legend className="mb-1 text-lg font-semibold text-slate-950">{t("title")}</legend>
         <p id="pupil-access-help" className="m-0 text-sm leading-relaxed text-slate-600">{t("description")}</p>
         <div className="grid max-w-xl gap-2">
-          {options.map(option => (
-            <label key={option.value} className="flex min-h-11 items-center gap-3 rounded-lg border border-solid border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-950">
-              <input
-                type="radio"
-                name="pupil-access"
-                value={option.value}
-                checked={allowCode === option.allowCode}
-                onChange={() => {
-                  setAllowCode(option.allowCode);
-                  setNotice(null);
-                }}
-                className="h-4 w-4 shrink-0 accent-emerald-800"
-              />
-              {t(option.label)}
-            </label>
-          ))}
+          {options.map(option => {
+            const selected = allowCode === option.allowCode;
+            return (
+              <label key={option.value} className="block">
+                <input
+                  type="radio"
+                  name="pupil-access"
+                  value={option.value}
+                  checked={selected}
+                  onChange={() => {
+                    setAllowCode(option.allowCode);
+                    setNotice(null);
+                  }}
+                  className="peer sr-only"
+                />
+                <span className={choiceCardClass}>
+                  <ChoiceMark type="radio" checked={selected} />
+                  {t(option.label)}
+                </span>
+              </label>
+            );
+          })}
         </div>
       </fieldset>
       <fieldset disabled={busy} aria-describedby="pupil-account-provider-help" className="m-0 mt-5 min-w-0 space-y-3 border-0 p-0">
         <legend className="mb-1 text-base font-semibold text-slate-950">{t("providersTitle")}</legend>
         <p id="pupil-account-provider-help" className="m-0 text-sm leading-relaxed text-slate-600">{t("providersHelp")}</p>
         <div className="grid max-w-xl gap-2 sm:grid-cols-3">
-          {pupilAccountProviders.map(provider => (
-            <label key={provider} className="flex min-h-11 items-center gap-2 rounded-lg border border-solid border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-950">
-              <input
-                type="checkbox"
-                name="pupil-account-provider"
-                value={provider}
-                checked={providers.includes(provider)}
-                onChange={event => {
-                  const checked = event.target.checked;
-                  setProviders(previous => pupilAccountProviders.filter(option =>
-                    option === provider ? checked : previous.includes(option),
-                  ));
-                  setNotice(null);
-                }}
-                className="h-4 w-4 shrink-0 accent-emerald-800"
-              />
-              {t(`providers.${provider}`)}
-            </label>
-          ))}
+          {pupilAccountProviders.map(provider => {
+            const selected = providers.includes(provider);
+            return (
+              <label key={provider} className="block">
+                <input
+                  type="checkbox"
+                  name="pupil-account-provider"
+                  value={provider}
+                  checked={selected}
+                  onChange={event => {
+                    const checked = event.target.checked;
+                    setProviders(previous => pupilAccountProviders.filter(option =>
+                      option === provider ? checked : previous.includes(option),
+                    ));
+                    setNotice(null);
+                  }}
+                  className="peer sr-only"
+                />
+                <span className={choiceCardClass}>
+                  <ChoiceMark type="checkbox" checked={selected} />
+                  {t(`providers.${provider}`)}
+                </span>
+              </label>
+            );
+          })}
         </div>
         {providers.length === 0 ? <p role="status" className="m-0 text-sm text-red-800">{t("providerRequired")}</p> : null}
       </fieldset>

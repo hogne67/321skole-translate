@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Archive, Copy, FileText, Plus, Search, RotateCcw } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
-import TrainingVideoPlayer from "@/components/TrainingVideoPlayer";
 import { normalizePlanner, type Planner, type PlannerStatus } from "@/lib/planner/types";
 import { useUserProfile } from "@/lib/useUserProfile";
 
@@ -173,17 +172,6 @@ export default function TeacherPlannerPage() {
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
               Lag, rediger, lagre og skriv ut årsplaner som kan brukes videre gjennom skoleåret.
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <TrainingVideoPlayer
-              title="Slik lager du en plan i 321Planner"
-              videoUrl="https://youtu.be/jhzmYK11m1U"
-              buttonLabel="Se introduksjonsvideo"
-              buttonTitle="Se instruksjonsvideo for 321Planner"
-              closeLabel="Lukk"
-              description="En kort gjennomgang av 321Planner og de viktigste valgene."
-              thumbnail
-            />
           </div>
         </div>
       </section>

@@ -1,11 +1,9 @@
 "use client";
 
-import ExternalTrainingVideoNotice from "@/components/ExternalTrainingVideoNotice";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
-import { X } from "lucide-react";
 import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
@@ -59,9 +57,6 @@ const copy = {
       pageTitle: "Skriv til bilde",
       pageIntro: "Første versjon lagrer én bildebasert skriveoppgave som vanlig innhold.",
       myContent: "Mitt innhold",
-      videoTitle: "Instruksjonsvideo",
-      videoPlaceholder: "Se hvordan du lager en skriveoppgave",
-      closeVideo: "Lukk video",
       stepTaskTitle: "Oppgave",
       stepTaskText: "Velg tittel, språk, nivå og hva eleven skal skrive.",
       stepImageTitle: "Bilde",
@@ -181,9 +176,6 @@ const copy = {
       pageTitle: "Write to a Picture",
       pageIntro: "First version saves one image-based writing task as regular content.",
       myContent: "My content",
-      videoTitle: "Instruction video",
-      videoPlaceholder: "See how to create a writing task",
-      closeVideo: "Close video",
       stepTaskTitle: "Task",
       stepTaskText: "Choose title, language, level and what the student should write.",
       stepImageTitle: "Image",
@@ -303,9 +295,6 @@ const copy = {
       pageTitle: "Escrever a partir de imagem",
       pageIntro: "A primeira versão salva uma tarefa de escrita baseada em imagem como conteúdo normal.",
       myContent: "Meu conteúdo",
-      videoTitle: "Vídeo de instrução",
-      videoPlaceholder: "Veja como criar uma tarefa de escrita",
-      closeVideo: "Fechar vídeo",
       stepTaskTitle: "Tarefa",
       stepTaskText: "Escolha título, idioma, nível e o que o estudante deve escrever.",
       stepImageTitle: "Imagem",
@@ -743,7 +732,6 @@ export default function ImageWritingProducerPage() {
   const [uploading, setUploading] = useState(false);
   const [generatingImage, setGeneratingImage] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [videoOpen, setVideoOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadingEdit, setLoadingEdit] = useState(false);
@@ -763,21 +751,6 @@ export default function ImageWritingProducerPage() {
     return () => window.removeEventListener("resize", update);
   }, []);
 
-  useEffect(() => {
-    if (!videoOpen) return;
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setVideoOpen(false);
-    };
-
-    document.addEventListener("keydown", onKeyDown);
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [videoOpen]);
 
   useEffect(() => {
     if (!editLessonId) return;
@@ -924,26 +897,7 @@ export default function ImageWritingProducerPage() {
     fontSize: isMobile ? 16 : undefined,
   };
 
-  const videoLinkStyle: React.CSSProperties = {
-    ...videoLink,
-    ...(isMobile
-      ? {
-          width: "100%",
-          minWidth: 0,
-          flex: "1 1 100%",
-          borderRadius: 18,
-        }
-      : {}),
-  };
 
-  const videoThumbStyle: React.CSSProperties = {
-    ...videoThumb,
-    ...(isMobile
-      ? {
-          width: 104,
-        }
-      : {}),
-  };
 
   const layoutStyle: React.CSSProperties = {
     ...layout,
@@ -1192,22 +1146,6 @@ export default function ImageWritingProducerPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setVideoOpen(true)}
-          style={videoLinkStyle}
-          aria-label={ui.videoTitle}
-        >
-          <div style={videoThumbStyle}>
-            <div style={playCircle} aria-hidden="true">
-              <span style={playTriangle} />
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 900, color: "#0f172a" }}>{ui.videoTitle}</div>
-            <div style={{ marginTop: 3, fontSize: 13, color: "#64748b" }}>{ui.videoPlaceholder}</div>
-          </div>
-        </button>
       </header>
 
       <section style={stepCardsWrap} aria-label="Workflow">
@@ -1226,21 +1164,6 @@ export default function ImageWritingProducerPage() {
         ))}
       </section>
 
-      {videoOpen ? (
-        <div style={videoOverlay} role="dialog" aria-modal="true" aria-label={ui.videoTitle} onClick={() => setVideoOpen(false)}>
-          <div style={videoModal} onClick={(event) => event.stopPropagation()}>
-            <div style={videoModalHeader}>
-              <div style={{ fontSize: 18, fontWeight: 950, color: "#0f172a" }}>{ui.videoTitle}</div>
-              <button type="button" onClick={() => setVideoOpen(false)} style={closeVideoButton} aria-label={ui.closeVideo}>
-                <X size={18} strokeWidth={2.5} />
-              </button>
-            </div>
-            <div style={videoFrameShell}>
-              <div style={videoFrame}><ExternalTrainingVideoNotice href="https://www.youtube.com/watch?v=yGAQHEUqJsU" title={ui.videoTitle} /></div>
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       {error ? <div style={alertError}>{error}</div> : null}
       {message ? <div style={alertOk}>{message}</div> : null}
@@ -1597,110 +1520,15 @@ const eyebrow: React.CSSProperties = {
   textTransform: "uppercase",
 };
 
-const videoLink: React.CSSProperties = {
-  minWidth: 250,
-  flex: "0 1 320px",
-  borderWidth: 1,
-  borderStyle: "solid",
-  borderColor: "#bfdbfe",
-  borderRadius: 20,
-  background: "rgba(255,255,255,0.88)",
-  padding: 10,
-  display: "flex",
-  alignItems: "center",
-  gap: 12,
-  color: "inherit",
-  boxShadow: "0 10px 24px rgba(37,99,235,0.09)",
-  cursor: "pointer",
-  textAlign: "left",
-};
 
-const videoThumb: React.CSSProperties = {
-  position: "relative",
-  width: 92,
-  aspectRatio: "16 / 9",
-  borderRadius: 14,
-  overflow: "hidden",
-  background: "#dbeafe",
-  flex: "0 0 auto",
-};
 
-const playCircle: React.CSSProperties = {
-  position: "absolute",
-  left: "50%",
-  top: "50%",
-  transform: "translate(-50%, -50%)",
-  width: 36,
-  height: 36,
-  borderRadius: 999,
-  background: "#2563eb",
-  display: "grid",
-  placeItems: "center",
-  boxShadow: "0 8px 18px rgba(37,99,235,0.22)",
-};
 
-const playTriangle: React.CSSProperties = {
-  width: 0,
-  height: 0,
-  borderTop: "8px solid transparent",
-  borderBottom: "8px solid transparent",
-  borderLeft: "12px solid #ffffff",
-  marginLeft: 3,
-};
 
-const videoOverlay: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 50,
-  display: "grid",
-  placeItems: "center",
-  background: "rgba(15,23,42,0.72)",
-  padding: 16,
-};
 
-const videoModal: React.CSSProperties = {
-  width: "min(960px, 100%)",
-  overflow: "hidden",
-  borderRadius: 22,
-  background: "#ffffff",
-  boxShadow: "0 24px 70px rgba(0,0,0,0.28)",
-};
 
-const videoModalHeader: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 14,
-  borderBottomWidth: 1,
-  borderBottomStyle: "solid",
-  borderBottomColor: "#e2e8f0",
-  padding: "16px 18px",
-};
 
-const closeVideoButton: React.CSSProperties = {
-  borderWidth: 1,
-  borderStyle: "solid",
-  borderColor: "#cbd5e1",
-  borderRadius: 12,
-  background: "#ffffff",
-  color: "#334155",
-  width: 38,
-  height: 38,
-  display: "grid",
-  placeItems: "center",
-  cursor: "pointer",
-};
 
-const videoFrameShell: React.CSSProperties = {
-  aspectRatio: "16 / 9",
-  background: "#000000",
-};
 
-const videoFrame: React.CSSProperties = {
-  width: "100%",
-  height: "100%",
-  border: 0,
-};
 
 const panel: React.CSSProperties = {
   border: "1px solid #dbeafe",

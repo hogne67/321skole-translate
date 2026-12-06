@@ -750,19 +750,6 @@ function ProducerTextNewInner() {
             </div>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">{t("subtitle")}</p>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-            <div className="flex min-w-64 items-center gap-3 rounded-2xl border border-sky-200 bg-white p-3 shadow-sm">
-              <div className="grid h-14 w-20 shrink-0 place-items-center rounded-xl border border-slate-200 bg-slate-100">
-                <span className="grid h-9 w-9 place-items-center rounded-full bg-blue-700 text-sm font-black text-white">
-                  {t("video.play")}
-                </span>
-              </div>
-              <div>
-                <div className="text-sm font-black text-slate-950">{t("video.title")}</div>
-                <p className="mt-1 text-xs leading-5 text-slate-600">{t("video.text")}</p>
-              </div>
-            </div>
-          </div>
         </div>
 
         <div className="mt-5 grid gap-3 md:grid-cols-3">

@@ -18,11 +18,6 @@
       "help": "Fills the task, criteria, and support words. You can edit everything afterwards.",
       "applied": "The suggestion has been added. Review and edit it before saving."
     },
-    "video": {
-      "title": "Instruction video",
-      "text": "Space for a short video showing how to use the text builder.",
-      "play": "▶"
-    },
     "steps": {
       "frame": {
         "title": "Frame",

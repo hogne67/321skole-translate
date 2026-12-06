@@ -26,11 +26,6 @@
       "answerKey": "4. Answer key",
       "generate": "5. Generate"
     },
-    "video": {
-      "title": "Instruction video",
-      "placeholder": "Video coming here"
-    },
-
     "language": "Language",
     "languages": {
       "nb": "Norwegian",

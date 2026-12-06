@@ -32,13 +32,6 @@
     "newSpaceLockedShort": "+ Locked",
     "newSpaceTitle": "Create a new space",
     "newSpaceLockedTitle": "Requires attestation + Teacher/Creator mode",
-    "trainingVideo": {
-      "button": "Instruction video",
-      "buttonTitle": "Watch the spaces guide",
-      "description": "See how to create and share spaces",
-      "close": "Close",
-      "title": "Guide: spaces"
-    },
     "access": {
       "title": "Spaces are for teachers",
       "subtitle": "Sign in with a teacher account to create and manage your own rooms. Students join by code or link."

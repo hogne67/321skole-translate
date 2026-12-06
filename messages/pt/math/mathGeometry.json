@@ -26,11 +26,6 @@
       "answerKey": "4. Gabarito",
       "generate": "5. Gerar"
     },
-    "video": {
-      "title": "Vídeo de instrução",
-      "placeholder": "Vídeo em breve"
-    },
-
     "language": "Idioma",
     "languages": {
       "nb": "Norueguês",

@@ -5,10 +5,6 @@
     "beta": "Beta",
     "title": "Podcastverksted",
     "subtitle": "Lag en muntlig produksjonsoppgave der elevene går fra idé og plan til manus, opptak og ferdig podcast.",
-    "video": {
-      "title": "Se podcast-video",
-      "text": "Plassholder for en kort gjennomgang av hvordan du lager et podcastverksted."
-    },
     "assignment": {
       "title": "Oppdrag",
       "description": "Sett rammene for podcasten elevene skal lage."
