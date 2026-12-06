@@ -1,3 +1,4 @@
+import { grammarFeedbackInput, grammarFeedbackInstructions } from "@/lib/grammarTests/feedback";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 // app/api/teacher/ai-feedback/route.ts
 import "server-only";
@@ -1803,6 +1804,9 @@ export async function POST(req: Request) {
     const tasks = safeTasksArray(lesson.tasks);
     const answers = readAnswerMap(subDoc.answers);
     const answersByTaskId = readAnswerMap(subDoc.answersByTaskId);
+    const isGrammarTest = lessonType === "grammar_test";
+    const grammarInput = isGrammarTest ? grammarFeedbackInput(lesson.tasks, answers, lessonTitle) : null;
+    if (isGrammarTest && !grammarInput) return json({ error: "Invalid grammar worksheet" }, 422);
 
     const openItems = tasks
       .slice()
@@ -1850,7 +1854,7 @@ export async function POST(req: Request) {
       )
       : "";
 
-    const systemPrompt = isReadingTest ? buildReadingSystemPrompt(locale) : buildGeneralSystemPrompt(locale);
+    const systemPrompt = isGrammarTest ? grammarFeedbackInstructions(locale) : isReadingTest ? buildReadingSystemPrompt(locale) : buildGeneralSystemPrompt(locale);
 
     const openTasksBlock =
       openItems.length > 0
@@ -1904,7 +1908,9 @@ export async function POST(req: Request) {
         .find(Boolean) ||
       "";
 
-    const userContent = isImageWriting
+    const userContent = isGrammarTest
+      ? JSON.stringify(grammarInput)
+      : isImageWriting
       ? buildImageWritingUserContent({
         lang: locale,
         contentLanguage,
