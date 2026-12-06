@@ -268,7 +268,7 @@ export async function POST(
     const access = await getSpaceAccess(db, spaceId, uid);
     if (!access.canTeach) return json({ error: "No access to this submission" }, 403);
     if (isSpaceRoomArchived(access.space)) return json({ error: "room_archived" }, 409);
-    if (isWritingAiDisabled(access.space ?? null) || await isSpaceAiDisabled(db, access.space ?? null, "writing")) {
+    if (isWritingAiDisabled(access.space ?? null) || await isSpaceAiDisabled(db, access.space ?? null, "writingFeedback")) {
       return json({ error: "Writing AI is disabled for this space", code: "writing_ai_disabled" }, 403);
     }
     if (!process.env.OPENAI_API_KEY) {

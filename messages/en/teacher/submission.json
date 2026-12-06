@@ -155,6 +155,7 @@
       "rulesHint": "(Rules: only teacher/owner/admin can change)"
     },
     "ai": {
+      "disabledBySchool": "The school has turned off AI feedback suggestions.",
       "disabledForSpace": "AI feedback suggestions are turned off for Lessons submissions in this Space.",
       "title": "Generate suggestion from AI",
       "generateButton": "Generate AI feedback",

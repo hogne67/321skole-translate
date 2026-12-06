@@ -5,7 +5,9 @@ import { NextResponse } from "next/server";
 
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
+import { isLessonAiFeedbackDisabled } from "@/lib/security/lessonAiFeedbackPolicy";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
+import { isWritingAiDisabled } from "@/lib/security/writingAiPolicy";
 
 export const runtime = "nodejs";
 
@@ -77,8 +79,8 @@ export async function GET(req: Request, context: { params: Promise<{ schoolId: s
         ownerUid: getSpaceOwnerUid(data) || "",
         isOpen: data.isOpen === true,
         archived: data.archived === true,
-        lessonAiFeedbackDisabled: data.lessonAiFeedbackDisabled === true,
-        writingAiDisabled: data.writingAiDisabled === true,
+        lessonAiFeedbackDisabled: isLessonAiFeedbackDisabled(data),
+        writingAiDisabled: isWritingAiDisabled(data),
       };
     });
     return json({ ok: true, schoolId, rooms, nextCursor: snapshot.size > pageSize ? visible.at(-1)?.id ?? null : null });

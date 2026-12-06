@@ -1,5 +1,26 @@
 {
   "schoolAdmin": {
+    "aiSettings": {
+      "title": "KI i Spaces",
+      "description": "Velg hvilken KI-hjelp elever og lærere kan bruke i skolens Spaces.",
+      "pupilHelp": "KI-hjelp til elever",
+      "teacherFeedback": "KI-forslag til læreren på elevarbeid",
+      "on": "På",
+      "off": "Av",
+      "mixed": "Ulikt i Lessons og skriveverksted",
+      "mixedHelp": "Velg På eller Av for å bruke samme innstilling i begge.",
+      "save": "Lagre KI-valg",
+      "saving": "Lagrer …",
+      "saved": "KI-valgene er lagret.",
+      "loading": "Henter KI-valgene …",
+      "loadFailed": "Kunne ikke hente KI-valgene.",
+      "retry": "Prøv igjen",
+      "saveFailed": "Kunne ikke lagre KI-valgene. Prøv igjen.",
+      "unauthorized": "Logg inn på nytt.",
+      "forbidden": "Bare en aktiv administrator ved denne skolen har tilgang til KI-valgene.",
+      "readonly": "KI-valgene er låst for redigering.",
+      "conflict": "KI-valgene ble endret et annet sted. Kontroller dem før du lagrer på nytt."
+    },
     "pupilAccess": {
       "overview": {
         "scope": "Gjelder elever i skolens rom. Innloggingsmetodene må også være tilgjengelige for skolen.",

@@ -288,6 +288,8 @@
       "questionsTitle": "Perguntas",
       "aiCoach": "Orientador IA",
       "aiOff": "IA desligada",
+      "aiPolicyBlocked": "A escola desativou a ajuda de IA nesta atividade.",
+      "aiPolicyUnavailable": "Não foi possível verificar o acesso à IA. Você pode continuar trabalhando no podcast.",
       "teacherFeedbackTitle": "Feedback do professor",
       "teacherApproved": "Aprovado",
       "teacherNeedsWork": "Melhorar"

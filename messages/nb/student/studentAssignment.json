@@ -288,6 +288,8 @@
       "questionsTitle": "Spørsmål",
       "aiCoach": "KI-veileder",
       "aiOff": "KI av",
+      "aiPolicyBlocked": "Skolen har slått av KI-hjelp i denne aktiviteten.",
+      "aiPolicyUnavailable": "Kunne ikke sjekke KI-tilgangen. Du kan fortsette med podcasten.",
       "teacherFeedbackTitle": "Respons fra lærer",
       "teacherApproved": "Godkjent",
       "teacherNeedsWork": "Forbedre"

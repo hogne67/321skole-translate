@@ -288,6 +288,8 @@
       "questionsTitle": "Questions",
       "aiCoach": "AI coach",
       "aiOff": "AI off",
+      "aiPolicyBlocked": "The school has turned off AI help for this activity.",
+      "aiPolicyUnavailable": "Could not check AI access. You can continue working on your podcast.",
       "teacherFeedbackTitle": "Teacher feedback",
       "teacherApproved": "Approved",
       "teacherNeedsWork": "Improve"

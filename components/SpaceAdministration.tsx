@@ -261,7 +261,7 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
         </details>
       )}
 
-      {canSetLessonAiFeedbackPolicy && !archived ? (
+      {canSetLessonAiFeedbackPolicy && space.schoolId == null && !archived ? (
         <details className="group mt-3">
           <summary className={actionClass + " w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
             <Settings2 aria-hidden="true" className="h-4 w-4 text-emerald-800" />
@@ -269,9 +269,6 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
             <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180" />
           </summary>
           <div className="mt-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
-            {space.schoolId != null ? (
-              <p className="mb-3 mt-0 text-sm text-slate-700">{detail("aiSchoolPolicy")}</p>
-            ) : null}
             <div className="grid gap-3 sm:grid-cols-2">
               <RoomAiSetting
                 label={detail("lessonAiFeedback")}

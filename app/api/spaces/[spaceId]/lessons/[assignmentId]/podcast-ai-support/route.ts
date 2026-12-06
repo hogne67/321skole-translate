@@ -1,6 +1,7 @@
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { assertAssignmentFallback, PublicationAccessError } from "@/lib/security/publicationAccess.server";
 import { getActiveSpaceMembership } from "@/lib/security/spaceAccess.server";
+import { isSpaceAiDisabled } from "@/lib/security/schoolAiPolicy.server";
 import { validateStoredStudentSubmission, validateStoredSubmissionIndex, retainedSubmissionIdentity, SubmissionWriteError } from "@/lib/security/studentSubmissionPolicy";
 import "server-only";
 
@@ -144,8 +145,6 @@ async function readPodcastConfigForAssignment(
 
 export async function POST(req: Request, ctx: RouteParams) {
   try {
-    if (!process.env.OPENAI_API_KEY) return json({ error: "OPENAI_API_KEY is not configured" }, 500);
-
     const token = getBearerToken(req);
     if (!token) return json({ error: "Unauthorized" }, 401);
 
@@ -165,14 +164,19 @@ export async function POST(req: Request, ctx: RouteParams) {
     const uid = decoded.uid;
     if (!uid) return json({ error: "Unauthorized" }, 401);
 
-    const [assignmentSnap, membership] = await Promise.all([
-      db.collection("spaces").doc(spaceId).collection("lessons").doc(assignmentId).get(),
+    const roomRef = db.collection("spaces").doc(spaceId);
+    const [assignmentSnap, membership, roomSnap] = await Promise.all([
+      roomRef.collection("lessons").doc(assignmentId).get(),
       getActiveSpaceMembership(db, spaceId, uid, undefined, decoded),
+      roomRef.get(),
     ]);
 
     if (!assignmentSnap.exists) return json({ error: "Assignment not found." }, 404);
     if (!membership.ok) return json({ error: "Not a member of this space." }, 403);
     if (membership.roomClosed) return json({ error: "room_closed" }, 409);
+    if (await isSpaceAiDisabled(db, roomSnap.data() ?? null, "pupilHelp")) {
+      return json({ error: "pupil_help_disabled", code: "pupil_help_disabled" }, 403);
+    }
 
     const assignment = assignmentSnap.data() ?? {};
     const { config, source } = await readPodcastConfigForAssignment(db, assignment, uid);
@@ -222,6 +226,7 @@ export async function POST(req: Request, ctx: RouteParams) {
       submission,
     });
 
+    if (!process.env.OPENAI_API_KEY) return json({ error: "OPENAI_API_KEY is not configured" }, 500);
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const response = await client.responses.create({
       store: false,
