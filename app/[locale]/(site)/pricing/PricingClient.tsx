@@ -5,7 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { formatPublicPrice, type PublicPricing } from "@/lib/billing/publicPricing";
 
@@ -58,65 +58,115 @@ function CompareTable({
     return price ? `${formatPublicPrice(price, locale)} ${t("perMonth")}` : t("priceUnavailable");
   }
   const gridCols = role.id === "teacher" ? "grid-cols-6" : "grid-cols-4";
+  const href = isLoggedIn ? `/${locale}/account/billing` : `/${locale}/join`;
 
   return (
     <section className="mt-6">
-      {/* HEADER */}
-      <div className={cx("grid gap-2 mb-2", gridCols)}>
-        <div className="col-span-2 text-sm font-semibold text-slate-700 flex items-end pb-2">
-          {t("compare.function")}
-        </div>
-
-        {visiblePlans.map((plan) => {
-          const href = isLoggedIn
-            ? `/${locale}/account/billing`
-            : `/${locale}/join`;
-
-          return (
-            <div
+      {role.id === "teacher" && (
+        <div className="space-y-4 lg:hidden">
+          {visiblePlans.map((plan) => (
+            <article
               key={plan}
+              aria-labelledby={`mobile-plan-${plan}`}
               className={cx(
-                "rounded-xl border p-3 text-center bg-white shadow-sm",
+                "rounded-2xl border border-slate-200 bg-white p-5 shadow-sm",
                 plan === "plus" && "border-violet-300 bg-violet-50"
               )}
             >
-              <div className="text-sm font-semibold">
-                {t(`tiers.${plan}.name`)}
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <h2 id={`mobile-plan-${plan}`} className="text-lg font-semibold">
+                    {t(`tiers.${plan}.name`)}
+                  </h2>
+                  <p className="mt-1 text-xl font-semibold">{priceLabel(plan)}</p>
+                </div>
+                <Link
+                  href={href}
+                  aria-label={`${t("compare.choose")}: ${t(`tiers.${plan}.name`)}`}
+                  className={cx(
+                    "inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600",
+                    plan === "plus"
+                      ? "bg-violet-700 hover:bg-violet-800"
+                      : "bg-slate-900 hover:bg-slate-800"
+                  )}
+                >
+                  {t("compare.choose")}
+                </Link>
               </div>
+              <details className="group mt-4 border-t border-slate-200 pt-2">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-semibold text-slate-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
+                  {t("compare.features")}
+                  <ChevronDown size={18} aria-hidden="true" className="shrink-0 transition-transform group-open:rotate-180" />
+                </summary>
+                <dl className="mt-2 divide-y divide-slate-200">
+                  {role.rows.map((row) => (
+                    <div key={row.labelKey} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 py-3 text-sm">
+                      <dt className="text-slate-700">{t(row.labelKey)}</dt>
+                      <dd className="font-semibold text-slate-900">
+                        {row.values[plan] === CHECK ? "✓" : row.values[plan]}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            </article>
+          ))}
+        </div>
+      )}
+      <div className={role.id === "teacher" ? "hidden lg:block" : undefined}>
+        {/* HEADER */}
+        <div className={cx("grid gap-2 mb-2", gridCols)}>
+          <div className="col-span-2 text-sm font-semibold text-slate-700 flex items-end pb-2">
+            {t("compare.function")}
+          </div>
 
-              <div className="text-base font-semibold mt-1">
-                {priceLabel(plan)}
-              </div>
-
-              <Link
-                href={href}
+          {visiblePlans.map((plan) => {
+            return (
+              <div
+                key={plan}
                 className={cx(
-                  "mt-2 inline-flex items-center justify-center rounded-md px-3 py-1 text-xs font-medium text-white",
-                  plan === "plus"
-                    ? "bg-violet-700 hover:bg-violet-800"
-                    : "bg-slate-900 hover:bg-slate-800"
+                  "rounded-xl border p-3 text-center bg-white shadow-sm",
+                  plan === "plus" && "border-violet-300 bg-violet-50"
                 )}
               >
-                {t("compare.choose")}
-              </Link>
-            </div>
-          );
-        })}
-      </div>
+                <div className="text-sm font-semibold">
+                  {t(`tiers.${plan}.name`)}
+                </div>
 
-      {/* TABLE */}
-      <div className="border rounded-xl divide-y">
-        {role.rows.map((row) => (
-          <div key={row.labelKey} className={cx("grid px-4 py-1", gridCols)}>
-            <div className="col-span-2 text-sm font-medium text-slate-900">
-              {t(row.labelKey)}
-            </div>
+                <div className="text-base font-semibold mt-1">
+                  {priceLabel(plan)}
+                </div>
 
-            {visiblePlans.map((plan) => (
-              <ValueCell key={plan} value={row.values[plan]} />
-            ))}
-          </div>
-        ))}
+                <Link
+                  href={href}
+                  className={cx(
+                    "mt-2 inline-flex items-center justify-center rounded-md px-3 py-1 text-xs font-medium text-white",
+                    plan === "plus"
+                      ? "bg-violet-700 hover:bg-violet-800"
+                      : "bg-slate-900 hover:bg-slate-800"
+                  )}
+                >
+                  {t("compare.choose")}
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* TABLE */}
+        <div className="border rounded-xl divide-y">
+          {role.rows.map((row) => (
+            <div key={row.labelKey} className={cx("grid px-4 py-1", gridCols)}>
+              <div className="col-span-2 text-sm font-medium text-slate-900">
+                {t(row.labelKey)}
+              </div>
+
+              {visiblePlans.map((plan) => (
+                <ValueCell key={plan} value={row.values[plan]} />
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -224,13 +274,15 @@ export default function PricingClient({ pricing }: { pricing: PublicPricing }) {
         </div>
 
         {/* NAV */}
-        <div className="mb-6 flex gap-2 border p-2 rounded-xl bg-slate-50">
+        <div className="mb-6 flex flex-wrap gap-2 border p-2 rounded-xl bg-slate-50">
           {ROLES.map((role) => (
             <button
               key={role.id}
+              type="button"
+              aria-pressed={selectedRole === role.id}
               onClick={() => setSelectedRole(role.id)}
               className={cx(
-                "px-4 py-1 rounded-lg text-sm",
+                "min-h-11 px-4 py-2 rounded-lg text-sm",
                 selectedRole === role.id
                   ? "bg-slate-900 text-white"
                   : "text-slate-700"
