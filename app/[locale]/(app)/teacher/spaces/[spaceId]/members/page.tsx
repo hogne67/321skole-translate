@@ -11,13 +11,13 @@ import AuthGate from "@/components/AuthGate";
 import TeacherPupilPicker from "@/components/TeacherPupilPicker";
 import SchoolSpacePupilCard, { SchoolPupilNameFields } from "@/components/SchoolSpacePupilCard";
 import SchoolRoomAccountInvitations from "@/components/SchoolRoomAccountInvitations";
-import SpaceAccessRequests, { type SpaceAccessRequest } from "@/components/SpaceAccessRequests";
+import SpaceAccessRequests, { type SpaceAccessRequest, type SpaceAccessRequestStatus } from "@/components/SpaceAccessRequests";
 import SpaceJoinLinks from "@/components/SpaceJoinLinks";
 import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
 import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 import { useUserProfile } from "@/lib/useUserProfile";
-import { useTeacherSpaceSchool } from "@/lib/useTeacherSpaceSchool";
-import { canReviewRoomAccountRequests, supportsRoomAccountRequests } from "@/lib/teacherSpaceArea";
+import { useTeacherSpaceSchoolLookup } from "@/lib/useTeacherSpaceSchool";
+import { activeTeacherSchoolId, canReviewRoomAccountRequests, supportsRoomAccountRequests, teacherSpaceArea } from "@/lib/teacherSpaceArea";
 import { canAccessSchoolAdmin } from "@/lib/schools/access";
 import { db } from "@/lib/firebase";
 import { getSpaceJoinCode } from "@/lib/spaceCode";
@@ -201,7 +201,10 @@ function Inner() {
   const schoolId = currentRoom?.schoolId || null;
   const schoolRoom = Boolean(schoolId);
   const schoolEntryHref = schoolId ? withLocale(locale, `/join?school=${encodeURIComponent(schoolId)}`) : "";
-  const schoolPolicy = useTeacherSpaceSchool(user, schoolId);
+  const { school: schoolPolicy, loading: schoolPolicyLoading } = useTeacherSpaceSchoolLookup(user, schoolId);
+  const roomListHref = currentRoom
+    ? "/teacher/spaces?area=" + teacherSpaceArea(currentRoom.schoolId, activeTeacherSchoolId(profile))
+    : "/teacher/spaces";
   const pupilCodesAllowed = !schoolRoom || schoolPolicy?.allowPupilCodeAccess === true;
   const canOpenSubstitutes = schoolRoom && profile?.schoolId === schoolId && canAccessSchoolAdmin(profile);
   const [pupilNames, setPupilNames] = useState({ fullName: "", displayName: "" });
@@ -217,7 +220,11 @@ function Inner() {
     && (profile.schoolRole === "school_teacher" || profile.schoolRole === "school_admin")
     && rows.some(({ id, data }) => id === `${spaceId}_${user.uid}` && data.spaceId === spaceId && data.uid === user.uid
       && isActiveSpaceCoTeacher(data)));
-  const [accessRequests, setAccessRequests] = useState<SpaceAccessRequest[]>([]);
+  const [codeRequests, setCodeRequests] = useState<{
+    spaceId: string; uid: string; status: SpaceAccessRequestStatus; rows: SpaceAccessRequest[];
+  } | null>(null);
+  const roomCodeRequests = codeRequests && codeRequests.spaceId === spaceId && codeRequests.uid === user?.uid
+    ? codeRequests : null;
   const [search, setSearch] = useState("");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"" | "co_teacher" | "observer">("");
@@ -290,7 +297,8 @@ function Inner() {
   }, [spaceId, user?.uid]);
 
   useEffect(() => {
-    if (!spaceId || !user?.uid) return;
+    const uid = user?.uid;
+    if (!spaceId || !uid) return;
 
     const qy = query(
       collection(db, "spaceMembers"),
@@ -298,23 +306,29 @@ function Inner() {
       where("archived", "==", false),
       orderBy("createdAt", "desc")
     );
+    let confirmed = false;
 
-    return onSnapshot(qy, (snap) => {
+    return onSnapshot(qy, { includeMetadataChanges: true }, (snap) => {
       const next: MemberRow[] = snap.docs
         .map((d) => {
           const raw = d.data();
           const data: MemberData = isRecord(raw) ? (raw as MemberData) : {};
           return { id: d.id, data };
         });
-      setAccessRequests(next.filter(row => row.data.status === "pending_approval").map(row => ({
-        id: row.id, isAnon: row.data.isAnon === true,
-        expiresAt: asDate(row.data.approvalExpiresAt)?.getTime(),
-        name: next.find(other => other.data.participantId === row.data.participantId && other.data.displayName)?.data.displayName ?? "",
-      })));
+      if (!snap.metadata.fromCache) confirmed = true;
+      setCodeRequests({
+        spaceId, uid,
+        status: confirmed ? "ready" : "loading",
+        rows: next.filter(row => row.data.status === "pending_approval").map(row => ({
+          id: row.id, isAnon: row.data.isAnon === true,
+          expiresAt: asDate(row.data.approvalExpiresAt)?.getTime(),
+          name: next.find(other => other.data.participantId === row.data.participantId && other.data.displayName)?.data.displayName ?? "",
+        })),
+      });
       setRows(next.filter((row) => row.data.active !== false && !["removed", "pending_approval"].includes(String(row.data.status ?? "").toLowerCase())));
     }, () => {
       setRows([]);
-      setAccessRequests([]);
+      setCodeRequests({ spaceId, uid, status: "failed", rows: [] });
     });
   }, [spaceId, user?.uid]);
 
@@ -647,7 +661,7 @@ function Inner() {
             <ArrowLeft aria-hidden="true" className="h-4 w-4" />
             {t("actions.backToSpace")}
           </Link>
-          <Link href={withLocale(locale, "/teacher/spaces")} className="font-medium text-slate-700 hover:text-slate-950">
+          <Link href={withLocale(locale, roomListHref)} className="font-medium text-slate-700 hover:text-slate-950">
             {t("actions.allSpaces")}
           </Link>
         </nav>
@@ -696,7 +710,9 @@ function Inner() {
 
       {!roomArchived && canManageStaff && user && spaceId && (canInviteAccount || pupilCodesAllowed) ? (
         <SpaceAccessRequests key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user}
-          requests={pupilCodesAllowed ? accessRequests : []} showAccountRequests={canInviteAccount} roomClosed={roomClosed} />
+          requests={pupilCodesAllowed ? roomCodeRequests?.rows ?? [] : []}
+          codeRequestStatus={pupilCodesAllowed ? roomCodeRequests?.status ?? "loading" : schoolPolicyLoading ? "loading" : "ready"}
+          showAccountRequests={canInviteAccount} roomClosed={roomClosed} />
       ) : null}
 
       <section id="manage-students" aria-labelledby="manage-students-heading" className="mt-4 scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -705,14 +721,14 @@ function Inner() {
             <h2 id="manage-students-heading" className="m-0 text-lg font-semibold text-slate-950">{t("sections.manageTitle")}</h2>
             <p className="mb-0 mt-1 text-sm text-slate-600">{t("memberCount", { count: filtered.length })}</p>
           </div>
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:flex-row sm:items-center">
             <input
               type="search"
               aria-label={t("search.label")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder={t("search.placeholder")}
-              className={`${fieldClass} min-w-40 flex-1 sm:w-56`}
+              className={`${fieldClass} sm:w-56`}
             />
             {canManageStaff && !roomClosed ? (
               <a href="#add-students" className={secondaryButton}>

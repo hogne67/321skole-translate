@@ -5,6 +5,7 @@ import { useFormatter, useNow, useTranslations } from "next-intl";
 import type { User } from "firebase/auth";
 
 export type SpaceAccessRequest = { id: string; name: string; isAnon: boolean; expiresAt?: number };
+export type SpaceAccessRequestStatus = "loading" | "ready" | "failed";
 type NamedRequest = {
   id: string; name: string;
   requestState: "pending" | "expired" | "confirmation_required" | "unavailable";
@@ -30,8 +31,9 @@ function canDecideNamedRequest(row: NamedRequest) {
     && Number.isSafeInteger(row.revision) && (row.revision ?? 0) > 0;
 }
 
-export default function SpaceAccessRequests({ spaceId, user, requests, showAccountRequests, roomClosed = false }: {
-  spaceId: string; user: User; requests: SpaceAccessRequest[]; showAccountRequests: boolean; roomClosed?: boolean;
+export default function SpaceAccessRequests({ spaceId, user, requests, showAccountRequests, codeRequestStatus = "ready", roomClosed = false }: {
+  spaceId: string; user: User; requests: SpaceAccessRequest[]; showAccountRequests: boolean;
+  codeRequestStatus?: SpaceAccessRequestStatus; roomClosed?: boolean;
 }) {
   const t = useTranslations("teacherMembers.approval");
   const format = useFormatter();
@@ -40,7 +42,7 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
   const openedFromShortcut = useRef(false);
   const [codes, setCodes] = useState<Record<string, string>>({});
   const [namedRequests, setNamedRequests] = useState<AccountOrPupilRequest[]>([]);
-  const [listFailed, setListFailed] = useState(false);
+  const [namedRequestStatus, setNamedRequestStatus] = useState<SpaceAccessRequestStatus>("loading");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,12 +73,12 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
             ...requests.map(row => ({ ...row, kind: "account" as const })),
             ...(schoolRequests ?? []).map(row => ({ ...row, kind: "school-pupil" as const })),
           ]);
-          setListFailed(false);
+          setNamedRequestStatus("ready");
         }
       } catch {
         if (!controller.signal.aborted) {
           setNamedRequests([]);
-          setListFailed(true);
+          setNamedRequestStatus("failed");
         }
       } finally {
         loading = false;
@@ -118,12 +120,17 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
     ...requests.map(row => ({ ...row, kind: "code" as const })),
   ];
   rows.sort((a, b) => Number(isPending(b, now)) - Number(isPending(a, now)));
+  const listLoading = (showAccountRequests && namedRequestStatus === "loading") || codeRequestStatus === "loading";
+  const listError = showAccountRequests && namedRequestStatus === "failed" ? t("listFailed")
+    : codeRequestStatus === "failed" ? t("codeListFailed") : null;
+  const statusMessage = listLoading ? t("loading") : !listError && !rows.length ? t("empty") : null;
 
   return <section ref={sectionRef} id="access-requests" tabIndex={-1} aria-labelledby="access-requests-title"
     className={`mt-4 scroll-mt-6 rounded-2xl border px-4 py-3 ${rows.length ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-white"}`}>
     <h2 id="access-requests-title" className="m-0 text-lg font-semibold">{t("title")}</h2>
     {rows.length > 0 && <p className="mt-1 text-sm">{t("description")}</p>}
-    {error || listFailed ? <p role="alert" className="mt-2 text-sm text-red-700">{error || t("listFailed")}</p> : null}
+    {error || listError ? <p role="alert" className="mt-2 text-sm text-red-700">{error || listError}</p> : null}
+    <p role="status" className={statusMessage ? "mb-0 mt-1 text-sm text-slate-600" : "sr-only"}>{statusMessage}</p>
     {rows.length ? <ul className="mt-3 list-none space-y-3 p-0">
       {rows.map(row => {
         const expiry = expiryDate(row.expiresAt);
@@ -151,6 +158,6 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
           </form>
         </li>;
       })}
-    </ul> : !listFailed ? <p className="mb-0 mt-1 text-sm text-slate-600">{t("empty")}</p> : null}
+    </ul> : null}
   </section>;
 }
