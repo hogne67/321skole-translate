@@ -111,6 +111,7 @@
       "openDigital": "Abrir atividade",
       "openPreview": "Abrir pré-visualização",
       "subtypes": {
+        "probability": "Probabilidade e acaso",
         "sequences": "Sequências e padrões",
         "scale": "Escalas e semelhança",
         "pythagoras": "Teorema de Pitágoras",

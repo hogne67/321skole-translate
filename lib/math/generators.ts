@@ -1,4 +1,5 @@
 export const MATH_GENERATORS = [
+  { id: "probability", path: "probability" },
   { id: "sequences", path: "sequences" },
   { id: "scale", path: "scale" },
   { id: "pythagoras", path: "pythagoras" },
@@ -23,6 +24,7 @@ export const MATH_GENERATORS = [
 ] as const;
 
 const nb = {
+  probability: "Sannsynlighet og tilfeldighet", probabilityDescription: "Vurder sjanser, beregn sannsynlighet og utforsk tilfeldige forsøk.",
   sequences: "Tallrekker og mønstre", sequencesDescription: "Fortsett rekker, finn manglende ledd og regler, og utforsk figurmønstre.",
   scale: "Målestokk og formlikhet", scaleDescription: "Regn mellom tegning og virkelighet, finn målestokk og sider i formlike figurer.",
   pythagoras: "Pytagoras", pythagorasDescription: "Finn hypotenusen eller en katet, undersøk trekanter og løs praktiske oppgaver.",
@@ -48,6 +50,7 @@ const nb = {
 };
 type Copy = { [K in keyof typeof nb]: string };
 const en: Copy = {
+  probability: "Probability and chance", probabilityDescription: "Describe and compare chances, calculate probabilities and explore random trials.",
   sequences: "Sequences and patterns", sequencesDescription: "Continue sequences, find missing terms and rules, and explore growing shape patterns.",
   scale: "Scale and similarity", scaleDescription: "Calculate drawing and real-life lengths, find scales and sides in similar figures.",
   pythagoras: "Pythagoras", pythagorasDescription: "Find a hypotenuse or leg, check triangles and solve practical problems.",
@@ -72,6 +75,7 @@ const en: Copy = {
   fractionCalculation: "Fraction arithmetic", fractionCalculationDescription: "Four operations with equal or different denominators.",
 };
 const pt: Copy = {
+  probability: "Probabilidade e acaso", probabilityDescription: "Avalia e compara possibilidades, calcula probabilidades e explora experiências aleatórias.",
   sequences: "Sequências e padrões", sequencesDescription: "Continua sequências, encontra termos e regras e explora padrões de figuras.",
   scale: "Escalas e semelhança", scaleDescription: "Calcula medidas no desenho e na realidade, escalas e lados de figuras semelhantes.",
   pythagoras: "Teorema de Pitágoras", pythagorasDescription: "Encontra a hipotenusa ou um cateto, verifica triângulos e resolve problemas práticos.",
