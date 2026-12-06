@@ -2,7 +2,6 @@
 
 import DashboardCoursesSection from "@/components/DashboardCoursesSection";
 import SchoolWelcome from "./SchoolWelcome";
-import ProductAnalyticsStatus from "./ProductAnalyticsStatus";
 import SchoolStatisticsCards from "./SchoolStatisticsCards";
 import type { SchoolStatistics } from "@/lib/schools/server/aggregateStatistics";
 import SchoolNav from "@/components/school/SchoolNav";
@@ -131,7 +130,6 @@ export default function SchoolDashboard({ view = "overview" }: { view?: "overvie
   return (
     <main style={styles.page}>
       <SchoolNav locale={locale} active={view} />
-      <ProductAnalyticsStatus />
 
       {view !== "overview" ? (
         <section style={styles.header}>
