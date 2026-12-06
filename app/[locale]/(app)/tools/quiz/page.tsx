@@ -8,7 +8,6 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { db } from "@/lib/firebase";
 import { LANGUAGES } from "@/lib/languages";
-import TrainingVideoPlayer from "@/components/TrainingVideoPlayer";
 import { getBucketLimit, getEffectivePlan, type AppRole, type PlanKey } from "@/lib/featureAccess";
 import { useUsage } from "@/lib/useUsage";
 import { useUserProfile } from "@/lib/useUserProfile";
@@ -713,16 +712,6 @@ export default function QuizGeneratorPage() {
             <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-950 sm:mt-2 sm:text-3xl">{t("title")}</h1>
             <p className="mt-2 text-sm leading-5 text-slate-600 sm:mt-3 sm:leading-6">{t("subtitle")}</p>
           </div>
-          <TrainingVideoPlayer
-            title={t("video.title")}
-            videoUrl="https://youtu.be/7BnxPVJwbKY"
-            buttonLabel={t("video.button")}
-            buttonTitle={t("video.buttonTitle")}
-            closeLabel={t("video.close")}
-            description={t("video.text")}
-            thumbnail
-            className="md:shrink-0"
-          />
         </div>
       </section>
 

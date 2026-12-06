@@ -2,13 +2,6 @@
   "quizGenerator": {
     "title": "Gerador de quiz",
     "subtitle": "Crie um quiz editável a partir de um tema ou texto. Quando estiver pronto, adicione uma imagem e salve em Meu conteúdo.",
-    "video": {
-      "title": "Vídeo de instrução do quiz",
-      "text": "Um breve passo a passo de como criar um quiz.",
-      "button": "Ver vídeo do quiz",
-      "buttonTitle": "Ver vídeo de instrução do gerador de quiz",
-      "close": "Fechar vídeo"
-    },
     "sourceModes": {
       "topic": "Tema",
       "text": "Texto"

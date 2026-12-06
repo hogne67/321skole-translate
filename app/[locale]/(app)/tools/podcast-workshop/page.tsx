@@ -391,7 +391,7 @@ export default function PodcastWorkshopPage() {
       </Link>
 
       <section className="mt-4 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-6 shadow-sm">
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-center">
+        <div className="min-w-0">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <p className="m-0 text-xs font-black uppercase tracking-[0.18em] text-emerald-800">
@@ -403,17 +403,6 @@ export default function PodcastWorkshopPage() {
             </div>
             <h1 className="mt-3 text-4xl font-black leading-tight text-slate-950">{t("title")}</h1>
             <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">{t("subtitle")}</p>
-          </div>
-          <div className="rounded-2xl border border-slate-300 bg-white p-3">
-            <div className="grid grid-cols-[118px_1fr] gap-3">
-              <div className="flex aspect-video items-center justify-center rounded-xl bg-slate-100 text-emerald-700">
-                <Mic2 size={32} />
-              </div>
-              <div>
-                <div className="text-sm font-black text-slate-950">{t("video.title")}</div>
-                <p className="mt-1 text-sm leading-6 text-slate-600">{t("video.text")}</p>
-              </div>
-            </div>
           </div>
         </div>
       </section>

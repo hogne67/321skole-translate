@@ -16,13 +16,6 @@
       "activities": "Atividades",
       "activitiesValue": "6"
     },
-    "video": {
-      "title": "Vídeo de instrução",
-      "text": "Aqui colocaremos um vídeo curto de treinamento quando o quadro tiver sido testado em uma sala real.",
-      "button": "Vídeo de instrução",
-      "buttonTitle": "Veja como usar o quadro",
-      "close": "Fechar vídeo"
-    },
     "rooms": {
       "title": "Ir para o quadro",
       "text": "Escolha a sala onde você quer abrir o quadro.",

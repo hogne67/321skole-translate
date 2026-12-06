@@ -16,13 +16,6 @@
       "activities": "Aktiviteter",
       "activitiesValue": "6"
     },
-    "video": {
-      "title": "Instruksjonsvideo",
-      "text": "Her legger vi inn en kort opplæringsvideo når tavla er testet i ekte klasserom.",
-      "button": "Instruksjonsvideo",
-      "buttonTitle": "Se hvordan du bruker tavla",
-      "close": "Lukk video"
-    },
     "rooms": {
       "title": "Gå til tavle",
       "text": "Velg rommet du vil åpne tavla i.",

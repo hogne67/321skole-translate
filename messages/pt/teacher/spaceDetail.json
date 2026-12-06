@@ -98,12 +98,6 @@
         "openHub": "Abrir Studio"
       }
     },
-    "assignTrainingVideo": {
-      "button": "Ver guia",
-      "buttonTitle": "Ver guia sobre como atribuir atividades",
-      "close": "Fechar",
-      "title": "Guia: atribuir atividade"
-    },
     "spaceToggle": {
       "openLabel": "O space está aberto",
       "closedLabel": "O space está fechado",

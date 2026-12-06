@@ -98,12 +98,6 @@
         "openHub": "Åpne Studio"
       }
     },
-    "assignTrainingVideo": {
-      "button": "Se opplæring",
-      "buttonTitle": "Se opplæring om å tildele oppgaver",
-      "close": "Lukk",
-      "title": "Opplæring: tildel oppgave"
-    },
     "spaceToggle": {
       "openLabel": "Spacet er åpent",
       "closedLabel": "Spacet er lukket",

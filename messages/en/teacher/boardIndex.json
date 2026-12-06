@@ -16,13 +16,6 @@
       "activities": "Activities",
       "activitiesValue": "6"
     },
-    "video": {
-      "title": "Training video",
-      "text": "This is where we will add a short training video once the board has been tested in a real classroom.",
-      "button": "Training video",
-      "buttonTitle": "See how to use the board",
-      "close": "Close video"
-    },
     "rooms": {
       "title": "Go to board",
       "text": "Choose the room where you want to open the board.",
