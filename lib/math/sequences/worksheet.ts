@@ -13,7 +13,7 @@ export type SequencesSettings = { taskType: typeof SEQUENCES_MODES[number]; leve
 export type Rational = { n: number; d: number };
 export type SequenceRule = { kind: "add" | "multiply" | "alternate" | "growing"; a: Rational; b: Rational };
 export type SequencesTask = { id: string; type: typeof SEQUENCES_TASK_TYPES[number]; notation: SequencesNumberType; alphabet: string; start: Rational; rule: SequenceRule; hidden: number[]; figure: "rows" | "doubling" | "squares" | "triangles" | null; size: number };
-export type SequencesAnswer = { fields: Record<string, string>; cells: number[]; working: string };
+export type SequencesAnswer = { fields: Record<string, string>; cells: number[]; working: string; formats?: Record<string, "fraction" | "decimal"> };
 export type SequencesWorksheet = { version: 1; kind: "sequences"; language: MathWorksheetLanguage; title: string; instructions: string; settings: SequencesSettings; tasks: SequencesTask[]; showAnswerKey: boolean };
 export const DEFAULT_SEQUENCES_SETTINGS: SequencesSettings = { taskType: "continue", level: "steps", numberType: "whole", numberRange: "standard", taskCount: sequencesPageCapacity("continue", false).first, showSupport: false };
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -167,9 +167,11 @@ export function sequencesExpected(task: SequencesTask): Record<string,Rational> 
 }
 export function readSequencesAnswer(value: unknown): SequencesAnswer {
   const fields:Record<string,string>={};
+  const formats:Record<string,"fraction"|"decimal">={};
   if(record(value)&&record(value.fields))for(const key of ["0","1","2","3","4","5","a","b"])if(typeof value.fields[key]==="string")fields[key]=(value.fields[key] as string).slice(0,40);
+  if(record(value)&&record(value.formats))for(const key of ["0","1","2","3","4","5","a","b"])if(value.formats[key]==="fraction"||value.formats[key]==="decimal")formats[key]=value.formats[key];
   const cells=record(value)&&Array.isArray(value.cells)?[...new Set(value.cells.filter((v):v is number=>Number.isInteger(v)&&v>=0&&v<36))].sort((a,b)=>a-b):[];
-  return {fields,cells,working:record(value)&&typeof value.working==="string"?value.working.slice(0,2000):""};
+  return {fields,cells,working:record(value)&&typeof value.working==="string"?value.working.slice(0,2000):"",...(Object.keys(formats).length?{formats}:{})};
 }
 export function gradeSequencesTask(task: SequencesTask,value: unknown){
   const answer=readSequencesAnswer(value),expected=sequencesExpected(task),fields=Object.fromEntries(Object.entries(expected).map(([key,v])=>[key,matches(answer.fields[key]??"",v,task,task.type==="rule")]));

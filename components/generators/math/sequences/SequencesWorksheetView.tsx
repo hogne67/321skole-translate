@@ -1,13 +1,22 @@
 "use client";
 import { useEffect, useId, useRef, type Ref } from "react";
 import { getMeasurementCopy } from "@/lib/math/measurement/worksheet";
-import { formatSequencesValue, getSequencesCopy, gradeSequencesTask, gradeSequencesWorksheet, readSequencesAnswer, sequencesAnswerText, sequencesExpected, sequencesFamily, sequencesFieldLabel, sequencesSolution, sequencesTaskPrompt, sequencesValues, type SequencesAnswer, type SequencesWorksheet } from "@/lib/math/sequences/worksheet";
+import { formatSequencesValue, getSequencesCopy, gradeSequencesTask, gradeSequencesWorksheet, parseSequencesNumber, readSequencesAnswer, sequencesAnswerText, sequencesExpected, sequencesFamily, sequencesFieldLabel, sequencesSolution, sequencesTaskPrompt, sequencesValues, type SequencesAnswer, type SequencesWorksheet } from "@/lib/math/sequences/worksheet";
 import { sequencesPrintPages } from "@/lib/math/sequences/printLayout";
 import SequenceSupport, { PatternFigures } from "./SequenceSupport";
 import MathText from "../MathTextSupport";
+import { numberLineAnswerParts, type NumberLineAnswer } from "@/lib/math/number-line/worksheet";
+import NumberLineAnswerInput, { NumberLineText } from "../number-line/NumberLineAnswerInput";
 import "../length/length.css";
+import "../number-line/numberLine.css";
 import "./sequences.css";
 
+function FractionTermPreview({answer,language}:{answer:NumberLineAnswer;language:string}){
+  if(!parseSequencesNumber(answer.value))return <>?</>;
+  const format=answer.format??(/[.,]/.test(answer.value)?"decimal":"fraction");
+  const parts=numberLineAnswerParts(answer,format,language,6);
+  return <NumberLineText text={format==="decimal"?parts.decimal:`${parts.numerator}/${parts.denominator}`} language={language}/>;
+}
 function DrawingGrid({answer,label,readOnly,printMode,onChange,descriptionId}:{answer:SequencesAnswer;label:string;readOnly:boolean;printMode:boolean;onChange:(next:Partial<SequencesAnswer>)=>void;descriptionId?:string}){
   return <div className="sequences-drawing" role="group" aria-label={label} aria-describedby={descriptionId}>{Array.from({length:36},(_,i)=>printMode?<span key={i}/>:<button type="button" key={i} aria-label={`${label}: ${Math.floor(i/6)+1}, ${i%6+1}`} aria-pressed={answer.cells.includes(i)} disabled={readOnly} onClick={()=>onChange({cells:answer.cells.includes(i)?answer.cells.filter(n=>n!==i):[...answer.cells,i]})}/>)}</div>;
 }
@@ -41,26 +50,28 @@ export default function SequencesWorksheetView({worksheet,answersByTaskId={},onA
         const status=!result.isAnswered?"unanswered":result.isCorrect?"correct":result.isPartial?"partial":"wrong";
         const statusLabel=!result.isAnswered?common.unanswered:result.isCorrect?common.correct:result.isPartial?copy.partialCount:common.wrong;
         const descriptionId=feedbackId+"-"+number;
+        const fractionTerms=task.notation==="fraction"&&task.type!=="figures";
         function field(key:string,className="sequences-field",blankClass="sequences-blank"){
           const fieldLabel=sequencesFieldLabel(task,key,worksheet.language),value=answer.fields[key]??"";
           const fieldStatus=!value.trim()?"unanswered":result.fields[key]?"correct":"wrong";
           const expected=result.correctAnswer[key];
           const correctValue=formatSequencesValue(expected,task.type==="rule"?(expected.d===1?"whole":"fraction"):task.notation,worksheet.language);
-          return <label className={className} key={key} data-field-status={showFeedback?fieldStatus:undefined}><span>{fieldLabel}</span>{printMode?<span className={blankClass}/>:<input type="text" inputMode="text" aria-label={`${label}: ${fieldLabel}`} aria-invalid={showFeedback&&fieldStatus==="wrong"?true:undefined} aria-describedby={showFeedback?descriptionId+"-"+key:undefined} maxLength={40} autoComplete="off" readOnly={readOnly} value={value} onChange={event=>change({fields:{...answer.fields,[key]:event.target.value}})}/>}{showFeedback?<small id={descriptionId+"-"+key}>{fieldStatus==="correct"?common.correct:<>{fieldStatus==="unanswered"?common.unanswered:common.wrong} · {common.correctAnswer}: {correctValue}</>}</small>:null}</label>;
+          const fractionField=fractionTerms||task.type==="rule"&&expected.d!==1;
+          return <div className={className} key={key} data-field-status={showFeedback?fieldStatus:undefined}><span>{fieldLabel}</span>{printMode?fractionField?<span className={`sequences-paper-fraction ${blankClass}`}><span/><span/></span>:<span className={blankClass}/>:fractionField?<div className="number-line-answer"><NumberLineAnswerInput answer={{value,format:answer.formats?.[key]}} language={worksheet.language} label={`${label}: ${fieldLabel}`} readOnly={readOnly} invalid={showFeedback&&fieldStatus==="wrong"} describedBy={showFeedback?descriptionId+"-"+key:undefined} decimalPlaces={6} onChange={next=>change({fields:{...answer.fields,[key]:next.value},formats:{...answer.formats,[key]:next.format??"fraction"}})}/></div>:<input type="text" inputMode="text" aria-label={`${label}: ${fieldLabel}`} aria-invalid={showFeedback&&fieldStatus==="wrong"?true:undefined} aria-describedby={showFeedback?descriptionId+"-"+key:undefined} maxLength={40} autoComplete="off" readOnly={readOnly} value={value} onChange={event=>change({fields:{...answer.fields,[key]:event.target.value}})}/>}{showFeedback?<small id={descriptionId+"-"+key}>{fieldStatus==="correct"?common.correct:<>{fieldStatus==="unanswered"?common.unanswered:common.wrong} · {common.correctAnswer}: <NumberLineText text={correctValue} language={worksheet.language}/></>}</small>:null}</div>;
         }
         return <div className={`length-task sequences-task sequences-notation-${task.notation}${task.type==="figures"?" sequences-figure-task":""}${showFeedback?" length-marked length-status-"+status:""}`} role="group" aria-label={label+(showFeedback?" — "+statusLabel:"")} aria-describedby={showFeedback?descriptionId:undefined} data-answer-status={showFeedback?status:undefined} key={task.id} data-task-type={task.type}>
-          <div className="sequences-heading"><span className="length-number">{number}</span><strong><MathText text={sequencesTaskPrompt(task,worksheet.language)}/></strong></div>
+          <div className="sequences-heading"><span className="length-number">{number}</span><strong><MathText text={sequencesTaskPrompt(task,worksheet.language)}><NumberLineText text={sequencesTaskPrompt(task,worksheet.language)} language={worksheet.language}/></MathText></strong></div>
           {task.type==="figures"?<><PatternFigures task={task} language={worksheet.language}/><div className="sequences-figure-answer"><div><span>{copy.draw}</span><DrawingGrid answer={answer} label={`${label}: ${copy.draw}`} printMode={printMode} readOnly={readOnly} onChange={change} descriptionId={!printMode?descriptionId+"-drawing":undefined}/>{!printMode?<small id={descriptionId+"-drawing"} className="sequences-manual-note">{copy.teacherAssessed}</small>:null}</div><div className="sequences-answer-fields">{Object.keys(sequencesExpected(task)).map(key=>field(key))}</div></div></>:<>
             <p className="sequences-family"><MathText text={sequencesFamily(task,worksheet.language)}/></p>
-            <div className="sequences-strip" role="group" aria-label={label}>{sequencesValues(task).map((v,index)=>task.hidden.includes(index)?field(String(index),"sequences-slot","sequences-box"):<span className="sequences-given" key={index}>{formatSequencesValue(v,task.notation,worksheet.language)}</span>)}</div>
-            {task.type==="rule"?<div className="sequences-answer-fields">{Object.keys(sequencesExpected(task)).map(key=>field(key))}</div>:null}
+            <div className="sequences-strip" role="group" aria-label={label}>{sequencesValues(task).map((v,index)=>task.hidden.includes(index)?fractionTerms&&!printMode?<span key={index} className="sequences-slot"><span>{sequencesFieldLabel(task,String(index),worksheet.language)}</span><span className="sequences-answer-preview"><FractionTermPreview answer={{value:answer.fields[String(index)]??"",format:answer.formats?.[String(index)]}} language={worksheet.language}/></span></span>:field(String(index),"sequences-slot","sequences-box"):<span className="sequences-given" key={index}><NumberLineText text={formatSequencesValue(v,task.notation,worksheet.language)} language={worksheet.language}/></span>)}</div>
+            {task.type==="rule"||fractionTerms&&!printMode?<div className="sequences-answer-fields sequences-fraction-answers">{Object.keys(sequencesExpected(task)).map(key=>field(key))}</div>:null}
             {worksheet.settings.showSupport?<SequenceSupport task={task} language={worksheet.language}/>:null}
           </>}
           {printMode?<div className="sequences-working"><span>{copy.explanation}:</span><span/></div>:<label className="sequences-explanation">{copy.explanation}<textarea aria-label={`${label}: ${copy.explanation}`} rows={2} maxLength={2000} readOnly={readOnly} value={answer.working} onChange={event=>change({working:event.target.value})}/></label>}
-          {showFeedback?<p id={descriptionId} className={"length-result "+(result.isCorrect?"length-correct":result.isPartial?"sequences-partial":result.isAnswered?"length-wrong":"length-unanswered")}><strong>{statusLabel}{result.isPartial?` (${Math.round(result.points*100)}%)`:""}</strong>{result.isPartial?<span> · {copy.partial}</span>:null}{!result.isCorrect?<span> · {common.correctAnswer}: {sequencesAnswerText(task,worksheet.language)}</span>:null}</p>:null}
+          {showFeedback?<p id={descriptionId} className={"length-result "+(result.isCorrect?"length-correct":result.isPartial?"sequences-partial":result.isAnswered?"length-wrong":"length-unanswered")}><strong>{statusLabel}{result.isPartial?` (${Math.round(result.points*100)}%)`:""}</strong>{result.isPartial?<span> · {copy.partial}</span>:null}{!result.isCorrect?<span> · {common.correctAnswer}: <NumberLineText text={sequencesAnswerText(task,worksheet.language)} language={worksheet.language}/></span>:null}</p>:null}
         </div>;
       })}</div>
     </section>)}
-    {printMode&&worksheet.showAnswerKey?<section className="length-key sequences-key"><h2>{common.answerKey}</h2><div>{worksheet.tasks.map((task,i)=><div key={task.id}><strong>{i+1}. {sequencesAnswerText(task,worksheet.language)}</strong><p>{sequencesSolution(task,worksheet.language)}</p></div>)}</div></section>:null}
+    {printMode&&worksheet.showAnswerKey?<section className="length-key sequences-key"><h2>{common.answerKey}</h2><div>{worksheet.tasks.map((task,i)=><div key={task.id}><strong>{i+1}. <NumberLineText text={sequencesAnswerText(task,worksheet.language)} language={worksheet.language}/></strong><p><NumberLineText text={sequencesSolution(task,worksheet.language)} language={worksheet.language}/></p></div>)}</div></section>:null}
   </div>;
 }

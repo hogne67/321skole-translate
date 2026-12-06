@@ -36,7 +36,7 @@ export function readNumberLineAnswer(answer: unknown): NumberLineAnswer {
   return { value: answer.value, ...(answer.format === "fraction" || answer.format === "decimal" ? { format: answer.format } : {}) };
 }
 
-export function numberLineAnswerParts(answer: NumberLineAnswer, format: "fraction" | "decimal", language: string) {
+export function numberLineAnswerParts(answer: NumberLineAnswer, format: "fraction" | "decimal", language: string, decimalPlaces: 6 | 8 = 8) {
   const raw = answer.value.trim().replaceAll("−", "-");
   const fraction = /^([+-]?\d*)\s*\/\s*([+-]?\d*)$/.exec(raw);
   if (format === "fraction" && fraction) return { numerator: fraction[1], denominator: fraction[2], decimal: raw, rounded: false };
@@ -44,7 +44,7 @@ export function numberLineAnswerParts(answer: NumberLineAnswer, format: "fractio
   if (!number) return { numerator: raw, denominator: "", decimal: raw, rounded: false };
   const [numerator, denominator = "1"] = number.toFraction().split("/");
   const sameFormat = !raw.includes("/");
-  const decimal = sameFormat ? raw : number.valueOf().toFixed(8).replace(/\.?0+$/, "");
+  const decimal = sameFormat ? raw : number.valueOf().toFixed(decimalPlaces).replace(/\.?0+$/, "");
   return { numerator, denominator, decimal: decimal.replace(".", language === "en" ? "." : ","), rounded: !sameFormat && !parseNumberLineAnswer(decimal)?.equals(number) };
 }
 
