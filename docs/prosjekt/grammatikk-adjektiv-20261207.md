@@ -12,12 +12,45 @@ Setningene er skrevet for denne plattformen. [NTNUs oversikt over adjektiv](http
 
 Faktisk foreløpig datakontroll: 15 rader per nivå, 15 forskjellige oppgavesetninger per nivå, ulike svaralternativer og at alle grammatiske rammer finnes i setningene. En ramme med feil ordstilling i B1 ble justert til setningens faktiske ordstilling. Ingen modell- eller lydkall, kontoendringer eller elevdata er brukt. Dette er ikke en full flytprøve av adjektiv i appen.
 
-## Integrering som gjenstår
+## Integrering og samordning
 
-Den eksisterende `GrammarFocus`-listen og oppgaveparseren har ikke adjektiv. Å merke oppgavene som substantiv eller et annet eksisterende emne vil være feil. Nytt emne må samordnes med hovedsporet før utvidelse av de felles leserne, slik AGENTS.md krever. Spørsmål om tillatelse til å sende samordningsmeldingen er stilt til produkteier; svar avventes. Foreløpig er ingen felles format-/leserfiler endret.
+Produkteier godkjente deretter uttrykkelig samordning med hovedagenten og fullføring av den lokale versjonen. Hovedsporet fikk en avgrenset melding om ny `focus=adjective`, leser-/retteravhengigheter og Kartlegging og prøvers integreringsansvar før endringen. Ingen andre felt, versjonsnummer eller innleveringspayload er endret. **Ferdig lokal appkandidat: `f2768c89bfdc1f09a6c89c9f8be8138192d98d21`**, som inkluderer datacommit `eedf092e`.
 
-Etter avklaringen: koble til katalog/ferdigark, lærervisning, parser, eksisterende automatiske retter og ordvalg/forklaring i utskrift. Håndter også den eksisterende valgfrie KI-knappen slik at nytt emne aldri faller gjennom til substantivmål. Prøv de faktiske lagrings-, delings- og innleveringsrutene med øvingsdata, og elevark/separat fasit visuelt. Bevar alle eldre emner samt lagrede C1/C2-sett. Det ligger et lokalt utkast til aksepttester; de er ikke kjørt som beståtte appprøver før leserutvidelsen finnes.
+Adjektiv finnes nå som «Riktig form av adjektivet» under Grammatikk. Ferdigark, parser, lagring, delingssnapshot, ordinær automatisk retting, oppgavebasert KI-tilbakemelding og utskrift bruker samme felles kontrakt. Standard er 12, med 10 og 15 som øvrige valg. Eldre emner og C1/C2 beholdes. Ingen oppgaver åpnes før Hent oppgaveark eller Lag med KI.
+
+Den eksisterende valgfrie KI-knappen bruker egne adjektivmål, ikke substantivfallet i tidligere kode. Målene beholder kjønn, tall, bestemthet eller nødvendig sammenligningskontekst og fast fasit/alternativer. Generering og uavhengig gransking får eksplisitt adjektivkontroll. Den faste svarhintkontrollen gjelder også gjentatt adjektivfasit i elevens setning; forklaringen etter retting kan fortsatt nevne svaret. Ingen ny automatisk KI-utløser eller leverandørtilkobling er lagt til.
+
+## Faktiske tester
+
+**59/59 tester bestod** med biblioteksettet som matcher låsefilen: 54 enhets-/renderingstester og fem nye rutetester. Full `tsc --noEmit` og målrettet ESLint bestod. En første typekontroll fant manglende `@breezystack/lamejs` i rotarbeidskopiens eldre biblioteksett. Bare denne arbeidskopiens avhengighetskobling og app ble byttet til det eksisterende, komplette settet i `tmp/probability-generator-20261206/node_modules` (Next 16.4.6, React 19.3.1 og lamejs 1.2.7). Delte biblioteker ble ikke skrevet om. Den fullførte nettleserprøven ble kjørt på riktig sett.
+
+- Alle 15 nye nivå-/antallsvarianter parset og rettet riktig for korrekte, feil og ubesvarte svar. De generelle testene dekker nå alle 90 ferdigarkvarianter. Separat sammenligning av de 75 eldre variantene mot tilstanden før endringen ga identisk innhold og fasit.
+- Elevvisning har nedtrekk uten forklaringer før retting; etter retting vises forklaring per oppgave. Elevark og separat fasit beholder alle oppgavene. Valgfri tilbakemelding bruker korrekt adjektivemne og konkrete svar-/feil-/ubesvart-antall.
+- Rutetesten brukte eget prosjekt `demo-grammar-adjective-routes-20261207` på Firestore-emulator 8360, syntetisk lærer/kontrollærer, blokkert ekstern HTTP og simulerte modellsvar. Alle fem nivåer og alle tre antall ble lagret/gjenåpnet gjennom de faktiske rutene. Fremmed privat lesing ga 404. Genereringsruten valgte adjektivmål og obligatorisk gransker. Gjentatt fasitform ble rettet før gransking, feil forklaring krevde faktisk retting av utkastet, og to negative tegnsettingsgranskinger ga 422 uten utkast eller forbruk. Kun dette rutetestprosjektets syntetiske dokumenter ble ryddet.
+
+## Vanlig lærer- og elevflyt
+
+Ny lokal app på **`http://127.0.0.1:3160/nb/tools/grammar-tests`**, demo-prosjekt `demo-grammar-adjectives-20261207`, Firestore 8360, Auth 9360 og Storage 9460. Firebase-reglene er kopiert uendret til øvingsmiljøet. Nye syntetiske kontoer og et eget øvings-Space brukes; tidligere miljøer og brukerens nettleserfane er ikke navigert eller endret. Første kompilering av innloggings- og mellomsidene tok rundt to minutter per side. Ferdig oppvarmet flyt er beholdt for eierprøven.
+
+Den faktiske nettleserprøven bestod:
+
+- Vanlig lærerinnlogging → tom arbeidsflate med 12 som standard → Grammatikk / Riktig form av adjektivet. Alle fem nivåer åpnet riktig nivåinnhold uten KI-kall.
+- A1 Start / 12 og B2 / 15: direkte Del til Space lagret først privat, delte korrekt snapshot og kunne gjenåpnes som adjektiv i samme editor.
+- Eldre lagrede C1- og C2-sett åpnet med opprinnelig nivå, uten relabellering.
+- Ordinær elevinnlevering med én feil og én ubesvart per ark ga **10/12 (83 %)** og **13/15 (87 %)**. Forklaringene var skjult før innlevering og synlige etter retting; feltene ble låst ved innlevering. Lærerens ordinære innleveringsside viste resultatene.
+- En separat databasekontroll bekreftet samme autoritative retting i både rommets innlevering og `spaceSubmissions`-indeksen, beregnet fra oppgavens eget snapshot og lagrede elevsvar.
+- Uinnlogget privat lesing ga 401, annen lærers lesing ga 404 og deling til annen lærers rom ga 403. Ingen nettleserfeil eller KI-genereringsforespørsler i sluttprøven.
+
+Fire faktiske A4-PDF-er ble laget med appens vanlige utskriftsknapp. Alle seks sider ble rendret og visuelt kontrollert: A1 Start / 12 gir ett elevark og én fasitside; B2 / 15 gir to elevarksider og to fasitsider. Alle oppgaver, alternativer og fasitforklaringer er med, uten klipping eller oppsplitting av enkeltoppgaver. Elevarkene viser ingen fasitforklaringer.
+
+Detaljlogger, PDF-er, skjermbilder, syntetiske kontoer og resultater ligger bare lokalt under `tmp/local`, `tmp/pdfs` og `output/pdf`. Øvingslærerens innlogging er i lokal privat fil `tmp/local/private/teacher-access.txt`, ikke i prosjektfilene. App og emulatorer er beholdt for produkteiers prøve. Ingen faktiske KI-/lydleverandørkall, produksjonskontoer eller reelle elevdata er brukt.
+
+## Videre integrering og reversering
 
 Ved en senere produksjonssetting må returbygget også kunne lese lagrede adjektivsett. Tidligere bygg avviser ukjent fokusverdi selv om feltstruktur og versjon ellers beholdes. Ingen migrering eller produksjonssetting inngår nå.
 
-Regelkilder er uendret: Firestore `e01955a6fb8666e46ba73b929a43f457b85dcbb1` og Storage `21498da82ceb0821f2a66bb8e66fcbb9ee129f1c`. Kun lokal kode og egne øvingssetninger. Den foreløpige dataleveransen kan reverseres ved å reversere bank-/notatcommitten; ingen lagrede adjektivsett finnes ennå.
+Regelkilder er uendret: Firestore `e01955a6fb8666e46ba73b929a43f457b85dcbb1` og Storage `21498da82ceb0821f2a66bb8e66fcbb9ee129f1c`. Ingen endring av identitet, medlemskap, tilgangsmodell eller filregler. Berørte roller/data er de syntetiske lærerne, øvingseleven, private ark, Space-snapshot og ordinære innleveringer i demo-prosjektene. Ingen push eller produksjonssetting er utført.
+
+Neste leveranse er produkteiers lokale prøve og hovedsporets senere avstemming mot nyere master/aktiv app, inkludert nyere felles elevvisning. Ingen faktisk leverandørgenerering er kjørt; de fem simulerte rutetestene bekrefter kontrollflyt, ikke kvaliteten på et nytt virkelig KI-svar. Nivåplasseringen av ferdigarkene bør vurderes av produkteier i vanlig bruk.
+
+Lokal reversering kan stoppe kun denne appens/emulatorenes egne launchere og reversere integrerings-/bankcommittene. Bevar øvingsdata og leserstøtten hvis nye lokale adjektivsett skal åpnes igjen. Før en eventuell godkjent produksjonssetting må hovedsporet sikre en kompatibel returleser som også kjenner `adjective`; et eldre bygg som bare kjenner de fem tidligere emnene vil avvise nye lagrede adjektivsett. Ingen migrering er nødvendig for de eldre emnene.
