@@ -23,6 +23,7 @@ export async function POST(req:Request){
     // Requests from an older editor omit count; preserve their ten-item contract.
     const count=body.count===undefined?10:body.count;
     if(!validGrammarTaskCount(count))return Response.json({error:"Velg 10, 12 eller 15 oppgaver."},{status:400});
+    if(body.focus==="adjective")return Response.json({error:"Lagrede adjektivark kan åpnes og redigeres. Ny KI-generering av adjektivark er midlertidig satt på pause."},{status:503});
     const level=body.level as GrammarLevel,focus=body.focus as GrammarFocus,topic=body.topic.trim();
     if(!process.env.OPENAI_API_KEY)return Response.json({error:"Generatoren er midlertidig utilgjengelig."},{status:503});
     deadline=AbortSignal.timeout(110_000);const signal=AbortSignal.any([req.signal,deadline]),client=new OpenAI({maxRetries:0});

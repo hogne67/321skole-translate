@@ -12,6 +12,7 @@ export const PRACTICE_TOPICS: { id: GrammarFocus; area: PracticeArea; label: str
   { id: "den_det", area: "grammar", label: "Den eller det" },
   { id: "verb", area: "grammar", label: "Riktig form av verbet" },
   { id: "noun", area: "grammar", label: "Riktig form av substantivet" },
+  { id: "adjective", area: "grammar", label: "Riktig form av adjektivet" },
   { id: "mixed_words", area: "grammar", label: "Blandet ordvalg: og/å og den/det" },
 ];
 export type PracticeSelection = { language: "nb"; area: PracticeArea; focus: GrammarFocus; level: GrammarLevel; count: number };
