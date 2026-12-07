@@ -385,12 +385,12 @@ export default function PodcastWorkshopPage() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-8">
-      <Link href={`/${locale}/tools`} className="text-sm font-bold text-slate-600 hover:text-slate-950">
+    <main className="mx-auto w-full max-w-6xl px-2 pb-28 pt-3 sm:px-4 sm:pt-6">
+      <Link href={`/${locale}/tools`} className="inline-flex min-h-11 items-center text-sm font-bold text-slate-600 hover:text-slate-950">
         {t("back")}
       </Link>
 
-      <section className="mt-4 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-6 shadow-sm">
+      <section className="mt-2 rounded-3xl border border-emerald-100 bg-emerald-50/70 p-4 shadow-sm sm:mt-4 sm:p-6">
         <div className="min-w-0">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -401,8 +401,8 @@ export default function PodcastWorkshopPage() {
                 {t("beta")}
               </span>
             </div>
-            <h1 className="mt-3 text-4xl font-black leading-tight text-slate-950">{t("title")}</h1>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">{t("subtitle")}</p>
+            <h1 className="mt-3 break-words text-[clamp(1.25rem,6.5vw,1.5rem)] font-black leading-tight text-slate-950 sm:text-4xl">{t("title")}</h1>
+            <p className="mb-0 mt-3 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base sm:leading-7">{t("subtitle")}</p>
           </div>
         </div>
       </section>
