@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { getMathGeneratorCopy, MATH_GENERATORS } from "@/lib/math/generators";
 
 function TaskSample({ id }: { id: typeof MATH_GENERATORS[number]["id"] }) {
+  if (id === "orderOperations") return <div aria-hidden="true" className="flex h-20 items-center gap-2 text-xl font-bold text-slate-900">4 + 3 × 2 = ?</div>;
   if (id === "functions") return <svg viewBox="0 0 180 80" className="h-20 w-44" aria-hidden="true"><path d="M25 8V65H165" fill="none" stroke="#334155" strokeWidth="2"/><path d="M35 60L140 12" stroke="#0f766e" strokeWidth="3"/><text x="90" y="73" fontSize="15">y = 2x + 1</text></svg>;
   if (id === "angles") return <svg viewBox="0 0 180 80" className="h-20 w-44" aria-hidden="true"><path d="M25 65H150M25 65L85 10" fill="none" stroke="#334155" strokeWidth="3"/><path d="M60 65A35 35 0 0 0 51 41" fill="none" stroke="#0f766e" strokeWidth="2"/><text x="90" y="47" fontSize="20" fill="#0f766e">x = ?</text></svg>;
   if (id === "probability") return <svg viewBox="0 0 180 80" className="h-20 w-44" aria-hidden="true"><rect x="12" y="12" width="56" height="56" rx="8" fill="#ecfdf5" stroke="#0f766e" strokeWidth="2" />{[[27,27],[53,27],[40,40],[27,53],[53,53]].map(([cx,cy]) => <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="4" fill="#334155" />)}<text x="91" y="48" fontSize="22" fill="#0f172a">P = ?</text></svg>;
