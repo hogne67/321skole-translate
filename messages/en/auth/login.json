@@ -92,7 +92,6 @@
     },
     "entry": {
       "pupilCode": "I have a student code",
-      "pupilCodeHint": "Use the room code and personal student code from your teacher. You do not need an email address.",
       "guest": "Explore without an account"
     }
   }

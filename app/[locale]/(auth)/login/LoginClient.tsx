@@ -956,9 +956,6 @@ export default function LoginClient() {
                 <span className="min-w-0 flex-1">{t("entry.pupilCode")}</span>
                 <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
               </Link>
-              <p className="mb-0 mt-1 px-2 text-sm leading-5 text-emerald-900">
-                {t("entry.pupilCodeHint")}
-              </p>
             </div>
 
             <div style={modeRowStyle}>
