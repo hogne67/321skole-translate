@@ -92,7 +92,6 @@
     },
     "entry": {
       "pupilCode": "Tenho um código de aluno",
-      "pupilCodeHint": "Use o código da sala e o código pessoal de aluno fornecidos pelo professor. Não precisa de e-mail.",
       "guest": "Explorar sem conta"
     }
   }

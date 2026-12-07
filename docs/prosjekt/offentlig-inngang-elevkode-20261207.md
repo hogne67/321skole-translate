@@ -6,7 +6,7 @@ Gren: codex/public-entry-pupil-code-20261207. Bare lokal leveranse.
 
 ## Endring
 
-Innloggingssiden har en tydelig «Jeg har elevkode» over kontovalgene, med kort forklaring om romkode og personlig elevkode. Lenken gjenbruker studentEntryLinks(locale).code og den eksisterende /join?method=code. Den oppretter ikke medlemskap eller endrer innmeldingsflyten.
+Innloggingssiden har en tydelig «Jeg har elevkode» over kontovalgene. Forklaringsteksten er fjernet etter produkteiers gjennomgang; bare selve elevkodevalget vises. Lenken gjenbruker studentEntryLinks(locale).code og den eksisterende /join?method=code. Den oppretter ikke medlemskap eller endrer innmeldingsflyten.
 
 «Se deg rundt uten konto» er et sekundært valg. Nye besøkende går til den eksisterende gjesteinngangen for rollen i en kjent next-sti, ellers student. For en eksisterende anonym økt brukes /post-login?from=home, som allerede håndterer gjester og gjenfinning av kodebaserte rom.
 
