@@ -738,12 +738,12 @@ function ProducerTextNewInner() {
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-4 pb-28">
-      <section className="rounded-2xl border border-sky-200 bg-sky-50 p-5 shadow-sm">
+      <section className="rounded-2xl border border-sky-200 bg-sky-50 p-4 shadow-sm sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <div className="text-sm font-black uppercase text-emerald-800">{t("eyebrow")}</div>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <h1 className="text-3xl font-black text-slate-950">{t("title")}</h1>
+              <h1 className="break-words text-2xl font-black text-slate-950 sm:text-3xl">{t("title")}</h1>
               <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-black uppercase text-amber-800">
                 {t("beta")}
               </span>

@@ -1499,31 +1499,17 @@ export default function NewTextPage() {
         width: "100%",
         maxWidth: 1180,
         margin: "0 auto",
-        padding: "8px 12px 60px",
+        padding: "8px clamp(4px, 1vw, 12px) 60px",
         boxSizing: "border-box",
       }}
     >
-      <div className="pageCard" style={{ ...cardStyle, padding: 20 }}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "stretch",
-            gap: 16,
-            flexWrap: "wrap",
-            marginBottom: 10,
-          }}
-        >
-          <div style={{ minWidth: 0, flex: "1 1 520px" }}>
-            <h1 style={{ marginTop: 0, marginBottom: 6, fontSize: 26, fontWeight: 800 }}>
-              {t("title")}
-            </h1>
-            <p style={{ marginTop: 0, marginBottom: 0, opacity: 0.8 }}>{t("subtitle")}</p>
-          </div>
-
-        </div>
-
-
+      <div className="pageCard" style={{ ...cardStyle, padding: "clamp(14px, 3vw, 20px)" }}>
+        <header style={{ minWidth: 0, marginBottom: 18 }}>
+          <h1 style={{ marginTop: 0, marginBottom: 8, fontSize: 26, lineHeight: 1.2, overflowWrap: "anywhere", fontWeight: 800 }}>
+            {t("title")}
+          </h1>
+          <p style={{ margin: 0, lineHeight: 1.5, opacity: 0.8 }}>{t("subtitle")}</p>
+        </header>
         <section
           style={{
             ...cardStyle,

@@ -863,20 +863,18 @@ export default function ProducerLessonEditorPage() {
   };
 
   const heroHeaderStyle: React.CSSProperties = {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "stretch",
-    gap: 16,
-    flexWrap: "wrap",
+    minWidth: 0,
     border: "1px solid #dbeafe",
     borderRadius: 24,
     background: "linear-gradient(135deg, #ffffff 0%, #f8fbff 56%, #eef6ff 100%)",
-    padding: 22,
+    padding: "clamp(16px, 3vw, 22px)",
     boxShadow: "0 18px 45px rgba(15,23,42,0.07)",
   };
 
   const quietBackLinkStyle: React.CSSProperties = {
     display: "inline-flex",
+    alignItems: "center",
+    minHeight: 44,
     width: "fit-content",
     color: "#475569",
     fontSize: 13,
@@ -917,9 +915,9 @@ export default function ProducerLessonEditorPage() {
       <main
         style={{
           paddingTop: 20,
-          paddingRight: 20,
+          paddingRight: "clamp(8px, 2vw, 20px)",
           paddingBottom: 110,
-          paddingLeft: 20,
+          paddingLeft: "clamp(8px, 2vw, 20px)",
         }}
       >
         {t("states.loading")}
@@ -932,9 +930,9 @@ export default function ProducerLessonEditorPage() {
       <main
         style={{
           paddingTop: 20,
-          paddingRight: 20,
+          paddingRight: "clamp(8px, 2vw, 20px)",
           paddingBottom: 110,
-          paddingLeft: 20,
+          paddingLeft: "clamp(8px, 2vw, 20px)",
           maxWidth: 980,
           margin: "0 auto",
         }}
@@ -956,27 +954,22 @@ export default function ProducerLessonEditorPage() {
       <main
         style={{
           paddingTop: 20,
-          paddingRight: 20,
+          paddingRight: "clamp(8px, 2vw, 20px)",
           paddingBottom: 110,
-          paddingLeft: 20,
+          paddingLeft: "clamp(8px, 2vw, 20px)",
           maxWidth: 980,
           margin: "0 auto",
         }}
       >
-        <div style={heroHeaderStyle}>
-          <div style={{ minWidth: 0, flex: "1 1 520px" }}>
-            <Link href={backHref} style={quietBackLinkStyle}>{t("nav.back")}</Link>
-            <h1 style={{ fontSize: 30, lineHeight: 1.08, fontWeight: 950, margin: "12px 0 0", color: "#0f172a" }}>
-              {t("pageTitle")}
-            </h1>
-            <div style={{ fontSize: 14, color: "#475569", lineHeight: 1.5, marginTop: 10, maxWidth: 620 }}>
-              {t("intro.finishLesson")}
-            </div>
+        <header style={heroHeaderStyle}>
+          <Link href={backHref} style={quietBackLinkStyle}>{t("nav.back")}</Link>
+          <h1 style={{ fontSize: "clamp(24px, 4vw, 30px)", lineHeight: 1.2, overflowWrap: "anywhere", fontWeight: 950, margin: "8px 0 0", color: "#0f172a" }}>
+            {t("pageTitle")}
+          </h1>
+          <div style={{ fontSize: 14, color: "#475569", lineHeight: 1.5, marginTop: 10, maxWidth: 620 }}>
+            {t("intro.finishLesson")}
           </div>
-
-        </div>
-
-
+        </header>
         <section
           style={{
             ...sectionStyle,
