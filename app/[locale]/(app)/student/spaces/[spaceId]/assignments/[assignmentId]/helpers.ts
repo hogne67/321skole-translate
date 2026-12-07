@@ -9,6 +9,7 @@ import { sanitizeWordProblemsWorksheet } from "@/lib/math/word-problems/workshee
 import { sanitizeVolumeWorksheet } from "@/lib/math/volume/worksheet";
 import { sanitizePythagorasWorksheet } from "@/lib/math/pythagoras/worksheet";
 import { sanitizeSequencesWorksheet } from "@/lib/math/sequences/worksheet";
+import { sanitizeOrderOperationsWorksheet } from "@/lib/math/order-operations/worksheet";
 import { sanitizeFunctionsWorksheet } from "@/lib/math/functions/worksheet";
 import { sanitizeAnglesWorksheet } from "@/lib/math/angles/worksheet";
 import { sanitizeProbabilityWorksheet } from "@/lib/math/probability/worksheet";
@@ -102,7 +103,7 @@ export function hasSnapshotContent(a: AssignmentDoc | null): boolean {
 
     if (isPodcastWorkshop && !hasPodcastWorkshop) return false;
 
-    return hasText || hasTasks || hasImage || hasMathWorksheet || hasFractionWorksheet || hasArithmeticWorksheet || hasPodcastWorkshop || !!a.measurementWorksheet || !!a.lengthWorksheet || !!sanitizeAlgebraWorksheet(a.mathWorksheet) || !!sanitizePowersWorksheet(a.mathWorksheet) || !!sanitizeFactorizationWorksheet(a.mathWorksheet) || !!sanitizePlaceValueWorksheet(a.mathWorksheet) || !!sanitizeWordProblemsWorksheet(a.mathWorksheet) || !!sanitizeVolumeWorksheet(a.mathWorksheet) || !!sanitizePythagorasWorksheet(a.mathWorksheet) || !!sanitizeSequencesWorksheet(a.mathWorksheet) || !!sanitizeFunctionsWorksheet(a.mathWorksheet) || !!sanitizeAnglesWorksheet(a.mathWorksheet) || !!sanitizeProbabilityWorksheet(a.mathWorksheet) || !!sanitizeScaleWorksheet(a.mathWorksheet) || !!sanitizeCoordinatesWorksheet(a.mathWorksheet) || !!sanitizeStatisticsWorksheet(a.mathWorksheet) || !!sanitizeClockWorksheet(a.mathWorksheet) || !!sanitizeNumberLineWorksheet(a.mathWorksheet) || !!sanitizeComparisonWorksheet(a.mathWorksheet) || !!sanitizePercentageWorksheet(a.mathWorksheet) || !!sanitizeEquationWorksheet(a.mathWorksheet);
+    return hasText || hasTasks || hasImage || hasMathWorksheet || hasFractionWorksheet || hasArithmeticWorksheet || hasPodcastWorkshop || !!a.measurementWorksheet || !!a.lengthWorksheet || !!sanitizeAlgebraWorksheet(a.mathWorksheet) || !!sanitizePowersWorksheet(a.mathWorksheet) || !!sanitizeFactorizationWorksheet(a.mathWorksheet) || !!sanitizePlaceValueWorksheet(a.mathWorksheet) || !!sanitizeWordProblemsWorksheet(a.mathWorksheet) || !!sanitizeVolumeWorksheet(a.mathWorksheet) || !!sanitizePythagorasWorksheet(a.mathWorksheet) || !!sanitizeSequencesWorksheet(a.mathWorksheet) || !!sanitizeOrderOperationsWorksheet(a.mathWorksheet) || !!sanitizeFunctionsWorksheet(a.mathWorksheet) || !!sanitizeAnglesWorksheet(a.mathWorksheet) || !!sanitizeProbabilityWorksheet(a.mathWorksheet) || !!sanitizeScaleWorksheet(a.mathWorksheet) || !!sanitizeCoordinatesWorksheet(a.mathWorksheet) || !!sanitizeStatisticsWorksheet(a.mathWorksheet) || !!sanitizeClockWorksheet(a.mathWorksheet) || !!sanitizeNumberLineWorksheet(a.mathWorksheet) || !!sanitizeComparisonWorksheet(a.mathWorksheet) || !!sanitizePercentageWorksheet(a.mathWorksheet) || !!sanitizeEquationWorksheet(a.mathWorksheet);
 }
 
 export function assignmentToLesson(a: AssignmentDoc): Lesson {

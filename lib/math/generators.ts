@@ -1,4 +1,5 @@
 export const MATH_GENERATORS = [
+  { id: "orderOperations", path: "order-operations" },
   { id: "functions", path: "functions" },
   { id: "angles", path: "angles" },
   { id: "probability", path: "probability" },
@@ -26,6 +27,7 @@ export const MATH_GENERATORS = [
 ] as const;
 
 const nb = {
+  orderOperations: "Regnerekkefølge og parenteser", orderOperationsDescription: "Regn ut uttrykk, plasser parenteser, finn regnetegn og rett feil i utregninger.",
   functions: "Funksjoner og grafer", functionsDescription: "Utforsk funksjonsmaskiner, verditabeller, grafer og regler.",
   angles: "Vinkler og vinkelregning", anglesDescription: "Les av, tegn og klassifiser vinkler, og finn manglende vinkler.",
   probability: "Sannsynlighet og tilfeldighet", probabilityDescription: "Vurder sjanser, beregn sannsynlighet og utforsk tilfeldige forsøk.",
@@ -54,6 +56,7 @@ const nb = {
 };
 type Copy = { [K in keyof typeof nb]: string };
 const en: Copy = {
+  orderOperations: "Order of operations and parentheses", orderOperationsDescription: "Evaluate expressions, place parentheses, find operators and correct errors.",
   functions: "Functions and graphs", functionsDescription: "Explore function machines, value tables, graphs and rules.",
   angles: "Angles and angle calculations", anglesDescription: "Read, draw and classify angles, and find missing angles.",
   probability: "Probability and chance", probabilityDescription: "Describe and compare chances, calculate probabilities and explore random trials.",
@@ -81,6 +84,7 @@ const en: Copy = {
   fractionCalculation: "Fraction arithmetic", fractionCalculationDescription: "Four operations with equal or different denominators.",
 };
 const pt: Copy = {
+  orderOperations: "Ordem das operações e parênteses", orderOperationsDescription: "Calcula expressões, coloca parênteses, escolhe sinais e corrige erros.",
   functions: "Funções e gráficos", functionsDescription: "Explora máquinas de funções, tabelas, gráficos e regras.",
   angles: "Ângulos e cálculo de ângulos", anglesDescription: "Lê, desenha e classifica ângulos e encontra ângulos em falta.",
   probability: "Probabilidade e acaso", probabilityDescription: "Avalia e compara possibilidades, calcula probabilidades e explora experiências aleatórias.",
