@@ -1,6 +1,6 @@
 import type { GrammarFocus } from "./types";
 export type Sentence = readonly [prompt: string, answer: string, explanation: string, ...alternatives: string[]];
-export const PRACTICE_BANK: Record<Exclude<GrammarFocus, "og_aa" | "mixed_words">, Sentence[]> = {
+export const PRACTICE_BANK: Record<Exclude<GrammarFocus, "og_aa" | "mixed_words" | "adjective">, Sentence[]> = {
   den_det: [
     ["Kan du hente ___ blå jakken i gangen?", "den", "Jakken står i hankjønn. Derfor bruker vi den."],
     ["Vi bor i ___ gule huset ved skolen.", "det", "Hus er intetkjønn. Derfor bruker vi det."],

@@ -29,9 +29,9 @@ export function grammarLanguageIssues(tasks:Pick<GrammarTask,"id"|"prompt"|"expl
       if(malformed)issues.push({taskId:task.id,code:"capitalization",reason:`Rett utilsiktet stor bokstav i «${malformed}». Bruk vanlig bokmålsrettskriving.`});
     }
     // Common function words may legitimately recur in og/å and den/det items.
-    // In verb/noun items, copying the exact inflected answer into the context
+    // In verb/noun/adjective items, copying the exact inflected answer into the context
     // gives away the form we are asking the learner to choose.
-    if(task.focus==="verb"||task.focus==="noun"){
+    if(task.focus==="verb"||task.focus==="noun"||task.focus==="adjective"){
       const answer=task.correctAnswer.normalize("NFC").toLocaleLowerCase("nb");
       const context:string[]=task.prompt.normalize("NFC").toLocaleLowerCase("nb").match(/\p{L}+/gu)??[];
       if(context.includes(answer))issues.push({taskId:task.id,code:"answer_revealed",reason:`Fasitformen «${task.correctAnswer}» står allerede i setningen. Skriv en ny sammenheng uten å røpe svaret.`});

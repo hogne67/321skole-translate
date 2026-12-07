@@ -10,7 +10,7 @@ const perfect = (prompt: string, answer: string, infinitive: string, present: st
 const n = (prompt: string, answer: string, other: string, another: string, reason: string): Sentence => [prompt, answer, reason, other, another];
 
 /** Authored level-specific material. A2 remains in the original banks. */
-export const PRACTICE_LEVEL_BANK: Record<"A1Start" | "A1" | "B1" | "B2", Record<Exclude<GrammarFocus, "mixed_words">, Sentence[]>> = {
+export const PRACTICE_LEVEL_BANK: Record<"A1Start" | "A1" | "B1" | "B2", Record<Exclude<GrammarFocus, "mixed_words" | "adjective">, Sentence[]>> = {
   A1Start: {
     og_aa: [
       aa("Jeg liker ___ lese.", "lese"), aa("Vi lærer ___ skrive.", "skrive"),

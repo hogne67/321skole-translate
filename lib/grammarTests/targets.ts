@@ -1,4 +1,6 @@
 import {validGrammarTaskCount,type GrammarFocus,type GrammarLevel,type GrammarTask} from "./types";
+import { ADJECTIVE_BANK } from "./adjectiveBank";
+import { isPracticeLevel } from "./catalog";
 export type GrammarTarget={frame:string;focus:GrammarTask["focus"];options:string[];correctAnswer:string};
 const verbRows=[
   ["har ___","spist","spise","spiser"],["skal ___","lese","leser","leste"],["kan ___","skrive","skriver","skrevet"],
@@ -37,6 +39,7 @@ const denDetRows=[
 /** Curated forms keep accepted variants and different lemmas out of the distractors. The model supplies context. */
 export function grammarTargets(level:GrammarLevel,focus:GrammarFocus,count=10):GrammarTarget[]{
   if(!validGrammarTaskCount(count))throw Error("Ugyldig antall grammatikkoppgaver.");
+  if(focus==="adjective")return ADJECTIVE_BANK[isPracticeLevel(level)?level:"B2"].slice(0,count).map(row=>({frame:row.frame,correctAnswer:row.correctAnswer,options:[row.correctAnswer,...row.alternatives],focus}));
   const advanced=["B2","C1","C2"].includes(level);
   const words=(rows:string[][],kind:"og_aa"|"den_det")=>rows.map(([frame,correctAnswer])=>({frame,correctAnswer,focus:kind,options:kind==="og_aa"?["og","å"]:["den","det"]}));
   if(focus==="mixed_words")return [...words(ogAaRows.slice(0,Math.ceil(count/2)),"og_aa"),...words(denDetRows.slice(0,Math.floor(count/2)),"den_det")];
