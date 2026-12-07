@@ -16,6 +16,9 @@ tmp/
 .vscode/
 coverage/
 out/
+output/
+firebase-debug.log
+firestore-debug.log
 build/
 *.tsbuildinfo
 next-env.d.ts
