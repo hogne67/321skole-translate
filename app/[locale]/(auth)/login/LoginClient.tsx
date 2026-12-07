@@ -28,10 +28,11 @@ import { ensureUserProfile } from "@/lib/userProfile";
 import { useLocale, useTranslations } from "next-intl";
 import { trackSignUp } from "@/lib/analytics";
 import { trackEvent } from "@/lib/trackEvent";
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, KeyRound } from "lucide-react";
 import { requestPasswordReset } from "@/lib/email/passwordResetClient";
 import { passwordResetCopy } from "@/lib/email/passwordResetEmail";
 import { roleFromPathname } from "@/lib/guestRole";
+import { studentEntryLinks } from "@/lib/publicSite/studentEntryLinks";
 
 function toErrorString(err: unknown): string {
   if (!err) return "";
@@ -157,6 +158,9 @@ export default function LoginClient() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const isAnon = !!currentUser?.isAnonymous;
   const isAnonUpgrade = isAnon && mode === "signup";
+  const pupilCodeHref = studentEntryLinks(locale).code;
+  const guestRole = roleFromPathname(sp.get("next")) ?? "student";
+  const guestHref = isAnon ? `/${locale}/post-login?from=home` : `/${locale}/${guestRole}`;
 
   const openPostLogin = useCallback(() => {
     if (postLoginStarted.current) return;
@@ -943,6 +947,20 @@ export default function LoginClient() {
               </p>
             </div>
 
+            <div className="mb-4 rounded-2xl border border-solid border-emerald-200 bg-emerald-50 p-3">
+              <Link
+                href={pupilCodeHref}
+                className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-2 text-base font-extrabold text-emerald-950 no-underline hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              >
+                <KeyRound size={22} className="shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1">{t("entry.pupilCode")}</span>
+                <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
+              </Link>
+              <p className="mb-0 mt-1 px-2 text-sm leading-5 text-emerald-900">
+                {t("entry.pupilCodeHint")}
+              </p>
+            </div>
+
             <div style={modeRowStyle}>
               <button
                 type="button"
@@ -1243,6 +1261,15 @@ export default function LoginClient() {
                   </button>
                 </>
               )}
+            </div>
+
+            <div className="mt-4 text-center">
+              <Link
+                href={guestHref}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 underline underline-offset-4 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              >
+                {t("entry.guest")}
+              </Link>
             </div>
 
             <div style={legalTextStyle}>

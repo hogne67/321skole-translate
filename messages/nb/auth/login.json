@@ -89,6 +89,11 @@
       "salesTerms": "salgsvilkår",
       "contact": "Kontakt",
       "close": "Lukk"
+    },
+    "entry": {
+      "pupilCode": "Jeg har elevkode",
+      "pupilCodeHint": "Bruk romkoden og den personlige elevkoden fra læreren. Du trenger ikke e-post.",
+      "guest": "Se deg rundt uten konto"
     }
   }
 }

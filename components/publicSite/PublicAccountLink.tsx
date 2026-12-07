@@ -11,7 +11,7 @@ export function PublicAccountLink() {
   const t = useTranslations("publicSite");
   const [signedIn, setSignedIn] = useState(false);
 
-  useEffect(() => onAuthStateChanged(auth, user => setSignedIn(Boolean(user && !user.isAnonymous))), []);
+  useEffect(() => onAuthStateChanged(auth, user => setSignedIn(Boolean(user))), []);
 
   return (
     <Link
