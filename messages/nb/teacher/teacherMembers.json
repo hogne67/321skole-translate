@@ -1,8 +1,8 @@
 {
   "teacherMembers": {
     "accountInvite": {
-      "transferTitle": "Knytt elevkonto",
-      "transferHelp": "Inviter e-postadressen eleven bruker på kontoen. Invitasjonen er gyldig i 14 dager. Når eleven blir med med konto, følger kladder og innleveringer i dette rommet med. Da opphører kodetilgangen til rommet.",
+      "transferTitle": "Knytt sammen epostkonto og elevkode",
+      "transferHelp": "Inviter e-postadressen eleven bruker på kontoen. Invitasjonen er gyldig i 14 dager. Når eleven blir med med konto, følger kladder og innleveringer i dette rommet med. Da fjernes elevkoden for bruk i dette rommet.",
       "transferSave": "Registrer kontokobling",
       "transferSaved": "Kontoinvitasjonen er registrert.",
       "transferLabel": "Kontokobling",

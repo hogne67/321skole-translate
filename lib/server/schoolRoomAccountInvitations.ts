@@ -56,6 +56,14 @@ function currentPendingInvitation(invite: FirebaseFirestore.DocumentSnapshot) {
     || (expiresAt instanceof Timestamp && expiresAt.toMillis() > Date.now()));
 }
 
+async function readPendingInvitation(
+  { db, tx, spaceId }: Pick<InvitationContext, "db" | "tx" | "spaceId">, schoolId: string | null, email: string,
+) {
+  if (!email) return;
+  const invite = await tx.get(invitationCollection(db, spaceId).doc(invitationIdForEmail(email)));
+  if (currentPendingInvitation(invite) && invite.get("schoolId") === schoolId && invite.get("email") === email) return invite;
+}
+
 function roomInvitationSchoolId(room: DocumentData | undefined): string | null | undefined {
   if (!room || !availableSchoolRoom(room)) return undefined;
   if (room.schoolId == null) return room.kind !== "family" && room.kind !== "parent_group" ? null : undefined;
@@ -339,16 +347,28 @@ export async function decideRoomAccountRequest(
       || pupil.authRevokedBefore >= requestedAt.seconds))) {
     throw new SchoolRoomInvitationError("request_unavailable", 409);
   }
+  const provider = request.get("provider");
   if (schoolId) {
     const school = (await tx.get(db.doc(`schools/${schoolId}`))).data();
-    if (!schoolPupilProviderAllowed(school, request.get("provider"))) {
+    if (!schoolPupilProviderAllowed(school, provider)) {
       throw new SchoolRoomInvitationError("school_pupil_provider_disabled", 403);
     }
   }
   const account = await auth.getUser(uid);
-  if (account.disabled || !account.emailVerified || !invitationEmail(account.email)
+  const email = invitationEmail(account.email);
+  const schoolFeideRequest = Boolean(schoolId) && provider === "oidc.feide";
+  const identityStillValid = schoolFeideRequest
+    ? account.providerData.some(profile => profile.providerId === "oidc.feide")
+    : account.emailVerified && Boolean(email);
+  if (account.disabled || !identityStillValid
     || (account.tokensValidAfterTime && Date.parse(account.tokensValidAfterTime) > requestedAt.toMillis())) {
     throw new SchoolRoomInvitationError("request_unavailable", 409);
+  }
+  if (schoolFeideRequest) {
+    const invite = await readPendingInvitation(context, schoolId, email);
+    if (invite?.get("sourceMemberId") !== undefined) {
+      throw new SchoolRoomInvitationError("request_unavailable", 409);
+    }
   }
   const admitted = await admitRoomAccount(context, actor.uid, ownerProfile ?? {}, schoolId, uid,
     pupilDisplayName(pupil, request.get("displayName")));
@@ -367,28 +387,38 @@ export async function joinSchoolRoomWithAccount(
   const schoolId = roomInvitationSchoolId(room);
   const owner = getSpaceOwnerUid(room);
   if (schoolId === undefined || !owner) return { error: "room_unavailable" } as const;
+  const provider = actor.firebase?.sign_in_provider;
+  if (!email && (!schoolId || provider !== "oidc.feide" || (!requestAccess && !statusOnly))) {
+    return { error: "account_email_unverified" } as const;
+  }
   if (schoolId) {
     const school = (await tx.get(db.doc("schools/" + schoolId))).data();
     if (school?.status !== "active") return { error: "room_unavailable" } as const;
-    if (!schoolPupilProviderAllowed(school, actor.firebase?.sign_in_provider)) {
+    if (!schoolPupilProviderAllowed(school, provider)) {
       return { error: "school_pupil_provider_disabled", pupilAccountProviders: parsePupilAccountProviders(school.pupilAccountProviders) } as const;
     }
   }
   const { uid } = actor;
   const membership = db.doc("spaceMembers/" + spaceId + "_" + uid);
-  const invitation = invitationCollection(db, spaceId).doc(invitationIdForEmail(email));
   const requestRef = accountRequests(db, spaceId).doc(uid);
-  const [profileSnap, member, invite, request] = await tx.getAll(db.doc("users/" + uid), membership, invitation, requestRef);
+  const roomClosed = isSpaceRoomClosed(room);
+  const [[profileSnap, member, request], invitation] = await Promise.all([
+    tx.getAll(db.doc("users/" + uid), membership, requestRef),
+    readPendingInvitation({ db, tx, spaceId }, schoolId, email || invitationEmail(actor.email)),
+  ]);
   const profile = profileSnap.data();
   assertActiveProfile(profile, actor);
   const profileError = roomPupilProfileError(profile, uid, owner, schoolId);
   if (profileError) return { error: profileError } as const;
   const result = { ok: true as const, spaceId, title: joinText(room.title), preview: false };
-  const roomClosed = isSpaceRoomClosed(room);
-  const pending = !roomClosed && !statusOnly && currentPendingInvitation(invite) && invite.get("schoolId") === schoolId && invite.get("email") === email;
-  if (pending && invite.get("sourceMemberId") !== undefined) {
+  // Only a verified email can redeem an invitation. Keep an existing transfer on that path.
+  if (!email && invitation?.get("sourceMemberId") !== undefined) {
+    return { error: "account_email_unverified" } as const;
+  }
+  const pending = email && !roomClosed && !statusOnly ? invitation : undefined;
+  if (pending && pending.get("sourceMemberId") !== undefined) {
     if (!schoolId) return { error: "account_transfer_unavailable" } as const;
-    const transferred = await completeAccountTransfer({ db, tx, spaceId, room, actor, email }, schoolId, owner, invite, member);
+    const transferred = await completeAccountTransfer({ db, tx, spaceId, room, actor, email }, schoolId, owner, pending, member);
     if ("error" in transferred) return transferred;
     if (request.exists) closeAccountRequest(tx, requestRef, "approved", request.data());
     return result;
@@ -406,7 +436,7 @@ export async function joinSchoolRoomWithAccount(
     if (schoolId && pupilMembershipRequiresCode(prior) && !await schoolAllowsPupilCode(db, schoolId, tx)) {
       return { error: "school_pupil_code_disabled" } as const;
     }
-    if (pending) tx.update(invitation, accepted);
+    if (pending) tx.update(pending.ref, accepted);
     return result;
   }
   if (roomClosed) return { error: "room_closed" } as const;
@@ -425,7 +455,7 @@ export async function joinSchoolRoomWithAccount(
   const [ownerProfile, ownerMembership] = await tx.getAll(db.doc("users/" + owner), db.doc("spaceMembers/" + spaceId + "_" + owner));
   const ownerData = ownerProfile.data();
   if (!isGloballyEnabled(ownerData) || !hasSpaceOwnerAccess(room, owner, ownerMembership.data())
-    || (schoolId ? (pending && invite.get("invitedByUid") !== owner) || !await canManageSchoolInvitation(db, tx, schoolId, owner, ownerData)
+    || (schoolId ? (pending && pending.get("invitedByUid") !== owner) || !await canManageSchoolInvitation(db, tx, schoolId, owner, ownerData)
       : ownerData?.role !== "teacher")) {
     return { error: "room_unavailable" } as const;
   }
@@ -434,12 +464,12 @@ export async function joinSchoolRoomWithAccount(
     // Reconfirm the same request when the pupil resubmits with an allowed sign-in method.
     const round = pendingRequestRound(request.data(), { newRound });
     tx.set(requestRef, { ...round, status: "pending", displayName,
-      provider: actor.firebase?.sign_in_provider ?? "unknown", verifiedAt: FieldValue.serverTimestamp() });
+      provider: provider ?? "unknown", verifiedAt: FieldValue.serverTimestamp() });
     return waiting;
   }
   const admitted = await admitRoomAccount({ db, tx, spaceId }, owner, ownerData ?? {}, schoolId, uid, displayName);
   if (!admitted) return { error: "account_capacity_reached" } as const;
-  tx.update(invitation, accepted);
+  tx.update(pending.ref, accepted);
   if (request.exists) closeAccountRequest(tx, requestRef, "approved", request.data());
   return result;
 }
