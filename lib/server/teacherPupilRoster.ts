@@ -11,7 +11,7 @@ import { getSpaceOwnerUid, hasSpaceOwnerAccess } from "@/lib/security/spaceOwner
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { documentId } from "@/lib/server/schoolSpacePupilCode";
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
-import { readSchoolPupilRoster, rotateSchoolPupilCode, SchoolPupilError, writeSchoolPupil } from "@/lib/server/schoolSpacePupilRoster";
+import { readRoomPupilPrintCodes, readSchoolPupilRoster, rotateSchoolPupilCode, SchoolPupilError, writeSchoolPupil } from "@/lib/server/schoolSpacePupilRoster";
 import { availableTeacherRosterSlot, readTeacherRosterMembers, readTeacherRosterRooms, teacherRosterLimit } from "./teacherPupilCapacity";
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
@@ -64,6 +64,13 @@ function handleError(error: unknown) {
   if (error instanceof RosterError || error instanceof SchoolPupilError) return json({ error: error.message }, error.status);
   console.error("Teacher pupil roster request failed", error);
   return json({ error: "Could not update pupil roster." }, 500);
+}
+
+export async function getTeacherPupilPrintCodes(req: Request, ctx: Context) {
+  try {
+    const room = await authenticateRoom(req, ctx);
+    return json(await readRoomPupilPrintCodes(room));
+  } catch (error) { return handleError(error); }
 }
 
 export async function getTeacherPupilRoster(req: Request, ctx: Context) {
