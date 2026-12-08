@@ -1,8 +1,8 @@
 {
   "teacherMembers": {
     "accountInvite": {
-      "transferTitle": "Link student account",
-      "transferHelp": "Invite the email address the student uses for their account. The invitation is valid for 14 days. When they join with their account, their drafts and submissions in this room become available and student-code access to the room ends.",
+      "transferTitle": "Link email account and student code",
+      "transferHelp": "Invite the email address the student uses for their account. The invitation is valid for 14 days. When they join with their account, their drafts and submissions in this room become available. The student code is then removed for this room.",
       "transferSave": "Register account link",
       "transferSaved": "The account invitation is ready.",
       "transferLabel": "Account link",
