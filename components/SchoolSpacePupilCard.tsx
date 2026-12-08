@@ -211,7 +211,10 @@ export default function SchoolSpacePupilCard({
   if (!registered) return (
     <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
       <summary className="cursor-pointer text-sm font-semibold">{t("convert")}</summary>
-      <div className="mt-3">{form}{alert}</div>
+      <div className="mt-3">
+        <p className="mb-3 mt-0 text-sm text-slate-600">{t("convertHelp")}</p>
+        {form}{alert}
+      </div>
     </details>
   );
   return (
