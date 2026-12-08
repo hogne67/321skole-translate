@@ -1,11 +1,11 @@
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { schoolAllowsPupilCode } from "@/lib/security/schoolPupilAccess.server";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
-import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
+import { isAccountSpacePupil, isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import "server-only";
 
 import { FieldValue } from "firebase-admin/firestore";
-import type { Firestore } from "firebase-admin/firestore";
+import type { Firestore, Transaction } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
@@ -102,19 +102,17 @@ async function generateUniqueStudentCode(db: Firestore, spaceId: string): Promis
 }
 
 async function getActiveStudentDocsForParticipant(
+  tx: Transaction,
   db: Firestore,
   spaceId: string,
   participantId: string
 ) {
-  const snap = await db
-    .collection("spaceMembers")
-    .where("spaceId", "==", spaceId)
-    .get();
+  const snap = await tx.get(db.collection("spaceMembers").where("spaceId", "==", spaceId));
 
   return snap.docs.filter((docSnap) => {
     const data = (docSnap.data() ?? {}) as Record<string, unknown>;
     return (
-      safeString(data.participantId) === participantId &&
+      (safeString(data.participantId) || safeString(data.uid) || safeString(data.userId) || docSnap.id) === participantId &&
       safeString(data.role) === "student" &&
       isActiveSpaceMember(data)
     );
@@ -156,40 +154,44 @@ export async function POST(req: Request, ctx: RouteContext) {
     if (safeString(member.spaceId) !== spaceId) return json({ error: "Member is not in this space" }, 400);
     if (safeString(member.role) !== "student") return json({ error: "Only student members can have student codes" }, 400);
 
+    if (isAccountSpacePupil(member)) return json({ error: "school_pupil_account_required" }, 409);
     if (member.schoolPupilId) return json({ error: "Use the school pupil card" }, 409);
     const existingCode = safeString(member.studentCode);
-    const nextCode = !regenerate && existingCode ? existingCode : await generateUniqueStudentCode(db, spaceId);
-    const memberUid = safeString(member.uid) || safeString(member.userId);
-    const participantId = safeString(member.participantId) || memberUid || memberId;
-    const activeParticipantDocs = await getActiveStudentDocsForParticipant(db, spaceId, participantId);
-    const targetDocs = activeParticipantDocs.length ? activeParticipantDocs : [memberSnap];
+    const candidateCode = !regenerate && existingCode ? existingCode : await generateUniqueStudentCode(db, spaceId);
 
-    const rotated = await db.runTransaction(async (tx) => {
+    const result = await db.runTransaction(async (tx) => {
       const space = await tx.get(db.collection("spaces").doc(spaceId));
       if (isSpaceRoomArchived(space.data())) return "archived";
       if (!(await schoolAllowsPupilCode(db, space.get("schoolId"), tx))) return "disabled";
-      if ((await tx.get(memberRef)).get("schoolPupilId")) return false;
-      for (const targetDoc of targetDocs) {
-        tx.set(targetDoc.ref, {
-        participantId,
-        studentCode: nextCode,
-        studentCodeKey: studentCodeKey(spaceId, nextCode),
-        studentCodeUpdatedAt: FieldValue.serverTimestamp(),
-        studentCodeUpdatedByUid: uid,
-        updatedAt: FieldValue.serverTimestamp(),
+      const current = (await tx.get(memberRef)).data();
+      if (!current || current.spaceId !== spaceId || current.role !== "student") return "missing";
+      if (isAccountSpacePupil(current)) return "account";
+      if (current.schoolPupilId) return "school_card";
+
+      const participantId = safeString(current.participantId) || safeString(current.uid) || safeString(current.userId) || memberId;
+      const activeRows = await getActiveStudentDocsForParticipant(tx, db, spaceId, participantId);
+      if (activeRows.some(row => isAccountSpacePupil(row.data()))) return "account";
+      const targets = activeRows.length ? activeRows.map(row => row.ref) : [memberRef];
+      const nextCode = (!regenerate && safeString(current.studentCode)) || candidateCode;
+      for (const target of targets) {
+        tx.set(target, {
+          participantId,
+          studentCode: nextCode,
+          studentCodeKey: studentCodeKey(spaceId, nextCode),
+          studentCodeUpdatedAt: FieldValue.serverTimestamp(),
+          studentCodeUpdatedByUid: uid,
+          updatedAt: FieldValue.serverTimestamp(),
         }, { merge: true });
       }
-      return true;
+      return { participantId, studentCode: nextCode };
     });
-    if (rotated === "archived") return json({ error: "room_archived" }, 409);
-    if (rotated === "disabled") return json({ error: "school_pupil_code_disabled" }, 403);
-    if (!rotated) return json({ error: "Use the school pupil card" }, 409);
+    if (result === "archived") return json({ error: "room_archived" }, 409);
+    if (result === "disabled") return json({ error: "school_pupil_code_disabled" }, 403);
+    if (result === "missing") return json({ error: "Member not found" }, 404);
+    if (result === "account") return json({ error: "school_pupil_account_required" }, 409);
+    if (result === "school_card") return json({ error: "Use the school pupil card" }, 409);
 
-    return json({
-      ok: true,
-      studentCode: nextCode,
-      participantId,
-    });
+    return json({ ok: true, ...result });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Could not update student code.";
     return json({ error: message }, (accountErrorStatus(error) ?? 500));

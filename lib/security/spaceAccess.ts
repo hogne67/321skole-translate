@@ -11,6 +11,13 @@ export function isActiveSpaceMember(data: Record<string, unknown> | null | undef
     && (!("archived" in data) || data.archived === false);
 }
 
+export function isAccountSpacePupil(data: Record<string, unknown> | null | undefined): boolean {
+  if (data?.role !== "student") return false;
+  if (typeof data.schoolPupilAccountUid === "string" && data.schoolPupilAccountUid.trim()) return true;
+  if (data.isAnon === true || data.schoolPupilId || data.schoolPupilRegistration === true) return false;
+  return data.isAnon === false || [data.uid, data.userId].some(uid => typeof uid === "string" && uid.trim());
+}
+
 export function pupilMembershipRequiresCode(data: Record<string, unknown> | null | undefined): boolean {
   return data?.role === "student" && (
     data.schoolPupilCodeAccess === true || data.isAnon === true || data.linkedByStudentCode === true

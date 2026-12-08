@@ -153,6 +153,7 @@
       "added": "{name} tem acesso à sala."
     },
     "access": {
+      "verifiedEmail": "E-mail verificado",
       "inactive": "Sem acesso ativo à sala",
       "codeDisabled": "O acesso por código de aluno está desativado",
       "schoolStaff": "Requer vínculo ativo com a escola",

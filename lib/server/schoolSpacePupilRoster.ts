@@ -3,7 +3,7 @@ import { assertRequestMutationsOpen, assertRequestRound, closeRequestRound, type
 
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
 import { FieldValue, Timestamp, type Firestore, type Transaction } from "firebase-admin/firestore";
-import { isActiveSpaceCoTeacher, isActiveSpaceMember, isSchoolSpace } from "@/lib/security/spaceAccess";
+import { isAccountSpacePupil, isActiveSpaceCoTeacher, isActiveSpaceMember, isSchoolSpace } from "@/lib/security/spaceAccess";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { getSpaceJoinCode, normalizeSpaceCode } from "@/lib/spaceCode";
 import { validSubmissionPart } from "@/lib/security/studentSubmissionPolicy";
@@ -358,6 +358,9 @@ export async function rotateSchoolPupilCode(a: RoomActor, targetMemberId: unknow
     if (registration.get("schoolPupilAccountUid")) throw new SchoolPupilError("school_pupil_account_required", 403);
     const memberships = await tx.get(a.db.collection("spaceMembers").where("schoolPupilId", "==", pupil.id)
       .where("schoolPupilSchoolId", "==", schoolId));
+    if (memberships.docs.some(row => row.get("spaceId") === a.spaceId && isActiveSpaceMember(row.data()) && isAccountSpacePupil(row.data()))) {
+      throw new SchoolPupilError("school_pupil_account_required", 403);
+    }
     const hashedCode = joinText(pupil.get("codeHash"));
     const code = await freshCode(tx, school, pupil.id);
     const updatedAt = FieldValue.serverTimestamp();
@@ -450,6 +453,8 @@ export async function writeSchoolPupil(
       return { pupil: names };
     }
 
+    if (target && isAccountSpacePupil(target.data())) throw new SchoolPupilError("school_pupil_account_required", 409);
+
     if (target?.get("schoolPupilId") && target.get("schoolPupilId") !== sourceId) {
       throw new SchoolPupilError("pupil_already_linked", 409);
     }
@@ -474,6 +479,9 @@ export async function writeSchoolPupil(
       : pupilNames(body.fullName ?? body.displayName, body.fullName === undefined ? undefined : body.displayName);
     const participantId = target ? roomParticipant(target) : joinText(registration.get("participantId")) || "participant_" + randomUUID();
     const legacy = target ? await tx.get(a.db.collection("spaceMembers").where("spaceId", "==", a.spaceId)) : null;
+    if (legacy?.docs.some(row => roomParticipant(row) === participantId && isActiveSpaceMember(row.data()) && isAccountSpacePupil(row.data()))) {
+      throw new SchoolPupilError("school_pupil_account_required", 409);
+    }
     const code = pupil ? null : await freshCode(tx, school, pupilRef.id);
     const updatedAt = FieldValue.serverTimestamp();
     if (quotaLock) tx.set(quotaLock, { updatedAt });

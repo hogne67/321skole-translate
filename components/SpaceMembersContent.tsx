@@ -1,7 +1,8 @@
 "use client";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
-import { isActiveSpaceCoTeacher, isActiveSpaceMember } from "@/lib/security/spaceAccess";
+import { isAccountSpacePupil, isActiveSpaceCoTeacher, isActiveSpaceMember } from "@/lib/security/spaceAccess";
 
+import type { User } from "firebase/auth";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, KeyRound, Plus, Printer, UserRoundPlus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -48,6 +49,7 @@ type MemberRow = {
   id: string;
   data: MemberData;
   deviceCount?: number;
+  accountMemberId?: string;
 };
 
 const emptyMemberRows: MemberRow[] = [];
@@ -132,6 +134,7 @@ function mergeMemberRows(rows: MemberRow[]): MemberRow[] {
 
   return Array.from(groups.values()).map((group) => {
     const primary = group.reduce(preferMemberRow);
+    const account = group.find(row => isActiveSpaceMember(row.data) && isAccountSpacePupil(row.data));
     const earliestCreated = group
       .map((row) => asDate(row.data.createdAt))
       .filter((date): date is Date => !!date)
@@ -139,6 +142,7 @@ function mergeMemberRows(rows: MemberRow[]): MemberRow[] {
 
     return {
       ...primary,
+      accountMemberId: account?.id,
       deviceCount: new Set(group.map(row => row.data.uid).filter(Boolean)).size,
       data: {
         ...primary.data,
@@ -170,6 +174,34 @@ function withLocale(locale: string, href: string): string {
 
   if (href === "/") return `/${locale}`;
   return `/${locale}${href}`;
+}
+
+function VerifiedPupilEmail({ user, spaceId, memberId }: { user: User; spaceId: string; memberId: string }) {
+  const t = useTranslations("teacherMembers.access");
+  const [email, setEmail] = useState<string>();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadEmail() {
+      const token = await user.getIdToken();
+      if (controller.signal.aborted) return;
+      const path = "/api/teacher/spaces/" + encodeURIComponent(spaceId) + "/members/" + encodeURIComponent(memberId) + "/account-email";
+      const response = await fetch(path, {
+        headers: { Authorization: "Bearer " + token }, cache: "no-store", signal: controller.signal,
+      });
+      if (!response.ok) return;
+      const result = await response.json() as { email?: unknown };
+      if (!controller.signal.aborted && typeof result.email === "string" && result.email) setEmail(result.email);
+    }
+    void loadEmail().catch(() => {});
+    return () => controller.abort();
+  }, [user, spaceId, memberId]);
+
+  if (!email) return null;
+  return <dl className="m-0 min-w-0 rounded-lg bg-slate-50 p-3">
+    <dt className="text-xs font-semibold text-slate-600">{t("verifiedEmail")}</dt>
+    <dd className="mb-0 ml-0 mt-1 break-all text-sm text-slate-950">{email}</dd>
+  </dl>;
 }
 
 export type MemberView = "members" | "add" | "admissions";
@@ -223,11 +255,14 @@ export default function SpaceMembersContent({
   const rows = roomMembers && roomMembers.spaceId === spaceId && roomMembers.uid === user?.uid
     ? roomMembers.rows
     : emptyMemberRows;
-  const canRecoverSchoolCode = Boolean(schoolId && user?.uid && profile?.role === "teacher"
+  const activeCoTeacher = Boolean(user && rows.some(({ id, data }) => id === `${spaceId}_${user.uid}`
+    && data.spaceId === spaceId && data.uid === user.uid && isActiveSpaceCoTeacher(data)));
+  const activeSchoolTeacher = Boolean(schoolId && profile?.role === "teacher"
     && profile.schoolId === schoolId && profile.schoolStatus === "active"
-    && (profile.schoolRole === "school_teacher" || profile.schoolRole === "school_admin")
-    && rows.some(({ id, data }) => id === `${spaceId}_${user.uid}` && data.spaceId === spaceId && data.uid === user.uid
-      && isActiveSpaceCoTeacher(data)));
+    && (profile.schoolRole === "school_teacher" || profile.schoolRole === "school_admin"));
+  const canRecoverSchoolCode = activeSchoolTeacher && activeCoTeacher;
+  const canViewAccountEmail = Boolean(user && profile?.role === "teacher" && currentRoom
+    && (!schoolRoom || activeSchoolTeacher) && (currentRoom.ownerId === user.uid || activeCoTeacher));
   const [codeRequests, setCodeRequests] = useState<{
     spaceId: string; uid: string; status: SpaceAccessRequestStatus; rows: SpaceAccessRequest[];
   } | null>(null);
@@ -857,12 +892,13 @@ export default function SpaceMembersContent({
               const roleLabel = t.has(`roles.${role}`) ? t(`roles.${role}`) : role;
               const joined = fmt(asDate(r.data.createdAt));
               const accountLinked = r.data.schoolPupilRegistration === true && Boolean(safeString(r.data.schoolPupilAccountUid));
-              const isAnon = !accountLinked && Boolean(r.data.isAnon);
+              const isAnon = !r.accountMemberId && Boolean(r.data.isAnon);
               const uid = String(r.data.userId ?? r.data.uid ?? t("common.dash"));
               const studentCode = String(r.data.studentCode ?? t("common.dash"));
               const isStudent = role === "student";
               const schoolPupil = Boolean(r.data.schoolPupilId);
-              const usesPupilCode = isAnon || (schoolPupil && !accountLinked);
+              const hasPupilAccount = Boolean(r.accountMemberId);
+              const usesPupilCode = !hasPupilAccount && (isAnon || schoolPupil);
               const substituteExpiry = role === "substitute" ? asDate(r.data.substituteExpiresAt) : null;
               const accessLabel = substituteExpiry ? t("access.substituteUntil", { date: fmt(substituteExpiry) })
                 : !isActiveSpaceMember(r.data) ? t("access.inactive")
@@ -934,7 +970,12 @@ export default function SpaceMembersContent({
 
                   {isOpen ? (
                     <div id={detailsId} className="grid gap-4 border-0 border-t border-solid border-sky-200 px-4 py-4">
-                      {!roomArchived && pupilCodesAllowed && isStudent && !schoolPupil ? (
+                      {user && canViewAccountEmail && r.accountMemberId ? (
+                        <VerifiedPupilEmail key={JSON.stringify([user.uid, spaceId, r.accountMemberId, r.data.schoolPupilAccountUid])}
+                          user={user} spaceId={spaceId} memberId={r.accountMemberId} />
+                      ) : null}
+                      {!roomArchived && pupilCodesAllowed && isStudent && !schoolPupil
+                        && (!hasPupilAccount || studentCode !== t("common.dash")) ? (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-slate-50 p-3">
                           <dl className="m-0">
                             <dt className="text-xs font-semibold text-slate-600">{t("table.studentCode")}</dt>
@@ -953,7 +994,8 @@ export default function SpaceMembersContent({
                         </div>
                       ) : null}
 
-                      {!roomArchived && isStudent && schoolRoom && user && (pupilCodesAllowed || schoolPupil) && (canManageStaff || (pupilCodesAllowed && canRecoverSchoolCode && schoolPupil
+                      {!roomArchived && isStudent && schoolRoom && user && (!hasPupilAccount || schoolPupil)
+                        && (pupilCodesAllowed || schoolPupil) && (canManageStaff || (pupilCodesAllowed && canRecoverSchoolCode && schoolPupil
                         && r.data.schoolPupilRegistration === true && isActiveSpaceMember(r.data))) ? (
                         <SchoolSpacePupilCard
                           key={JSON.stringify([user.uid, r.id, r.data.schoolPupilId, canManageStaff])}
@@ -961,8 +1003,8 @@ export default function SpaceMembersContent({
                           memberId={r.id} registered={schoolPupil} viewerUid={user.uid}
                           onCodeIssued={showIssuedCode} onCodeShown={() => setIssuedCode(null)}
                           recoveryOnly={!canManageStaff}
-                          pupilCodesAllowed={pupilCodesAllowed}
-                          accountLinkUser={!roomClosed && canInviteAccount && r.data.schoolPupilRegistration === true && isActiveSpaceMember(r.data) ? user : undefined}
+                          pupilCodesAllowed={pupilCodesAllowed && !hasPupilAccount}
+                          accountLinkUser={!hasPupilAccount && !roomClosed && canInviteAccount && r.data.schoolPupilRegistration === true && isActiveSpaceMember(r.data) ? user : undefined}
                           accountLinked={accountLinked}
                         />
                       ) : null}
@@ -975,7 +1017,7 @@ export default function SpaceMembersContent({
                                 {t("actions.editName")}
                               </button>
                             ) : null}
-                            {!roomArchived && pupilCodesAllowed && !schoolPupil ? <button
+                            {!roomArchived && pupilCodesAllowed && !schoolPupil && !hasPupilAccount ? <button
                               type="button"
                               onClick={() => void updateStudentCode(r.id, studentCode === t("common.dash") ? "ensure" : "regenerate")}
                               disabled={studentCodeBusyId === r.id || removingMemberId === r.id}
@@ -996,7 +1038,7 @@ export default function SpaceMembersContent({
                               {removingMemberId === r.id ? t("removeStudent.actions.removing") : t("removeStudent.actions.remove")}
                             </button>
                           </div>
-                          {!roomArchived && pupilCodesAllowed && !schoolPupil ? <TeacherPupilPicker spaceId={spaceId} schoolRoom={schoolRoom} targetMemberId={r.id} targetName={name} /> : null}
+                          {!roomArchived && pupilCodesAllowed && !schoolPupil && !hasPupilAccount ? <TeacherPupilPicker spaceId={spaceId} schoolRoom={schoolRoom} targetMemberId={r.id} targetName={name} /> : null}
                         </>
                       ) : null}
 

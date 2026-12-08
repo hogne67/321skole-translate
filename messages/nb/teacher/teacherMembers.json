@@ -153,6 +153,7 @@
       "added": "{name} har fått tilgang til rommet."
     },
     "access": {
+      "verifiedEmail": "Bekreftet e-post",
       "inactive": "Ingen aktiv romtilgang",
       "codeDisabled": "Elevkode er slått av",
       "schoolStaff": "Krever aktiv skoletilknytning",

@@ -153,6 +153,7 @@
       "added": "{name} has access to the room."
     },
     "access": {
+      "verifiedEmail": "Verified email",
       "inactive": "No active room access",
       "codeDisabled": "Pupil code access is disabled",
       "schoolStaff": "Requires an active school assignment",
