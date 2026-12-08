@@ -25,7 +25,8 @@ import type { SpaceDoc } from "@/lib/spacesClient";
 import { isSpaceTeachingMember } from "@/lib/security/spaceAccess";
 import SpaceAdministration from "@/components/SpaceAdministration";
 import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
-import { activeTeacherSchoolId, teacherSpaceArea } from "@/lib/teacherSpaceArea";
+import { activeTeacherSchoolId, canReviewRoomAccountRequests, supportsRoomAccountRequests, teacherSpaceArea } from "@/lib/teacherSpaceArea";
+import { useTeacherSpaceSchoolLookup } from "@/lib/useTeacherSpaceSchool";
 import { isPodcastWorkshopType } from "@/lib/podcastWorkshop";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -203,6 +204,16 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
 
   const [room, setRoom] = useState<{ space: SpaceDocSafe | null; error?: "notMember" | "verifyFailed" } | null>(null);
   const space = room?.space ?? null;
+  const isSpaceOwnerNow = Boolean(uid && getSpaceOwnerUid(space) === uid);
+  const canManageMembers = Boolean(uid && (isSpaceOwnerNow || isAdmin || profile?.role === "admin"));
+  const roomArchived = isSpaceRoomArchived(space);
+  const schoolId = typeof space?.schoolId === "string" ? space.schoolId.trim() || null : null;
+  const { school: schoolPolicy } = useTeacherSpaceSchoolLookup(
+    user, canManageMembers && !roomArchived && !space?.deletedAt ? schoolId : null,
+  );
+  const showAccountRequests = Boolean(space && isSpaceOwnerNow && supportsRoomAccountRequests(space)
+    && canReviewRoomAccountRequests(schoolId, profile));
+  const showCodeRequests = !schoolId || schoolPolicy?.allowPupilCodeAccess === true;
   const [spaceStaffRole, setSpaceStaffRole] = useState<string | null>(null);
 
   const [access, setAccess] = useState<AccessState>("checking");
@@ -569,13 +580,7 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
     );
   }
 
-  const isSpaceOwnerNow = Boolean(
-    user?.uid &&
-      space &&
-      getSpaceOwnerUid(space) === user.uid
-  );
   const canControlSpace = access === "allowed" && Boolean(user?.uid) && (isAdmin || isSpaceOwnerNow);
-  const roomArchived = isSpaceRoomArchived(space);
   const canManage =
     !roomArchived && access === "allowed" &&
     Boolean(user?.uid) &&
@@ -595,7 +600,9 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
     <div className="mx-auto w-full max-w-5xl min-w-0 space-y-3 sm:space-y-4">
       <SpaceAdministration key={spaceId} spaceId={spaceId} space={space}
         area={teacherSpaceArea(space.schoolId, activeTeacherSchoolId(profile))}
-        canControl={canControlSpace} canSetLessonAiFeedbackPolicy={isAdmin} isOwner={isSpaceOwnerNow} />
+        user={user} canControl={canControlSpace} canManageMembers={canManageMembers}
+        canSetLessonAiFeedbackPolicy={isAdmin} isOwner={isSpaceOwnerNow}
+        showAccountRequests={showAccountRequests} showCodeRequests={showCodeRequests} />
 
       {saveErr && (
         <div role="alert" className="w-full min-w-0 rounded-2xl border border-red-300 bg-red-50 p-3 text-sm text-red-700">

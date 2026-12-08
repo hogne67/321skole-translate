@@ -35,13 +35,14 @@
       "copyEntry": "Copiar ligação de acesso da escola",
       "entryCopied": "A ligação de acesso da escola foi copiada.",
       "accountLinked": "O aluno usa a conta nesta sala.",
-      "fullName": "Nome completo (professores)",
+      "fullName": "Nome completo do aluno (visível apenas para professores)",
       "displayName": "Primeiro nome ou apelido",
       "displayNamePlaceholder": "Primeiro nome se o campo ficar vazio",
       "loading": "Carregando ficha do aluno…",
       "save": "Salvar nomes",
       "create": "Criar ficha do aluno",
       "convert": "Criar ficha escolar para este aluno",
+      "convertHelp": "O novo código pessoal do aluno substitui o código antigo desta sala. Use a mesma ficha ao adicionar o aluno a outras salas da escola.",
       "rotate": "Gerar novo código do aluno",
       "rotateConfirmation": "Gerar um novo código para todas as salas? Isso encerra as sessões abertas com o código anterior.",
       "saved": "Nomes salvos.",
@@ -117,6 +118,11 @@
     },
     "labels": {
       "spaceId": "ID da sala"
+    },
+    "views": {
+      "navigationLabel": "Visualizações dos membros",
+      "addUnavailable": "Você não pode adicionar membros a esta sala.",
+      "admissionsUnavailable": "As solicitações de acesso não estão disponíveis nesta sala."
     },
     "actions": {
       "backToSpace": "Voltar para a sala",
@@ -241,6 +247,7 @@
       "roomDetails": "Detalhes da sala"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# pedido de entrada pendente} other {# pedidos de entrada pendentes}}",
       "expiryDate": "Prazo <time>{date}</time>",
       "schoolPupil": "Código pessoal de aluno",
       "title": "Pedidos de entrada",

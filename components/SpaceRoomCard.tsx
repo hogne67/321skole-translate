@@ -64,7 +64,7 @@ export default function SpaceRoomCard({
         {showAccessRequests && !closed && (
           <div className="border-t border-slate-100 px-5 py-2 sm:px-6">
             <Link
-              href={`${roomHref}/members#access-requests`}
+              href={`${roomHref}/members?tab=admissions`}
               aria-label={t("list.accessRequestsForRoom", { room: roomTitle })}
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 no-underline hover:border-emerald-300 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             >

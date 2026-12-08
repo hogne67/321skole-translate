@@ -2,10 +2,12 @@
 
 import { useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, Copy, Pencil, Settings2, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ClipboardList, Copy, Pencil, Plus, Settings2, UserPlus, Users } from "lucide-react";
+import type { User } from "firebase/auth";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
 import SpaceJoinLinks from "./SpaceJoinLinks";
+import SpacePendingAdmissionBadge from "./SpacePendingAdmissionBadge";
 import SpaceRoomClosureAction from "./SpaceRoomClosureAction";
 import SpaceRoomClosedNotice from "./SpaceRoomClosedNotice";
 import { db } from "@/lib/firebase";
@@ -16,7 +18,7 @@ import type { SpaceDoc } from "@/lib/spacesClient";
 import { canChangeSpaceRoomArchive, canChangeSpaceRoomClosure, isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import type { TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 
-const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
+const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 type Notice = { area: "code" | "name" | "ai"; text: string; error?: boolean };
 
 function RoomAiSetting({ label, settingDisabled, busy, onChange }: {
@@ -63,20 +65,29 @@ function RoomAiSetting({ label, settingDisabled, busy, onChange }: {
   );
 }
 
-export default function SpaceAdministration({ spaceId, space, area, canControl, canSetLessonAiFeedbackPolicy, isOwner }: {
+export default function SpaceAdministration({
+  spaceId, space, area, user, canControl, canManageMembers, canSetLessonAiFeedbackPolicy, isOwner,
+  showAccountRequests, showCodeRequests,
+}: {
   spaceId: string;
   space: SpaceDoc;
   area: TeacherSpaceArea;
+  user: User | null;
   canControl: boolean;
+  canManageMembers: boolean;
   isOwner: boolean;
   canSetLessonAiFeedbackPolicy: boolean;
+  showAccountRequests: boolean;
+  showCodeRequests: boolean;
 }) {
   const t = useTranslations("spaces");
   const detail = useTranslations("spaceDetail.administration");
   const locale = useLocale();
   const editNameButton = useRef<HTMLButtonElement>(null);
   const invitePanelId = useId();
+  const roomStatusPanelId = useId();
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [roomStatus, setRoomStatus] = useState<{ closed: boolean; open: boolean } | null>(null);
   const [editing, setEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -86,6 +97,8 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
   const closed = isSpaceRoomClosed(space) || archived;
   const canChangeClosure = isOwner && canChangeSpaceRoomClosure(space);
   const canChangeArchive = isOwner && canChangeSpaceRoomArchive(space);
+  const canChangeRoomStatus = canChangeClosure || canChangeArchive;
+  const roomStatusOpen = roomStatus?.closed === closed ? roomStatus.open : closed;
   const lessonAiFeedbackDisabled = isLessonAiFeedbackDisabled(space);
   const writingAiDisabled = isWritingAiDisabled(space);
   const roomName = String(space.title ?? "");
@@ -178,7 +191,7 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
                   title={detail("editRoomName")}
                   disabled={busy}
                   onClick={editing ? cancelEditing : startEditing}
-                  className={actionClass + " w-10 shrink-0 !p-0"}
+                  className={actionClass + " w-11 shrink-0 !p-0"}
                 >
                   <Pencil aria-hidden="true" className="h-4 w-4" />
                 </button>
@@ -221,24 +234,54 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
       <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-4">
         {closed ? <SpaceRoomClosedNotice teaching archived={archived} /> : null}
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={`${basePath}/members`} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+          <Link href={`${basePath}/members`} className={actionClass}>
             <Users aria-hidden="true" className="h-4 w-4" />
             {detail("members")}
           </Link>
-          {!closed && (
-            <button
-              type="button"
-              aria-expanded={inviteOpen}
-              aria-controls={invitePanelId}
-              disabled={!code}
-              className={actionClass}
-              onClick={() => setInviteOpen((open) => !open)}
-            >
-              <UserPlus aria-hidden="true" className="hidden h-4 w-4 sm:block" />
-              {detail("inviteMembers")}
-              <ChevronDown aria-hidden="true" className={inviteOpen ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
-            </button>
-          )}
+          {canManageMembers && !closed ? (
+            <Link href={`${basePath}/members?tab=add`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+              <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {detail("addMember")}
+            </Link>
+          ) : null}
+          {user && canManageMembers && !archived && (showAccountRequests || showCodeRequests) ? (
+            <Link href={`${basePath}/members?tab=admissions`} className={actionClass}>
+              <ClipboardList aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {t("list.accessRequests")}
+              <SpacePendingAdmissionBadge spaceId={spaceId} user={user} showAccountRequests={showAccountRequests}
+                showCodeRequests={showCodeRequests} roomClosed={closed} />
+            </Link>
+          ) : null}
+          {!closed || canChangeRoomStatus ? (
+            <div className="flex max-w-full flex-wrap items-center gap-2">
+              {!closed && (
+                <button
+                  type="button"
+                  aria-expanded={inviteOpen}
+                  aria-controls={invitePanelId}
+                  disabled={!code}
+                  className={actionClass}
+                  onClick={() => setInviteOpen((open) => !open)}
+                >
+                  <UserPlus aria-hidden="true" className="hidden h-4 w-4 sm:block" />
+                  {detail("inviteMembers")}
+                  <ChevronDown aria-hidden="true" className={inviteOpen ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
+                </button>
+              )}
+              {canChangeRoomStatus && (
+                <button
+                  type="button"
+                  aria-expanded={roomStatusOpen}
+                  aria-controls={roomStatusPanelId}
+                  className={actionClass}
+                  onClick={() => setRoomStatus({ closed, open: !roomStatusOpen })}
+                >
+                  {detail("roomStatus")}
+                  <ChevronDown aria-hidden="true" className={roomStatusOpen ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
+                </button>
+              )}
+            </div>
+          ) : null}
         </div>
         {!closed && (
           <div id={invitePanelId} hidden={!inviteOpen} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
@@ -246,20 +289,15 @@ export default function SpaceAdministration({ spaceId, space, area, canControl, 
             <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p>
           </div>
         )}
-      </div>
-
-      {(canChangeClosure || canChangeArchive) && (
-        <details className="group mt-3" open={closed}>
-          <summary className={actionClass + " w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"}>
-            {detail("roomStatus")}
-            <ChevronDown aria-hidden="true" className="h-4 w-4 group-open:rotate-180" />
-          </summary>
-          <div className="mt-2 flex flex-wrap items-start gap-2 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
-            {canChangeClosure && <SpaceRoomClosureAction spaceId={spaceId} action={closed ? "reopen" : "close"} />}
-            {canChangeArchive && <SpaceRoomClosureAction spaceId={spaceId} action={archived ? "unarchive" : "archive"} />}
+        {canChangeRoomStatus && (
+          <div id={roomStatusPanelId} hidden={!roomStatusOpen} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+            <div className="flex flex-wrap items-start gap-2">
+              {canChangeClosure && <SpaceRoomClosureAction spaceId={spaceId} action={closed ? "reopen" : "close"} />}
+              {canChangeArchive && <SpaceRoomClosureAction spaceId={spaceId} action={archived ? "unarchive" : "archive"} />}
+            </div>
           </div>
-        </details>
-      )}
+        )}
+      </div>
 
       {canSetLessonAiFeedbackPolicy && space.schoolId == null && !archived ? (
         <details className="group mt-3">

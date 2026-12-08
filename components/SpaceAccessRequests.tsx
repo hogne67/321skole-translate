@@ -4,29 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import type { User } from "firebase/auth";
 
-export type SpaceAccessRequest = { id: string; name: string; isAnon: boolean; expiresAt?: number };
-export type SpaceAccessRequestStatus = "loading" | "ready" | "failed";
-type NamedRequest = {
-  id: string; name: string;
-  requestState: "pending" | "expired" | "confirmation_required" | "unavailable";
-  roundId?: string; revision?: number; expiresAt?: number;
-};
-type AccountOrPupilRequest = NamedRequest & { kind: "account" | "school-pupil" };
+import { admissionExpiryDate, isPendingCodeAdmission, useNamedSpaceAdmissionRequests, type AccountOrPupilRequest, type SpaceAccessRequest, type SpaceAccessRequestStatus } from "@/lib/spaceAdmissionRequests.client";
+
+export type { SpaceAccessRequest, SpaceAccessRequestStatus } from "@/lib/spaceAdmissionRequests.client";
+
 type RequestRow = SpaceAccessRequest & { kind: "code" } | AccountOrPupilRequest;
 
 function isPending(row: RequestRow, now: number) {
-  if (row.kind !== "code") return row.requestState === "pending";
-  const expiry = expiryDate(row.expiresAt);
-  return !expiry || expiry.getTime() > now;
+  return row.kind === "code" ? isPendingCodeAdmission(row, now) : row.requestState === "pending";
 }
 
-function expiryDate(value: number | undefined) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function canDecideNamedRequest(row: NamedRequest) {
+function canDecideNamedRequest(row: AccountOrPupilRequest) {
   return row.requestState === "pending" && typeof row.roundId === "string" && row.roundId.length > 0
     && Number.isSafeInteger(row.revision) && (row.revision ?? 0) > 0;
 }
@@ -41,8 +29,8 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
   const sectionRef = useRef<HTMLElement>(null);
   const openedFromShortcut = useRef(false);
   const [codes, setCodes] = useState<Record<string, string>>({});
-  const [namedRequests, setNamedRequests] = useState<AccountOrPupilRequest[]>([]);
-  const [namedRequestStatus, setNamedRequestStatus] = useState<SpaceAccessRequestStatus>("loading");
+  const { rows: namedRequests, setRows: setNamedRequests, status: namedRequestStatus } =
+    useNamedSpaceAdmissionRequests(spaceId, user, showAccountRequests);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,41 +41,6 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
     section.focus({ preventScroll: true });
     section.scrollIntoView({ block: "start" });
   }, []);
-
-  useEffect(() => {
-    if (!showAccountRequests) return;
-    const controller = new AbortController();
-    let loading = false;
-    async function refresh() {
-      if (loading) return;
-      loading = true;
-      try {
-        const token = await user.getIdToken();
-        const response = await fetch(`/api/teacher/spaces/${encodeURIComponent(spaceId)}/members/invite-account?requests=1`, {
-          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("list_failed");
-        const { requests, schoolRequests }: { requests: NamedRequest[]; schoolRequests?: NamedRequest[] } = await response.json();
-        if (!controller.signal.aborted) {
-          setNamedRequests([
-            ...requests.map(row => ({ ...row, kind: "account" as const })),
-            ...(schoolRequests ?? []).map(row => ({ ...row, kind: "school-pupil" as const })),
-          ]);
-          setNamedRequestStatus("ready");
-        }
-      } catch {
-        if (!controller.signal.aborted) {
-          setNamedRequests([]);
-          setNamedRequestStatus("failed");
-        }
-      } finally {
-        loading = false;
-      }
-    }
-    void refresh();
-    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 8000);
-    return () => { controller.abort(); window.clearInterval(timer); };
-  }, [spaceId, user, showAccountRequests]);
 
   async function decide(row: RequestRow, action: "approve" | "reject") {
     const { id, kind } = row;
@@ -133,7 +86,7 @@ export default function SpaceAccessRequests({ spaceId, user, requests, showAccou
     <p role="status" className={statusMessage ? "mb-0 mt-1 text-sm text-slate-600" : "sr-only"}>{statusMessage}</p>
     {rows.length ? <ul className="mt-3 list-none space-y-3 p-0">
       {rows.map(row => {
-        const expiry = expiryDate(row.expiresAt);
+        const expiry = admissionExpiryDate(row.expiresAt);
         return <li key={`${row.kind}:${row.id}`} className="rounded-xl border bg-white p-3">
           <form onSubmit={event => { event.preventDefault(); void decide(row, "approve"); }}>
             <h3 className="font-semibold">{row.name || t(row.kind !== "code" && row.requestState !== "pending" ? "requestTitle" : "unknown")}</h3>
