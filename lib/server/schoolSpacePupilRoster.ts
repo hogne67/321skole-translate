@@ -269,6 +269,11 @@ export async function readRoomPupilPrintCodes(a: RoomActor) {
     }
 
     const roomMembers = await tx.get(a.db.collection("spaceMembers").where("spaceId", "==", a.spaceId));
+    const accountParticipants = new Set<string>();
+    for (const member of roomMembers.docs) {
+      const data = member.data();
+      if (isActiveSpaceMember(data) && isAccountSpacePupil(data)) accountParticipants.add(roomParticipant(member));
+    }
     const schoolParticipants = new Set<string>();
     const schoolRegistrations = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
     for (const member of roomMembers.docs) {
@@ -277,7 +282,10 @@ export async function readRoomPupilPrintCodes(a: RoomActor) {
         || member.get("schoolPupilRegistration") !== true || member.id !== schoolPupilRegistrationId(a.spaceId, pupilId)) continue;
       schoolParticipants.add(roomParticipant(member));
       const enrollment = activeSchoolEnrollment(member, schoolId, pupilId);
-      if (enrollment && !enrollment.accountUid && !member.get("schoolPupilAccountUid")) schoolRegistrations.set(pupilId, member);
+      if (enrollment && !enrollment.accountUid && !member.get("schoolPupilAccountUid")
+        && !accountParticipants.has(roomParticipant(member))) {
+        schoolRegistrations.set(pupilId, member);
+      }
     }
 
     if (schoolRegistrations.size > 0) {
@@ -307,7 +315,7 @@ export async function readRoomPupilPrintCodes(a: RoomActor) {
     for (const member of roomMembers.docs) {
       const data = member.data();
       if (data.role !== "student" || !isActiveSpaceMember(data) || data.schoolPupilId || data.schoolPupilAccountUid
-        || schoolParticipants.has(roomParticipant(member))) continue;
+        || schoolParticipants.has(roomParticipant(member)) || accountParticipants.has(roomParticipant(member))) continue;
       const studentCode = normalizeSpaceCode(joinText(data.studentCode));
       const key = joinText(data.participantId) || studentCode;
       if (!/^[A-Z0-9]{4,12}$/.test(studentCode) || data.studentCodeKey !== a.spaceId + ":" + studentCode

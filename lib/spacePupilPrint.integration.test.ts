@@ -65,13 +65,31 @@ test("room print uses current code permissions and only prints eligible pupils",
   for (const { uid } of [owner, colleague, observer]) {
     await school.collection("members").doc(uid).set({ uid, schoolId, role: "school_teacher", status: "active" });
   }
+  const schoolAccount = db.doc("spaceMembers/" + room + "_" + pupil.uid);
+  const schoolAccountAlias = db.doc("spaceMembers/" + room + "_account_alias");
+  const privateAccount = db.doc("spaceMembers/" + privateRoom + "_" + pupil.uid);
+  const privateAccountAlias = db.doc("spaceMembers/" + privateRoom + "_account_alias");
   await Promise.all([
     db.doc("spaces/" + room).set({ title: "Syntetisk skoleklasse", code: "DEMO01", ownerId: owner.uid, schoolId, isOpen: true }),
     db.doc("spaces/" + otherRoom).set({ code: "DEMO02", ownerId: owner.uid, schoolId, isOpen: true }),
     db.doc("spaces/" + privateRoom).set({ code: "DEMO03", ownerId: outsider.uid, isOpen: true }),
     db.doc("spaceMembers/" + room + "_" + colleague.uid).set({ uid: colleague.uid, spaceId: room, role: "co_teacher", active: true, archived: false, status: "active" }),
     db.doc("spaceMembers/" + room + "_" + observer.uid).set({ uid: observer.uid, spaceId: room, role: "observer", active: true, archived: false, status: "active" }),
-    db.doc("spaceMembers/" + room + "_" + pupil.uid).set({ uid: pupil.uid, spaceId: room, role: "student", active: true, archived: false, status: "active", displayName: "Kontoelev" }),
+    schoolAccount.set({
+      uid: pupil.uid, participantId: pupil.uid, spaceId: room, role: "student", active: true, archived: false, status: "active",
+      isAnon: false, displayName: "Kontoelev", studentCode: "ACC01", studentCodeKey: room + ":ACC01",
+    }),
+    schoolAccountAlias.set({
+      uid: "school-guest-alias", participantId: pupil.uid, spaceId: room, role: "student", active: true, status: "active",
+      isAnon: true, displayName: "Tidligere gjest", studentCode: "ACC02", studentCodeKey: room + ":ACC02",
+    }),
+    privateAccount.set({
+      uid: pupil.uid, spaceId: privateRoom, role: "student", active: true, status: "active", isAnon: false, displayName: "Privat konto",
+    }),
+    privateAccountAlias.set({
+      uid: "private-guest-alias", participantId: pupil.uid, spaceId: privateRoom, role: "student", active: true, status: "active",
+      isAnon: true, displayName: "Tidligere privat gjest", studentCode: "ACC03", studentCodeKey: privateRoom + ":ACC03",
+    }),
   ]);
 
   async function createSchoolCode(spaceId: string, displayName: string) {
@@ -108,11 +126,16 @@ test("room print uses current code permissions and only prints eligible pupils",
       displayName: "Samme kodeelev", participantId: "legacy", studentCode: "AB3C4", studentCodeKey: room + ":AB3C4",
       role: "student", spaceId: room, active: true, status: "active",
     }),
+    db.doc("spaceMembers/" + room + "_removed_account").set({
+      uid: "removed-account", participantId: "legacy", spaceId: room, role: "student", status: "removed", active: false, archived: true, isAnon: false,
+    }),
     db.doc("spaceMembers/" + privateRoom + "_legacy").set({
       displayName: "Privat kodeelev", studentCode: "PRV23", studentCodeKey: privateRoom + ":PRV23", role: "student", spaceId: privateRoom, active: true, status: "active",
     }),
   ]);
 
+  const accountRows = [schoolAccount, schoolAccountAlias, privateAccount, privateAccountAlias];
+  const beforePrint = (await db.getAll(...accountRows)).map(row => row.data());
   const printed = await print(room, owner);
   assert.deepEqual(printed.room, { title: "Syntetisk skoleklasse", roomCode: "DEMO01", schoolId });
   assert.equal(printed.schoolCodes, "available");
@@ -123,7 +146,7 @@ test("room print uses current code permissions and only prints eligible pupils",
   });
   const serialized = JSON.stringify(printed);
   assert(serialized.includes("AB3C4"));
-  for (const ignored of [removed.studentCode, linked.studentCode, inOtherRoom.studentCode, "Alias Syntetisk", "OLD01", "Kontoelev"]) {
+  for (const ignored of [removed.studentCode, linked.studentCode, inOtherRoom.studentCode, "Alias Syntetisk", "OLD01", "Kontoelev", "ACC01", "ACC02"]) {
     assert(!serialized.includes(ignored));
   }
 
@@ -138,6 +161,7 @@ test("room print uses current code permissions and only prints eligible pupils",
   const privateCodes = await print(privateRoom, outsider);
   assert.equal(privateCodes.room.schoolId, null);
   assert.deepEqual(privateCodes.students.map((row: { studentCode: string }) => row.studentCode), ["PRV23"]);
+  assert.deepEqual((await db.getAll(...accountRows)).map(row => row.data()), beforePrint);
 
   const key = process.env.SCHOOL_PUPIL_CODE_ENCRYPTION_KEY;
   delete process.env.SCHOOL_PUPIL_CODE_ENCRYPTION_KEY;
