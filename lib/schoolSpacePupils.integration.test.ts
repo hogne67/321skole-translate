@@ -1004,6 +1004,178 @@ test("one school-code login opens all eligible rooms and follows drafts across b
     }
   });
 
+  await t.test("Feide school room requests work without verified email and cannot bypass a pupil transfer", async () => {
+    const { GET: listRequests, POST: inviteAccount } =
+      await import("../app/api/teacher/spaces/[spaceId]/members/invite-account/route");
+    const { POST: decideRequest } = await import("../app/api/teacher/spaces/[spaceId]/members/[memberId]/access-request/route");
+    const requestSchool = "feide-request-school-" + suffix;
+    const targetRoom = "feide-request-room-" + suffix;
+    const transferRoom = "feide-transfer-room-" + suffix;
+    const foreignRoom = "feide-foreign-room-" + suffix;
+    const privateRoom = "feide-private-room-" + suffix;
+    const targetCode = roomCode("FQ");
+    const transferCode = roomCode("FJ");
+    const foreignCode = roomCode("FX");
+    const privateCode = roomCode("FP");
+    const email = "feide-unverified-" + suffix + "@example.invalid";
+    const schoolRef = db.doc("schools/" + requestSchool);
+    const providers = ["feide", "email", "google"];
+    await schoolRef.set({ status: "active", teacherSeatLimit: 3, allowPupilCodeAccess: false, pupilAccountProviders: providers });
+
+    function identityToken(subject: string, address?: string) {
+      const encode = (data: object) => Buffer.from(JSON.stringify(data)).toString("base64url");
+      return encode({ alg: "none", typ: "JWT" }) + "." + encode({
+        iss: "https://emulated-provider.invalid", aud: "local-test", sub: subject + "-" + suffix,
+        ...(address ? { email: address, email_verified: false } : {}),
+      }) + ".";
+    }
+    const feideProvider = new OAuthProvider("oidc.feide");
+    const pupilProfile = { role: "student" as const };
+    const [owner, privateTeacher, noEmail, unverified, disabled, unlinked, password, google, codeDevice] = await Promise.all([
+      client("feide-request-owner", { role: "teacher", schoolId: requestSchool }),
+      client("feide-request-private-owner", { role: "teacher" }),
+      client("feide-no-email", pupilProfile, feideProvider.credential({ idToken: identityToken("no-email") })),
+      client("feide-unverified", pupilProfile, feideProvider.credential({ idToken: identityToken("unverified", email) })),
+      client("feide-disabled", pupilProfile, feideProvider.credential({ idToken: identityToken("disabled") })),
+      client("feide-unlinked", pupilProfile, feideProvider.credential({ idToken: identityToken("unlinked") })),
+      client("feide-request-password", pupilProfile),
+      client("feide-request-google", pupilProfile, GoogleAuthProvider.credential(identityToken("google", "google-" + suffix + "@example.invalid"))),
+      client("feide-transfer-code-device"),
+    ]);
+    const adminAuth = getAdminAuth(adminApp);
+    for (const account of [noEmail, unverified, disabled, unlinked, password, google]) {
+      const user = account.auth.currentUser;
+      assert.ok(user);
+      const stored = await adminAuth.getUser(account.uid);
+      if (stored.emailVerified) await adminAuth.updateUser(account.uid, { emailVerified: false });
+      const claims = await adminAuth.verifyIdToken(await user.getIdToken(true), true);
+      assert.notEqual(claims.email_verified, true);
+      const provider = account === password ? "password" : account === google ? "google.com" : "oidc.feide";
+      assert.equal(claims.firebase.sign_in_provider, provider);
+      assert.equal(claims.email, [noEmail, disabled, unlinked].includes(account) ? undefined : stored.email);
+    }
+    assert.equal((await adminAuth.getUser(unverified.uid)).email, email);
+
+    const targetLesson = db.doc(`spaces/${targetRoom}/lessons/fixture`);
+    const transferLesson = db.doc(`spaces/${transferRoom}/lessons/fixture`);
+    const roomDocument = (title: string, code: string, ownerId: string, schoolId: string | null) =>
+      ({ title, code, ownerId, schoolId, isOpen: true });
+    await Promise.all([
+      db.doc("spaces/" + targetRoom).set(roomDocument("Feide-rom", targetCode, owner.uid, requestSchool)),
+      db.doc("spaces/" + transferRoom).set(roomDocument("Feide-kobling", transferCode, owner.uid, requestSchool)),
+      db.doc("spaces/" + foreignRoom).set(roomDocument("Annen skole", foreignCode, stranger.uid, otherSchool)),
+      db.doc("spaces/" + privateRoom).set(roomDocument("Privat rom", privateCode, privateTeacher.uid, null)),
+      targetLesson.set({ title: "Tilgangsprøve", status: "active" }),
+      transferLesson.set({ title: "Arbeid før kobling", status: "active" }),
+    ]);
+
+    type Round = { roundId: string; revision: number };
+    const membership = (spaceId: string, uid: string) => db.doc(`spaceMembers/${spaceId}_${uid}`);
+    const requestDocument = (spaceId: string, uid: string) => db.doc(`spaces/${spaceId}/accountJoinRequests/${uid}`);
+    const pending = { ok: true, preview: true, accountRequestPending: true };
+    const assertPending = async (as: Auth, code: string) => {
+      assert.deepEqual(await accountJoin(as, code, 200), pending);
+      assert.deepEqual(await accountJoin(as, code, 200, "status"), pending);
+    };
+    async function accountJoin(as: Auth, code: string, status: number, mode: "request" | "status" | "join" = "request") {
+      const response = await joinRoom(await request(as, "/api/spaces/join", {
+        method: "account", code, ...(mode === "status" ? { statusOnly: true } : { submit: true, requestAccess: mode === "request" }),
+      }));
+      const data = await response.json();
+      assert.equal(response.status, status, JSON.stringify(data));
+      return data;
+    }
+    async function pendingRound(spaceId: string, uid: string): Promise<Round> {
+      const response = await listRequests(await request(owner.auth, "/api/invite-account?requests=1"), room(spaceId));
+      assert.equal(response.status, 200);
+      const payload = await response.json();
+      const row = payload.requests.find((candidate: { id: string }) => candidate.id === uid);
+      assert.equal(row?.requestState, "pending");
+      assert.equal(typeof row?.roundId, "string");
+      assert.ok(Number.isSafeInteger(row?.revision));
+      return { roundId: row.roundId, revision: row.revision };
+    }
+    async function approve(as: Auth, spaceId: string, uid: string, round: Round, status: number) {
+      const response = await decideRequest(await request(as, "/api/access-request", { kind: "account", action: "approve", ...round }),
+        { params: Promise.resolve({ spaceId, memberId: uid }) });
+      const data = await response.json();
+      assert.equal(response.status, status, JSON.stringify(data));
+      return data;
+    }
+
+    await schoolRef.update({ pupilAccountProviders: ["email"] });
+    assert.equal((await accountJoin(noEmail.auth, targetCode, 403)).error, "school_pupil_provider_disabled");
+    assert.equal((await requestDocument(targetRoom, noEmail.uid).get()).exists, false);
+    await schoolRef.update({ pupilAccountProviders: providers });
+    for (const account of [password, google]) {
+      assert.equal((await accountJoin(account.auth, targetCode, 403)).error, "account_email_unverified");
+      assert.equal((await requestDocument(targetRoom, account.uid).get()).exists, false);
+    }
+    assert.equal((await accountJoin(unverified.auth, privateCode, 403)).error, "account_email_unverified");
+    assert.equal((await requestDocument(privateRoom, unverified.uid).get()).exists, false);
+
+    await db.doc("users/" + noEmail.uid).update({ schoolId: requestSchool, schoolStatus: "active" });
+    assert.equal((await accountJoin(noEmail.auth, foreignCode, 403)).error, "account_invitation_required");
+    assert.equal((await requestDocument(foreignRoom, noEmail.uid).get()).exists, false);
+    for (const account of [noEmail, unverified, disabled, unlinked]) {
+      await assertPending(account.auth, targetCode);
+      assert.equal((await membership(targetRoom, account.uid).get()).exists, false);
+      await assert.rejects(getDocFromServer(doc(account.firestore, targetLesson.path)), /permission/i);
+    }
+    const round = await pendingRound(targetRoom, noEmail.uid);
+    assert.equal((await approve(stranger.auth, targetRoom, noEmail.uid, round, 403)).error, "forbidden");
+    assert.equal((await approve(owner.auth, transferRoom, noEmail.uid, round, 409)).error, "request_unavailable");
+    assert.equal((await approve(owner.auth, targetRoom, noEmail.uid, { ...round, revision: round.revision + 1 }, 409)).error, "request_changed");
+    await schoolRef.update({ pupilAccountProviders: ["email"] });
+    assert.equal((await approve(owner.auth, targetRoom, noEmail.uid, round, 403)).error, "school_pupil_provider_disabled");
+    await schoolRef.update({ pupilAccountProviders: providers });
+    await adminAuth.updateUser(disabled.uid, { disabled: true });
+    await approve(owner.auth, targetRoom, disabled.uid, await pendingRound(targetRoom, disabled.uid), 409);
+    assert.equal((await membership(targetRoom, disabled.uid).get()).exists, false);
+    const detached = await adminAuth.updateUser(unlinked.uid, { providersToUnlink: ["oidc.feide"] });
+    assert.ok(detached.providerData.every(profile => profile.providerId !== "oidc.feide"));
+    await approve(owner.auth, targetRoom, unlinked.uid, await pendingRound(targetRoom, unlinked.uid), 409);
+    assert.equal((await membership(targetRoom, unlinked.uid).get()).exists, false);
+
+    for (const account of [noEmail, unverified]) {
+      const currentRound = account === noEmail ? round : await pendingRound(targetRoom, account.uid);
+      await approve(owner.auth, targetRoom, account.uid, currentRound, 200);
+      assert.equal((await accountJoin(account.auth, targetCode, 200, "status")).spaceId, targetRoom);
+      assert.equal((await membership(targetRoom, account.uid).get()).get("status"), "active");
+      assert.equal((await getDocFromServer(doc(account.firestore, targetLesson.path))).exists(), true);
+      assert.deepEqual((await visibleRooms(account)).map(row => row.spaceId), [targetRoom]);
+      await assert.rejects(getDocFromServer(doc(account.firestore, transferLesson.path)), /permission/i);
+    }
+
+    // A pending account request predating an invitation cannot grant access around the pupil handover.
+    await assertPending(unverified.auth, transferCode);
+    const transferRound = await pendingRound(transferRoom, unverified.uid);
+    await schoolRef.update({ allowPupilCodeAccess: true });
+    const pupil = (await write(owner.auth, transferRoom, { fullName: "Syntetisk kodeelev", displayName: "Kodeelev" })).member;
+    assert.equal((await enter(codeDevice.auth, transferCode, pupil.studentCode)).preview, false);
+    const draft = await saveDraft(await request(codeDevice.auth, "/api/draft", {
+      payload: { uid: codeDevice.uid, participantId: pupil.participantId, status: "draft", answers: { open: "En syntetisk kladd" } },
+    }), { params: Promise.resolve({ spaceId: transferRoom, assignmentId: transferLesson.id }) });
+    assert.equal(draft.status, 200);
+    const draftRef = transferLesson.collection("submissions").doc((await draft.json()).submissionId);
+    const originalDraft = (await draftRef.get()).data();
+    assert.deepEqual(originalDraft?.answers, { open: "En syntetisk kladd" });
+    assert.equal((await inviteAccount(await request(owner.auth, "/api/invite", { email, sourceMemberId: pupil.id }), room(transferRoom))).status, 200);
+    assert.equal((await accountJoin(unverified.auth, transferCode, 403)).error, "account_email_unverified");
+    assert.equal((await approve(owner.auth, transferRoom, unverified.uid, transferRound, 409)).error, "request_unavailable");
+    assert.equal((await membership(transferRoom, unverified.uid).get()).exists, false);
+    assert.deepEqual((await getDocFromServer(doc(codeDevice.firestore, draftRef.path))).get("answers"), originalDraft?.answers);
+
+    await adminAuth.updateUser(unverified.uid, { emailVerified: true });
+    await unverified.auth.currentUser?.getIdToken(true);
+    assert.equal((await accountJoin(unverified.auth, transferCode, 200, "join")).spaceId, transferRoom);
+    assert.equal((await membership(transferRoom, unverified.uid).get()).get("participantId"), pupil.participantId);
+    assert.deepEqual((await getDocFromServer(doc(unverified.firestore, draftRef.path))).get("answers"), originalDraft?.answers);
+    assert.deepEqual((await draftRef.get()).data(), originalDraft);
+    await assert.rejects(getDocFromServer(doc(codeDevice.firestore, draftRef.path)), /permission/i);
+    assert.deepEqual((await visibleRooms(unverified)).map(row => row.spaceId).sort(), [targetRoom, transferRoom].sort());
+  });
+
   await t.test("an audited legacy teacher flag correction lets the same pupil accept the transfer and retain room work", async () => {
     const { POST: inviteAccount, GET: listInvites, DELETE: withdrawInvite } =
       await import("../app/api/teacher/spaces/[spaceId]/members/invite-account/route");

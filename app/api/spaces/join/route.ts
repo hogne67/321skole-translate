@@ -58,18 +58,23 @@ export async function POST(req: NextRequest) {
     const accountEntry = body.method === "account";
     const schoolRoomEntry = body.method === "school-room";
     const statusOnly = body.statusOnly === true;
+    const requestAccess = body.requestAccess === true;
     const newRound = !statusOnly && body.submit === true && body.newRound === true;
     let verifiedEmail = "";
     if (accountEntry) {
       if (decoded.firebase?.sign_in_provider === "anonymous") return json({ error: "account_required" }, 403);
       if (body.submit !== true && !statusOnly) return json({ error: "invalid_request" }, 400);
+      const canRequestWithFeide = decoded.firebase?.sign_in_provider === "oidc.feide" && (requestAccess || statusOnly);
       const email = invitationEmail(decoded.email);
-      if (!email || decoded.email_verified !== true) return json({ error: "account_email_unverified" }, 403);
-      const account = await auth.getUser(decoded.uid);
-      if (account.disabled || !account.emailVerified || invitationEmail(account.email) !== email) {
+      if (email && decoded.email_verified === true) {
+        const account = await auth.getUser(decoded.uid);
+        if (account.disabled || !account.emailVerified || invitationEmail(account.email) !== email) {
+          return json({ error: "account_email_unverified" }, 403);
+        }
+        verifiedEmail = email;
+      } else if (!canRequestWithFeide) {
         return json({ error: "account_email_unverified" }, 403);
       }
-      verifiedEmail = email;
     } else if (schoolRoomEntry) {
       if (decoded.firebase?.sign_in_provider !== "anonymous") return json({ error: "school_code_session_required" }, 403);
       if (body.submit !== true && !statusOnly) return json({ error: "invalid_request" }, 400);
@@ -101,7 +106,7 @@ export async function POST(req: NextRequest) {
         const data = (await tx.get(room)).data();
         if (!data || ![data.code, data.joinCode, data.join?.code].includes(code)) return { error: "space_not_found" } as const;
         return joinSchoolRoomWithAccount({ db, tx, spaceId: room.id, room: data, actor: decoded, email: verifiedEmail }, {
-          requestAccess: body.requestAccess === true, statusOnly, newRound,
+          requestAccess, statusOnly, newRound,
         });
       });
       if ("error" in result) {
