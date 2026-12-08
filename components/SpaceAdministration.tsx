@@ -1,12 +1,14 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowLeft, Check, ChevronDown, ClipboardList, Copy, Pencil, Plus, Settings2, UserPlus, Users } from "lucide-react";
 import type { User } from "firebase/auth";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
 import SpaceJoinLinks from "./SpaceJoinLinks";
+import type { MemberView } from "./SpaceMembersContent";
 import SpacePendingAdmissionBadge from "./SpacePendingAdmissionBadge";
 import SpaceRoomClosureAction from "./SpaceRoomClosureAction";
 import SpaceRoomClosedNotice from "./SpaceRoomClosedNotice";
@@ -20,6 +22,16 @@ import type { TeacherSpaceArea } from "@/lib/teacherSpaceArea";
 
 const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 type Notice = { area: "code" | "name" | "ai"; text: string; error?: boolean };
+type RoomPanel = MemberView | "invite" | "status";
+
+const SpaceMembersContent = dynamic(() => import("./SpaceMembersContent"), {
+  loading: MemberPanelLoading,
+});
+
+function MemberPanelLoading() {
+  const t = useTranslations("teacherMembers.common");
+  return <p role="status" className="mt-4 text-sm text-slate-600">{t("loading")}</p>;
+}
 
 function RoomAiSetting({ label, settingDisabled, busy, onChange }: {
   label: string;
@@ -84,10 +96,11 @@ export default function SpaceAdministration({
   const detail = useTranslations("spaceDetail.administration");
   const locale = useLocale();
   const editNameButton = useRef<HTMLButtonElement>(null);
+  const addMemberButton = useRef<HTMLButtonElement>(null);
+  const membersPanelId = useId();
   const invitePanelId = useId();
   const roomStatusPanelId = useId();
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const [roomStatus, setRoomStatus] = useState<{ closed: boolean; open: boolean } | null>(null);
+  const [selection, setSelection] = useState<{ closed: boolean; panel: RoomPanel | null }>();
   const [editing, setEditing] = useState(false);
   const [titleDraft, setTitleDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -98,13 +111,26 @@ export default function SpaceAdministration({
   const canChangeClosure = isOwner && canChangeSpaceRoomClosure(space);
   const canChangeArchive = isOwner && canChangeSpaceRoomArchive(space);
   const canChangeRoomStatus = canChangeClosure || canChangeArchive;
-  const roomStatusOpen = roomStatus?.closed === closed ? roomStatus.open : closed;
+  const openPanel = selection?.closed === closed ? selection.panel : closed && canChangeRoomStatus ? "status" : null;
+  const canAddMembers = canManageMembers && !closed;
+  const canReviewAdmissions = canManageMembers && !archived && (showAccountRequests || showCodeRequests);
+  const memberView = openPanel === "members" || (openPanel === "add" && canAddMembers)
+    || (openPanel === "admissions" && canReviewAdmissions) ? openPanel : null;
   const lessonAiFeedbackDisabled = isLessonAiFeedbackDisabled(space);
   const writingAiDisabled = isWritingAiDisabled(space);
   const roomName = String(space.title ?? "");
   const title = roomName.trim() || t("list.untitled");
   const basePath = `/${locale}/teacher/spaces/${spaceId}`;
   const spacesHref = `/${locale}/teacher/spaces?area=${area}`;
+
+  function togglePanel(panel: RoomPanel) {
+    setSelection({ closed, panel: openPanel === panel ? null : panel });
+  }
+
+  function openAddMembers() {
+    setSelection({ closed, panel: "add" });
+    addMemberButton.current?.focus();
+  }
 
   function startEditing() {
     setTitleDraft(roomName);
@@ -234,63 +260,78 @@ export default function SpaceAdministration({
       <div className="mt-4 border-0 border-t border-solid border-slate-200 pt-4">
         {closed ? <SpaceRoomClosedNotice teaching archived={archived} /> : null}
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={`${basePath}/members`} className={actionClass}>
-            <Users aria-hidden="true" className="h-4 w-4" />
+          <button type="button" aria-expanded={openPanel === "members"} aria-controls={membersPanelId}
+            className={actionClass} onClick={() => togglePanel("members")}>
+            <Users aria-hidden="true" className="h-4 w-4 shrink-0" />
             {detail("members")}
-          </Link>
-          {canManageMembers && !closed ? (
-            <Link href={`${basePath}/members?tab=add`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white no-underline hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+            <ChevronDown aria-hidden="true" className={openPanel === "members" ? "h-4 w-4 shrink-0 rotate-180" : "h-4 w-4 shrink-0"} />
+          </button>
+          {canAddMembers ? (
+            <button type="button" ref={addMemberButton} aria-expanded={openPanel === "add"} aria-controls={membersPanelId}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              onClick={() => togglePanel("add")}>
               <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
               {detail("addMember")}
-            </Link>
+              <ChevronDown aria-hidden="true" className={openPanel === "add" ? "h-4 w-4 shrink-0 rotate-180" : "h-4 w-4 shrink-0"} />
+            </button>
           ) : null}
-          {user && canManageMembers && !archived && (showAccountRequests || showCodeRequests) ? (
-            <Link href={`${basePath}/members?tab=admissions`} className={actionClass}>
+          {user && canReviewAdmissions ? (
+            <button type="button" aria-expanded={openPanel === "admissions"} aria-controls={membersPanelId}
+              className={actionClass} onClick={() => togglePanel("admissions")}>
               <ClipboardList aria-hidden="true" className="h-4 w-4 shrink-0" />
               {t("list.accessRequests")}
-              <SpacePendingAdmissionBadge spaceId={spaceId} user={user} showAccountRequests={showAccountRequests}
-                showCodeRequests={showCodeRequests} roomClosed={closed} />
-            </Link>
+              {openPanel !== "admissions" ? (
+                <SpacePendingAdmissionBadge spaceId={spaceId} user={user} showAccountRequests={showAccountRequests}
+                  showCodeRequests={showCodeRequests} roomClosed={closed} />
+              ) : null}
+              <ChevronDown aria-hidden="true" className={openPanel === "admissions" ? "h-4 w-4 shrink-0 rotate-180" : "h-4 w-4 shrink-0"} />
+            </button>
           ) : null}
           {!closed || canChangeRoomStatus ? (
             <div className="flex max-w-full flex-wrap items-center gap-2">
               {!closed && (
                 <button
                   type="button"
-                  aria-expanded={inviteOpen}
+                  aria-expanded={openPanel === "invite"}
                   aria-controls={invitePanelId}
                   disabled={!code}
                   className={actionClass}
-                  onClick={() => setInviteOpen((open) => !open)}
+                  onClick={() => togglePanel("invite")}
                 >
                   <UserPlus aria-hidden="true" className="hidden h-4 w-4 sm:block" />
                   {detail("inviteMembers")}
-                  <ChevronDown aria-hidden="true" className={inviteOpen ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
+                  <ChevronDown aria-hidden="true" className={openPanel === "invite" ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
                 </button>
               )}
               {canChangeRoomStatus && (
                 <button
                   type="button"
-                  aria-expanded={roomStatusOpen}
+                  aria-expanded={openPanel === "status"}
                   aria-controls={roomStatusPanelId}
                   className={actionClass}
-                  onClick={() => setRoomStatus({ closed, open: !roomStatusOpen })}
+                  onClick={() => togglePanel("status")}
                 >
                   {detail("roomStatus")}
-                  <ChevronDown aria-hidden="true" className={roomStatusOpen ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
+                  <ChevronDown aria-hidden="true" className={openPanel === "status" ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
                 </button>
               )}
             </div>
           ) : null}
         </div>
+        <div id={membersPanelId} hidden={!memberView}>
+          {user && memberView ? (
+            <SpaceMembersContent key={spaceId + ":" + user.uid} spaceId={spaceId}
+              view={memberView} onAddMembers={openAddMembers} />
+          ) : null}
+        </div>
         {!closed && (
-          <div id={invitePanelId} hidden={!inviteOpen} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+          <div id={invitePanelId} hidden={openPanel !== "invite"} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
             <SpaceJoinLinks code={code} printHref={`${basePath}/print`} />
             <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p>
           </div>
         )}
         {canChangeRoomStatus && (
-          <div id={roomStatusPanelId} hidden={!roomStatusOpen} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+          <div id={roomStatusPanelId} hidden={openPanel !== "status"} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
             <div className="flex flex-wrap items-start gap-2">
               {canChangeClosure && <SpaceRoomClosureAction spaceId={spaceId} action={closed ? "reopen" : "close"} />}
               {canChangeArchive && <SpaceRoomClosureAction spaceId={spaceId} action={archived ? "unarchive" : "archive"} />}
