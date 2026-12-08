@@ -5,14 +5,14 @@ import { isActiveSpaceCoTeacher, isActiveSpaceMember } from "@/lib/security/spac
 
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, KeyRound, Plus, Printer, UserRoundPlus } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import AuthGate from "@/components/AuthGate";
 import TeacherPupilPicker from "@/components/TeacherPupilPicker";
 import SchoolSpacePupilCard, { SchoolPupilNameFields } from "@/components/SchoolSpacePupilCard";
 import SchoolRoomAccountInvitations from "@/components/SchoolRoomAccountInvitations";
 import SpaceAccessRequests, { type SpaceAccessRequest, type SpaceAccessRequestStatus } from "@/components/SpaceAccessRequests";
-import SpaceJoinLinks from "@/components/SpaceJoinLinks";
+import SpacePendingAdmissionBadge from "@/components/SpacePendingAdmissionBadge";
 import SpaceRoomClosedNotice from "@/components/SpaceRoomClosedNotice";
 import { useSpaceRoomState } from "@/lib/useSpaceRoomClosed";
 import { useUserProfile } from "@/lib/useUserProfile";
@@ -52,6 +52,8 @@ type MemberRow = {
   data: MemberData;
   deviceCount?: number;
 };
+
+const emptyMemberRows: MemberRow[] = [];
 
 const actionClass = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 disabled:cursor-not-allowed disabled:opacity-60";
 const secondaryButton = `${actionClass} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
@@ -173,10 +175,38 @@ function withLocale(locale: string, href: string): string {
   return `/${locale}${href}`;
 }
 
+type MemberView = "members" | "add" | "admissions";
+
+function subscribeToHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  window.addEventListener("popstate", onChange);
+  return () => {
+    window.removeEventListener("hashchange", onChange);
+    window.removeEventListener("popstate", onChange);
+  };
+}
+
+function currentHash() {
+  return window.location.hash;
+}
+
+function serverHash() {
+  return "";
+}
+
+function readMemberView(tab: string | null, hash: string): MemberView {
+  if (tab === "add" || tab === "admissions" || tab === "members") return tab;
+  if (hash === "#add-students") return "add";
+  if (hash === "#access-requests") return "admissions";
+  return "members";
+}
+
 export default function TeacherSpaceMembersPage() {
   return (
     <AuthGate>
-      <Inner />
+      <Suspense>
+        <Inner />
+      </Suspense>
     </AuthGate>
   );
 }
@@ -187,6 +217,9 @@ function Inner() {
 
   const params = useParams<{ spaceId: string }>();
   const spaceId = params?.spaceId;
+  const requestedTab = useSearchParams().get("tab");
+  const hash = useSyncExternalStore(subscribeToHash, currentHash, serverHash);
+  const view = readMemberView(requestedTab, hash);
 
   const { user, profile, loading } = useUserProfile();
   const { closed: roomClosed, archived: roomArchived } = useSpaceRoomState(spaceId, user?.uid);
@@ -195,9 +228,13 @@ function Inner() {
   const [spaceTitle, setSpaceTitle] = useState<string>(() => t("fallbacks.spaceTitle"));
   const [spaceCode, setSpaceCode] = useState("");
   const [roomDetails, setRoomDetails] = useState<{
-    spaceId: string; ownerId: string | null; schoolId: string | null; acceptsAccountInvites: boolean;
+    spaceId: string; uid: string;
+    room: { ownerId: string | null; schoolId: string | null; acceptsAccountInvites: boolean } | null;
   } | null>(null);
-  const currentRoom = roomDetails?.spaceId === spaceId ? roomDetails : null;
+  const currentRoomDetails = roomDetails && roomDetails.spaceId === spaceId && roomDetails.uid === user?.uid
+    ? roomDetails
+    : null;
+  const currentRoom = currentRoomDetails?.room ?? null;
   const schoolId = currentRoom?.schoolId || null;
   const schoolRoom = Boolean(schoolId);
   const schoolEntryHref = schoolId ? withLocale(locale, `/join?school=${encodeURIComponent(schoolId)}`) : "";
@@ -208,13 +245,19 @@ function Inner() {
   const pupilCodesAllowed = !schoolRoom || schoolPolicy?.allowPupilCodeAccess === true;
   const canOpenSubstitutes = schoolRoom && profile?.schoolId === schoolId && canAccessSchoolAdmin(profile);
   const [pupilNames, setPupilNames] = useState({ fullName: "", displayName: "" });
-  const [issuedCode, setIssuedCode] = useState<{ spaceId: string; uid: string; value: string } | null>(null);
+  const [issuedCode, setIssuedCode] = useState<{ spaceId: string; uid: string; value: string; view: "members" | "add" } | null>(null);
   const canManageStaff = Boolean(user && currentRoom && (isAdmin || currentRoom.ownerId === user.uid));
   const canInviteAccount = Boolean(user && currentRoom?.ownerId === user.uid && currentRoom.acceptsAccountInvites
     && canReviewRoomAccountRequests(schoolId, profile));
-  const visibleCode = !roomArchived && pupilCodesAllowed && canManageStaff && issuedCode?.spaceId === spaceId && issuedCode?.uid === user?.uid ? issuedCode?.value : undefined;
+  const canAddMembers = canManageStaff && !roomClosed;
+  const canReviewAdmissions = !roomArchived && canManageStaff && (canInviteAccount || pupilCodesAllowed);
+  const visibleCode = !roomArchived && pupilCodesAllowed && canManageStaff && issuedCode?.view === view
+    && issuedCode.spaceId === spaceId && issuedCode.uid === user?.uid ? issuedCode.value : undefined;
   const issuedCodePanel = useRef<HTMLDivElement>(null);
-  const [rows, setRows] = useState<MemberRow[]>([]);
+  const [roomMembers, setRoomMembers] = useState<{ spaceId: string; uid: string; rows: MemberRow[] } | null>(null);
+  const rows = roomMembers && roomMembers.spaceId === spaceId && roomMembers.uid === user?.uid
+    ? roomMembers.rows
+    : emptyMemberRows;
   const canRecoverSchoolCode = Boolean(schoolId && user?.uid && profile?.role === "teacher"
     && profile.schoolId === schoolId && profile.schoolStatus === "active"
     && (profile.schoolRole === "school_teacher" || profile.schoolRole === "school_admin")
@@ -275,7 +318,8 @@ function Inner() {
   }
 
   useEffect(() => {
-    if (!spaceId) return;
+    const uid = user?.uid;
+    if (!spaceId || !uid) return;
 
     let alive = true;
     getDoc(doc(db, "spaces", spaceId))
@@ -285,16 +329,29 @@ function Inner() {
         const title = data && isRecord(data) ? safeString(data["title"]) : null;
         if (title) setSpaceTitle(title);
         setSpaceCode(getSpaceJoinCode(data));
-        setRoomDetails(data ? {
-          spaceId, ownerId: getSpaceOwnerUid(data), schoolId: safeString(data.schoolId),
-          acceptsAccountInvites: supportsRoomAccountRequests(data),
-        } : null);
+        setRoomDetails({
+          spaceId, uid,
+          room: data ? {
+            ownerId: getSpaceOwnerUid(data), schoolId: safeString(data.schoolId),
+            acceptsAccountInvites: supportsRoomAccountRequests(data),
+          } : null,
+        });
       })
       .catch(() => {
-        if (alive) setRoomDetails(null);
+        if (alive) setRoomDetails({ spaceId, uid, room: null });
       });
     return () => { alive = false; };
   }, [spaceId, user?.uid]);
+
+  const legacyAnchor = (view === "members" && hash === "#manage-students")
+    || (view === "add" && hash === "#add-students" && canAddMembers) ? hash : "";
+
+  useEffect(() => {
+    if (loading || !legacyAnchor) return;
+    const section = document.getElementById(legacyAnchor.slice(1));
+    section?.focus({ preventScroll: true });
+    section?.scrollIntoView({ block: "start" });
+  }, [legacyAnchor, loading]);
 
   useEffect(() => {
     const uid = user?.uid;
@@ -325,9 +382,12 @@ function Inner() {
           name: next.find(other => other.data.participantId === row.data.participantId && other.data.displayName)?.data.displayName ?? "",
         })),
       });
-      setRows(next.filter((row) => row.data.active !== false && !["removed", "pending_approval"].includes(String(row.data.status ?? "").toLowerCase())));
+      setRoomMembers({
+        spaceId, uid,
+        rows: next.filter((row) => row.data.active !== false && !["removed", "pending_approval"].includes(String(row.data.status ?? "").toLowerCase())),
+      });
     }, () => {
-      setRows([]);
+      setRoomMembers({ spaceId, uid, rows: [] });
       setCodeRequests({ spaceId, uid, status: "failed", rows: [] });
     });
   }, [spaceId, user?.uid]);
@@ -455,16 +515,27 @@ function Inner() {
     if (visibleCode) issuedCodePanel.current?.focus();
   }, [visibleCode]);
 
-  function showIssuedCode(code: string) {
-    if (spaceId && user) setIssuedCode({ spaceId, uid: user.uid, value: code });
+  function showIssuedCode(code: string, origin: "members" | "add" = "members") {
+    if (spaceId && user) setIssuedCode({ spaceId, uid: user.uid, value: code, view: origin });
+  }
+
+  function setIssuedCodeFeedback(message: string, error?: true) {
+    if (view === "add" && spaceId && user) {
+      setAdditionFeedback({ uid: user.uid, spaceId, message, error });
+    } else if (error) {
+      setInviteError(message);
+    } else {
+      setInviteError(null);
+      setInviteMessage(message);
+    }
   }
 
   async function copyIssuedCode(code: string, entryLink = false) {
     try {
       await navigator.clipboard.writeText(code);
-      setInviteMessage(t(entryLink ? "schoolPupil.entryCopied" : "schoolPupil.copied"));
+      setIssuedCodeFeedback(t(entryLink ? "schoolPupil.entryCopied" : "schoolPupil.copied"));
     } catch {
-      setInviteError(t(entryLink ? "schoolPupil.errors.pupil_link_copy_failed" : "studentCode.messages.copyFailed"));
+      setIssuedCodeFeedback(t(entryLink ? "schoolPupil.errors.pupil_link_copy_failed" : "studentCode.messages.copyFailed"), true);
     }
   }
 
@@ -498,7 +569,7 @@ function Inner() {
       const member = data.member;
       if (schoolRoom && member?.studentCode) {
         setPupilNames({ fullName: "", displayName: "" });
-        showIssuedCode(member.studentCode);
+        showIssuedCode(member.studentCode, "add");
         return;
       }
 
@@ -650,6 +721,36 @@ function Inner() {
     return <div className="mx-auto max-w-4xl p-4 text-sm text-red-600">{t("errors.missingSpaceId")}</div>;
   }
 
+  const membersHref = withLocale(locale, `/teacher/spaces/${spaceId}/members`);
+  const addMembersHref = membersHref + "?tab=add";
+  const navigation: { view: MemberView; href: string; label: string }[] = [
+    { view: "members", href: membersHref, label: t("sections.manageTitle") },
+  ];
+  if (canAddMembers) {
+    navigation.push({ view: "add", href: addMembersHref, label: t("sections.addTitle") });
+  }
+  if (canReviewAdmissions) {
+    navigation.push({ view: "admissions", href: membersHref + "?tab=admissions", label: t("approval.title") });
+  }
+  const issuedCodeElement = visibleCode ? (
+    <div ref={issuedCodePanel} tabIndex={-1} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50 p-3" role="status">
+      <div>
+        <p className="m-0 text-sm font-semibold">{t("schoolPupil.issued")}</p>
+        <p className="my-1 font-mono text-lg font-semibold tracking-wide">{visibleCode}</p>
+        <p className="m-0 text-sm text-slate-600">{t("schoolPupil.issuedHint")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(visibleCode)}>{t("studentCode.actions.copy")}</button>
+        {schoolEntryHref ? (
+          <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(new URL(schoolEntryHref, window.location.origin).href, true)}>
+            {t("schoolPupil.copyEntry")}
+          </button>
+        ) : null}
+        <button type="button" className={secondaryButton} onClick={() => setIssuedCode(null)}>{t("schoolPupil.closeCode")}</button>
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6">
       <header className="mb-5">
@@ -672,7 +773,7 @@ function Inner() {
             <p className="mb-0 mt-1 break-words text-sm text-slate-600">{t("subtitle", { spaceTitle })}</p>
           </div>
 
-          {!roomArchived ? <details className="group relative">
+          {view === "members" && !roomArchived ? <details className="group relative">
             <summary className={`${secondaryButton} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
               <Printer aria-hidden="true" className="h-4 w-4" />
               {t("actions.printOptions")}
@@ -700,22 +801,48 @@ function Inner() {
         </div>
       </header>
 
+      <nav aria-label={t("views.navigationLabel")} className="mb-4 flex flex-wrap gap-2">
+        {navigation.map((item) => (
+          <Link
+            key={item.view}
+            href={item.href}
+            aria-current={view === item.view ? "page" : undefined}
+            className={view === item.view ? primaryButton : secondaryButton}
+          >
+            {item.label}
+            {item.view === "admissions" && view !== "admissions" && user ? (
+              <SpacePendingAdmissionBadge
+                spaceId={spaceId}
+                user={user}
+                showAccountRequests={canInviteAccount}
+                showCodeRequests={pupilCodesAllowed}
+                roomClosed={roomClosed}
+                codeRequests={roomCodeRequests?.status === "ready" ? roomCodeRequests.rows : []}
+              />
+            ) : null}
+          </Link>
+        ))}
+      </nav>
+
       {roomClosed ? <SpaceRoomClosedNotice teaching archived={roomArchived} /> : null}
 
-      {!roomClosed && currentRoom?.acceptsAccountInvites && spaceCode ? (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-          <SpaceJoinLinks code={spaceCode} showCode />
-        </div>
-      ) : null}
-
-      {!roomArchived && canManageStaff && user && spaceId && (canInviteAccount || pupilCodesAllowed) ? (
+      {view === "admissions" && canReviewAdmissions && user ? (
         <SpaceAccessRequests key={`${user.uid}:${spaceId}`} spaceId={spaceId} user={user}
           requests={pupilCodesAllowed ? roomCodeRequests?.rows ?? [] : []}
           codeRequestStatus={pupilCodesAllowed ? roomCodeRequests?.status ?? "loading" : schoolPolicyLoading ? "loading" : "ready"}
           showAccountRequests={canInviteAccount} roomClosed={roomClosed} />
       ) : null}
 
-      <section id="manage-students" aria-labelledby="manage-students-heading" className="mt-4 scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+      {view === "admissions" && !canReviewAdmissions ? (
+        <section id="access-requests" aria-labelledby="access-requests-title" className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <h2 id="access-requests-title" className="m-0 text-lg font-semibold text-slate-950">{t("approval.title")}</h2>
+          <p role="status" className="mb-0 mt-1 text-sm text-slate-600">
+            {t(!currentRoomDetails || schoolPolicyLoading ? "common.loading" : "views.admissionsUnavailable")}
+          </p>
+        </section>
+      ) : null}
+
+      {view === "members" ? <section id="manage-students" tabIndex={-1} aria-labelledby="manage-students-heading" className="mt-4 scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 id="manage-students-heading" className="m-0 text-lg font-semibold text-slate-950">{t("sections.manageTitle")}</h2>
@@ -730,33 +857,16 @@ function Inner() {
               placeholder={t("search.placeholder")}
               className={`${fieldClass} sm:w-56`}
             />
-            {canManageStaff && !roomClosed ? (
-              <a href="#add-students" className={secondaryButton}>
+            {canAddMembers ? (
+              <Link href={addMembersHref} className={secondaryButton}>
                 <Plus aria-hidden="true" className="h-4 w-4" />
                 {t("sections.addTitle")}
-              </a>
+              </Link>
             ) : null}
           </div>
         </div>
         <p role="status" className={inviteMessage ? "mb-0 mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900" : "sr-only"}>{inviteMessage}</p>
-        {visibleCode ? (
-          <div ref={issuedCodePanel} tabIndex={-1} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50 p-3" role="status">
-            <div>
-              <p className="m-0 text-sm font-semibold">{t("schoolPupil.issued")}</p>
-              <p className="my-1 font-mono text-lg font-semibold tracking-wide">{visibleCode}</p>
-              <p className="m-0 text-sm text-slate-600">{t("schoolPupil.issuedHint")}</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(visibleCode)}>{t("studentCode.actions.copy")}</button>
-              {schoolEntryHref ? (
-                <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(new URL(schoolEntryHref, window.location.origin).href, true)}>
-                  {t("schoolPupil.copyEntry")}
-                </button>
-              ) : null}
-              <button type="button" className={secondaryButton} onClick={() => setIssuedCode(null)}>{t("schoolPupil.closeCode")}</button>
-            </div>
-          </div>
-        ) : null}
+        {issuedCodeElement}
         {inviteError ? <p role="alert" className="mb-0 mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{inviteError}</p> : null}
 
         <div className="mt-4 grid gap-3">
@@ -956,11 +1066,21 @@ function Inner() {
             })
           )}
         </div>
-      </section>
+      </section> : null}
 
-      {canManageStaff && !roomClosed ? (
-        <section id="add-students" aria-labelledby="add-students-heading" className="mt-4 scroll-mt-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      {view === "add" && !canAddMembers ? (
+        <section id="add-students" aria-labelledby="add-students-heading" className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <h2 id="add-students-heading" className="m-0 text-lg font-semibold text-slate-950">{t("sections.addTitle")}</h2>
+          <p role="status" className="mb-0 mt-1 text-sm text-slate-600">
+            {t(currentRoomDetails ? "views.addUnavailable" : "common.loading")}
+          </p>
+        </section>
+      ) : null}
+
+      {view === "add" && canAddMembers ? (
+        <section id="add-students" tabIndex={-1} aria-labelledby="add-students-heading" className="mt-4 scroll-mt-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+          <h2 id="add-students-heading" className="m-0 text-lg font-semibold text-slate-950">{t("sections.addTitle")}</h2>
+          {issuedCodeElement}
           {pupilCodesAllowed ? (
             <details id="manage-pupil-codes" className="group/code rounded-xl border border-sky-200 bg-sky-50">
               <summary className={disclosureClass}>
@@ -1077,16 +1197,6 @@ function Inner() {
         </section>
       ) : null}
 
-      <details className="group mt-3 rounded-xl border border-slate-200 bg-white">
-        <summary className={disclosureClass}>
-          {t("sections.roomDetails")}
-          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
-        </summary>
-        <dl className="m-0 border-t border-slate-200 p-3">
-          <dt className="text-xs font-semibold text-slate-600">{t("labels.spaceId")}</dt>
-          <dd className="mb-0 ml-0 mt-1 break-all font-mono text-xs text-slate-800">{spaceId}</dd>
-        </dl>
-      </details>
     </div>
   );
 }

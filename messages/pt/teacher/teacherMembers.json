@@ -119,6 +119,11 @@
     "labels": {
       "spaceId": "ID da sala"
     },
+    "views": {
+      "navigationLabel": "Visualizações dos membros",
+      "addUnavailable": "Você não pode adicionar membros a esta sala.",
+      "admissionsUnavailable": "As solicitações de acesso não estão disponíveis nesta sala."
+    },
     "actions": {
       "backToSpace": "Voltar para a sala",
       "allSpaces": "Todas as salas",
@@ -242,6 +247,7 @@
       "roomDetails": "Detalhes da sala"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# pedido de entrada pendente} other {# pedidos de entrada pendentes}}",
       "expiryDate": "Prazo <time>{date}</time>",
       "schoolPupil": "Código pessoal de aluno",
       "title": "Pedidos de entrada",

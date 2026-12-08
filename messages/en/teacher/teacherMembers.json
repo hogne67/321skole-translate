@@ -119,6 +119,11 @@
     "labels": {
       "spaceId": "Room ID"
     },
+    "views": {
+      "navigationLabel": "Member views",
+      "addUnavailable": "You cannot add members to this room.",
+      "admissionsUnavailable": "Join requests are unavailable in this room."
+    },
     "actions": {
       "backToSpace": "Back to room",
       "allSpaces": "All rooms",
@@ -242,6 +247,7 @@
       "roomDetails": "Room details"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# pending join request} other {# pending join requests}}",
       "expiryDate": "Deadline <time>{date}</time>",
       "schoolPupil": "Personal pupil code",
       "title": "Requests to join",

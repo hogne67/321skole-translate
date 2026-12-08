@@ -119,6 +119,11 @@
     "labels": {
       "spaceId": "Rom-ID"
     },
+    "views": {
+      "navigationLabel": "Medlemsvisninger",
+      "addUnavailable": "Du kan ikke legge til medlemmer i dette rommet.",
+      "admissionsUnavailable": "Innmeldinger er ikke tilgjengelig i dette rommet."
+    },
     "actions": {
       "backToSpace": "Tilbake til rommet",
       "allSpaces": "Alle rom",
@@ -242,6 +247,7 @@
       "roomDetails": "Romdetaljer"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# ventende innmelding} other {# ventende innmeldinger}}",
       "expiryDate": "Utløpsfrist <time>{date}</time>",
       "schoolPupil": "Personlig elevkode",
       "title": "Innmeldinger",
