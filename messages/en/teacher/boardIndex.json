@@ -57,6 +57,48 @@
       "image": "Image",
       "clock": "Clock",
       "quiz": "Quiz"
+    },
+    "launchpad": {
+      "title": "Bring the whole class in.",
+      "text": "Quizzes, word clouds and shared discoveries. You lead on the big screen; students join from their devices.",
+      "join": "Student entry",
+      "choose": "What will you do together?",
+      "chooseHint": "Choose an activity and get it ready.",
+      "setup": "Set up your activity",
+      "close": "Close setup",
+      "tools": "Small tools. Smooth lessons.",
+      "timer": "Open timer",
+      "words": {
+        "0": "Together",
+        "1": "Learn",
+        "2": "Share",
+        "3": "Ideas",
+        "4": "Explore"
+      },
+      "quiz": {
+        "eyebrow": "Play together",
+        "title": "Live quiz",
+        "text": "Questions, excitement and new discoveries.",
+        "action": "Choose a quiz"
+      },
+      "wordwall": {
+        "eyebrow": "Everyone contributes",
+        "title": "Word cloud",
+        "text": "One thought each. A shared picture.",
+        "action": "Create a word cloud"
+      },
+      "poll": {
+        "eyebrow": "Every voice counts",
+        "title": "Poll",
+        "text": "What does the class think? Explore the answers.",
+        "action": "Create a poll"
+      },
+      "image": {
+        "eyebrow": "Look. Think. Share.",
+        "title": "Image activity",
+        "text": "Start a conversation with a picture.",
+        "action": "Choose an image"
+      }
     }
   }
 }
