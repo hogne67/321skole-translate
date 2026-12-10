@@ -1,0 +1,38 @@
+/** Authored Brazilian Portuguese pilot. Each distractor is an agreement form of the same adjective. */
+export const PT_BR_PRACTICE_LEVELS = ["A1Start", "A1"] as const;
+export const PT_BR_ADJECTIVE_BANK = {
+  A1Start: [
+    ["A casa é ___.", "bonita", "Casa: feminino, singular. Use bonita.", "bonito"],
+    ["O carro é ___.", "novo", "Carro: masculino, singular. Use novo.", "nova"],
+    ["A porta está ___.", "aberta", "Porta: feminino, singular. Use aberta.", "aberto"],
+    ["O livro é ___.", "barato", "Livro: masculino, singular. Use barato.", "barata"],
+    ["A bolsa é ___.", "vermelha", "Bolsa: feminino, singular. Use vermelha.", "vermelho"],
+    ["O prato está ___.", "limpo", "Prato: masculino, singular. Use limpo.", "limpa"],
+    ["A sala está ___.", "vazia", "Sala: feminino, singular. Use vazia.", "vazio"],
+    ["O menino está ___.", "cansado", "Menino: masculino, singular. Use cansado.", "cansada"],
+    ["A janela está ___.", "fechada", "Janela: feminino, singular. Use fechada.", "fechado"],
+    ["O quarto é ___.", "pequeno", "Quarto: masculino, singular. Use pequeno.", "pequena"],
+    ["A mesa é ___.", "branca", "Mesa: feminino, singular. Use branca.", "branco"],
+    ["O suco está ___.", "gelado", "Suco: masculino, singular. Use gelado.", "gelada"],
+    ["A mochila é ___.", "pesada", "Mochila: feminino, singular. Use pesada.", "pesado"],
+    ["O gato é ___.", "preto", "Gato: masculino, singular. Use preto.", "preta"],
+    ["A rua é ___.", "longa", "Rua: feminino, singular. Use longa.", "longo"],
+  ],
+  A1: [
+    ["As casas são ___.", "bonitas", "Casas: feminino, plural. Use bonitas.", "bonita", "bonitos"],
+    ["Os carros são ___.", "novos", "Carros: masculino, plural. Use novos.", "novo", "novas"],
+    ["A menina está ___.", "cansada", "Menina: feminino, singular. Use cansada.", "cansado", "cansadas"],
+    ["As portas estão ___.", "abertas", "Portas: feminino, plural. Use abertas.", "aberta", "abertos"],
+    ["Os livros são ___.", "baratos", "Livros: masculino, plural. Use baratos.", "barato", "baratas"],
+    ["O cachorro é ___.", "pequeno", "Cachorro: masculino, singular. Use pequeno.", "pequena", "pequenos"],
+    ["As bolsas são ___.", "vermelhas", "Bolsas: feminino, plural. Use vermelhas.", "vermelha", "vermelhos"],
+    ["Os pratos estão ___.", "limpos", "Pratos: masculino, plural. Use limpos.", "limpo", "limpas"],
+    ["As salas estão ___.", "vazias", "Salas: feminino, plural. Use vazias.", "vazia", "vazios"],
+    ["O copo está ___.", "cheio", "Copo: masculino, singular. Use cheio.", "cheia", "cheios"],
+    ["Os quartos são ___.", "grandes", "Grande tem a mesma forma no masculino e no feminino. No plural: grandes.", "grande"],
+    ["As camisas são ___.", "azuis", "O plural de azul é azuis. Camisas está no plural.", "azul"],
+    ["A comida está ___.", "boa", "Comida é feminino singular. O feminino de bom é boa.", "bom", "boas"],
+    ["Os gatos são ___.", "pretos", "Gatos: masculino, plural. Use pretos.", "preto", "pretas"],
+    ["As mochilas estão ___.", "pesadas", "Mochilas: feminino, plural. Use pesadas.", "pesada", "pesados"],
+  ],
+} as const;

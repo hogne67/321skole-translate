@@ -49,5 +49,6 @@ const pt: Copy = {
 };
 
 export function getReadingTestPrintCopy(locale: string): Copy {
+  if(locale === "pt-BR")return {...pt,learner:"Folha do aluno",key:"Gabarito do professor",tasks:"Questões",brand:"321school · Atividades",teacherNote:"Confira as questões e o gabarito antes de usar. Use as respostas para orientar as próximas atividades. Este resultado não determina o nível de português do aluno."};
   return locale === "en" ? en : locale === "pt" ? pt : nb;
 }
