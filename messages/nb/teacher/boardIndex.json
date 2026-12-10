@@ -57,6 +57,48 @@
       "image": "Bilde",
       "clock": "Klokke",
       "quiz": "Quiz"
+    },
+    "launchpad": {
+      "title": "Få hele klassen med.",
+      "text": "Quiz, ordsky og felles undring. Du leder på storskjermen, elevene deltar fra sine enheter.",
+      "join": "Elevinngang",
+      "choose": "Hva vil dere gjøre?",
+      "chooseHint": "Velg en aktivitet og gjør den klar.",
+      "setup": "Gjør klar aktiviteten",
+      "close": "Lukk oppsett",
+      "tools": "Små verktøy. God flyt.",
+      "timer": "Åpne tidtaker",
+      "words": {
+        "0": "Sammen",
+        "1": "Lære",
+        "2": "Dele",
+        "3": "Ideer",
+        "4": "Utforske"
+      },
+      "quiz": {
+        "eyebrow": "Spill sammen",
+        "title": "Livequiz",
+        "text": "Spørsmål, spenning og nye oppdagelser.",
+        "action": "Velg en quiz"
+      },
+      "wordwall": {
+        "eyebrow": "Alle bidrar",
+        "title": "Ordsky",
+        "text": "Én tanke fra hver. Et felles bilde.",
+        "action": "Lag en ordsky"
+      },
+      "poll": {
+        "eyebrow": "La alle bli hørt",
+        "title": "Avstemning",
+        "text": "Hva mener klassen? Se svarene sammen.",
+        "action": "Lag en avstemning"
+      },
+      "image": {
+        "eyebrow": "Se. Tenk. Del.",
+        "title": "Bildeaktivitet",
+        "text": "Start en samtale med et bilde.",
+        "action": "Velg et bilde"
+      }
     }
   }
 }

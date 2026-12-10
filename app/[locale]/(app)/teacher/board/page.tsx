@@ -3,14 +3,15 @@ import { watchOwnedSpaceSnapshots } from "@/lib/security/ownedSpaces.client";
 
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
+import LiveLaunchpad, { LiveActivityPanel, type LiveActivity } from "@/components/live/LiveLaunchpad";
 import AuthGate from "@/components/AuthGate";
 import { auth, db, storage } from "@/lib/firebase";
 import { useUserProfile } from "@/lib/useUserProfile";
 import type { SpaceDoc } from "@/lib/spacesClient";
 import { collection, doc, getDocs, limit, onSnapshot, query, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { ArrowLeft, ArrowRight, BarChart3, ChevronDown, Clock3, ImageIcon, Play, Radio, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, Play, Radio, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 type SpaceRow = { id: string; data: SpaceDoc & { createdAt?: unknown } };
@@ -199,37 +200,6 @@ function wordwallCopy(locale: string) {
     error: "Kunne ikke starte ordsky.",
   };
 }
-
-function boardLiveCopy(locale: string) {
-  if (locale === "en") {
-    return {
-      liveKicker: "321school live",
-      liveTitle: "Shared student entry",
-      liveText: "For students, teachers and parents on a computer who cannot scan a QR code.",
-      liveUrlLabel: "Go to",
-      liveButton: "Open live entry",
-    };
-  }
-  if (locale === "pt") {
-    return {
-      liveKicker: "321school live",
-      liveTitle: "Entrada comum para alunos",
-      liveText: "Para alunos, professores e responsáveis no computador que não conseguem escanear um QR code.",
-      liveUrlLabel: "Acesse",
-      liveButton: "Abrir entrada live",
-    };
-  }
-  return {
-    liveKicker: "321school live",
-    liveTitle: "Felles inngang for elever",
-    liveText: "For elever, lærere og foreldre som sitter på PC og ikke kan scanne QR-kode.",
-    liveUrlLabel: "Gå til",
-    liveButton: "Åpne live-inngang",
-  };
-}
-
-
-
 
 function pollCopy(locale: string) {
   if (locale === "en") {
@@ -527,52 +497,6 @@ function guestBoardCopy(locale: string) {
   };
 }
 
-function CollapsibleActivitySection({
-  tone,
-  icon,
-  kicker,
-  title,
-  text,
-  children,
-}: {
-  tone: "sky" | "emerald" | "violet" | "amber";
-  icon?: ReactNode;
-  kicker: string;
-  title: string;
-  text: string;
-  children: ReactNode;
-}) {
-  const toneClass = {
-    sky: "border-sky-200 bg-sky-50",
-    emerald: "border-emerald-200 bg-emerald-50",
-    violet: "border-violet-200 bg-violet-50",
-    amber: "border-amber-200 bg-amber-50",
-  }[tone];
-  const textClass = {
-    sky: "text-sky-700",
-    emerald: "text-emerald-700",
-    violet: "text-violet-700",
-    amber: "text-amber-700",
-  }[tone];
-
-  return (
-    <details className={`group rounded-2xl border ${toneClass} shadow-sm`}>
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
-        <div className="min-w-0">
-          <div className={`flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] ${textClass}`}>
-            {icon}
-            {kicker}
-          </div>
-          <h2 className="mt-1 text-xl font-black text-slate-950 sm:text-2xl">{title}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-600">{text}</p>
-        </div>
-        <ChevronDown className="h-5 w-5 shrink-0 text-slate-600 transition group-open:rotate-180" aria-hidden="true" />
-      </summary>
-      <div className="px-4 pb-4 sm:px-5 sm:pb-5">{children}</div>
-    </details>
-  );
-}
-
 export default function TeacherBoardIndexPage() {
   return (
     <AuthGate>
@@ -584,6 +508,23 @@ export default function TeacherBoardIndexPage() {
 function TeacherBoardIndexInner() {
   const t = useTranslations("teacherBoardIndex");
   const locale = useLocale();
+  const launch = useTranslations("teacherBoardIndex.launchpad");
+  const [activity, setActivity] = useState<LiveActivity | null>(null);
+
+  function selectActivity(value: LiveActivity) {
+    setActivity(value);
+    requestAnimationFrame(() => {
+      const heading = document.getElementById("live-setup-title-" + value);
+      heading?.focus({ preventScroll: true });
+      document.getElementById("live-setup-" + value)?.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function closeActivity() {
+    const previous = activity;
+    setActivity(null);
+    document.getElementById(previous === "clock" ? "live-choice-clock" : "live-choice-" + previous)?.focus();
+  }
   const { user, profile, loading } = useUserProfile();
 
   const [spaces, setSpaces] = useState<SpaceRow[]>([]);
@@ -632,7 +573,6 @@ function TeacherBoardIndexInner() {
   const wordwallText = wordwallCopy(locale);
   const pollText = pollCopy(locale);
   const imageText = imageActivityCopy(locale);
-  const boardText = boardLiveCopy(locale);
   const timerText = timerCopy(locale);
   const quizText = quizLiveCopy(locale);
   const guestText = guestBoardCopy(locale);
@@ -1116,47 +1056,14 @@ function TeacherBoardIndexInner() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-2 py-3 sm:px-4 sm:py-4">
-      <section className="rounded-2xl border border-slate-300 bg-slate-50 p-4 shadow-md sm:p-5">
-        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <h1 className="m-0 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">{t("hero.title")}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-5 text-slate-600 sm:leading-6">{t("hero.text")}</p>
-          </div>
+    <div className="live-hub mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:px-4 sm:py-6">
+      <header className="live-hub-hero">
+        <div><div className="live-hub-eyebrow"><Radio size={17} aria-hidden="true" />321 live</div><h1>{launch("title")}</h1><p>{launch("text")}</p></div>
+        <div className="live-join"><span>{launch("join")}</span><a href={liveEntryHref}>{liveEntryDisplay}<ArrowRight size={17} aria-hidden="true" /></a></div>
+      </header>
 
-        </div>
-      </section>
-
-      <details className="group rounded-2xl border border-emerald-200 bg-emerald-50 shadow-sm">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-4 sm:p-5 [&::-webkit-details-marker]:hidden">
-          <div className="min-w-0">
-            <div className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">{boardText.liveKicker}</div>
-            <h2 className="mt-1 text-lg font-black text-slate-950">{boardText.liveTitle}</h2>
-            <p className="mt-1 text-sm font-semibold text-slate-600">{boardText.liveText}</p>
-          </div>
-          <ChevronDown className="h-5 w-5 shrink-0 text-slate-600 transition group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <div className="px-4 pb-4 sm:px-5 sm:pb-5">
-          <div className="rounded-2xl border border-emerald-200 bg-white p-4">
-            <div className="text-xs font-black uppercase tracking-[0.16em] text-emerald-700">{boardText.liveUrlLabel}</div>
-            <a
-              href={liveEntryHref}
-              className="mt-2 block break-words text-2xl font-black leading-tight text-emerald-950 no-underline hover:text-emerald-700 sm:text-3xl"
-            >
-              {liveEntryDisplay}
-            </a>
-            <p className="mt-2 text-sm font-semibold leading-6 text-slate-600">
-              {boardText.liveText}
-            </p>
-            <a
-              href={liveEntryHref}
-              className="mt-4 inline-flex items-center justify-center rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-900 no-underline hover:bg-emerald-100"
-            >
-              {boardText.liveButton}
-            </a>
-          </div>
-        </div>
-      </details>
+      <LiveLaunchpad selected={activity} onSelect={selectActivity} />
+      <div className="live-tools"><span>{launch("tools")}</span><button id="live-choice-clock" type="button" onClick={() => selectActivity("clock")} aria-expanded={activity === "clock"} aria-controls="live-setup-clock"><Clock3 size={18} aria-hidden="true" />{launch("timer")}</button></div>
 
       {isGuestPreview ? (
         <div className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-semibold leading-6 text-blue-900">
@@ -1164,7 +1071,7 @@ function TeacherBoardIndexInner() {
         </div>
       ) : null}
 
-      <CollapsibleActivitySection tone="violet" icon={<Sparkles className="h-4 w-4" aria-hidden="true" />} kicker={quizText.kicker} title={quizText.title} text={quizText.text}>
+      <LiveActivityPanel activity="quiz" active={activity === "quiz"} onClose={closeActivity} title={quizText.title} text={quizText.text}>
         <div className="space-y-4">
           <div className="flex justify-end">
             <Link href={isGuestPreview ? loginHref : `/${locale}/tools/quiz`} className="inline-flex items-center justify-center rounded-xl bg-violet-700 px-5 py-3 text-sm font-black text-white no-underline hover:bg-violet-800">
@@ -1190,10 +1097,10 @@ function TeacherBoardIndexInner() {
             {renderQuizGrid(filteredLibraryQuizzes, quizText.libraryEmpty, libraryQuizzes.length)}
           </div>
         </div>
-      </CollapsibleActivitySection>
+      </LiveActivityPanel>
 
 
-      <CollapsibleActivitySection tone="sky" kicker={wordwallText.kicker} title={wordwallText.title} text={wordwallText.text}>
+      <LiveActivityPanel activity="wordwall" active={activity === "wordwall"} onClose={closeActivity} title={wordwallText.title} text={wordwallText.text}>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.65fr)]">
           <div>
             <label className="mt-4 block">
@@ -1268,10 +1175,10 @@ function TeacherBoardIndexInner() {
             </button>
           </div>
         </div>
-      </CollapsibleActivitySection>
+      </LiveActivityPanel>
 
 
-      <CollapsibleActivitySection tone="emerald" icon={<ImageIcon className="h-4 w-4" aria-hidden="true" />} kicker={imageText.kicker} title={imageText.title} text={imageText.text}>
+      <LiveActivityPanel activity="image" active={activity === "image"} onClose={closeActivity} title={imageText.title} text={imageText.text}>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.65fr)]">
           <div>
             <label className="mt-4 block">
@@ -1434,10 +1341,10 @@ function TeacherBoardIndexInner() {
             </button>
           </div>
         </div>
-      </CollapsibleActivitySection>
+      </LiveActivityPanel>
 
 
-      <CollapsibleActivitySection tone="violet" icon={<BarChart3 className="h-4 w-4" aria-hidden="true" />} kicker={pollText.kicker} title={pollText.title} text={pollText.text}>
+      <LiveActivityPanel activity="poll" active={activity === "poll"} onClose={closeActivity} title={pollText.title} text={pollText.text}>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(280px,0.65fr)]">
           <div>
             <label className="mt-4 block">
@@ -1511,13 +1418,13 @@ function TeacherBoardIndexInner() {
             </button>
           </div>
         </div>
-      </CollapsibleActivitySection>
+      </LiveActivityPanel>
 
 
-      <CollapsibleActivitySection tone="amber" icon={<Clock3 className="h-4 w-4" aria-hidden="true" />} kicker={timerText.kicker} title={timerText.title} text={timerText.text}>
+      <LiveActivityPanel activity="clock" active={activity === "clock"} onClose={closeActivity} title={timerText.title} text={timerText.text}>
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.7fr)]">
           <div className="rounded-2xl border border-amber-200 bg-white p-4">
-            <div className="grid grid-cols-3 gap-2">
+            <div className="live-timer-presets grid grid-cols-3 gap-2">
               {[30, 60, 120].map((seconds) => (
                 <button
                   key={seconds}
@@ -1557,7 +1464,7 @@ function TeacherBoardIndexInner() {
             </button>
           </div>
         </div>
-      </CollapsibleActivitySection>
+      </LiveActivityPanel>
 
 
       {spacePickerOpen ? (

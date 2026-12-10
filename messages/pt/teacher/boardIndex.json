@@ -57,6 +57,48 @@
       "image": "Imagem",
       "clock": "Relógio",
       "quiz": "Quiz"
+    },
+    "launchpad": {
+      "title": "Envolva a turma toda.",
+      "text": "Quizzes, nuvens de palavras e descobertas em grupo. Você conduz na tela; os alunos participam pelos seus dispositivos.",
+      "join": "Entrada dos alunos",
+      "choose": "O que vamos fazer juntos?",
+      "chooseHint": "Escolha uma atividade e prepare tudo.",
+      "setup": "Prepare a atividade",
+      "close": "Fechar configuração",
+      "tools": "Pequenas ferramentas. Mais fluidez.",
+      "timer": "Abrir temporizador",
+      "words": {
+        "0": "Juntos",
+        "1": "Criar",
+        "2": "Ouvir",
+        "3": "Ideias",
+        "4": "Aprender"
+      },
+      "quiz": {
+        "eyebrow": "Jogar juntos",
+        "title": "Quiz ao vivo",
+        "text": "Perguntas, emoção e novas descobertas.",
+        "action": "Escolher um quiz"
+      },
+      "wordwall": {
+        "eyebrow": "Todos contribuem",
+        "title": "Nuvem de palavras",
+        "text": "Uma ideia de cada um. Uma visão em comum.",
+        "action": "Criar uma nuvem"
+      },
+      "poll": {
+        "eyebrow": "Todas as vozes contam",
+        "title": "Votação",
+        "text": "O que a turma pensa? Veja as respostas em grupo.",
+        "action": "Criar uma votação"
+      },
+      "image": {
+        "eyebrow": "Olhar. Pensar. Compartilhar.",
+        "title": "Atividade com imagem",
+        "text": "Comece uma conversa com uma imagem.",
+        "action": "Escolher uma imagem"
+      }
     }
   }
 }
