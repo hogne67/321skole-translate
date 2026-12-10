@@ -98,6 +98,12 @@
         "title": "Bildeaktivitet",
         "text": "Start en samtale med et bilde.",
         "action": "Velg et bilde"
+      },
+      "sort": {
+        "eyebrow": "Tenk. Sorter. Snakk.",
+        "title": "Sorter sammen",
+        "text": "La elevene sortere ord og påstander. Se klassens valg, snakk sammen og prøv en ny runde.",
+        "action": "Lag en sortering"
       }
     },
     "wordCloud": {
@@ -249,7 +255,63 @@
       "noStudentNames": "Klassens valg vises samlet.",
       "editHint": "Du kan endre alle eksemplene.",
       "presentScreen": "Vis bare tavlen",
-      "closeScreen": "Tilbake til forslaget"
+      "closeScreen": "Tilbake til forslaget",
+      "live": {
+        "cardsHint": "Ett ord eller en påstand per linje. 2–12 kort.",
+        "creating": "Oppretter økten …",
+        "createSession": "Opprett liveøkt",
+        "privacy": "Svarene vises samlet, uten navn.",
+        "loading": "Laster sorteringen …",
+        "login": "Logg inn som lærer",
+        "waiting": "Venter på oppstart",
+        "finished": "Økten er avsluttet",
+        "roundClosed": "Runden er lukket",
+        "code": "Kode",
+        "joined": "{count} med",
+        "startRound": "Start sorteringen",
+        "finish": "Avslutt økten",
+        "finishQuestion": "Avslutte sorteringen?",
+        "finishText": "Elevene kan ikke sende flere svar. De samlede fordelingene beholdes ut øktens levetid.",
+        "cancel": "Fortsett økten",
+        "qrAlt": "QR-kode for å bli med i sorteringen",
+        "joinAt": "Bli med på",
+        "noAccount": "Du kan delta uten konto. Ikke skriv inn navn.",
+        "waitingTitle": "Klar for å tenke sammen?",
+        "waitingText": "La elevene bli med med kode eller QR. Start når klassen er klar.",
+        "finishedText": "Takk for at dere tenkte sammen.",
+        "hiddenText": "Fordelingen er skjult. Vis svarene når dere er klare til samtalen. Da lukkes denne runden for nye svar.",
+        "joinTitle": "Bli med i sorteringen",
+        "joining": "Blir med …",
+        "join": "Bli med",
+        "youAreReady": "Du er klar!",
+        "waitForStart": "Læreren starter sorteringen om litt. Denne siden oppdateres av seg selv.",
+        "waitForResults": "Sorteringen er sendt. Vent til læreren viser klassens valg.",
+        "sending": "Sender …",
+        "errors": {
+          "not_found": "Vi finner ikke denne økten. Sjekk koden eller spør læreren.",
+          "expired": "Denne økten har utløpt. Be læreren starte en ny.",
+          "login_required": "Logg inn som lærer for å opprette eller styre en økt.",
+          "not_allowed": "Du har ikke tilgang til å styre denne økten.",
+          "unavailable": "Vi får ikke kontakt med tjenesten akkurat nå. Prøv igjen.",
+          "connection": "Forbindelsen ble brutt. Vi prøver å koble til igjen. Kortene dine beholdes.",
+          "invalid_activity": "Sjekk at aktiviteten har en overskrift, 2–4 ulike grupper og 2–12 kort.",
+          "invalid_request": "Forespørselen kunne ikke behandles. Last siden på nytt og prøv igjen.",
+          "invalid_participant": "Vi kunne ikke bekrefte deltakelsen. Åpne økten på nytt.",
+          "finished": "Læreren har avsluttet økten.",
+          "round_closed": "Runden er lukket. Vent på en ny runde.",
+          "session_full": "Denne økten er full. Gi beskjed til læreren.",
+          "join_required": "Bli med i økten før du sender svar.",
+          "round_changed": "En ny runde har startet. Sorter kortene på nytt.",
+          "invalid_answers": "Plasser alle kortene i en av gruppene før du sender.",
+          "already_submitted": "Sorteringen din er allerede sendt.",
+          "code_unavailable": "Vi kunne ikke lage en ny kode. Prøv igjen.",
+          "invalid_transition": "Økten har endret seg. Prøv handlingen på nytt.",
+          "busy": "Mange sender samtidig. Prøv å sende igjen. Kortene dine er beholdt."
+        },
+        "closeQr": "Skjul QR-koden",
+        "discussResults": "Se hvordan klassen valgte, og snakk om hvorfor.",
+        "roundClosedText": "Runden er lukket. Følg med på lærerens gjennomgang."
+      }
     }
   }
 }

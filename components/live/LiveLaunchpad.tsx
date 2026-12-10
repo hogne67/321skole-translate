@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowRight, Check, Circle, Diamond, ImageIcon, Radio, Square, Triangle, X } from "lucide-react";
+import { ArrowDown, ArrowRight, Check, Circle, Diamond, ImageIcon, Layers3, Radio, Square, Triangle, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import "./liveLaunchpad.css";
 
 export type LiveActivity = "quiz" | "wordwall" | "poll" | "image" | "clock";
@@ -33,6 +34,7 @@ function ActivityArtwork({ activity }: { activity: LiveActivity }) {
 
 export default function LiveLaunchpad({ selected, onSelect }: { selected: LiveActivity | null; onSelect: (activity: LiveActivity) => void }) {
   const t = useTranslations("teacherBoardIndex.launchpad");
+  const locale = useLocale();
   return (
     <section aria-labelledby="live-activity-heading">
       <div className="live-launchpad-label"><h2 id="live-activity-heading">{t("choose")}</h2><span>{t("chooseHint")}</span></div>
@@ -43,6 +45,10 @@ export default function LiveLaunchpad({ selected, onSelect }: { selected: LiveAc
             <span className="live-module-copy"><span className="live-module-eyebrow">{t(activity + ".eyebrow")}</span><span className="live-module-title">{t(activity + ".title")}</span><span className="live-module-text">{t(activity + ".text")}</span><span className="live-module-action">{t(activity + ".action")}<span className="live-module-arrow">{selected === activity ? <ArrowDown /> : <ArrowRight />}</span></span></span>
           </button>
         ))}
+        <Link href={"/" + locale + "/teacher/board/sort"} className="live-module live-module-sort">
+          <span className="live-art live-art-sort" aria-hidden="true"><span><Circle /><Square /></span><Layers3 /><span><Triangle /><Diamond /></span></span>
+          <span className="live-module-copy"><span className="live-module-eyebrow">{t("sort.eyebrow")}</span><span className="live-module-title">{t("sort.title")}</span><span className="live-module-text">{t("sort.text")}</span><span className="live-module-action">{t("sort.action")}<span className="live-module-arrow"><ArrowRight /></span></span></span>
+        </Link>
       </div>
     </section>
   );
