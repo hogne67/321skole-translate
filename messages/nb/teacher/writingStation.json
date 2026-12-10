@@ -206,6 +206,40 @@
       "readSubmission": "Kunne ikke lese innleveringen.",
       "readSubmissions": "Kunne ikke lese innleveringene.",
       "notFound": "Fant ikke skriveaktiviteten eller innleveringen."
+    },
+    "studio": {
+      "title": "La elevene skape.",
+      "text": "Fra tanke til tekst. Fra bilde til fortelling. Fra idé til egen stemme.",
+      "choose": "Velg et verksted",
+      "chooseHint": "Du lager rammen. Elevene fyller den med egne ideer.",
+      "loginCreate": "Logg inn for å lage",
+      "guest": "Som gjest kan du utforske Studio. Logg inn som lærer for å lage og lagre aktiviteter.",
+      "writing": {
+        "eyebrow": "Ord som blir til noe",
+        "title": "Skriveverksted",
+        "text": "Gi elevene en start. La dem finne sine egne ord.",
+        "action": "Lag skriveoppgave"
+      },
+      "image": {
+        "eyebrow": "Se. Tenk. Fortell.",
+        "title": "Skriv til bilde",
+        "text": "Ett bilde. Mange mulige historier.",
+        "action": "Lag bildeoppgave"
+      },
+      "podcast": {
+        "eyebrow": "Ideer med en stemme",
+        "title": "Podcastverksted",
+        "text": "La elevene planlegge, skrive manus og spille inn.",
+        "action": "Lag podcastoppgave"
+      },
+      "flow": {
+        "title": "Fra verksted til klasserom.",
+        "text": "Lag oppgaven og del den når klassen er klar.",
+        "create": "Lag oppgaven",
+        "save": "Lagre i Mitt innhold",
+        "share": "Del i Spaces",
+        "open": "Åpne Mitt innhold"
+      }
     }
   }
 }
