@@ -36,7 +36,7 @@ export function parseGrammarTasks(raw:unknown):GrammarTask[]|null {
   return tasks;
 }
 export function parseGrammarTest(raw:unknown):GrammarTest|null {
-  if(!record(raw)||raw.version!==1||!["nb","pt-BR"].includes(String(raw.language))||!GRAMMAR_LEVELS.includes(raw.level as GrammarLevel)||!GRAMMAR_FOCUSES.includes(raw.focus as GrammarFocus))return null;
+  if(!record(raw)||raw.version!==1||(raw.language!=="nb"&&raw.language!=="pt-BR")||!GRAMMAR_LEVELS.includes(raw.level as GrammarLevel)||!GRAMMAR_FOCUSES.includes(raw.focus as GrammarFocus))return null;
   if(raw.language==="pt-BR"&&raw.focus!=="adjective")return null;
   const title=text(raw.title,160),topic=typeof raw.topic==="string"&&raw.topic.length<=1500?raw.topic.trim():null,tasks=parseGrammarTasks(raw.tasks);
   if(!title||topic===null||!tasks)return null;
