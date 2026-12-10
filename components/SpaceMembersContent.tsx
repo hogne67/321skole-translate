@@ -1145,6 +1145,11 @@ export default function SpaceMembersContent({
             <p className="m-0 text-sm text-slate-600">{t("sections.accountRequired")}</p>
           ) : null}
 
+          {user && canInviteAccount ? (
+            <SchoolRoomAccountInvitations key={"account-invite:" + user.uid + ":" + spaceId}
+              spaceId={spaceId} user={user} roomCode={spaceCode} />
+          ) : null}
+
           <details id="invite-room-staff" className="group/staff rounded-xl border border-slate-200">
             <summary className={`${disclosureClass} gap-3`}>
               <UserRoundPlus aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" />
@@ -1193,15 +1198,14 @@ export default function SpaceMembersContent({
             ) : null}
           </details>
 
-          {user && canInviteAccount ? (
+          {user && canInviteAccount && schoolRoom ? (
             <details id="member-more-options" className="group/more rounded-xl border border-slate-200">
               <summary className={disclosureClass}>
                 <span className="flex-1">{t("sections.moreOptions")}</span>
                 <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open/more:rotate-180" />
               </summary>
               <div className="grid gap-2 border-0 border-t border-solid border-slate-200 p-3">
-                <SchoolRoomAccountInvitations key={"account-invite:" + user.uid + ":" + spaceId} spaceId={spaceId} user={user} roomCode={spaceCode} />
-                {schoolRoom ? <TeacherPupilPicker key={"account-restore:" + user.uid + ":" + spaceId} spaceId={spaceId} schoolRoom accountRestoreOnly /> : null}
+                <TeacherPupilPicker key={"account-restore:" + user.uid + ":" + spaceId} spaceId={spaceId} schoolRoom accountRestoreOnly />
               </div>
             </details>
           ) : null}
