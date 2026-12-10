@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowLeft, Check, ChevronDown, ClipboardList, Copy, Pencil, Plus, Settings2, UserPlus, Users } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ClipboardList, Copy, Pencil, Plus, Settings2, Share2, Users } from "lucide-react";
 import type { User } from "firebase/auth";
 import { doc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useLocale, useTranslations } from "next-intl";
@@ -23,7 +23,7 @@ import { supportsRoomAccountRequests, type TeacherSpaceArea } from "@/lib/teache
 
 const actionClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-solid border-slate-300 bg-white px-3 py-2 text-center text-sm font-semibold text-slate-800 no-underline hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-50";
 type Notice = { area: "code" | "name" | "ai"; text: string; error?: boolean };
-type RoomPanel = MemberView | "invite" | "status";
+type RoomPanel = MemberView | "share" | "status";
 
 const SpaceMembersContent = dynamic(() => import("./SpaceMembersContent"), {
   loading: MemberPanelLoading,
@@ -99,7 +99,7 @@ export default function SpaceAdministration({
   const editNameButton = useRef<HTMLButtonElement>(null);
   const addMemberButton = useRef<HTMLButtonElement>(null);
   const membersPanelId = useId();
-  const invitePanelId = useId();
+  const sharePanelId = useId();
   const roomStatusPanelId = useId();
   const [selection, setSelection] = useState<{ closed: boolean; panel: RoomPanel | null }>();
   const [editing, setEditing] = useState(false);
@@ -295,15 +295,15 @@ export default function SpaceAdministration({
               {!closed && (
                 <button
                   type="button"
-                  aria-expanded={openPanel === "invite"}
-                  aria-controls={invitePanelId}
+                  aria-expanded={openPanel === "share"}
+                  aria-controls={sharePanelId}
                   disabled={!code}
                   className={actionClass}
-                  onClick={() => togglePanel("invite")}
+                  onClick={() => togglePanel("share")}
                 >
-                  <UserPlus aria-hidden="true" className="hidden h-4 w-4 sm:block" />
-                  {detail("inviteMembers")}
-                  <ChevronDown aria-hidden="true" className={openPanel === "invite" ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
+                  <Share2 aria-hidden="true" className="hidden h-4 w-4 sm:block" />
+                  {detail("shareRoom")}
+                  <ChevronDown aria-hidden="true" className={openPanel === "share" ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
                 </button>
               )}
               {canChangeRoomStatus && (
@@ -328,7 +328,7 @@ export default function SpaceAdministration({
           ) : null}
         </div>
         {!closed && (
-          <div id={invitePanelId} hidden={openPanel !== "invite"} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
+          <div id={sharePanelId} hidden={openPanel !== "share"} className="mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50 p-3">
             <SpaceJoinLinks code={code} printHref={`${basePath}/print`} />
             <p className="mb-0 mt-2 text-sm text-slate-600">{detail("sharedEntrance")}</p>
           </div>

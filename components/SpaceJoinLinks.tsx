@@ -62,10 +62,10 @@ export default function SpaceJoinLinks({ code, showCode = false, printHref }: {
           <button type="button" disabled={!code} onClick={() => void copy(true)} className={buttonClass}>{t("list.copyCodeTitle")}</button>
         </>}
         <button type="button" disabled={!code} onClick={() => void copy(false)} className={buttonClass}>
-          {printHref ? detail("inviteWithLink") : t("list.copyJoinLink")}
+          {t("list.copyJoinLink")}
         </button>
         <button type="button" disabled={!code || qrBusy} onClick={() => void toggleQr()} aria-expanded={Boolean(qrImage)} aria-controls={qrId} className={buttonClass}>
-          {qrImage ? detail("hideRoomQr") : printHref ? detail("inviteWithQr") : t("list.joinWithQr")}
+          {qrImage ? detail("hideRoomQr") : printHref ? detail("showRoomQr") : t("list.joinWithQr")}
         </button>
         {printHref && code && (
           <Link href={printHref} className={buttonClass + " gap-2 no-underline"}>

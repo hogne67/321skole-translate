@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import type { User } from "firebase/auth";
 import { ChevronDown, Mail } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import SpacePupilAccessChoice from "@/components/SpacePupilAccessChoice";
 
 type Invitation = { id: string; email: string; sourceMemberId?: string };
 const invitationErrors = {
@@ -16,13 +17,19 @@ const invitationErrors = {
 } as const;
 type InvitationError = typeof invitationErrors[keyof typeof invitationErrors] | "failed";
 
-export default function SchoolRoomAccountInvitations({ spaceId, user, sourceMemberId, roomCode }: {
+export default function SchoolRoomAccountInvitations({
+  spaceId, user, sourceMemberId, roomCode, choiceName, schoolAccountRequired = false, children,
+}: {
   spaceId: string;
   user: User;
   sourceMemberId?: string;
   roomCode?: string;
+  choiceName?: string;
+  schoolAccountRequired?: boolean;
+  children?: ReactNode;
 }) {
   const t = useTranslations("teacherMembers.accountInvite");
+  const sections = useTranslations("teacherMembers.sections");
   const locale = useLocale();
   const localEmailId = useId();
   const emailId = sourceMemberId ? localEmailId : "account-invitation-email";
@@ -118,82 +125,97 @@ export default function SchoolRoomAccountInvitations({ spaceId, user, sourceMemb
     }
   }
 
+  const content = (
+    <div className={sourceMemberId ? "space-y-3 px-3 pb-3" : "space-y-3"}>
+      {!sourceMemberId ? (
+        <p className="m-0 text-sm text-slate-700">
+          {schoolAccountRequired ? sections("accountRequired") : t("joinHelp")}
+        </p>
+      ) : null}
+      <p className="m-0 text-sm text-slate-600">{t(sourceMemberId ? "transferHelp" : "help")}</p>
+      {showForm ? <form onSubmit={invite} className="flex flex-wrap items-end gap-2">
+        <label className="min-w-0 flex-1 basis-44 text-sm font-medium" htmlFor={emailId}>
+          {t("email")}
+          <input id={emailId} name="student-account-email" type="email" required maxLength={254} value={email} autoComplete="off"
+            onChange={event => setEmail(event.target.value)}
+            className="mt-1 block min-h-11 w-full rounded-lg border border-solid border-slate-300 bg-white px-3 py-2" />
+        </label>
+        <button type="submit" disabled={busy || !email.trim()}
+          className="min-h-11 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">
+          {t(sourceMemberId ? "transferSave" : "save")}
+        </button>
+      </form> : null}
+      {matchingInvitations === undefined && sourceMemberId && !loadFailed ? (
+        <p role="status" className="m-0 text-sm text-slate-600">{t("loading")}</p>
+      ) : null}
+      {status || roomLinkCode ? (
+        <div className="space-y-2 rounded-lg bg-emerald-50 px-3 py-2">
+          {status ? (
+            <p role="status" className="m-0 text-sm text-emerald-900">
+              {t(status === "saved" ? (sourceMemberId ? "transferSaved" : "saved") : "withdrawn")}
+            </p>
+          ) : null}
+          {roomLinkCode ? (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <button type="button" onClick={() => void copyRoomLink()}
+                className="min-h-11 rounded-lg border border-solid border-emerald-200 bg-white px-3 py-2 font-semibold text-emerald-900">
+                {t("copyRoomLink")}
+              </button>
+              <span className="text-slate-600">{t("roomCode", { code: roomLinkCode })}</span>
+              <span role="status" className={linkFeedback === "copyFailed" ? "text-red-700" : "text-emerald-900"}>
+                {linkFeedback ? t(linkFeedback) : null}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {error ? <p role="alert" className="m-0 text-sm text-red-700">{t(error)}</p> : null}
+      {loadFailed ? (
+        <p role="alert" className="m-0 text-sm text-red-700">
+          {t("loadFailed")} <button type="button" onClick={() => setRevision(current => current + 1)} className="underline">{t("retry")}</button>
+        </p>
+      ) : matchingInvitations?.length ? (
+        <div>
+          <p className="m-0 text-sm font-semibold">{t("pending")}</p>
+          <ul className="m-0 list-none space-y-1 p-0">
+            {matchingInvitations.map(invitation => (
+              <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
+                <span className="min-w-0 break-all">
+                  {invitation.email}
+                  {!sourceMemberId && invitation.sourceMemberId ? <span className="ml-2 text-slate-600">{t("transferLabel")}</span> : null}
+                </span>
+                <button type="button" disabled={busy}
+                  aria-label={t("withdrawNamed", { email: invitation.email })}
+                  onClick={() => void save({ invitationId: invitation.id })}
+                  className="min-h-10 font-semibold text-slate-700 underline disabled:opacity-60">
+                  {t("withdraw")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+
+  if (!sourceMemberId) {
+    return (
+      <SpacePupilAccessChoice id="invite-account-pupil" name={choiceName} icon={Mail} title={t("title")}
+        description={t(schoolAccountRequired ? "requiredSummary" : "summary")} onToggle={setOpen}>
+        {content}
+      </SpacePupilAccessChoice>
+    );
+  }
+
   return (
-    <details onToggle={event => setOpen(event.currentTarget.open)} data-account-invitation-kind={sourceMemberId ? "transfer" : "general"}
-      className={`group rounded-xl border border-solid border-slate-200 bg-slate-50 ${sourceMemberId ? "mt-3" : ""}`}>
-      <summary className={`flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 [&::-webkit-details-marker]:hidden ${sourceMemberId ? "min-h-11" : "min-h-14"}`}>
-        {!sourceMemberId ? <Mail aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-600" /> : null}
-        <span className="min-w-0 flex-1">
-          <span className="block">{t(sourceMemberId ? "transferTitle" : "title")}</span>
-          {!sourceMemberId ? <span className="block text-xs font-normal text-slate-600">{t("summary")}</span> : null}
-        </span>
+    <details onToggle={event => setOpen(event.currentTarget.open)} data-account-invitation-kind="transfer"
+      className="group mt-3 rounded-xl border border-solid border-slate-200 bg-slate-50">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">{t("transferTitle")}</span>
         <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
       </summary>
-      <div className="space-y-3 px-3 pb-3">
-        <p className="m-0 text-sm text-slate-600">{t(sourceMemberId ? "transferHelp" : "help")}</p>
-        {showForm ? <form onSubmit={invite} className="flex flex-wrap items-end gap-2">
-          <label className="min-w-0 flex-1 basis-44 text-sm font-medium" htmlFor={emailId}>
-            {t("email")}
-            <input id={emailId} name="student-account-email" type="email" required maxLength={254} value={email} autoComplete="off"
-              onChange={event => setEmail(event.target.value)}
-              className="mt-1 block min-h-11 w-full rounded-lg border border-solid border-slate-300 bg-white px-3 py-2" />
-          </label>
-          <button type="submit" disabled={busy || !email.trim()}
-            className="min-h-11 rounded-lg bg-emerald-800 px-3 py-2 text-sm font-semibold text-white disabled:opacity-60">
-            {t(sourceMemberId ? "transferSave" : "save")}
-          </button>
-        </form> : null}
-        {matchingInvitations === undefined && sourceMemberId && !loadFailed ? (
-          <p role="status" className="m-0 text-sm text-slate-600">{t("loading")}</p>
-        ) : null}
-        {status || roomLinkCode ? (
-          <div className="space-y-2 rounded-lg bg-emerald-50 px-3 py-2">
-            {status ? (
-              <p role="status" className="m-0 text-sm text-emerald-900">
-                {t(status === "saved" ? (sourceMemberId ? "transferSaved" : "saved") : "withdrawn")}
-              </p>
-            ) : null}
-            {roomLinkCode ? (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <button type="button" onClick={() => void copyRoomLink()}
-                  className="min-h-11 rounded-lg border border-solid border-emerald-200 bg-white px-3 py-2 font-semibold text-emerald-900">
-                  {t("copyRoomLink")}
-                </button>
-                <span className="text-slate-600">{t("roomCode", { code: roomLinkCode })}</span>
-                <span role="status" className={linkFeedback === "copyFailed" ? "text-red-700" : "text-emerald-900"}>
-                  {linkFeedback ? t(linkFeedback) : null}
-                </span>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        {error ? <p role="alert" className="m-0 text-sm text-red-700">{t(error)}</p> : null}
-        {loadFailed ? (
-          <p role="alert" className="m-0 text-sm text-red-700">
-            {t("loadFailed")} <button type="button" onClick={() => setRevision(current => current + 1)} className="underline">{t("retry")}</button>
-          </p>
-        ) : matchingInvitations?.length ? (
-          <div>
-            <p className="m-0 text-sm font-semibold">{t("pending")}</p>
-            <ul className="m-0 list-none space-y-1 p-0">
-              {matchingInvitations.map(invitation => (
-                <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
-                  <span className="min-w-0 break-all">
-                    {invitation.email}
-                    {!sourceMemberId && invitation.sourceMemberId ? <span className="ml-2 text-slate-600">{t("transferLabel")}</span> : null}
-                  </span>
-                  <button type="button" disabled={busy}
-                    aria-label={t("withdrawNamed", { email: invitation.email })}
-                    onClick={() => void save({ invitationId: invitation.id })}
-                    className="min-h-10 font-semibold text-slate-700 underline disabled:opacity-60">
-                    {t("withdraw")}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
-      </div>
+      {content}
     </details>
   );
 }
