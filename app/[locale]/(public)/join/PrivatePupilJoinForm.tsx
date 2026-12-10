@@ -7,6 +7,7 @@ import Link from "next/link";
 import { auth } from "@/lib/firebase";
 import { ensureAnonymousUser } from "@/lib/anonAuth";
 import { clearLastStudentSpaceId } from "@/lib/studentLastSpace";
+import { hasSchoolPupilCodeSession } from "@/lib/studentRoomRefresh";
 import { forgetRememberedPupilBrowser, rememberedPupilBrowserEnabled } from "@/lib/pupilBrowser.client";
 
 type JoinResult = { ok: true; preview: false }
@@ -28,8 +29,8 @@ const errorKeys: Record<string, string> = {
 };
 const commonStatusErrors = new Set(["student_code_attempts", "request_expired", "request_rejected", "account_request_rejected"]);
 
-export default function PupilCodeJoinForm({ teacherId, openContent = false, signedOut = false }: {
-  teacherId?: string; openContent?: boolean; signedOut?: boolean;
+export default function PupilCodeJoinForm({ teacherId, openContent = false, signedOut = false, returnRoomCode, fromSpaces = false }: {
+  teacherId?: string; openContent?: boolean; signedOut?: boolean; returnRoomCode?: string; fromSpaces?: boolean;
 }) {
   const locale = useLocale();
   const t = useTranslations("join");
@@ -46,6 +47,14 @@ export default function PupilCodeJoinForm({ teacherId, openContent = false, sign
   const currentConfirmation = confirmation?.uid === user?.uid ? confirmation : null;
   const approvalCode = currentConfirmation?.kind === "approval" ? currentConfirmation.code : null;
   const accountSignedIn = user && !user.isAnonymous;
+  const legacyParams = new URLSearchParams({ method: "code", legacy: "1" });
+  if (returnRoomCode) legacyParams.set("code", returnRoomCode);
+  if (openContent) legacyParams.set("next", "content");
+  if (signedOut) legacyParams.set("signedOut", "1");
+  const roomAccountParams = new URLSearchParams(legacyParams);
+  roomAccountParams.set("method", "account");
+  roomAccountParams.delete("legacy");
+  const secondaryLinkClass = "inline-flex min-h-10 items-center text-sm font-semibold text-emerald-800 underline underline-offset-4";
 
   useEffect(() => onAuthStateChanged(auth, setUser), []);
 
@@ -90,7 +99,14 @@ export default function PupilCodeJoinForm({ teacherId, openContent = false, sign
         setError(t(errorKey ?? (commonCode && response.status < 500 ? "commonCode.invalidCode" : failedKey)));
       } else if (result.preview === false) {
         clearLastStudentSpaceId();
-        window.location.replace(openContent ? `/${locale}/content` : `/${locale}/student/spaces`);
+        const resumeRoom = !openContent && returnRoomCode
+          && await hasSchoolPupilCodeSession(currentUser, controller.signal).catch(() => false);
+        if (controller.signal.aborted || auth.currentUser?.uid !== currentUser.uid) return;
+        if (resumeRoom) {
+          window.location.replace(`/${locale}/join?${new URLSearchParams({ code: returnRoomCode })}`);
+        } else {
+          window.location.replace(openContent ? `/${locale}/content` : `/${locale}/student/spaces`);
+        }
       } else if (commonCode && "switchRequired" in result && result.switchRequired === true) {
         setConfirmation({ uid: currentUser.uid, kind: "switch" });
         setError(null);
@@ -109,7 +125,7 @@ export default function PupilCodeJoinForm({ teacherId, openContent = false, sign
         if (!automatic) setBusy(false);
       }
     }
-  }, [commonCode, failedKey, locale, openContent, rememberBrowser, studentCode, t, teacherId]);
+  }, [commonCode, failedKey, locale, openContent, rememberBrowser, returnRoomCode, studentCode, t, teacherId]);
 
   useEffect(() => {
     if (!approvalCode) return;
@@ -140,7 +156,7 @@ export default function PupilCodeJoinForm({ teacherId, openContent = false, sign
   return (
     <div className="mx-auto max-w-md p-4">
       <h1 className="text-2xl font-semibold">{t("privateTeacher.title")}</h1>
-      <p className="mt-2 text-sm text-slate-600">{t(commonCode ? "commonCode.help" : "privateTeacher.help")}</p>
+      <p className="mt-2 text-sm text-slate-600">{t(fromSpaces ? "commonCode.fromSpacesHelp" : commonCode ? "commonCode.help" : "privateTeacher.help")}</p>
       {signedOut ? <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-slate-800">{t("session.signedOut")}</p> : null}
       <form
         onSubmit={event => {
@@ -212,10 +228,23 @@ export default function PupilCodeJoinForm({ teacherId, openContent = false, sign
         )}
         {error ? <p role="alert" className="m-0 text-sm text-red-700">{error}</p> : null}
       </form>
-      {commonCode && !currentConfirmation ? (
-        <Link href={`/${locale}/join?method=code&legacy=1${openContent ? "&next=content" : ""}${signedOut ? "&signedOut=1" : ""}`} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-emerald-800 underline underline-offset-4">
-          {t("commonCode.useRoomCode")}
-        </Link>
+      {commonCode && (!currentConfirmation || returnRoomCode || fromSpaces) ? (
+        <div className="mt-3 flex flex-wrap gap-x-4">
+          {!currentConfirmation ? (
+            <Link href={"/" + locale + "/join?" + legacyParams} className={secondaryLinkClass}>
+              {t("commonCode.useRoomCode")}
+            </Link>
+          ) : null}
+          {returnRoomCode ? (
+            <Link href={"/" + locale + "/join?" + roomAccountParams} className={secondaryLinkClass}>
+              {t("account.title")}
+            </Link>
+          ) : fromSpaces ? (
+            <Link href={"/" + locale + "/student/spaces"} className={secondaryLinkClass}>
+              {t("commonCode.backToSpaces")}
+            </Link>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

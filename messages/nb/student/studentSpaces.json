@@ -5,7 +5,8 @@
     "noActiveRooms": "Du har ingen nåværende rom.",
     "title": "Mine spaces",
     "joinHint": "Bruk romkoden fra læreren. Har du bare en personlig elevkode, åpner du elevlenken fra skolen.",
-    "joinHintWithPrivateCode": "Bruk romkoden, eller åpne elevlenken du fikk fra læreren eller skolen.",
+    "joinHintWithPrivateCode": "Bruk romkoden du fikk av læreren eller skolen.",
+    "privatePupilJoinHint": "Med felles elevkode vises nye rom her når læreren legger deg til.",
     "loading": "Laster…",
     "defaultTitle": "Uten navn",
     "empty": "Rom du blir med i, vises her.",
@@ -13,7 +14,8 @@
       "loadFailed": "Kunne ikke laste spaces."
     },
     "actions": {
-      "joinSpace": "Legg til rom med kode",
+      "joinSpace": "Bli med i et rom",
+      "joinWithPupilCode": "Bruk en elevkode",
       "openNamedRoom": "Åpne rommet {title}",
       "openBoard": "Åpne tavle",
       "board": "Tavle"

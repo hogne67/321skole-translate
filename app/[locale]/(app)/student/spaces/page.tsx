@@ -1,7 +1,7 @@
 // app/(app)/student/spaces/page.tsx
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { Archive, ChevronRight, DoorOpen, Plus } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations, useLocale } from "next-intl";
@@ -13,6 +13,7 @@ import { refreshSchoolStudentRooms } from "@/lib/studentRoomRefresh";
 import type { SpaceDoc } from "@/lib/spacesClient";
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { privatePupilCodeVisible } from "@/lib/privatePupilCodeConfig";
+import { SpacePupilContext } from "@/components/SpacePupilMenu";
 
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
@@ -59,6 +60,7 @@ function errMessage(e: unknown, fallback: string) {
 export default function StudentSpacesPage() {
   const t = useTranslations("studentSpaces");
   const locale = useLocale();
+  const pupil = useContext(SpacePupilContext);
 
   const [user, setUser] = useState<User | null>(null);
   const [spaces, setSpaces] = useState<Array<{ id: string; data: SpaceDoc }>>([]);
@@ -138,6 +140,10 @@ export default function StudentSpacesPage() {
 
   const activeSpaces = spaces.filter(({ data }) => !isSpaceRoomArchived(data));
   const previousSpaces = spaces.filter(({ data }) => isSpaceRoomArchived(data));
+  const usesPrivatePupilCode = privatePupilCodeVisible && process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true"
+    && pupil?.status === "active" && user?.isAnonymous && pupil.uid === user.uid
+    && spaces.some(({ id, data }) => id === pupil.spaceId && !data.schoolId)
+    && !spaces.some(({ data }) => Boolean(data.schoolId));
 
   return (
     <div className="mx-auto box-border w-full min-w-0 max-w-5xl space-y-5 sm:space-y-6">
@@ -149,16 +155,16 @@ export default function StudentSpacesPage() {
           <div className="min-w-0">
             <h1 className="m-0 break-words text-2xl font-semibold text-slate-950">{t("title")}</h1>
             <p className="mb-0 mt-1 max-w-lg break-words text-sm leading-relaxed text-slate-700">
-              {t(privatePupilCodeVisible ? "joinHintWithPrivateCode" : "joinHint")}
+              {t(usesPrivatePupilCode ? "privatePupilJoinHint" : privatePupilCodeVisible ? "joinHintWithPrivateCode" : "joinHint")}
             </p>
           </div>
         </div>
         <Link
-          href="/join"
+          href={usesPrivatePupilCode ? "/join?method=code&from=spaces" : "/join"}
           className={`inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-2 text-center text-sm font-semibold text-white no-underline shadow-sm transition-colors hover:bg-emerald-900 ${focusRing}`}
         >
           <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
-          {t("actions.joinSpace")}
+          {t(usesPrivatePupilCode ? "actions.joinWithPupilCode" : "actions.joinSpace")}
         </Link>
       </header>
 

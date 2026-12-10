@@ -7,6 +7,7 @@ import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { ensureAnonymousUser } from "@/lib/anonAuth";
 import { clearLastStudentSpaceId, saveLastStudentSpaceId } from "@/lib/studentLastSpace";
+import { hasSchoolPupilCodeSession } from "@/lib/studentRoomRefresh";
 import { parsePupilAccountProviders } from "@/lib/security/schoolPupilProviders";
 import { privatePupilCodeVisible } from "@/lib/privatePupilCodeConfig";
 import { forgetRememberedPupilBrowser, rememberedPupilBrowserEnabled } from "@/lib/pupilBrowser.client";
@@ -37,35 +38,41 @@ export default function JoinClient() {
   const method = params.get("method");
   const signedOut = params.get("signedOut") === "1";
   const openContent = params.get("next") === "content";
+  const returnRoomCode = params.get("returnRoomCode")?.trim().toUpperCase() ?? "";
+  const fromSpaces = params.get("from") === "spaces";
+  const preferAccount = method === "account";
   if (process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true" && (method === "code" || (!method && openContent))
     && params.get("legacy") !== "1" && !school && !teacherId && !initialCode && !params.get("roomCode")
     && !initialStudentCode && (!signedOut || rememberedPupilBrowserEnabled)) {
-    return <PupilCodeJoinForm key={openContent ? "common-code-content" : "common-code"}
-      openContent={openContent} signedOut={signedOut} />;
+    return <PupilCodeJoinForm key={JSON.stringify([openContent, returnRoomCode, fromSpaces])}
+      openContent={openContent} signedOut={signedOut}
+      returnRoomCode={/^[A-Z0-9]{4,12}$/.test(returnRoomCode) ? returnRoomCode : undefined} fromSpaces={fromSpaces} />;
   }
   // Keep the printed pupil links, dedicated code entry and shared-PC sign-out flow.
   const codeEntry = method === "code" || (method !== "account" && (openContent || signedOut));
   const accountJoin = !schoolId && !initialStudentCode && !codeEntry;
   return (
     <JoinForm
-      key={JSON.stringify([schoolId, initialCode, initialStudentCode, signedOut, openContent, accountJoin])}
+      key={JSON.stringify([schoolId, initialCode, initialStudentCode, signedOut, openContent, accountJoin, preferAccount])}
       schoolId={schoolId}
       initialCode={initialCode}
       initialStudentCode={initialStudentCode}
       signedOut={signedOut}
       openContent={openContent}
       accountJoin={accountJoin}
+      preferAccount={preferAccount}
     />
   );
 }
 
-function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openContent, accountJoin }: {
+function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openContent, accountJoin, preferAccount }: {
   schoolId: string;
   initialCode: string;
   initialStudentCode: string;
   signedOut: boolean;
   openContent: boolean;
   accountJoin: boolean;
+  preferAccount: boolean;
 }) {
   const t = useTranslations("join");
   const closureText = useTranslations("spaces.roomClosure");
@@ -96,16 +103,12 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
   }, [accountJoin, schoolId]);
 
   useEffect(() => {
-    if (!accountJoin || !accountUser?.isAnonymous) return;
+    if (!accountJoin || preferAccount || !accountUser?.isAnonymous) return;
     const controller = new AbortController();
     async function checkSession(user: User) {
       let active = false;
       try {
-        const response = await fetch("/api/spaces/join", {
-          method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
-          body: JSON.stringify({ schoolCodeSession: true }), signal: controller.signal,
-        });
-        active = response.ok && (await response.json()).active === true;
+        active = await hasSchoolPupilCodeSession(user, controller.signal);
       } catch {
         // Keep the standard join options when a session check is unavailable.
       }
@@ -113,10 +116,10 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
     }
     void checkSession(accountUser);
     return () => controller.abort();
-  }, [accountJoin, accountUser]);
+  }, [accountJoin, accountUser, preferAccount]);
 
-  const schoolRoomJoin = Boolean(accountUser?.isAnonymous && schoolSession?.user === accountUser && schoolSession.active);
-  const checkingSchoolSession = Boolean(accountUser?.isAnonymous && schoolSession?.user !== accountUser);
+  const schoolRoomJoin = !preferAccount && Boolean(accountUser?.isAnonymous && schoolSession?.user === accountUser && schoolSession.active);
+  const checkingSchoolSession = !preferAccount && Boolean(accountUser?.isAnonymous && schoolSession?.user !== accountUser);
 
   const request = useCallback(async ({ confirm, switchPupil, renew, cancel, submit, statusOnly, newRound }: JoinAction = {}) => {
     if (activeRequest.current) return;
@@ -162,6 +165,9 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
           setRequestRenewal(data.error === "request_expired" ? "expired" : "confirmation_required");
         }
         if (data.error === "room_closed") throw new Error(closureText("joinPaused"));
+        if (schoolRoomJoin && data.error === "room_unavailable") {
+          throw new Error(t("errors.roomUnavailableWithSchoolCode", { action: t("actions.switchSignIn") }));
+        }
         if (!accountJoin && ["school_pupil_code_disabled", "school_pupil_account_required"].includes(data.error)) setRecovery("code");
         if (accountJoin && data.error === "account_profile_incomplete") setRecovery("profile");
         if (data.error === "school_pupil_provider_disabled") {
@@ -225,6 +231,11 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
     if (busy) return;
     setBusy(true);
     try {
+      if (schoolRoomJoin && rememberedPupilBrowserEnabled) {
+        const previousUid = auth.currentUser?.uid;
+        await forgetRememberedPupilBrowser();
+        if (auth.currentUser?.uid !== previousUid) throw new Error(t("errors.switchSignInFailed"));
+      }
       await signOut(auth);
       clearLastStudentSpaceId();
       if (schoolId) window.location.reload();
@@ -265,17 +276,23 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-50" />
     </div>;
   }
-  const useAccount = accountUser && !accountUser.isAnonymous;
+  const useAccount = Boolean(accountUser && !accountUser.isAnonymous);
+  const checkingSignIn = accountJoin && (accountUser === undefined || checkingSchoolSession);
   const alternateParams = new URLSearchParams({ method: accountJoin ? "code" : "account" });
-  if (code.trim()) alternateParams.set("code", code.trim());
+  if (code.trim()) {
+    const commonCode = accountJoin && (!signedOut || rememberedPupilBrowserEnabled)
+      && process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true";
+    alternateParams.set(commonCode ? "returnRoomCode" : "code", code.trim());
+  }
   if (openContent) alternateParams.set("next", "content");
   if (signedOut) alternateParams.set("signedOut", "1");
-  const alternateEntry = !schoolId && !schoolRoomJoin && !checkingSchoolSession && !busy && !preview && !accountRequestPending && (recovery === "code" || !initialStudentCode) ? (
+  const alternateEntry = !schoolId && !checkingSignIn && !busy && !preview && !accountRequestPending && (recovery === "code" || !initialStudentCode) ? (
     <Link href={`/${locale}/join?${alternateParams}`}
       className="inline-flex min-h-10 items-center text-sm font-semibold text-emerald-800 underline">
       {t(accountJoin ? "account.useCode" : "account.title")}
     </Link>
   ) : null;
+  const hasActiveSignIn = accountJoin && (useAccount || schoolRoomJoin);
   return <div className="mx-auto max-w-md p-4">
     <h1 className="text-2xl font-semibold">{schoolId ? t("school.title") : !accountJoin && openContent ? tLanding("ctaStudentCode") : t("title")}</h1>
     <p className="mt-2 text-sm text-slate-600">{t(schoolId ? "school.help" : accountJoin ? "account.help" : "subtitle")}</p>
@@ -284,14 +301,8 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
       {!schoolId ? codeInput("space-code", "spaceCode", code, setCode) : null}
       {accountJoin ? (
         <>
-          {useAccount ? (
-            <div className="flex flex-wrap items-center justify-between gap-x-3">
-              {accountUser.email ? <p className="m-0 break-all text-sm text-slate-600">{t("account.signedIn", { email: accountUser.email })}</p> : null}
-              <button type="button" disabled={busy} onClick={() => void switchSignIn()}
-                className="min-h-11 text-sm font-semibold text-emerald-800 underline disabled:opacity-50">
-                {t(recovery === "provider" ? "actions.switchSignIn" : "account.switchAccount")}
-              </button>
-            </div>
+          {useAccount && accountUser?.email ? (
+            <p className="m-0 break-all text-sm text-slate-600">{t("account.signedIn", { email: accountUser.email })}</p>
           ) : null}
           {accountRequestPending ? <div role="status" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
             <p className="m-0 font-semibold">{t("account.pending")}</p>
@@ -309,7 +320,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
             </button>
           </div> : <button type="submit" disabled={busy || accountUser === undefined || checkingSchoolSession}
             className="rounded-xl bg-slate-950 px-3 py-3 font-semibold text-white disabled:opacity-50">
-            {t(busy || checkingSchoolSession ? "actions.joining" : useAccount || schoolRoomJoin ? "account.request" : "account.login")}
+            {t(busy || checkingSignIn ? "actions.joining" : hasActiveSignIn ? "account.request" : "account.login")}
           </button>}
         </>
       ) : (
@@ -355,6 +366,19 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
         </button>
       ) : null}
     </form>
-    {alternateEntry}
+    {hasActiveSignIn ? (
+      <details className="mt-2">
+        <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold text-emerald-800 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700">
+          {t("actions.switchSignIn")}
+        </summary>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <button type="button" disabled={busy} onClick={() => void switchSignIn()}
+            className="min-h-10 text-sm font-semibold text-emerald-800 underline disabled:opacity-50">
+            {t(useAccount ? "account.switchAccount" : "account.login")}
+          </button>
+          {alternateEntry}
+        </div>
+      </details>
+    ) : alternateEntry}
   </div>;
 }

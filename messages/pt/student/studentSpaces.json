@@ -5,7 +5,8 @@
     "noActiveRooms": "Você não tem salas atuais.",
     "title": "Meus spaces",
     "joinHint": "Use o código da sala dado pelo professor. Se você só tem um código pessoal de aluno, abra o link de aluno da escola.",
-    "joinHintWithPrivateCode": "Use o código da sala ou abra o link de aluno que recebeu do professor ou da escola.",
+    "joinHintWithPrivateCode": "Use o código da sala que recebeu do professor ou da escola.",
+    "privatePupilJoinHint": "Com um código de aluno compartilhado, novas salas aparecem aqui quando o professor adicionar você.",
     "loading": "Carregando…",
     "defaultTitle": "Sem título",
     "empty": "As salas em que você entrar aparecerão aqui.",
@@ -13,7 +14,8 @@
       "loadFailed": "Não foi possível carregar os spaces."
     },
     "actions": {
-      "joinSpace": "Adicionar sala com código",
+      "joinSpace": "Entrar em uma sala",
+      "joinWithPupilCode": "Usar um código de aluno",
       "openNamedRoom": "Abrir sala {title}",
       "openBoard": "Abrir quadro",
       "board": "Quadro"

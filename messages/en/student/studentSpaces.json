@@ -5,7 +5,8 @@
     "noActiveRooms": "You have no current rooms.",
     "title": "My spaces",
     "joinHint": "Use the room code from your teacher. If you only have a personal student code, open the student link from your school.",
-    "joinHintWithPrivateCode": "Use the room code, or open the student link from your teacher or school.",
+    "joinHintWithPrivateCode": "Use the room code from your teacher or school.",
+    "privatePupilJoinHint": "With a shared student code, new rooms appear here when your teacher adds you.",
     "loading": "Loading…",
     "defaultTitle": "Untitled space",
     "empty": "Rooms you join will appear here.",
@@ -13,7 +14,8 @@
       "loadFailed": "Could not load spaces."
     },
     "actions": {
-      "joinSpace": "Add room with code",
+      "joinSpace": "Join a room",
+      "joinWithPupilCode": "Use a student code",
       "openNamedRoom": "Open room {title}",
       "openBoard": "Open board",
       "board": "Board"
