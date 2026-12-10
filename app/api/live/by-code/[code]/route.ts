@@ -18,12 +18,25 @@ export async function GET(_req: NextRequest, { params }: Params) {
   }
 
   const { db } = getAdmin();
-  const [quizSnap, wordwallSnap, imageSnap, pollSnap] = await Promise.all([
+  const [quizSnap, wordwallSnap, imageSnap, pollSnap, sortDoc] = await Promise.all([
     db.collection("quizSessions").where("code", "==", code).limit(1).get(),
     db.collection("wordwallSessions").where("code", "==", code).limit(1).get(),
     db.collection("imageSessions").where("code", "==", code).limit(1).get(),
     db.collection("pollSessions").where("code", "==", code).limit(1).get(),
+    db.collection("sortSessions").doc(code).get(),
   ]);
+
+  if (sortDoc.exists) {
+    if ([quizSnap, wordwallSnap, imageSnap, pollSnap].some(snapshot => !snapshot.empty)) {
+      return NextResponse.json({ error: "Koden er ikke entydig. Be læreren starte en ny aktivitet.", reason: "ambiguous" }, { status: 409 });
+    }
+    const sort = sortDoc.data();
+    const expiry = sort?.expiresAt?.toMillis?.();
+    if (sort?.schemaVersion !== 1 || !Number.isFinite(expiry) || expiry <= Date.now() || sort?.phase === "finished") {
+      return NextResponse.json({ error: "Denne aktiviteten er avsluttet eller utløpt.", reason: "expired" }, { status: 410 });
+    }
+    return NextResponse.json({ ok: true, type: "sort", sessionId: sortDoc.id, code }, { headers: { "Cache-Control": "private, no-store" } });
+  }
 
   const quizDoc = quizSnap.docs[0];
   if (quizDoc) {

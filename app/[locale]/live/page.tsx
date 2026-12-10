@@ -8,10 +8,12 @@ function copyFor(locale: string) {
     return {
       eyebrow: "321school live",
       title: "Entrar em atividade ao vivo",
-      text: "Digite o código da tela. Funciona para quiz, votação, nuvem de palavras e atividade com imagem.",
+      text: "Digite o código da tela. Funciona para quiz, votação, nuvem de palavras, imagem e organização de cartões.",
       label: "Código",
       invalid: "Digite o código de 6 caracteres.",
       missing: "Nenhuma atividade ao vivo encontrada com esse código.",
+      expired: "Esta atividade terminou ou expirou. Peça um novo código ao professor.",
+      ambiguous: "Este código não é único. Peça ao professor para iniciar outra atividade.",
       checking: "Verificando código...",
       submit: "Entrar",
       hint: "Você também pode escanear o QR code na tela.",
@@ -22,10 +24,12 @@ function copyFor(locale: string) {
     return {
       eyebrow: "321school live",
       title: "Bli med på liveaktivitet",
-      text: "Skriv inn koden fra skjermen. Fungerer for quiz, avstemming, ordsky og bildeaktivitet.",
+      text: "Skriv inn koden fra skjermen. Fungerer for quiz, avstemming, ordsky, bildeaktivitet og Sorter sammen.",
       label: "Kode",
       invalid: "Skriv inn koden på 6 tegn.",
       missing: "Fant ingen liveaktivitet med denne koden.",
+      expired: "Denne aktiviteten er avsluttet eller utløpt. Be læreren om en ny kode.",
+      ambiguous: "Koden er ikke entydig. Be læreren starte en ny aktivitet.",
       checking: "Sjekker kode...",
       submit: "Bli med",
       hint: "Du kan også skanne QR-koden på skjermen.",
@@ -35,10 +39,12 @@ function copyFor(locale: string) {
   return {
     eyebrow: "321school live",
     title: "Join live activity",
-    text: "Enter the code from the screen. Works for quiz, poll, word collection and image activity.",
+    text: "Enter the code from the screen. Works for quiz, poll, word collection, image activity and Sort together.",
     label: "Code",
     invalid: "Enter the 6-character code.",
     missing: "No live activity found with that code.",
+    expired: "This activity has ended or expired. Ask your teacher for a new code.",
+    ambiguous: "This code is not unique. Ask your teacher to start a new activity.",
     checking: "Checking code...",
     submit: "Join",
     hint: "You can also scan the QR code on the screen.",
@@ -76,8 +82,12 @@ export default function LiveCodePage() {
 
     try {
       const res = await fetch(`/api/live/by-code/${encodeURIComponent(normalized)}`, { cache: "no-store" });
-      const json = (await res.json().catch(() => ({}))) as { sessionId?: string; type?: string; error?: string };
-      if (!res.ok || !json.sessionId) throw new Error(json.error || t.missing);
+      const json = (await res.json().catch(() => ({}))) as { sessionId?: string; type?: string; error?: string; reason?: string };
+      if (!res.ok || !json.sessionId) throw new Error(json.reason === "expired" ? t.expired : json.reason === "ambiguous" ? t.ambiguous : t.missing);
+      if (json.type === "sort") {
+        router.push(`/${locale}/sort/${json.sessionId}`);
+        return;
+      }
       if (json.type === "wordwall") {
         router.push(`/${locale}/wordwall/${json.sessionId}`);
         return;

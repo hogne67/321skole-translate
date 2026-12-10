@@ -98,6 +98,12 @@
         "title": "Image activity",
         "text": "Start a conversation with a picture.",
         "action": "Choose an image"
+      },
+      "sort": {
+        "eyebrow": "Think. Sort. Discuss.",
+        "title": "Sort together",
+        "text": "Let students sort words and statements. Reveal the class choices, discuss and try another round.",
+        "action": "Create a sorting activity"
       }
     },
     "wordCloud": {
@@ -249,7 +255,63 @@
       "noStudentNames": "Class choices are shown together.",
       "editHint": "You can edit every example.",
       "presentScreen": "Show the board only",
-      "closeScreen": "Back to the preview"
+      "closeScreen": "Back to the preview",
+      "live": {
+        "cardsHint": "One word or statement per line. 2–12 cards.",
+        "creating": "Creating the session …",
+        "createSession": "Create live session",
+        "privacy": "Responses are shown together, without names.",
+        "loading": "Loading the activity …",
+        "login": "Sign in as a teacher",
+        "waiting": "Waiting to start",
+        "finished": "The session has ended",
+        "roundClosed": "The round is closed",
+        "code": "Code",
+        "joined": "{count} joined",
+        "startRound": "Start sorting",
+        "finish": "End session",
+        "finishQuestion": "End this activity?",
+        "finishText": "Students will no longer be able to submit. The combined distributions remain for the lifetime of the session.",
+        "cancel": "Continue session",
+        "qrAlt": "QR code to join the sorting activity",
+        "joinAt": "Join at",
+        "noAccount": "You can join without an account. Do not enter your name.",
+        "waitingTitle": "Ready to think together?",
+        "waitingText": "Let students join using the code or QR. Start when the class is ready.",
+        "finishedText": "Thank you for thinking together.",
+        "hiddenText": "The distribution is hidden. Reveal the responses when you are ready to talk. This closes the current round to new submissions.",
+        "joinTitle": "Join the sorting activity",
+        "joining": "Joining …",
+        "join": "Join",
+        "youAreReady": "You are ready!",
+        "waitForStart": "Your teacher will start shortly. This page updates automatically.",
+        "waitForResults": "Your choices have been sent. Wait for the teacher to reveal the class responses.",
+        "sending": "Sending …",
+        "errors": {
+          "not_found": "We cannot find this session. Check the code or ask your teacher.",
+          "expired": "This session has expired. Ask your teacher to start a new one.",
+          "login_required": "Sign in as a teacher to create or control a session.",
+          "not_allowed": "You do not have permission to control this session.",
+          "unavailable": "The service is not available right now. Please try again.",
+          "connection": "The connection was interrupted. We are trying again. Your cards are kept.",
+          "invalid_activity": "Check the title, 2–4 different groups and 2–12 cards.",
+          "invalid_request": "The request could not be processed. Reload the page and try again.",
+          "invalid_participant": "We could not confirm your participation. Open the session again.",
+          "finished": "The teacher has ended this session.",
+          "round_closed": "This round is closed. Wait for a new round.",
+          "session_full": "This session is full. Let your teacher know.",
+          "join_required": "Join the session before submitting.",
+          "round_changed": "A new round has started. Sort the cards again.",
+          "invalid_answers": "Place every card in a group before submitting.",
+          "already_submitted": "Your choices have already been submitted.",
+          "code_unavailable": "We could not create a new code. Please try again.",
+          "invalid_transition": "The session has changed. Try the action again.",
+          "busy": "Many people are submitting at once. Please try again. Your cards are kept."
+        },
+        "closeQr": "Hide QR code",
+        "discussResults": "See how the class sorted the cards, and discuss why.",
+        "roundClosedText": "This round is closed. Follow your teacher’s discussion."
+      }
     }
   }
 }

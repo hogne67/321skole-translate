@@ -98,6 +98,12 @@
         "title": "Atividade com imagem",
         "text": "Comece uma conversa com uma imagem.",
         "action": "Escolher uma imagem"
+      },
+      "sort": {
+        "eyebrow": "Pense. Organize. Converse.",
+        "title": "Organizar juntos",
+        "text": "Os alunos organizam palavras e afirmações. Mostre as escolhas da turma, conversem e tentem outra rodada.",
+        "action": "Criar uma atividade"
       }
     },
     "wordCloud": {
@@ -249,7 +255,63 @@
       "noStudentNames": "As escolhas da turma são mostradas em conjunto.",
       "editHint": "Você pode editar todos os exemplos.",
       "presentScreen": "Mostrar apenas o quadro",
-      "closeScreen": "Voltar à demonstração"
+      "closeScreen": "Voltar à demonstração",
+      "live": {
+        "cardsHint": "Uma palavra ou afirmação por linha. 2–12 cartões.",
+        "creating": "Criando a sessão …",
+        "createSession": "Criar sessão ao vivo",
+        "privacy": "As respostas são mostradas em conjunto, sem nomes.",
+        "loading": "Carregando a atividade …",
+        "login": "Entrar como professor",
+        "waiting": "Aguardando o início",
+        "finished": "A sessão terminou",
+        "roundClosed": "A rodada está encerrada",
+        "code": "Código",
+        "joined": "{count} participantes",
+        "startRound": "Iniciar atividade",
+        "finish": "Encerrar sessão",
+        "finishQuestion": "Encerrar esta atividade?",
+        "finishText": "Os alunos não poderão mais enviar respostas. As distribuições conjuntas ficam disponíveis durante a validade da sessão.",
+        "cancel": "Continuar sessão",
+        "qrAlt": "Código QR para participar da atividade",
+        "joinAt": "Participe em",
+        "noAccount": "Você pode participar sem uma conta. Não informe seu nome.",
+        "waitingTitle": "Prontos para pensar juntos?",
+        "waitingText": "Deixe os alunos entrarem pelo código ou QR. Comece quando a turma estiver pronta.",
+        "finishedText": "Obrigado por pensarem juntos.",
+        "hiddenText": "A distribuição está oculta. Mostre as respostas quando estiverem prontos para conversar. Isso encerra os envios desta rodada.",
+        "joinTitle": "Participe da atividade",
+        "joining": "Entrando …",
+        "join": "Participar",
+        "youAreReady": "Tudo pronto!",
+        "waitForStart": "O professor vai começar em breve. Esta página se atualiza automaticamente.",
+        "waitForResults": "Suas escolhas foram enviadas. Aguarde o professor mostrar as respostas da turma.",
+        "sending": "Enviando …",
+        "errors": {
+          "not_found": "Não encontramos esta sessão. Confira o código ou pergunte ao professor.",
+          "expired": "Esta sessão expirou. Peça ao professor para iniciar outra.",
+          "login_required": "Entre como professor para criar ou controlar uma sessão.",
+          "not_allowed": "Você não tem permissão para controlar esta sessão.",
+          "unavailable": "O serviço não está disponível agora. Tente novamente.",
+          "connection": "A conexão foi interrompida. Estamos tentando novamente. Seus cartões foram mantidos.",
+          "invalid_activity": "Confira o título, 2–4 grupos diferentes e 2–12 cartões.",
+          "invalid_request": "Não foi possível processar a solicitação. Recarregue a página e tente novamente.",
+          "invalid_participant": "Não foi possível confirmar sua participação. Abra a sessão novamente.",
+          "finished": "O professor encerrou esta sessão.",
+          "round_closed": "Esta rodada está encerrada. Aguarde uma nova rodada.",
+          "session_full": "Esta sessão está cheia. Avise o professor.",
+          "join_required": "Entre na sessão antes de enviar respostas.",
+          "round_changed": "Uma nova rodada começou. Organize os cartões novamente.",
+          "invalid_answers": "Coloque todos os cartões em um grupo antes de enviar.",
+          "already_submitted": "Suas escolhas já foram enviadas.",
+          "code_unavailable": "Não foi possível criar um novo código. Tente novamente.",
+          "invalid_transition": "A sessão mudou. Tente a ação novamente.",
+          "busy": "Muitas pessoas estão enviando ao mesmo tempo. Tente novamente. Seus cartões foram mantidos."
+        },
+        "closeQr": "Ocultar código QR",
+        "discussResults": "Veja como a turma organizou os cartões e conversem sobre o motivo.",
+        "roundClosedText": "Esta rodada está encerrada. Acompanhe a conversa com o professor."
+      }
     }
   }
 }
