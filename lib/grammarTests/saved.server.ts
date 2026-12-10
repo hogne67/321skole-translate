@@ -6,6 +6,7 @@ import { getAdmin } from "@/lib/firebaseAdmin";
 import { assertActiveProfile,accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { listeningAccount } from "@/lib/listeningTests/saved.server";
 import { parseGrammarTest,validGrammarId } from "./types";
+import { getGrammarCopy } from "./copy";
 export const grammarAccount=listeningAccount;
 export class GrammarSaveError extends Error { constructor(public status:number,message:string){super(message);} }
 function owned(data:Record<string,unknown>|undefined,uid:string){
@@ -30,7 +31,7 @@ export async function saveGrammar(decoded:DecodedIdToken,body:unknown){
     if(value.id!=null){const previous=owned(lesson.data(),uid);if(value.revision!==previous.grammarRevision)throw new GrammarSaveError(409,"Prøven er endret. Åpne den på nytt før du lagrer.");}
     else if(lesson.exists)throw new GrammarSaveError(409,"Prøven finnes allerede.");
     tx.set(ref,{ownerId:uid,title:test.title,language:test.language,level:test.level,topic:test.topic,lessonType:"grammar_test",textType:"grammar_test",source:"grammar-test-generator",beta:true,
-      tasks:test.tasks,sourceText:"",description:"Velg riktig ord eller form i hver setning.",grammarTest:test,grammarRevision:revision,grammarAudioEnabled:test.audioEnabled,
+      tasks:test.tasks,sourceText:"",description:getGrammarCopy(test.language).instructions,grammarTest:test,grammarRevision:revision,grammarAudioEnabled:test.audioEnabled,
       status:"draft",visibility:"private",publishVisibility:"private",showInLibrary:false,published:false,deletedAt:null,activePublishedId:null,
       createdAt:lesson.data()?.createdAt??FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});
   });

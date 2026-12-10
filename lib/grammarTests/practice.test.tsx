@@ -12,9 +12,9 @@ import GrammarTestPlayer from "../../components/assessments/GrammarTestPlayer";
 import ReadingTestWorksheet from "../../components/assessments/ReadingTestWorksheet";
 import {acceptedReviewFixture} from "./fixtures";
 
-test("catalogue exposes Bokmål as available and twelve items as the default",()=>{
+test("catalogue exposes independent exercise languages and twelve items as the default",()=>{
   assert.equal(DEFAULT_PRACTICE_SELECTION.count,12);assert.equal(DEFAULT_PRACTICE_SELECTION.language,"nb");
-  assert.deepEqual(PRACTICE_LANGUAGES.map(item=>item.id),["nb"]);assert.equal(GRAMMAR_PRACTICE_HREF,"/tools/grammar-tests");
+  assert.deepEqual(PRACTICE_LANGUAGES.map(item=>item.id),["nb","pt-BR"]);assert.equal(GRAMMAR_PRACTICE_HREF,"/tools/grammar-tests");
 });
 
 test("reserve hides adjective choice when creating a new worksheet",()=>{

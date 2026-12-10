@@ -1807,7 +1807,7 @@ export async function POST(req: Request) {
     const answers = readAnswerMap(subDoc.answers);
     const answersByTaskId = readAnswerMap(subDoc.answersByTaskId);
     const isGrammarTest = lessonType === "grammar_test";
-    const grammarInput = isGrammarTest ? grammarFeedbackInput(lesson.tasks, answers, lessonTitle) : null;
+    const grammarInput = isGrammarTest ? grammarFeedbackInput(lesson.tasks, answers, lessonTitle, lesson.language) : null;
     if (isGrammarTest && !grammarInput) return json({ error: "Invalid grammar worksheet" }, 422);
 
     const openItems = tasks

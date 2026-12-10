@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   try {
     const account = await speechAccount(req), body = await speechBody(req), { db } = getAdmin();
     if (!validGrammarId(body.taskId) || (body.mode !== "gap" && body.mode !== "solution")) throw new SpeechError(400, "Ugyldig oppgave.");
-    let tasks;
+    let tasks,language="nb";
     if (body.spaceId !== undefined) {
       if (!validGrammarId(body.spaceId) || !validGrammarId(body.assignmentId)) throw new SpeechError(400, "Ugyldig prøve.");
       const access = await getSpaceAccess(db, body.spaceId, account.uid, undefined, account.decoded);
@@ -19,6 +19,7 @@ export async function POST(req: Request) {
       if (assignment?.lessonType !== "grammar_test" || assignment.status === "archived") throw new SpeechError(404, "Prøven finnes ikke.");
       if (assignment.grammarAudioEnabled !== true) throw new SpeechError(403, "Læreren har slått av lydstøtte i denne prøven.");
       tasks = parseGrammarTasks(assignment.tasks);
+      language=assignment.language==="pt-BR"?"pt-BR":"nb";
       if (body.mode === "solution" && !access.canTeach) {
         const id = `${body.spaceId}_${body.assignmentId}_${access.participantId}`;
         const submission = (await db.doc(`spaces/${body.spaceId}/lessons/${body.assignmentId}/submissions/${id}`).get()).data();
@@ -34,13 +35,14 @@ export async function POST(req: Request) {
       const test = parseGrammarTest(lesson.grammarTest);
       if (!test?.audioEnabled) throw new SpeechError(403, "Lydstøtte er slått av.");
       tasks = test.tasks;
+      language=test.language;
     }
     const task = tasks?.find(task => task.id === body.taskId);
     if (!task) throw new SpeechError(400, "Ugyldig oppgave.");
     await reserveSpeechUsage(account,"request");
     const signal = AbortSignal.any([req.signal,AbortSignal.timeout(70_000)]), parts: GrammarAudioPart[] = [];
     // Generate the two sides independently. The voice model never receives the gap or a missing word to guess.
-    for (const part of grammarSpeechParts(task,body.mode)) parts.push(typeof part === "number" ? { kind:"pause",milliseconds:part } : { kind:"audio",url:await synthesizeSpeech(account,part,"Norwegian Bokmål",signal) });
+    for (const part of grammarSpeechParts(task,body.mode)) parts.push(typeof part === "number" ? { kind:"pause",milliseconds:part } : { kind:"audio",url:await synthesizeSpeech(account,part,language==="pt-BR"?"Portuguese (Brazil)":"Norwegian Bokmål",signal) });
     return Response.json({ parts }, { headers:{"Cache-Control":"private,no-store"} });
   } catch (error) { return speechFailure(error); }
 }

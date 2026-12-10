@@ -3,6 +3,7 @@ import { isPracticeLevel, type PracticeSelection } from "./catalog";
 import { PRACTICE_BANK } from "./practiceBank";
 import { PRACTICE_LEVEL_BANK } from "./practiceLevelBank";
 import { ADJECTIVE_BANK } from "./adjectiveBank";
+import { PT_BR_ADJECTIVE_BANK, PT_BR_PRACTICE_LEVELS } from "./ptBrAdjectiveBank";
 
 export { GRAMMAR_PRACTICE_HREF } from "./catalog";
 
@@ -39,6 +40,15 @@ export function createOgAaPractice(count=12): GrammarTest {
 }
 
 export function createPracticeWorksheet(selection: PracticeSelection): GrammarTest | null {
+  if(selection.language === "pt-BR"){
+    if(selection.area!=="grammar"||selection.focus!=="adjective"||!PT_BR_PRACTICE_LEVELS.includes(selection.level as typeof PT_BR_PRACTICE_LEVELS[number])||!validGrammarTaskCount(selection.count))return null;
+    const rows=PT_BR_ADJECTIVE_BANK[selection.level as keyof typeof PT_BR_ADJECTIVE_BANK];
+    return {version:1,title:"Adjetivos – gênero e número",language:"pt-BR",level:selection.level,focus:"adjective",topic:"Dia a dia",audioEnabled:false,
+      tasks:rows.slice(0,selection.count).map(([prompt,correctAnswer,explanation,...distractors],index)=>{
+        const options=[correctAnswer,...distractors],offset=[1,0,2,1,2,0,0,2,1,2,0,1,0,1,2][index]%options.length;
+        return {id:`pt-br-adjective-${index+1}`,order:index+1,type:"mcq",focus:"adjective",prompt,correctAnswer,explanation,options:[...options.slice(offset),...options.slice(0,offset)]};
+      })};
+  }
   if(selection.language!=="nb"||!isPracticeLevel(selection.level)||!validGrammarTaskCount(selection.count))return null;
   const level=selection.level;
   const makeTasks=(focus:Exclude<GrammarFocus,"mixed_words">):GrammarTask[]=>{
