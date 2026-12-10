@@ -99,6 +99,24 @@
         "text": "Comece uma conversa com uma imagem.",
         "action": "Escolher uma imagem"
       }
+    },
+    "wordCloud": {
+      "light": "Visual claro",
+      "dark": "Visual escuro",
+      "showQr": "Mostrar código QR",
+      "hideQr": "Ocultar código QR",
+      "qrAlt": "Código QR para participar da nuvem de palavras",
+      "cloudLabel": "Nuvem de palavras com as respostas enviadas",
+      "cloud": "Nuvem",
+      "list": "Todas as palavras",
+      "waiting": "Pronto para começar",
+      "active": "Coletando palavras",
+      "finished": "Encerrado",
+      "loading": "Carregando a nuvem …",
+      "sizeHint": "Quanto mais respostas, maior a palavra.",
+      "moveHint": "Arraste uma palavra ou use as setas quando ela estiver selecionada.",
+      "visible": "{shown} de {total} palavras",
+      "wordCount": "{word} – {count, plural, one {# resposta} other {# respostas}}"
     }
   }
 }

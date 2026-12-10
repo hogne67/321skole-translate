@@ -99,6 +99,24 @@
         "text": "Start en samtale med et bilde.",
         "action": "Velg et bilde"
       }
+    },
+    "wordCloud": {
+      "light": "Lys visning",
+      "dark": "Mørk visning",
+      "showQr": "Vis QR-kode",
+      "hideQr": "Skjul QR-kode",
+      "qrAlt": "QR-kode for å bli med i ordskyen",
+      "cloudLabel": "Ordsky med innsendte svar",
+      "cloud": "Ordsky",
+      "list": "Alle ord",
+      "waiting": "Klar til å starte",
+      "active": "Samler inn ord",
+      "finished": "Avsluttet",
+      "loading": "Laster ordskyen …",
+      "sizeHint": "Jo flere svar, desto større ord.",
+      "moveHint": "Dra et ord, eller bruk piltastene når ordet er valgt.",
+      "visible": "{shown} av {total} ord",
+      "wordCount": "{word} – {count} svar"
     }
   }
 }
