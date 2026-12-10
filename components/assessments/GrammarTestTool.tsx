@@ -9,7 +9,7 @@ import MathSpacePicker from "@/components/generators/math/MathSpacePicker";
 import { FOCUS_LABELS,grammarEditHref,parseGrammarTest,validGrammarId,type GrammarTest,type GrammarTask } from "@/lib/grammarTests/types";
 import type { ReadingTestPrintContent } from "@/lib/readingTests/print";
 import { createPracticeWorksheet } from "@/lib/grammarTests/practice";
-import { DEFAULT_PRACTICE_SELECTION,areaForFocus,type PracticeSelection } from "@/lib/grammarTests/catalog";
+import { DEFAULT_PRACTICE_SELECTION,areaForFocus,canFetchPreparedWorksheet,type PracticeSelection } from "@/lib/grammarTests/catalog";
 import GrammarPracticeControls from "./GrammarPracticeControls";
 import { grammarLanguageLabel } from "@/lib/grammarTests/copy";
 import "./grammarTests.css";
@@ -31,7 +31,7 @@ export default function GrammarTestTool({locale}:{locale:string}){
   useEffect(()=>{
     const unsubscribe=onAuthStateChanged(getAuth(),user=>{
       const uid=user?.uid??"";
-      if(owner.current!==null&&owner.current!==uid){pending.current?.abort();pending.current=null;setBusy(null);setTest(null);setSaved(null);setAnswers({});setPreview(false);setSharing(false);loaded.current="";setError("");}
+      if(owner.current!==null&&owner.current!==uid){pending.current?.abort();pending.current=null;setBusy(null);setTest(null);setSelection({...DEFAULT_PRACTICE_SELECTION});setTopic("");setSaved(null);setAnswers({});setPreview(false);setSharing(false);loaded.current="";setError("");}
       owner.current=uid;
     });
     return()=>{unsubscribe();pending.current?.abort();};
@@ -86,7 +86,7 @@ export default function GrammarTestTool({locale}:{locale:string}){
   function changeTask(index:number,patch:Partial<GrammarTask>){setTest(previous=>previous?{...previous,tasks:previous.tasks.map((task,i)=>i===index?{...task,...patch}:task)}:null);setChecked(false);setNotice("");}
   function cancel(){pending.current?.abort();pending.current=null;setBusy(null);setNotice("Avbrutt. Du kan prøve igjen.");}
   function openPrepared(){
-    if(pending.current||test)return;
+    if(pending.current||test||!canFetchPreparedWorksheet(selection))return;
     const prepared=createPracticeWorksheet(selection);if(!prepared)return;
     setTest(prepared);setSaved(null);loaded.current="";setAnswers({});setChecked(false);setPreview(false);setError("");
     setNotice(`Oppgavearket «${prepared.title}» er hentet. Tilpass det før du lagrer, skriver ut eller deler.`);

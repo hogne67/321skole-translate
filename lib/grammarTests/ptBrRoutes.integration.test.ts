@@ -8,17 +8,23 @@ import { Speech } from "openai/resources/audio/speech";
 import { saveGrammar,loadGrammar } from "./saved.server";
 import { createPracticeWorksheet } from "./practice";
 import { DEFAULT_PRACTICE_SELECTION,selectPracticeLanguage } from "./catalog";
+import type { GrammarTest } from "./types";
 import { POST as generate } from "../../app/api/grammar-tests/generate/route";
 import { POST as assign } from "../../app/api/teacher/spaces/[spaceId]/assign/route";
 import { POST as submit } from "../../app/api/student/spaces/[spaceId]/lessons/[assignmentId]/submission/route";
 import { POST as audio } from "../../app/api/grammar-tests/audio/route";
 import { POST as feedback } from "../../app/api/teacher/ai-feedback/route";
 
-const projectId="demo-grammar-ptbr-routes-20261210";
-assert.equal(process.env.FIRESTORE_EMULATOR_HOST,"127.0.0.1:8372");assert.equal(process.env.GOOGLE_CLOUD_PROJECT,projectId);assert.equal(process.env.OPENAI_API_KEY,"synthetic-ptbr-no-network");
+const projectId="demo-grammar-ptbr-reader-routes-20261210";
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST,"127.0.0.1:8376");assert.equal(process.env.GOOGLE_CLOUD_PROJECT,projectId);assert.equal(process.env.OPENAI_API_KEY,"synthetic-ptbr-no-network");
 const app=initializeApp({projectId}),db=getFirestore(app),owner={uid:"teacher",email_verified:true,firebase:{sign_in_provider:"oidc.feide"}} as DecodedIdToken;
 const calls:{input:{content:string}[]}[]=[],speech:{input:string;instructions:string}[]=[];
 const request=(uid:string,body:unknown)=>new Request("http://synthetic.invalid",{method:"POST",headers:{authorization:`Bearer ${uid}`,"content-type":"application/json"},body:JSON.stringify(body)});
+async function existingWorksheet(test:GrammarTest){
+  const id="existing-portuguese",revision="existing-v1";
+  await db.doc(`lessons/${id}`).set({ownerId:"teacher",lessonType:"grammar_test",textType:"grammar_test",language:test.language,level:test.level,title:test.title,tasks:test.tasks,description:"Escolha a palavra ou a forma correta em cada frase.",grammarTest:test,grammarRevision:revision,grammarAudioEnabled:test.audioEnabled,status:"draft",visibility:"private",deletedAt:null});
+  return{id,revision};
+}
 before(()=>{
   mock.method(globalThis,"fetch",()=>{throw Error("External HTTP/provider calls forbidden");});
   mock.method(getAuth(app),"verifyIdToken",async(uid:string)=>({...owner,uid}));
@@ -44,9 +50,19 @@ test("saving rejects coerced language values without writing a worksheet",async(
   }
   assert.equal((await db.collection("lessons").get()).size,0);
 });
+test("reader denies conversion of an existing Bokmål worksheet but accepts editing an existing Portuguese one",async()=>{
+  const nb=createPracticeWorksheet({...DEFAULT_PRACTICE_SELECTION,focus:"adjective"})!,pt=createPracticeWorksheet(selectPracticeLanguage(DEFAULT_PRACTICE_SELECTION,"pt-BR"))!;
+  const nbVersion=await existingWorksheet(nb);
+  await assert.rejects(saveGrammar(owner,{...nbVersion,test:pt}),{status:503});
+  assert.deepEqual((await loadGrammar("teacher",nbVersion.id)).test,nb);
+  const ptVersion=await existingWorksheet(pt),edited={...pt,title:"Adjetivos – versão editada"};
+  const saved=await saveGrammar(owner,{...ptVersion,test:edited});assert.deepEqual((await loadGrammar("teacher",saved.id)).test,edited);
+});
 
-for(const[level,count]of[["A1Start",12],["A1",15]]as const)test(`Portuguese ${level}/${count} saves, shares and submits with authoritative grading`,async()=>{
-  const test=createPracticeWorksheet({...selectPracticeLanguage(DEFAULT_PRACTICE_SELECTION,"pt-BR"),level,count})!,version=await saveGrammar(owner,{test});assert.deepEqual((await loadGrammar("teacher",version.id)).test,test);
+for(const[level,count]of[["A1Start",12],["A1",15]]as const)test(`reader opens and updates existing Portuguese ${level}/${count}, denies new creation and grades submission`,async()=>{
+  const test=createPracticeWorksheet({...selectPracticeLanguage(DEFAULT_PRACTICE_SELECTION,"pt-BR"),level,count})!;
+  await assert.rejects(saveGrammar(owner,{test}),{status:503});
+  const existing=await existingWorksheet(test),version=await saveGrammar(owner,{...existing,test});assert.deepEqual((await loadGrammar("teacher",version.id)).test,test);
   await assert.rejects(loadGrammar("other",version.id),{status:404});
   assert.equal((await assign(request("teacher",{sourceType:"myContent",sourceId:version.id}),{params:Promise.resolve({spaceId:"foreign"})})).status,403);
   const shared=await assign(request("teacher",{sourceType:"myContent",sourceId:version.id,language:"pt-BR"}),{params:Promise.resolve({spaceId:"room"})});assert.equal(shared.status,200);const{assignmentId}=await shared.json();
@@ -58,7 +74,7 @@ for(const[level,count]of[["A1Start",12],["A1",15]]as const)test(`Portuguese ${le
 });
 test("Portuguese generation is rejected before model calls; existing optional audio uses Brazilian Portuguese",async()=>{
   const response=await generate(request("teacher",{language:"pt-BR",focus:"adjective",level:"A1",count:12,topic:"Dia a dia"}));assert.equal(response.status,400);assert.equal(calls.length,0);assert.equal((await db.collection("users/teacher/usage").get()).size,0);
-  const test={...createPracticeWorksheet(selectPracticeLanguage(DEFAULT_PRACTICE_SELECTION,"pt-BR"))!,audioEnabled:true},version=await saveGrammar(owner,{test});
+  const test={...createPracticeWorksheet(selectPracticeLanguage(DEFAULT_PRACTICE_SELECTION,"pt-BR"))!,audioEnabled:true},version=await existingWorksheet(test);
   const result=await audio(request("teacher",{lessonId:version.id,revision:version.revision,taskId:test.tasks[0].id,mode:"solution",language:"nb"}));assert.equal(result.status,200);assert.equal(speech.length,1);assert.match(speech[0].instructions,/Portuguese \(Brazil\)/);assert.equal(speech[0].input,"A casa é bonita.");
 });
 test("optional feedback identifies the exercise language and preserves quoted Portuguese and stored marking",async()=>{

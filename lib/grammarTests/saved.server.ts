@@ -24,11 +24,15 @@ export async function saveGrammar(decoded:DecodedIdToken,body:unknown){
   if(!body||typeof body!=="object")throw new GrammarSaveError(400,"Ugyldig prøve.");
   const value=body as Record<string,unknown>,test=parseGrammarTest(value.test);
   if(!test||value.id!=null&&!validGrammarId(value.id))throw new GrammarSaveError(400,"Kontroller setninger, alternativer og fasit. Oppgavearket skal ha 10, 12 eller 15 setninger.");
+  if(test.language==="pt-BR"&&value.id==null)throw new GrammarSaveError(503,"Lagrede portugisiske ark kan åpnes og redigeres. Nye portugisiske ark er ikke tilgjengelige i denne utgaven.");
   const {db}=getAdmin(),id=value.id as string|undefined??db.collection("lessons").doc().id,revision=randomUUID();
   await db.runTransaction(async tx=>{
     const ref=db.doc(`lessons/${id}`),[lesson,profile]=await tx.getAll(ref,db.doc(`users/${uid}`));
     assertActiveProfile(profile.data(),decoded);
-    if(value.id!=null){const previous=owned(lesson.data(),uid);if(value.revision!==previous.grammarRevision)throw new GrammarSaveError(409,"Prøven er endret. Åpne den på nytt før du lagrer.");}
+    if(value.id!=null){
+      const previous=owned(lesson.data(),uid);if(value.revision!==previous.grammarRevision)throw new GrammarSaveError(409,"Prøven er endret. Åpne den på nytt før du lagrer.");
+      if(test.language==="pt-BR"&&(previous.language!=="pt-BR"||parseGrammarTest(previous.grammarTest)?.language!=="pt-BR"))throw new GrammarSaveError(503,"Et bokmålsark kan ikke endres til portugisisk i denne utgaven.");
+    }
     else if(lesson.exists)throw new GrammarSaveError(409,"Prøven finnes allerede.");
     tx.set(ref,{ownerId:uid,title:test.title,language:test.language,level:test.level,topic:test.topic,lessonType:"grammar_test",textType:"grammar_test",source:"grammar-test-generator",beta:true,
       tasks:test.tasks,sourceText:"",description:getGrammarCopy(test.language).instructions,grammarTest:test,grammarRevision:revision,grammarAudioEnabled:test.audioEnabled,
