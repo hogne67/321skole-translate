@@ -211,7 +211,10 @@ export default function SchoolSpacePupilCard({
   if (!registered) return (
     <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
       <summary className="cursor-pointer text-sm font-semibold">{t("convert")}</summary>
-      <div className="mt-3">{form}{alert}</div>
+      <div className="mt-3">
+        <p className="mb-3 mt-0 text-sm text-slate-600">{t("convertHelp")}</p>
+        {form}{alert}
+      </div>
     </details>
   );
   return (
@@ -236,33 +239,31 @@ export default function SchoolSpacePupilCard({
               </p>
             </div>
           ) : null}
-          {!recoveryOnly || visibleCode ? (
-            <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
+            {!recoveryOnly || visibleCode ? (
               <button type="button" disabled={busy} className={buttonClass} aria-expanded={Boolean(visibleCode)}
                 aria-controls={visibleCode ? codeId : undefined} onClick={visibleCode ? hideCode : () => void requestCode("reveal_code")}>
                 {t(visibleCode ? "hideCode" : "showCode")}
               </button>
-              {visibleCode ? (
-                <>
-                  <button type="button" disabled={busy} className={buttonClass} onClick={() => void copyCode()}>
-                    {codeCopy("actions.copy")}
-                  </button>
-                  <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={() => void copyCode(true)}>
-                    {t("copyEntry")}
-                  </button>
-                  <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={printCode}>
-                    {t("print.action")}
-                  </button>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-          {codeFeedback ? <p role="status" className="mb-0 mt-2 text-sm text-slate-700">{t(codeFeedback)}</p> : null}
-          <div className={recoveryOnly && !visibleCode ? "mt-2" : "mt-3 border-0 border-t border-solid border-slate-200 pt-3"}>
+            ) : null}
             <button type="button" disabled={busy} onClick={() => void requestCode("rotate_code")} className={buttonClass}>
               {t("rotate")}
             </button>
+            {visibleCode ? (
+              <>
+                <button type="button" disabled={busy} className={buttonClass} onClick={() => void copyCode()}>
+                  {codeCopy("actions.copy")}
+                </button>
+                <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={() => void copyCode(true)}>
+                  {t("copyEntry")}
+                </button>
+                <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={printCode}>
+                  {t("print.action")}
+                </button>
+              </>
+            ) : null}
           </div>
+          {codeFeedback ? <p role="status" className="mb-0 mt-2 text-sm text-slate-700">{t(codeFeedback)}</p> : null}
         </section>
       ) : null}
       {alert ? <div className="px-3 pb-3 sm:px-4">{alert}</div> : null}

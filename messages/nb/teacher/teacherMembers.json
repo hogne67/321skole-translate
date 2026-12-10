@@ -1,8 +1,8 @@
 {
   "teacherMembers": {
     "accountInvite": {
-      "transferTitle": "Knytt elevkonto",
-      "transferHelp": "Inviter e-postadressen eleven bruker på kontoen. Invitasjonen er gyldig i 14 dager. Når eleven blir med med konto, følger kladder og innleveringer i dette rommet med. Da opphører kodetilgangen til rommet.",
+      "transferTitle": "Knytt sammen epostkonto og elevkode",
+      "transferHelp": "Inviter e-postadressen eleven bruker på kontoen. Invitasjonen er gyldig i 14 dager. Når eleven blir med med konto, følger kladder og innleveringer i dette rommet med. Da fjernes elevkoden for bruk i dette rommet.",
       "transferSave": "Registrer kontokobling",
       "transferSaved": "Kontoinvitasjonen er registrert.",
       "transferLabel": "Kontokobling",
@@ -35,13 +35,14 @@
       "copyEntry": "Kopier skolens elevlenke",
       "entryCopied": "Skolens elevlenke er kopiert.",
       "accountLinked": "Eleven bruker elevkonto i dette rommet.",
-      "fullName": "Fullt navn (lærere)",
+      "fullName": "Elevens fulle navn (Kun synlig for lærere)",
       "displayName": "Fornavn eller alias",
       "displayNamePlaceholder": "Fornavn hvis feltet er tomt",
       "loading": "Henter elevkortet…",
       "save": "Lagre navn",
       "create": "Opprett elevkort",
       "convert": "Gi eleven et felles elevkort",
+      "convertHelp": "Den nye personlige elevkoden erstatter rommets gamle elevkode. Bruk samme elevkort når du legger eleven til i andre rom på skolen.",
       "rotate": "Gi ny elevkode",
       "rotateConfirmation": "Gi eleven ny kode for alle rom? Det avslutter øktene som ble åpnet med den gamle koden.",
       "saved": "Navnet er lagret.",
@@ -118,6 +119,11 @@
     "labels": {
       "spaceId": "Rom-ID"
     },
+    "views": {
+      "navigationLabel": "Medlemsvisninger",
+      "addUnavailable": "Du kan ikke legge til medlemmer i dette rommet.",
+      "admissionsUnavailable": "Innmeldinger er ikke tilgjengelig i dette rommet."
+    },
     "actions": {
       "backToSpace": "Tilbake til rommet",
       "allSpaces": "Alle rom",
@@ -147,6 +153,7 @@
       "added": "{name} har fått tilgang til rommet."
     },
     "access": {
+      "verifiedEmail": "Bekreftet e-post",
       "inactive": "Ingen aktiv romtilgang",
       "codeDisabled": "Elevkode er slått av",
       "schoolStaff": "Krever aktiv skoletilknytning",
@@ -241,6 +248,7 @@
       "roomDetails": "Romdetaljer"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# ventende innmelding} other {# ventende innmeldinger}}",
       "expiryDate": "Utløpsfrist <time>{date}</time>",
       "schoolPupil": "Personlig elevkode",
       "title": "Innmeldinger",

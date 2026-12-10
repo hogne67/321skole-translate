@@ -1,8 +1,8 @@
 {
   "teacherMembers": {
     "accountInvite": {
-      "transferTitle": "Link student account",
-      "transferHelp": "Invite the email address the student uses for their account. The invitation is valid for 14 days. When they join with their account, their drafts and submissions in this room become available and student-code access to the room ends.",
+      "transferTitle": "Link email account and student code",
+      "transferHelp": "Invite the email address the student uses for their account. The invitation is valid for 14 days. When they join with their account, their drafts and submissions in this room become available. The student code is then removed for this room.",
       "transferSave": "Register account link",
       "transferSaved": "The account invitation is ready.",
       "transferLabel": "Account link",
@@ -35,13 +35,14 @@
       "copyEntry": "Copy school pupil link",
       "entryCopied": "The school pupil link was copied.",
       "accountLinked": "The student uses their account in this room.",
-      "fullName": "Full name (teachers)",
+      "fullName": "Full name of the pupil (visible to teachers only)",
       "displayName": "First name or alias",
       "displayNamePlaceholder": "First name if left blank",
       "loading": "Loading student profile…",
       "save": "Save names",
       "create": "Create student profile",
       "convert": "Create a shared school profile for this pupil",
+      "convertHelp": "The new personal pupil code replaces the old code for this room. Use the same pupil profile when adding the pupil to other rooms at the school.",
       "rotate": "Issue new student code",
       "rotateConfirmation": "Issue a new code for all rooms? This ends sessions opened with the old code.",
       "saved": "Names saved.",
@@ -118,6 +119,11 @@
     "labels": {
       "spaceId": "Room ID"
     },
+    "views": {
+      "navigationLabel": "Member views",
+      "addUnavailable": "You cannot add members to this room.",
+      "admissionsUnavailable": "Join requests are unavailable in this room."
+    },
     "actions": {
       "backToSpace": "Back to room",
       "allSpaces": "All rooms",
@@ -147,6 +153,7 @@
       "added": "{name} has access to the room."
     },
     "access": {
+      "verifiedEmail": "Verified email",
       "inactive": "No active room access",
       "codeDisabled": "Pupil code access is disabled",
       "schoolStaff": "Requires an active school assignment",
@@ -241,6 +248,7 @@
       "roomDetails": "Room details"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# pending join request} other {# pending join requests}}",
       "expiryDate": "Deadline <time>{date}</time>",
       "schoolPupil": "Personal pupil code",
       "title": "Requests to join",
