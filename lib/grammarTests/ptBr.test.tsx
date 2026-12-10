@@ -12,6 +12,15 @@ import GrammarTestPlayer from "../../components/assessments/GrammarTestPlayer";
 import ReadingTestWorksheet from "../../components/assessments/ReadingTestWorksheet";
 
 const selection=selectPracticeLanguage({...DEFAULT_PRACTICE_SELECTION},"pt-BR");
+test("worksheet languages accept exact strings only, never coerced lists, objects or other values",()=>{
+  for(const language of ["nb","pt-BR"] as const){
+    const set=createPracticeWorksheet(language==="nb"?DEFAULT_PRACTICE_SELECTION:selection)!;
+    assert.equal(parseGrammarTest(set)?.language,language);
+    for(const invalid of [[language],[[language]],new String(language),{toString:()=>language},null,undefined,0,1,true,false,{},[],"",` ${language}`,`${language} `,language.toUpperCase(),"pt","en"]){
+      assert.equal(parseGrammarTest({...set,language:invalid}),null,`Rejected ${typeof invalid}: ${JSON.stringify(invalid)}`);
+    }
+  }
+});
 test("Brazilian Portuguese switches coherently to its available topic and levels, independently of interface",()=>{
   assert.equal(selection.count,12);assert.equal(selection.area,"grammar");assert.equal(selection.focus,"adjective");assert.equal(selection.level,"A1Start");
   assert.deepEqual(practiceLevels("pt-BR"),["A1Start","A1"]);assert.deepEqual(practiceTopics("pt-BR").map(x=>x.id),["adjective"]);

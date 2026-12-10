@@ -35,6 +35,16 @@ beforeEach(async()=>{
 });
 after(async()=>{mock.restoreAll();for(const name of["users","spaces","lessons","spaceSubmissions","spaceMembers","ttsUsage"])await db.recursiveDelete(db.collection(name));await deleteApp(app);});
 
+test("saving rejects coerced language values without writing a worksheet",async()=>{
+  for(const language of ["nb","pt-BR"] as const){
+    const test=createPracticeWorksheet(language==="nb"?DEFAULT_PRACTICE_SELECTION:selectPracticeLanguage(DEFAULT_PRACTICE_SELECTION,"pt-BR"))!;
+    for(const invalid of [[language],[[language]],null,{},[],0,true,"pt"," nb","pt-br"]){
+      await assert.rejects(saveGrammar(owner,{test:{...test,language:invalid}}),{status:400});
+    }
+  }
+  assert.equal((await db.collection("lessons").get()).size,0);
+});
+
 for(const[level,count]of[["A1Start",12],["A1",15]]as const)test(`Portuguese ${level}/${count} saves, shares and submits with authoritative grading`,async()=>{
   const test=createPracticeWorksheet({...selectPracticeLanguage(DEFAULT_PRACTICE_SELECTION,"pt-BR"),level,count})!,version=await saveGrammar(owner,{test});assert.deepEqual((await loadGrammar("teacher",version.id)).test,test);
   await assert.rejects(loadGrammar("other",version.id),{status:404});
