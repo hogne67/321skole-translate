@@ -8,7 +8,10 @@ import { auth } from "@/lib/firebase";
 import { ensureAnonymousUser } from "@/lib/anonAuth";
 import { clearLastStudentSpaceId, saveLastStudentSpaceId } from "@/lib/studentLastSpace";
 import { parsePupilAccountProviders } from "@/lib/security/schoolPupilProviders";
+import { privatePupilCodeVisible } from "@/lib/privatePupilCodeConfig";
+import { forgetRememberedPupilBrowser, rememberedPupilBrowserEnabled } from "@/lib/pupilBrowser.client";
 import { useLocale, useTranslations } from "next-intl";
+import PupilCodeJoinForm from "./PrivatePupilJoinForm";
 
 type JoinAction = { confirm?: boolean; switchPupil?: boolean; renew?: boolean; cancel?: boolean; submit?: boolean; statusOnly?: boolean; newRound?: boolean };
 
@@ -23,6 +26,10 @@ function roomEntryHref(locale: string, code: string, accountJoin: boolean, openC
 
 export default function JoinClient() {
   const params = useSearchParams();
+  const teacherId = params.get("teacher") ?? "";
+  if (privatePupilCodeVisible && /^[A-Za-z0-9_-]{1,128}$/.test(teacherId)) {
+    return <PupilCodeJoinForm key={teacherId} teacherId={teacherId} />;
+  }
   const school = params.get("school") ?? "";
   const schoolId = /^[A-Za-z0-9_-]{1,128}$/.test(school) ? school : "";
   const initialCode = schoolId ? "" : params.get("code") ?? "";
@@ -30,6 +37,12 @@ export default function JoinClient() {
   const method = params.get("method");
   const signedOut = params.get("signedOut") === "1";
   const openContent = params.get("next") === "content";
+  if (process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true" && (method === "code" || (!method && openContent))
+    && params.get("legacy") !== "1" && !school && !teacherId && !initialCode && !params.get("roomCode")
+    && !initialStudentCode && (!signedOut || rememberedPupilBrowserEnabled)) {
+    return <PupilCodeJoinForm key={openContent ? "common-code-content" : "common-code"}
+      openContent={openContent} signedOut={signedOut} />;
+  }
   // Keep the printed pupil links, dedicated code entry and shared-PC sign-out flow.
   const codeEntry = method === "code" || (method !== "account" && (openContent || signedOut));
   const accountJoin = !schoolId && !initialStudentCode && !codeEntry;
@@ -111,6 +124,12 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
     setBusy(true); setError(null); setRecovery(null); setRequestRenewal(null);
     try {
       if (confirm && switchPupil) {
+        if (rememberedPupilBrowserEnabled) {
+          const previousUid = auth.currentUser?.uid;
+          try { await forgetRememberedPupilBrowser(controller.signal); }
+          catch { throw new Error(t("errors.switchSignInFailed")); }
+          if (controller.signal.aborted || auth.currentUser?.uid !== previousUid) return;
+        }
         await signOut(auth);
         clearLastStudentSpaceId();
       }
@@ -190,7 +209,13 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
           router.replace(openContent || (accountJoin && !schoolRoomJoin && !statusOnly) ? `/${locale}/content` : `/${locale}/student/spaces/${data.spaceId}`);
         }
       } else setPreview(data);
-    } catch (e) { if (!controller.signal.aborted) { setPreview(null); setAccountRequestPending(false); setError(e instanceof Error ? e.message : t("errors.joinFailed")); } }
+    } catch (e) {
+      if (!controller.signal.aborted) {
+        setPreview(null);
+        setAccountRequestPending(false);
+        setError(e instanceof Error ? e.message : t("errors.joinFailed"));
+      }
+    }
     finally { if (activeRequest.current === controller) { activeRequest.current = null; setBusy(false); } }
   }, [code, studentCode, locale, openContent, accountJoin, schoolId, schoolRoomJoin, router, t, closureText]);
 
@@ -236,7 +261,7 @@ function JoinForm({ schoolId, initialCode, initialStudentCode, signedOut, openCo
     return <div>
       <label htmlFor={id} className="text-sm font-medium">{t(`fields.${field}.label`)}</label>
       <input id={id} value={value} onChange={e => { setValue(e.target.value.toUpperCase()); setPreview(null); setRequestRenewal(null); }}
-        required disabled={busy || waitingForSchoolAuth || Boolean(preview) || accountRequestPending} maxLength={12} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+        required disabled={busy || waitingForSchoolAuth || Boolean(preview) || accountRequestPending} maxLength={id === "student-code" ? 13 : 12} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
         className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-50" />
     </div>;
   }

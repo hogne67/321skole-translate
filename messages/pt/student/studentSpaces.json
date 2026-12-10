@@ -5,6 +5,7 @@
     "noActiveRooms": "Você não tem salas atuais.",
     "title": "Meus spaces",
     "joinHint": "Use o código da sala dado pelo professor. Se você só tem um código pessoal de aluno, abra o link de aluno da escola.",
+    "joinHintWithPrivateCode": "Use o código da sala ou abra o link de aluno que recebeu do professor ou da escola.",
     "loading": "Carregando…",
     "defaultTitle": "Sem título",
     "empty": "As salas em que você entrar aparecerão aqui.",

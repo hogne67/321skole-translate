@@ -362,6 +362,7 @@ function getMathSubtype(it: ContentItem): string | null {
   if (all.has("volume") || all.has("volume_worksheet") || all.has("math_volume")) return "volume";
   if (all.has("pythagoras") || all.has("pythagoras_worksheet") || all.has("math_pythagoras")) return "pythagoras";
   if (all.has("sequences") || all.has("sequences_worksheet") || all.has("math_sequences")) return "sequences";
+  if (all.has("order_operations") || all.has("order_operations_worksheet") || all.has("math_order_operations")) return "order_operations";
   if (all.has("functions") || all.has("functions_worksheet") || all.has("math_functions")) return "functions";
   if (all.has("angles") || all.has("angles_worksheet") || all.has("math_angles")) return "angles";
   if (all.has("probability") || all.has("probability_worksheet") || all.has("math_probability")) return "probability";
@@ -558,7 +559,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
       return readingTestPlayHref(it.activePublishedId || it.id);
     }
     const mathSubtype = getMathSubtype(it);
-    if (mathSubtype === "algebra" || mathSubtype === "powers" || mathSubtype === "factorization" || mathSubtype === "place_value" || mathSubtype === "word_problems" || mathSubtype === "volume" || mathSubtype === "pythagoras" || mathSubtype === "sequences" || mathSubtype === "functions" || mathSubtype === "angles" || mathSubtype === "probability" || mathSubtype === "scale" || mathSubtype === "coordinates" || mathSubtype === "statistics" || mathSubtype === "clock" || mathSubtype === "number_line" || mathSubtype === "measurement" || mathSubtype === "comparison" || mathSubtype === "percentage" || mathSubtype === "equations") {
+    if (mathSubtype === "algebra" || mathSubtype === "powers" || mathSubtype === "factorization" || mathSubtype === "place_value" || mathSubtype === "word_problems" || mathSubtype === "volume" || mathSubtype === "pythagoras" || mathSubtype === "sequences" || mathSubtype === "order_operations" || mathSubtype === "functions" || mathSubtype === "angles" || mathSubtype === "probability" || mathSubtype === "scale" || mathSubtype === "coordinates" || mathSubtype === "statistics" || mathSubtype === "clock" || mathSubtype === "number_line" || mathSubtype === "measurement" || mathSubtype === "comparison" || mathSubtype === "percentage" || mathSubtype === "equations") {
       return `/${locale}/producer/math/${it.id}/preview`;
     }
     if (mathSubtype === "geometry") {
@@ -1530,9 +1531,11 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
       "sequences",
       "sequences_worksheet",
       "scale",
+      "order_operations",
       "functions",
       "angles",
       "probability",
+      "order_operations_worksheet",
       "functions_worksheet",
       "angles_worksheet",
       "probability_worksheet",
@@ -1965,7 +1968,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
     if (isMathArchive) {
       return [
         ...restoreAction,
-        ...(isStudent && !isDeleted && mathSubtype !== "algebra" && mathSubtype !== "powers" && mathSubtype !== "factorization" && mathSubtype !== "place_value" && mathSubtype !== "word_problems" && mathSubtype !== "volume" && mathSubtype !== "pythagoras" && mathSubtype !== "sequences" && mathSubtype !== "functions" && mathSubtype !== "angles" && mathSubtype !== "probability" && mathSubtype !== "scale" && mathSubtype !== "coordinates" && mathSubtype !== "statistics" && mathSubtype !== "clock" && mathSubtype !== "number_line" && mathSubtype !== "comparison" && mathSubtype !== "percentage" && mathSubtype !== "equations"
+        ...(isStudent && !isDeleted && mathSubtype !== "algebra" && mathSubtype !== "powers" && mathSubtype !== "factorization" && mathSubtype !== "place_value" && mathSubtype !== "word_problems" && mathSubtype !== "volume" && mathSubtype !== "pythagoras" && mathSubtype !== "sequences" && mathSubtype !== "order_operations" && mathSubtype !== "functions" && mathSubtype !== "angles" && mathSubtype !== "probability" && mathSubtype !== "scale" && mathSubtype !== "coordinates" && mathSubtype !== "statistics" && mathSubtype !== "clock" && mathSubtype !== "number_line" && mathSubtype !== "comparison" && mathSubtype !== "percentage" && mathSubtype !== "equations"
           ? [
             {
               key: "openMath",

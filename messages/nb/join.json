@@ -2,6 +2,26 @@
   "join": {
     "title": "Bli med",
     "subtitle": "Bruk QR-koden på elevkortet, eller skriv inn romkoden og den personlige elevkoden.",
+    "privateTeacher": {
+      "title": "Logg inn med elevkode",
+      "help": "Bruk den personlige elevkoden fra læreren. Læreren godkjenner denne nettleseren første gang.",
+      "continue": "Fortsett",
+      "rememberBrowser": "Husk denne nettleseren",
+      "rememberBrowserHelp": "For koder fra privatlærere. Velg dette bare på din egen enhet.",
+      "accountSignedIn": "Du er logget inn med en konto. Logg ut av kontoen for å bruke elevkoden.",
+      "switchToCode": "Logg ut og bruk elevkode",
+      "invalidCode": "Sjekk at du har brukt elevkoden fra læreren som ga deg lenken.",
+      "failed": "Kunne ikke sjekke elevtilgangen. Prøv igjen."
+    },
+    "commonCode": {
+      "help": "Skriv inn den nye felleskoden fra læreren eller skolen. På en ny enhet kan læreren måtte godkjenne tilgangen.",
+      "useRoomCode": "Bruk romkode og elevkode",
+      "invalidCode": "Elevkoden kunne ikke brukes her. Sjekk koden, eller åpne elevlenken du fikk fra læreren eller skolen.",
+      "failed": "Kunne ikke sjekke elevkoden akkurat nå. Prøv igjen.",
+      "switchHelp": "Du er allerede inne med en annen elevkode i denne nettleseren. Bytt økt for å bruke koden du nettopp skrev inn.",
+      "switchAndForgetHelp": "Bytt økt for å bruke elevkoden du nettopp skrev inn. Lagrede godkjenninger i denne nettleseren blir fjernet.",
+      "switchAndContinue": "Bytt økt og fortsett"
+    },
     "school": {
       "title": "Skolens elevinngang",
       "help": "Skriv inn den personlige elevkoden du fikk av læreren.",
@@ -99,7 +119,9 @@
       "confirm": "Neste elev må bruke sin egen elevkode. Husker du ikke elevkoden? Spør læreren. Besvarelser og romtilgang blir bevart.",
       "continue": "Gå til elevinngang",
       "logout": "Logg ut av delt PC",
+      "logoutPersonal": "Logg ut",
       "logoutConfirm": "Du blir logget ut av denne nettleseren. Besvarelsene dine blir bevart. Neste elev må bruke sin egen elevkode eller elevlenke.",
+      "logoutAndForgetConfirm": "Du blir logget ut, og denne nettleseren glemmer lagrede godkjenninger. Besvarelsene dine blir bevart.",
       "loggingOut": "Logger ut…",
       "signedOut": "Du er logget ut. Neste elev kan bruke sin egen elevkode eller elevlenke. Husker du ikke elevkoden? Spør læreren.",
       "endFailed": "Kunne ikke avslutte økten. Prøv igjen."

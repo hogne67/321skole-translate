@@ -295,7 +295,7 @@ export default function StudentDashboard() {
       if (loading || !isCurrent()) return;
       loading = true;
       try {
-        const result = await getStudentDashboardStats(db, student.uid);
+        const result = await getStudentDashboardStats(db, student.uid, student.isAnonymous);
         if (isCurrent()) setAssignmentLoad({ user: student, result });
       } catch (error) {
         if (isCurrent()) {

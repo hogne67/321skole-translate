@@ -152,7 +152,7 @@ export default function StudentContentAssignments({
       }
 
       const rows = snapshot.docs.filter((row) => !row.metadata.hasPendingWrites);
-      const approved = listStudentContentMemberships(rows, uid);
+      const approved = listStudentContentMemberships(rows, uid, isAnonymous);
       const participants = new Map(approved.map(({ spaceId, participantId }) => [spaceId, participantId]));
       const codeMemberships = new Set(rows.filter((row) => row.get("schoolPupilCodeAccess") === true).map((row) => row.id));
       hasSchoolCodeAccess = approved.some(({ spaceId }) => codeMemberships.has(`${spaceId}_${uid}`));

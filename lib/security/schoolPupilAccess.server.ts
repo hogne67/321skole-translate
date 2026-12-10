@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Firestore, Transaction } from "firebase-admin/firestore";
+import { privatePupilCodeSessionAllowed } from "./privatePupilCodeAccess";
 import { pupilMembershipRequiresCode } from "./spaceAccess";
 import { schoolPupilProviderAllowed } from "./schoolPupilProviders";
 
@@ -24,6 +25,7 @@ export async function schoolAllowsPupilMembership(
   signInProvider: unknown, transaction?: Transaction,
 ) {
   if (member?.role !== "student") return true;
+  if (!privatePupilCodeSessionAllowed(member, signInProvider)) return false;
   // Firebase can keep the same UID when a guest links an account. The old anonymous
   // token still names that UID, so it cannot authorize the new account membership.
   if (member.schoolPupilAccountUid !== undefined && (

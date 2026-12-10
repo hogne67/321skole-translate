@@ -1,8 +1,43 @@
 {
   "teacherMembers": {
+    "privatePupilCode": {
+      "printApproval": "Læreren godkjenner første innlogging i en ny nettleser.",
+      "printFailed": "Kunne ikke åpne utskrift av elevkortet.",
+      "title": "Felles elevkode hos deg",
+      "description": "Koden gjelder rommene du har lagt eleven til i.",
+      "commonDescription": "Del felleskoden med eleven. Eleven går til 321school.com og velger «Logg inn med elevkode» for å finne rommene hos deg.",
+      "show": "Vis felles elevkode",
+      "working": "Henter elevkode…",
+      "issue": "Opprett felles elevkode",
+      "hide": "Skjul felles elevkode",
+      "copyCode": "Kopier felles elevkode",
+      "copyLink": "Kopier innloggingslenke",
+      "codeCopied": "Elevkoden er kopiert. Del den med eleven.",
+      "linkCopied": "Lenken er kopiert. Del den med eleven.",
+      "failed": "Kunne ikke hente eller kopiere elevkoden. Prøv igjen.",
+      "approvedBrowsers": "Godkjente nettlesere",
+      "loadingBrowsers": "Henter godkjente nettlesere …",
+      "noApprovedBrowsers": "Ingen nettlesere er godkjent for felles elevkode.",
+      "browser": "Nettleser {number}",
+      "browserApprovedAt": "Godkjent {date}",
+      "browserApprovalDateUnknown": "Godkjenningstidspunkt ukjent",
+      "browsersFailed": "Kunne ikke hente godkjente nettlesere. Prøv igjen.",
+      "revokeBrowser": "Trekk tilbake tilgang",
+      "revokeDescription": "Denne nettleseren mister tilgangen den fikk med felles elevkode. Eleven må få ny godkjenning hos deg for å bruke koden i denne nettleseren igjen. Kladder og innleveringer beholdes.",
+      "confirmRevoke": "Trekk tilbake denne tilgangen",
+      "browserRevoked": "Tilgangen for denne nettleseren er trukket tilbake.",
+      "rotate": "Gi ny felles elevkode",
+      "rotateDescription": "Alle nettlesere du har godkjent med felles elevkode, må bruke den nye koden og be om ny tilgang. Kladder og innleveringer i rommene dine beholdes.",
+      "confirmRotate": "Erstatt felles elevkode",
+      "codeRotated": "Den nye felles elevkoden er klar.",
+      "cancelChange": "Avbryt",
+      "accessChangeFailed": "Kunne ikke bekrefte endringen. Kontroller tilgangene før du prøver igjen.",
+      "requestType": "Ny nettleser · felles elevkode hos deg",
+      "roomCode": "Elevkode for dette rommet"
+    },
     "accountInvite": {
-      "transferTitle": "Knytt elevkonto",
-      "transferHelp": "Inviter e-postadressen eleven bruker på kontoen. Invitasjonen er gyldig i 14 dager. Når eleven blir med med konto, følger kladder og innleveringer i dette rommet med. Da opphører kodetilgangen til rommet.",
+      "transferTitle": "Knytt sammen epostkonto og elevkode",
+      "transferHelp": "Inviter e-postadressen eleven bruker på kontoen. Invitasjonen er gyldig i 14 dager. Når eleven blir med med konto, følger kladder og innleveringer i dette rommet med. Da fjernes elevkoden for bruk i dette rommet.",
       "transferSave": "Registrer kontokobling",
       "transferSaved": "Kontoinvitasjonen er registrert.",
       "transferLabel": "Kontokobling",
@@ -32,21 +67,24 @@
       "retry": "Prøv igjen"
     },
     "schoolPupil": {
+      "codeScope": "Koden gjelder rommene eleven er lagt til i på skolen.",
       "copyEntry": "Kopier skolens elevlenke",
       "entryCopied": "Skolens elevlenke er kopiert.",
       "accountLinked": "Eleven bruker elevkonto i dette rommet.",
-      "fullName": "Fullt navn (lærere)",
+      "fullName": "Elevens fulle navn (Kun synlig for lærere)",
       "displayName": "Fornavn eller alias",
       "displayNamePlaceholder": "Fornavn hvis feltet er tomt",
       "loading": "Henter elevkortet…",
       "save": "Lagre navn",
       "create": "Opprett elevkort",
       "convert": "Gi eleven et felles elevkort",
+      "convertHelp": "Den nye personlige elevkoden erstatter rommets gamle elevkode. Bruk samme elevkort når du legger eleven til i andre rom på skolen.",
       "rotate": "Gi ny elevkode",
       "rotateConfirmation": "Gi eleven ny kode for alle rom? Det avslutter øktene som ble åpnet med den gamle koden.",
       "saved": "Navnet er lagret.",
       "issued": "Personlig elevkode",
       "issuedHint": "Gi koden til eleven. Den virker i alle skolens rom der eleven er medlem.",
+      "commonIssuedHint": "Del elevkoden med eleven. På 321school.com velger eleven «Logg inn med elevkode» for å finne rommene sine på skolen.",
       "closeCode": "Lukk kode",
       "copied": "Elevkoden er kopiert.",
       "showCode": "Vis elevkode",
@@ -118,6 +156,11 @@
     "labels": {
       "spaceId": "Rom-ID"
     },
+    "views": {
+      "navigationLabel": "Medlemsvisninger",
+      "addUnavailable": "Du kan ikke legge til medlemmer i dette rommet.",
+      "admissionsUnavailable": "Innmeldinger er ikke tilgjengelig i dette rommet."
+    },
     "actions": {
       "backToSpace": "Tilbake til rommet",
       "allSpaces": "Alle rom",
@@ -147,6 +190,7 @@
       "added": "{name} har fått tilgang til rommet."
     },
     "access": {
+      "verifiedEmail": "Bekreftet e-post",
       "inactive": "Ingen aktiv romtilgang",
       "codeDisabled": "Elevkode er slått av",
       "schoolStaff": "Krever aktiv skoletilknytning",
@@ -177,6 +221,11 @@
       }
     },
     "studentCode": {
+      "legacyAccess": "Eldre tilgang",
+      "printCommonInstructions": "Gå til 321school.com, velg «Logg inn med elevkode» og skriv inn elevkoden.",
+      "printScopedInstructions": "Åpne innloggingslenken og skriv inn elevkoden.",
+      "scanToSignIn": "Skann QR-koden og skriv inn elevkoden.",
+      "firstTime": "Ny nettleser",
       "actions": {
         "copy": "Kopier elevkode",
         "copyLink": "Kopier elevlenke",
@@ -241,6 +290,7 @@
       "roomDetails": "Romdetaljer"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# ventende innmelding} other {# ventende innmeldinger}}",
       "expiryDate": "Utløpsfrist <time>{date}</time>",
       "schoolPupil": "Personlig elevkode",
       "title": "Innmeldinger",

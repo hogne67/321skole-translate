@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { auth, db } from "@/lib/firebase";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { clearLastStudentSpaceId } from "@/lib/studentLastSpace";
+import { forgetRememberedPupilBrowser, rememberedPupilBrowserEnabled } from "@/lib/pupilBrowser.client";
 
 const actionClass =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:cursor-not-allowed disabled:opacity-60";
@@ -31,26 +32,41 @@ export default function SpacePupilIdentity({ spaceId, returnToContent = false }:
   }, [memberId]);
   const name = identity?.memberId === memberId ? identity.name : "";
   if (!user || (spaceId && !name)) return null;
-  return <SpacePupilSession key={memberId ?? user.uid} name={name} returnToContent={returnToContent} />;
+  return <SpacePupilSession key={memberId ?? user.uid} name={name} returnToContent={returnToContent} allowPersonalSignOut={user.isAnonymous} />;
 }
 
-export function SpacePupilSession({ name, returnToContent }: { name: string; returnToContent: boolean }) {
+export function SpacePupilSession({ name, returnToContent, allowPersonalSignOut = false }: {
+  name: string; returnToContent: boolean; allowPersonalSignOut?: boolean;
+}) {
   const locale = useLocale();
   const t = useTranslations("join");
   const confirmationId = useId();
   const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState<"personal" | "shared" | null>(null);
   const [error, setError] = useState(false);
+  const rememberOptions = rememberedPupilBrowserEnabled && allowPersonalSignOut;
 
-  async function endSession() {
-    setBusy(true); setError(false);
+  async function endSession(mode: "personal" | "shared") {
+    setSigningOut(mode);
+    setError(false);
     try {
+      if (rememberOptions && mode === "shared") {
+        const previousUid = auth.currentUser?.uid;
+        await forgetRememberedPupilBrowser();
+        if (auth.currentUser && auth.currentUser.uid !== previousUid) throw new Error("Pupil session changed");
+      }
       await signOut(auth);
       clearLastStudentSpaceId();
       // Reload to discard the previous pupil's in-memory page and data state.
-      const next = returnToContent ? "&next=content" : "";
-      window.location.replace(`/${locale}/join?signedOut=1${next}`);
-    } catch { setError(true); setBusy(false); }
+      const params = new URLSearchParams();
+      if (rememberOptions) params.set("method", "code");
+      if (mode === "shared") params.set("signedOut", "1");
+      if (returnToContent) params.set("next", "content");
+      window.location.replace(`/${locale}/join?${params}`);
+    } catch {
+      setError(true);
+      setSigningOut(null);
+    }
   }
   return (
     <div className="min-w-0 rounded-xl border border-solid border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950 sm:p-4">
@@ -61,27 +77,35 @@ export function SpacePupilSession({ name, returnToContent }: { name: string; ret
             <p className="m-0 min-w-0 break-words text-base font-semibold leading-snug">{t("session.identity", { name })}</p>
           </div>
         ) : null}
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => setConfirming((previous) => !previous)}
-          aria-expanded={confirming}
-          aria-controls={confirmationId}
-          className={secondaryAction}
-        >
-          <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
-          {t("session.logout")}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {rememberOptions ? (
+            <button type="button" disabled={signingOut !== null} onClick={() => void endSession("personal")} className={secondaryAction}>
+              <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {t(signingOut === "personal" ? "session.loggingOut" : "session.logoutPersonal")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            disabled={signingOut !== null}
+            onClick={() => setConfirming((previous) => !previous)}
+            aria-expanded={confirming}
+            aria-controls={confirmationId}
+            className={secondaryAction}
+          >
+            {!rememberOptions ? <LogOut aria-hidden="true" className="h-4 w-4 shrink-0" /> : null}
+            {t("session.logout")}
+          </button>
+        </div>
       </div>
       <div id={confirmationId} hidden={!confirming}>
         {confirming ? (
           <div className="mt-3 space-y-2 rounded-lg bg-white p-3">
-            <p className="m-0">{t("session.logoutConfirm")}</p>
+            <p className="m-0">{t(rememberOptions ? "session.logoutAndForgetConfirm" : "session.logoutConfirm")}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={busy} onClick={() => void endSession()} className={primaryAction}>
-                {t(busy ? "session.loggingOut" : "session.logout")}
+              <button type="button" disabled={signingOut !== null} onClick={() => void endSession("shared")} className={primaryAction}>
+                {t(signingOut === "shared" ? "session.loggingOut" : "session.logout")}
               </button>
-              <button type="button" disabled={busy} onClick={() => setConfirming(false)} className={secondaryAction}>
+              <button type="button" disabled={signingOut !== null} onClick={() => setConfirming(false)} className={secondaryAction}>
                 {t("confirmation.cancel")}
               </button>
             </div>

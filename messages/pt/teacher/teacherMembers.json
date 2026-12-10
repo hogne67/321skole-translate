@@ -1,8 +1,43 @@
 {
   "teacherMembers": {
+    "privatePupilCode": {
+      "printApproval": "O professor aprova o primeiro acesso em um novo navegador.",
+      "printFailed": "Não foi possível abrir a ficha do aluno para impressão.",
+      "title": "Código do aluno para suas salas",
+      "description": "O código vale para as salas às quais você adicionou o aluno.",
+      "commonDescription": "Compartilhe o código com o aluno. Em 321school.com, ele escolhe «Entrar com código de aluno» para acessar as salas em que você o adicionou.",
+      "show": "Mostrar código compartilhado do aluno",
+      "working": "Buscando código do aluno…",
+      "issue": "Criar código compartilhado do aluno",
+      "hide": "Ocultar código compartilhado do aluno",
+      "copyCode": "Copiar código compartilhado do aluno",
+      "copyLink": "Copiar link de acesso",
+      "codeCopied": "Código do aluno copiado. Compartilhe com o aluno.",
+      "linkCopied": "Link copiado. Compartilhe com o aluno.",
+      "failed": "Não foi possível buscar ou copiar o código do aluno. Tente novamente.",
+      "approvedBrowsers": "Navegadores aprovados",
+      "loadingBrowsers": "Carregando navegadores aprovados …",
+      "noApprovedBrowsers": "Nenhum navegador foi aprovado para usar o código compartilhado do aluno.",
+      "browser": "Navegador {number}",
+      "browserApprovedAt": "Aprovado em {date}",
+      "browserApprovalDateUnknown": "Data de aprovação desconhecida",
+      "browsersFailed": "Não foi possível carregar os navegadores aprovados. Tente novamente.",
+      "revokeBrowser": "Revogar acesso",
+      "revokeDescription": "Este navegador perderá o acesso concedido pelo código compartilhado do aluno. Para voltar a usar o código neste navegador, o aluno precisará da sua aprovação. Os rascunhos e trabalhos entregues serão mantidos.",
+      "confirmRevoke": "Revogar este acesso",
+      "browserRevoked": "O acesso deste navegador foi revogado.",
+      "rotate": "Dar um novo código compartilhado ao aluno",
+      "rotateDescription": "Todos os navegadores aprovados com o código compartilhado do aluno precisarão usar o novo código e pedir acesso novamente. Os rascunhos e trabalhos entregues nas suas salas serão mantidos.",
+      "confirmRotate": "Substituir código compartilhado",
+      "codeRotated": "O novo código compartilhado do aluno está pronto.",
+      "cancelChange": "Cancelar",
+      "accessChangeFailed": "Não foi possível confirmar a alteração. Verifique os acessos antes de tentar novamente.",
+      "requestType": "Novo navegador · código do aluno para suas salas",
+      "roomCode": "Código do aluno para esta sala"
+    },
     "accountInvite": {
-      "transferTitle": "Associar conta de aluno",
-      "transferHelp": "Convide o endereço de e-mail que o aluno usa na conta. O convite é válido durante 14 dias. Quando entrar com a conta, o aluno terá acesso aos rascunhos e trabalhos entregues nesta sala e termina o acesso à sala por código de aluno.",
+      "transferTitle": "Associar conta de e-mail e código de aluno",
+      "transferHelp": "Convide o endereço de e-mail que o aluno usa na conta. O convite é válido durante 14 dias. Quando entrar com a conta, o aluno terá acesso aos rascunhos e trabalhos entregues nesta sala. O código de aluno deixa então de dar acesso a esta sala.",
       "transferSave": "Registar associação de conta",
       "transferSaved": "O convite de conta está pronto.",
       "transferLabel": "Associação de conta",
@@ -32,21 +67,24 @@
       "retry": "Tentar novamente"
     },
     "schoolPupil": {
+      "codeScope": "O código vale para as salas às quais o aluno tem acesso na escola.",
       "copyEntry": "Copiar ligação de acesso da escola",
       "entryCopied": "A ligação de acesso da escola foi copiada.",
       "accountLinked": "O aluno usa a conta nesta sala.",
-      "fullName": "Nome completo (professores)",
+      "fullName": "Nome completo do aluno (visível apenas para professores)",
       "displayName": "Primeiro nome ou apelido",
       "displayNamePlaceholder": "Primeiro nome se o campo ficar vazio",
       "loading": "Carregando ficha do aluno…",
       "save": "Salvar nomes",
       "create": "Criar ficha do aluno",
       "convert": "Criar ficha escolar para este aluno",
+      "convertHelp": "O novo código pessoal do aluno substitui o código antigo desta sala. Use a mesma ficha ao adicionar o aluno a outras salas da escola.",
       "rotate": "Gerar novo código do aluno",
       "rotateConfirmation": "Gerar um novo código para todas as salas? Isso encerra as sessões abertas com o código anterior.",
       "saved": "Nomes salvos.",
       "issued": "Código pessoal do aluno",
       "issuedHint": "Entregue o código ao aluno. Ele vale para todas as salas da escola em que o aluno é membro.",
+      "commonIssuedHint": "Entregue o código ao aluno. Em 321school.com, ele escolhe «Entrar com código de aluno» para acessar suas salas na escola.",
       "closeCode": "Fechar código",
       "copied": "Código do aluno copiado.",
       "showCode": "Mostrar código do aluno",
@@ -118,6 +156,11 @@
     "labels": {
       "spaceId": "ID da sala"
     },
+    "views": {
+      "navigationLabel": "Visualizações dos membros",
+      "addUnavailable": "Você não pode adicionar membros a esta sala.",
+      "admissionsUnavailable": "As solicitações de acesso não estão disponíveis nesta sala."
+    },
     "actions": {
       "backToSpace": "Voltar para a sala",
       "allSpaces": "Todas as salas",
@@ -147,6 +190,7 @@
       "added": "{name} tem acesso à sala."
     },
     "access": {
+      "verifiedEmail": "E-mail verificado",
       "inactive": "Sem acesso ativo à sala",
       "codeDisabled": "O acesso por código de aluno está desativado",
       "schoolStaff": "Requer vínculo ativo com a escola",
@@ -177,6 +221,11 @@
       }
     },
     "studentCode": {
+      "legacyAccess": "Acesso anterior",
+      "printCommonInstructions": "Acesse 321school.com, escolha «Entrar com código de aluno» e digite o código.",
+      "printScopedInstructions": "Abra o link de acesso e digite o código de aluno.",
+      "scanToSignIn": "Escaneie o código QR e digite o código de aluno.",
+      "firstTime": "Novo navegador",
       "actions": {
         "copy": "Copiar código do aluno",
         "copyLink": "Copiar link do aluno",
@@ -241,6 +290,7 @@
       "roomDetails": "Detalhes da sala"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# pedido de entrada pendente} other {# pedidos de entrada pendentes}}",
       "expiryDate": "Prazo <time>{date}</time>",
       "schoolPupil": "Código pessoal de aluno",
       "title": "Pedidos de entrada",

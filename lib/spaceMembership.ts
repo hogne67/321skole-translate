@@ -10,6 +10,7 @@ import {
   type Firestore,
 } from "firebase/firestore";
 import { isActiveSpaceMember } from "./security/spaceAccess";
+import { privatePupilCodeSessionAllowed } from "./security/privatePupilCodeAccess";
 
 export type SpaceRole = "student" | "teacher" | "creator" | "parent";
 
@@ -65,7 +66,7 @@ export async function ensureSpaceMember(
   return { id: docId };
 }
 
-export async function listMySpaceIds(db: Firestore, uid: string): Promise<string[]> {
+export async function listMySpaceIds(db: Firestore, uid: string, isAnonymous = false): Promise<string[]> {
   if (!uid) return [];
 
   const qy = query(collection(db, "spaceMembers"), where("uid", "==", uid));
@@ -74,7 +75,8 @@ export async function listMySpaceIds(db: Firestore, uid: string): Promise<string
   const out: string[] = [];
   snap.forEach((d) => {
     const data = d.data() as { spaceId?: unknown; archived?: unknown; active?: unknown; status?: unknown };
-    if (!isActiveSpaceMember(data) || d.id !== `${data.spaceId}_${uid}`) return;
+    if (!isActiveSpaceMember(data) || d.id !== `${data.spaceId}_${uid}`
+      || !privatePupilCodeSessionAllowed(data, isAnonymous ? "anonymous" : undefined)) return;
     if (typeof data.spaceId === "string" && data.spaceId) out.push(data.spaceId);
   });
 

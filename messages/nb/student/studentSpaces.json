@@ -5,6 +5,7 @@
     "noActiveRooms": "Du har ingen nåværende rom.",
     "title": "Mine spaces",
     "joinHint": "Bruk romkoden fra læreren. Har du bare en personlig elevkode, åpner du elevlenken fra skolen.",
+    "joinHintWithPrivateCode": "Bruk romkoden, eller åpne elevlenken du fikk fra læreren eller skolen.",
     "loading": "Laster…",
     "defaultTitle": "Uten navn",
     "empty": "Rom du blir med i, vises her.",

@@ -6,12 +6,12 @@ import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { isActiveTeacherPupil, teacherStudentIdentity } from "@/lib/teacherStudentIdentity";
-import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
+import { isAccountSpacePupil, isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { getSpaceOwnerUid, hasSpaceOwnerAccess } from "@/lib/security/spaceOwnership";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { documentId } from "@/lib/server/schoolSpacePupilCode";
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
-import { readSchoolPupilRoster, rotateSchoolPupilCode, SchoolPupilError, writeSchoolPupil } from "@/lib/server/schoolSpacePupilRoster";
+import { readRoomPupilPrintCodes, readSchoolPupilRoster, rotateSchoolPupilCode, SchoolPupilError, writeSchoolPupil } from "@/lib/server/schoolSpacePupilRoster";
 import { availableTeacherRosterSlot, readTeacherRosterMembers, readTeacherRosterRooms, teacherRosterLimit } from "./teacherPupilCapacity";
 
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
@@ -60,10 +60,26 @@ function members(a: Awaited<ReturnType<typeof access>>, tx?: FirebaseFirestore.T
   return readTeacherRosterMembers(a.db, [...a.spaces.keys()], tx);
 }
 
+function roomPupilKey(row: FirebaseFirestore.QueryDocumentSnapshot) {
+  const data = row.data();
+  return JSON.stringify([data.spaceId, text(data.participantId) || text(data.uid) || text(data.userId) || row.id]);
+}
+
+function roomPupilsWithAccounts(rows: FirebaseFirestore.QueryDocumentSnapshot[]) {
+  return new Set(rows.filter(row => isActiveSpaceMember(row.data()) && isAccountSpacePupil(row.data())).map(roomPupilKey));
+}
+
 function handleError(error: unknown) {
   if (error instanceof RosterError || error instanceof SchoolPupilError) return json({ error: error.message }, error.status);
   console.error("Teacher pupil roster request failed", error);
   return json({ error: "Could not update pupil roster." }, 500);
+}
+
+export async function getTeacherPupilPrintCodes(req: Request, ctx: Context) {
+  try {
+    const room = await authenticateRoom(req, ctx);
+    return json(await readRoomPupilPrintCodes(room));
+  } catch (error) { return handleError(error); }
 }
 
 export async function getTeacherPupilRoster(req: Request, ctx: Context) {
@@ -71,10 +87,12 @@ export async function getTeacherPupilRoster(req: Request, ctx: Context) {
     const a = await access(await authenticateRoom(req, ctx));
     if (a.schoolId) return json(await readSchoolPupilRoster(a, new URL(req.url).searchParams.get("memberId")));
     const roster = new Map<string, { id: string; sourceMemberId: string; displayName: string; spaces: { spaceId: string; title: string; displayName: string }[] }>();
-    for (const doc of await members(a)) {
+    const rows = await members(a);
+    const accounts = roomPupilsWithAccounts(rows);
+    for (const doc of rows) {
       const data = doc.data();
       const id = teacherStudentIdentity(data);
-      if (!id || !isActiveTeacherPupil(data) || !isActiveSpaceMember(data)) continue;
+      if (!id || !isActiveTeacherPupil(data) || !isActiveSpaceMember(data) || accounts.has(roomPupilKey(doc))) continue;
       const spaceId = text(data.spaceId);
       if (!a.authorizedSpaceIds.has(spaceId)) continue;
       const item = roster.get(id) ?? { id, sourceMemberId: doc.id, displayName: text(data.displayName), spaces: [] };
@@ -123,6 +141,7 @@ export async function createOrLinkTeacherPupil(req: Request, ctx: Context) {
       const rows = await members(a, tx);
       const source = sourceMemberId ? rows.find(doc => a.authorizedSpaceIds.has(text(doc.data().spaceId)) && doc.id === sourceMemberId && isActiveTeacherPupil(doc.data()) && isActiveSpaceMember(doc.data())) : undefined;
       if (sourceMemberId && !source) throw new RosterError("Pupil must belong to the same teacher and have an active registration.", 403);
+      if (source && roomPupilsWithAccounts(rows).has(roomPupilKey(source))) throw new SchoolPupilError("school_pupil_account_required", 409);
       const identity = source ? teacherStudentIdentity(source.data()) : `teacher_pupil_${randomUUID()}`;
       const active = rows.filter(doc => isActiveTeacherPupil(doc.data()));
       const already = active.find(doc => isActiveSpaceMember(doc.data()) && doc.data().spaceId === a.spaceId && teacherStudentIdentity(doc.data()) === identity);

@@ -3,12 +3,15 @@ import { assertRequestMutationsOpen, assertRequestRound, closeRequestRound, type
 
 import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
 import { FieldValue, Timestamp, type Firestore, type Transaction } from "firebase-admin/firestore";
-import { isActiveSpaceCoTeacher, isActiveSpaceMember, isSchoolSpace } from "@/lib/security/spaceAccess";
+import { isAccountSpacePupil, isActiveSpaceCoTeacher, isActiveSpaceMember, isSchoolSpace } from "@/lib/security/spaceAccess";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { getSpaceJoinCode, normalizeSpaceCode } from "@/lib/spaceCode";
 import { validSubmissionPart } from "@/lib/security/studentSubmissionPolicy";
 import { joinText } from "@/lib/spaceJoinPolicy";
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
+import { findCommonPupilCode, pupilCodeForIssue, registerExistingCommonPupilCode, registerNewCommonPupilCode, reserveCommonPupilCode } from "./commonPupilCode";
+import { PrivatePupilCodeError, privatePupilCodeEnabled, readPrivatePupilPrintCodes } from "./privatePupilCode";
 import {
   activeSchoolEnrollment, availableSchoolRoom, createSchoolPupilCode, documentId, hasSchoolPupilCodeFormat,
   schoolPupilCodeHash, schoolPupilRegistrationId, schoolPupilRoomRequests,
@@ -240,20 +243,132 @@ function readEncryptedCode(pupil: FirebaseFirestore.DocumentSnapshot, schoolId: 
   }
 }
 
+type PrintedPupilCode = { id: string; name: string; studentCode: string } & (
+  | { kind: "room" }
+  | { kind: "school"; commonCodeReady?: boolean }
+  | { kind: "private"; teacherId: string; commonCodeReady: boolean }
+);
+
+export async function readRoomPupilPrintCodes(a: RoomActor) {
+  return runCapacityTransaction(a.db, async tx => {
+    const access = await getSpaceAccess(a.db, a.spaceId, a.uid, tx);
+    const room = access.space;
+    if (!room) throw new SchoolPupilError("pupil_room_unavailable", 404);
+    if (!access.canTeach) throw new SchoolPupilError("pupil_forbidden", 403);
+    const roomCode = getSpaceJoinCode(room);
+    if (!availableSchoolRoom(room) || isSpaceRoomArchived(room) || !roomCode) {
+      throw new SchoolPupilError("pupil_room_unavailable", 409);
+    }
+    const schoolId = documentId(room.schoolId);
+    if (room.schoolId != null && (!schoolId || schoolId !== room.schoolId)) throw new SchoolPupilError("pupil_room_unavailable", 409);
+    const roomInfo = { title: joinText(room.title) || "Space", roomCode, schoolId: schoolId || null };
+    const students: PrintedPupilCode[] = [];
+    let schoolCodes: "available" | "disabled" | "restricted" = "available";
+    let unavailableSchoolCodes = 0;
+
+    if (schoolId) {
+      const school = await tx.get(a.db.collection("schools").doc(schoolId));
+      if (!school.exists) throw new SchoolPupilError("pupil_room_unavailable", 409);
+      if (school.get("allowPupilCodeAccess") === false) {
+        return { room: roomInfo, students, schoolCodes: "disabled", unavailableSchoolCodes };
+      }
+    }
+
+    const roomMembers = await tx.get(a.db.collection("spaceMembers").where("spaceId", "==", a.spaceId));
+    const accountParticipants = new Set<string>();
+    for (const member of roomMembers.docs) {
+      const data = member.data();
+      if (isActiveSpaceMember(data) && isAccountSpacePupil(data)) accountParticipants.add(roomParticipant(member));
+    }
+    const schoolParticipants = new Set<string>();
+    const schoolRegistrations = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+    for (const member of roomMembers.docs) {
+      const pupilId = documentId(member.get("schoolPupilId"));
+      if (!schoolId || !pupilId || member.get("schoolPupilSchoolId") !== schoolId
+        || member.get("schoolPupilRegistration") !== true || member.id !== schoolPupilRegistrationId(a.spaceId, pupilId)) continue;
+      schoolParticipants.add(roomParticipant(member));
+      const enrollment = activeSchoolEnrollment(member, schoolId, pupilId);
+      if (enrollment && !enrollment.accountUid && !member.get("schoolPupilAccountUid")
+        && !accountParticipants.has(roomParticipant(member))) {
+        schoolRegistrations.set(pupilId, member);
+      }
+    }
+
+    if (schoolRegistrations.size > 0) {
+      try {
+        // Use the same owner and active-school checks as revealing a single code.
+        const { school } = await authorizeSchoolRoomTeacher(a, tx, { schoolId });
+        const pupils = await tx.getAll(...Array.from(schoolRegistrations.keys(), id => school.collection("spacePupils").doc(id)));
+        const schoolRows = await Promise.all(pupils.map(async (pupil): Promise<PrintedPupilCode | null> => {
+          const member = schoolRegistrations.get(pupil.id)!;
+          const studentCode = pupil.exists ? readEncryptedCode(pupil, schoolId) : null;
+          if (!studentCode) return null;
+          const common = process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true"
+            ? await findCommonPupilCode(a.db, tx, studentCode) : null;
+          const commonCodeReady = common?.kind === "school" && common.scopeId === schoolId;
+          return {
+            id: member.id, name: joinText(pupil.get("displayName")) || joinText(member.get("displayName")),
+            studentCode, kind: "school", ...(commonCodeReady ? { commonCodeReady } : {}),
+          };
+        }));
+        students.push(...schoolRows.filter(row => row !== null));
+        unavailableSchoolCodes = pupils.length - students.length;
+      } catch (error) {
+        if (!(error instanceof SchoolPupilError) || error.status !== 403) throw error;
+        schoolCodes = "restricted";
+      }
+    }
+
+    const privateParticipants = new Set<string>();
+    if (!schoolId && access.owner && privatePupilCodeEnabled()) {
+      const eligibleMembers = roomMembers.docs.filter(member => !accountParticipants.has(roomParticipant(member)));
+      const rows = await readPrivatePupilPrintCodes(a.db, tx, a.uid, a.spaceId, eligibleMembers).catch(error => {
+        if (error instanceof PrivatePupilCodeError) throw new SchoolPupilError(error.message, error.status);
+        throw error;
+      });
+      const printedPupils = new Set<string>();
+      for (const { participantId, pupilId, ...row } of rows) {
+        privateParticipants.add(participantId);
+        if (printedPupils.has(pupilId)) continue;
+        printedPupils.add(pupilId);
+        students.push({ ...row, kind: "private" });
+      }
+    }
+
+    const legacyKeys = new Set<string>();
+    for (const member of roomMembers.docs) {
+      const data = member.data();
+      const participantId = roomParticipant(member);
+      if (data.role !== "student" || !isActiveSpaceMember(data) || data.schoolPupilId || data.schoolPupilAccountUid
+        || schoolParticipants.has(participantId) || privateParticipants.has(participantId) || accountParticipants.has(participantId)) continue;
+      const studentCode = normalizeSpaceCode(joinText(data.studentCode));
+      const key = joinText(data.participantId) || studentCode;
+      if (!/^[A-Z0-9]{4,12}$/.test(studentCode) || data.studentCodeKey !== a.spaceId + ":" + studentCode
+        || (schoolId && hasSchoolPupilCodeFormat(studentCode)) || legacyKeys.has(key)) continue;
+      legacyKeys.add(key);
+      students.push({ id: member.id, name: joinText(data.displayName), studentCode, kind: "room" });
+    }
+
+    return { room: roomInfo, students, schoolCodes, unavailableSchoolCodes };
+  });
+}
+
 async function freshCode(tx: Transaction, school: FirebaseFirestore.DocumentReference, pupilId: string) {
   const key = schoolPupilCodeKey();
   if (!key) throw new SchoolPupilError("pupil_code_unavailable", 503);
   for (let attempt = 0; attempt < 4; attempt++) {
-    const value = createSchoolPupilCode();
+    const value = pupilCodeForIssue(createSchoolPupilCode());
     const hash = schoolPupilCodeHash(school.id, value);
     const ref = school.collection("spacePupilCodes").doc(hash);
     if ((await tx.get(ref)).exists) continue;
+    const reservation = await reserveCommonPupilCode(school.firestore, tx, value);
+    if (!reservation) continue;
     const iv = randomBytes(12);
     const cipher = createCipheriv("aes-256-gcm", key, iv);
     cipher.setAAD(codeEncryptionContext(school.id, pupilId, hash));
     const ciphertext = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
     const encryptedCode = "v1." + Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString("base64");
-    return { value, hash, ref, encryptedCode };
+    return { value, hash, ref, reservation, encryptedCode };
   }
   throw new SchoolPupilError("pupil_code_unavailable", 503);
 }
@@ -278,10 +393,16 @@ export async function rotateSchoolPupilCode(a: RoomActor, targetMemberId: unknow
     if (registration.get("schoolPupilAccountUid")) throw new SchoolPupilError("school_pupil_account_required", 403);
     const memberships = await tx.get(a.db.collection("spaceMembers").where("schoolPupilId", "==", pupil.id)
       .where("schoolPupilSchoolId", "==", schoolId));
+    if (memberships.docs.some(row => row.get("spaceId") === a.spaceId && isActiveSpaceMember(row.data()) && isAccountSpacePupil(row.data()))) {
+      throw new SchoolPupilError("school_pupil_account_required", 403);
+    }
     const hashedCode = joinText(pupil.get("codeHash"));
     const code = await freshCode(tx, school, pupil.id);
     const updatedAt = FieldValue.serverTimestamp();
     tx.create(code.ref, { pupilId: pupil.id });
+    const commonCodeReady = registerNewCommonPupilCode(tx, code.reservation, {
+      kind: "school", scopeId: schoolId, scopedHash: code.hash,
+    });
     if (/^[0-9a-f]{64}$/.test(hashedCode)) tx.delete(school.collection("spacePupilCodes").doc(hashedCode));
     tx.update(pupil.ref, { codeHash: code.hash, encryptedCode: code.encryptedCode, updatedAt });
     for (const member of memberships.docs) {
@@ -293,7 +414,7 @@ export async function rotateSchoolPupilCode(a: RoomActor, targetMemberId: unknow
       action: "rotate_school_pupil_code", actorUid: a.uid, schoolId, spaceId: a.spaceId,
       schoolPupilId: pupil.id, createdAt: updatedAt,
     });
-    return { studentCode: code.value, displayName: joinText(pupil.get("displayName")) };
+    return { studentCode: code.value, displayName: joinText(pupil.get("displayName")), ...(commonCodeReady ? { commonCodeReady } : {}) };
   });
 }
 
@@ -357,7 +478,11 @@ export async function writeSchoolPupil(
       const { pupil, registration } = await readActiveSchoolPupil(a, tx, school, target);
       if (action === "reveal_code") {
         if (registration.get("schoolPupilAccountUid")) throw new SchoolPupilError("school_pupil_account_required", 403);
-        return { studentCode: readEncryptedCode(pupil, school.id), displayName: joinText(pupil.get("displayName")) };
+        const studentCode = readEncryptedCode(pupil, school.id);
+        const commonCodeReady = studentCode ? await registerExistingCommonPupilCode(a.db, tx, studentCode, {
+          kind: "school", scopeId: school.id, scopedHash: joinText(pupil.get("codeHash")),
+        }, pupil.id) : false;
+        return { studentCode, displayName: joinText(pupil.get("displayName")), ...(commonCodeReady ? { commonCodeReady } : {}) };
       }
       const memberships = await tx.get(a.db.collection("spaceMembers").where("schoolPupilId", "==", pupil.id)
         .where("schoolPupilSchoolId", "==", a.schoolId));
@@ -369,6 +494,8 @@ export async function writeSchoolPupil(
       }
       return { pupil: names };
     }
+
+    if (target && isAccountSpacePupil(target.data())) throw new SchoolPupilError("school_pupil_account_required", 409);
 
     if (target?.get("schoolPupilId") && target.get("schoolPupilId") !== sourceId) {
       throw new SchoolPupilError("pupil_already_linked", 409);
@@ -394,12 +521,19 @@ export async function writeSchoolPupil(
       : pupilNames(body.fullName ?? body.displayName, body.fullName === undefined ? undefined : body.displayName);
     const participantId = target ? roomParticipant(target) : joinText(registration.get("participantId")) || "participant_" + randomUUID();
     const legacy = target ? await tx.get(a.db.collection("spaceMembers").where("spaceId", "==", a.spaceId)) : null;
+    if (legacy?.docs.some(row => roomParticipant(row) === participantId && isActiveSpaceMember(row.data()) && isAccountSpacePupil(row.data()))) {
+      throw new SchoolPupilError("school_pupil_account_required", 409);
+    }
     const code = pupil ? null : await freshCode(tx, school, pupilRef.id);
     const updatedAt = FieldValue.serverTimestamp();
     if (quotaLock) tx.set(quotaLock, { updatedAt });
+    let commonCodeReady = false;
     if (code) {
       tx.create(pupilRef, { ...names, codeHash: code.hash, encryptedCode: code.encryptedCode, createdAt: updatedAt, updatedAt });
       tx.create(code.ref, { pupilId: pupilRef.id });
+      commonCodeReady = registerNewCommonPupilCode(tx, code.reservation, {
+        kind: "school", scopeId: school.id, scopedHash: code.hash,
+      });
     }
     const teacherStudentId = joinText(target?.get("teacherStudentId")) || pupilRef.id;
     const identity = {
@@ -423,6 +557,7 @@ export async function writeSchoolPupil(
       member: {
         id: registration.id, participantId, displayName: names.displayName, fullName: names.fullName,
         ...(code ? { studentCode: code.value } : {}),
+        ...(commonCodeReady ? { commonCodeReady } : {}),
       },
     };
   });

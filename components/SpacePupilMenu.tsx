@@ -49,7 +49,7 @@ export function useSpacePupilAccess(uid: string | null, currentRoomId: string | 
       }
       const rows = snapshot.docs.filter((row) => !row.metadata.hasPendingWrites && isStudentCodeMembership(row.data()));
       const aliases = new Map(rows.map((row) => [row.id, row.get("displayName")]));
-      const pupils = listStudentContentMemberships(rows, uid).map(({ spaceId }): ConfirmedSpacePupil => {
+      const pupils = listStudentContentMemberships(rows, uid, true).map(({ spaceId }): ConfirmedSpacePupil => {
         const alias = aliases.get(`${spaceId}_${uid}`);
         return { uid, status: "active", spaceId, name: typeof alias === "string" ? alias.trim() : "" };
       });
@@ -89,7 +89,7 @@ export default function SpacePupilMenu({ name }: { name: string }) {
       <div id={panelId} hidden={!open} className="absolute right-3 top-full z-50 mt-2 w-72 max-w-[calc(100vw_-_2rem)] rounded-xl border border-solid border-slate-200 bg-white shadow-xl sm:right-0">
         {open ? <>
           <p className="m-0 px-4 pb-2 pt-3 text-sm font-semibold text-slate-600">{t("studentCodeAccess")}</p>
-          <SpacePupilSession name={name} returnToContent />
+          <SpacePupilSession name={name} returnToContent allowPersonalSignOut />
         </> : null}
       </div>
     </div>

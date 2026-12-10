@@ -11,6 +11,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
+import { privatePupilCodeSessionAllowed } from "@/lib/security/privatePupilCodeAccess";
 import { getSubmissionStatus } from "@/lib/submissions/status";
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 
@@ -53,13 +54,15 @@ function text(value: unknown) {
 export function listStudentContentMemberships(
   rows: readonly Pick<QueryDocumentSnapshot, "id" | "data">[],
   uid: string,
+  isAnonymous = false,
 ): Membership[] {
   const memberships: Membership[] = [];
   for (const row of rows) {
     const member = row.data();
     const spaceId = text(member.spaceId);
     if (!spaceId || spaceId.includes("/") || row.id !== `${spaceId}_${uid}`
-      || member.uid !== uid || member.role !== "student" || !isActiveSpaceMember(member)) continue;
+      || member.uid !== uid || member.role !== "student" || !isActiveSpaceMember(member)
+      || !privatePupilCodeSessionAllowed(member, isAnonymous ? "anonymous" : undefined)) continue;
     memberships.push({ spaceId, participantId: text(member.participantId) ?? uid });
   }
 
@@ -78,20 +81,23 @@ export async function loadStudentContentRoomChoice(db: Firestore, membership: Me
 export type StudentReturnRooms = { codeRoomId: string | null; roomId: string | null };
 
 export function isStudentCodeMembership(member: Record<string, unknown>) {
+  const privateTeacherId = text(member.privatePupilCodeTeacherId);
+  const privateCodeMembership = privateTeacherId !== null && member.approvedByUid === privateTeacherId
+    && member.role === "student" && member.isAnon === true;
   return member.schoolPupilCodeAccess === true || (!member.schoolPupilId && (
-    member.linkedByStudentCode === true
+    privateCodeMembership || member.linkedByStudentCode === true
     || (text(member.studentCode) !== null && (member.isAnon === true || Boolean(member.approvedAt)))
   ));
 }
 
 export async function loadStudentReturnRooms(
-  db: Firestore, uid: string, preferredRoomId: string | null,
+  db: Firestore, uid: string, preferredRoomId: string | null, isAnonymous = false,
 ): Promise<StudentReturnRooms> {
   const snapshot = await getDocsFromServer(query(collection(db, "spaceMembers"), where("uid", "==", uid)));
   const rows = snapshot.docs.filter((row) => !row.metadata.hasPendingWrites);
   const codeRows = rows.filter((row) => isStudentCodeMembership(row.data()));
   const codeMemberIds = new Set(codeRows.map((row) => row.id));
-  const memberships = listStudentContentMemberships(rows, uid);
+  const memberships = listStudentContentMemberships(rows, uid, isAnonymous);
   const choices = await Promise.allSettled(memberships.map((member) => loadStudentContentRoomChoice(db, member)));
   const rooms = choices.flatMap((choice) => choice.status === "fulfilled" && choice.value ? [choice.value] : []);
   const preferred = rooms.find((room) => room.spaceId === preferredRoomId && !room.archived);

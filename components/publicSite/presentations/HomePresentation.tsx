@@ -1,10 +1,18 @@
 "use client";
 import Image from "next/image";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { studentEntryLinks } from "@/lib/publicSite/studentEntryLinks";
 import { MarketingDialog } from "./MarketingDialog";
 import "./home.css";
-export function HomePresentation() { const t = useTranslations("publicPages.home"); const locale = useLocale(); const [open, setOpen] = useState(false); const openerRef = useRef<HTMLButtonElement>(null); return <div className="marketing-page marketing-home" id="top">
+export function HomePresentation() {
+const t = useTranslations("publicPages.home");
+const landing = useTranslations("landing.hero");
+const locale = useLocale();
+const [open, setOpen] = useState(false);
+const openerRef = useRef<HTMLButtonElement>(null);
+return <div className="marketing-page marketing-home" id="top">
 <svg className="sprite" aria-hidden="true">
 <defs>
 <symbol id="i-spark" viewBox="0 0 24 24">
@@ -85,6 +93,11 @@ export function HomePresentation() { const t = useTranslations("publicPages.home
 <a className="button primary" href={"#entry"}>{t("entryAction")}</a>
 <a className="button secondary" href={"#modules"}>{t("explore")}</a>
 </div>
+{process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true" ? (
+<Link className="text-link min-h-11 py-3 underline-offset-4" href={studentEntryLinks(locale).code}>
+{landing("ctaStudentCode")}
+</Link>
+) : null}
 </div>
 <div className="hero-universe">
 <span className="orbit orbit-one" aria-hidden="true">

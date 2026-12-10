@@ -155,7 +155,8 @@ service cloud.firestore {
           || member.get("staffRole", "") in ["co_teacher", "substitute", "observer"])
           || schoolAllowsRoomStaff(spaceData(spaceId)))
         && (member.get("role", "") != "student"
-        || ((!('schoolPupilAccountUid' in member) || transferredPupilAccountSession(member))
+        || (privatePupilCodeSessionAllowed(member)
+          && (!('schoolPupilAccountUid' in member) || transferredPupilAccountSession(member))
           && schoolAllowsPupilAccess(spaceData(spaceId).get("schoolId", null), pupilMembershipRequiresCode(member))));
     }
 
@@ -184,6 +185,11 @@ service cloud.firestore {
         && member.get("schoolId", schoolId) == schoolId
         && member.get("status", "") == "active"
         && member.get("role", "") == role;
+    }
+
+    function privatePupilCodeSessionAllowed(member) {
+      return !("privatePupilCodeTeacherId" in member)
+        || request.auth.token.get("firebase", {}).get("sign_in_provider", "") == "anonymous";
     }
 
     function transferredPupilAccountSession(member) {
@@ -673,6 +679,14 @@ service cloud.firestore {
       : room.get("roomClosed", false) != true || closedRoomMemberUpdateAllowed();
   }
 
+  function privateCodeMembershipUpdateAllowed() {
+    let changed = request.resource.data.diff(resource.data).affectedKeys();
+    return !changed.hasAny(["privatePupilCodeTeacherId", "privatePupilCodePupilId", "privateDeviceRevokedAt"])
+      && (resource.data.get("privatePupilCodeTeacherId", "") == ""
+        || changed.hasOnly(["displayName", "studentName", "updatedAt", "nameUpdatedAt", "nameUpdatedByUid"])
+        || archivedRoomMemberRevocationAllowed());
+  }
+
   function canReadMember() {
     return accountEnabled() && (isAdmin()
     || (signedIn() && docUidFromId() == myUid())
@@ -723,6 +737,7 @@ service cloud.firestore {
     && (resource.data.spaceId is string)
     && request.resource.data.spaceId == resource.data.spaceId
     && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['teacherStudentId'])
+    && privateCodeMembershipUpdateAllowed()
     && displayNameOk()
     && (isSpaceOwner(resource.data.spaceId) || isAdmin())
     && roomAllowsMembershipUpdate(resource.data.spaceId)

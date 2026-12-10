@@ -4,15 +4,16 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { User } from "firebase/auth";
 import { useLocale, useTranslations } from "next-intl";
 import { auth } from "@/lib/firebase";
-import { printSchoolPupilCard } from "@/lib/printSchoolPupilCard";
+import { printPupilCodeCard } from "@/lib/printPupilCodeCard";
 import SchoolRoomAccountInvitations from "./SchoolRoomAccountInvitations";
 
 type PupilNames = { fullName: string; displayName: string };
 type SchoolPupilResult = {
   error?: string;
   pupil?: PupilNames;
-  member?: { studentCode?: string };
+  member?: { studentCode?: string; commonCodeReady?: boolean };
   studentCode?: string | null;
+  commonCodeReady?: boolean;
   displayName?: string;
 };
 
@@ -67,7 +68,7 @@ export default function SchoolSpacePupilCard({
   memberId: string;
   registered: boolean;
   viewerUid: string;
-  onCodeIssued: (code: string) => void;
+  onCodeIssued: (code: string, commonCodeReady?: boolean) => void;
   onCodeShown: () => void;
   recoveryOnly?: boolean;
   pupilCodesAllowed?: boolean;
@@ -82,7 +83,7 @@ export default function SchoolSpacePupilCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [shownCode, setShownCode] = useState<{ value: string; displayName: string } | null>(null);
+  const [shownCode, setShownCode] = useState<{ value: string; displayName: string; commonCodeReady?: boolean } | null>(null);
   const [codeFeedback, setCodeFeedback] = useState<"legacyCode" | "copied" | "entryCopied" | null>(null);
   const codeId = useId();
   const pendingCodeRequest = useRef<AbortController | null>(null);
@@ -120,7 +121,7 @@ export default function SchoolSpacePupilCard({
         body: JSON.stringify({ targetMemberId: memberId, ...names, ...(registered ? { action: "rename" } : {}) }),
       });
       if (data.pupil) setNames(data.pupil);
-      if (data.member?.studentCode) onCodeIssued(data.member.studentCode);
+      if (data.member?.studentCode) onCodeIssued(data.member.studentCode, data.member.commonCodeReady);
       setSaved(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "failed");
@@ -158,7 +159,7 @@ export default function SchoolSpacePupilCard({
         setCodeFeedback("legacyCode");
         return;
       }
-      setShownCode({ value: data.studentCode, displayName: data.displayName ?? "" });
+      setShownCode({ value: data.studentCode, displayName: data.displayName ?? "", commonCodeReady: data.commonCodeReady });
       onCodeShown();
     } catch (cause) {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "failed");
@@ -184,9 +185,11 @@ export default function SchoolSpacePupilCard({
     setError("");
     printFrame.current?.remove();
     try {
-      printFrame.current = printSchoolPupilCard(locale, t("print.title"), visibleCode.displayName, [
+      printFrame.current = printPupilCodeCard(locale, t("print.title"), visibleCode.displayName, [
         { label: t("issued"), value: visibleCode.value, code: true },
-        { label: t("print.address"), value: new URL(schoolEntryHref, window.location.origin).href },
+        { label: t("print.address"), value: visibleCode.commonCodeReady
+          ? codeCopy("printCommonInstructions")
+          : new URL(schoolEntryHref, window.location.origin).href },
       ]);
     } catch {
       setError("pupil_code_print_failed");
@@ -211,7 +214,10 @@ export default function SchoolSpacePupilCard({
   if (!registered) return (
     <details className="rounded-lg border border-slate-200 bg-slate-50 p-3">
       <summary className="cursor-pointer text-sm font-semibold">{t("convert")}</summary>
-      <div className="mt-3">{form}{alert}</div>
+      <div className="mt-3">
+        <p className="mb-3 mt-0 text-sm text-slate-600">{t("convertHelp")}</p>
+        {form}{alert}
+      </div>
     </details>
   );
   return (
@@ -229,40 +235,40 @@ export default function SchoolSpacePupilCard({
       {pupilCodesAllowed && !accountLinked && (names || recoveryOnly) ? (
         <section className={`p-3 sm:p-4 ${recoveryOnly ? "" : "border-0 border-t border-solid border-slate-200"}`} aria-labelledby={`${codeId}-label`}>
           <h4 id={`${codeId}-label`} className="m-0 text-base font-semibold text-slate-950">{t("issued")}</h4>
+          <p className="mb-0 mt-1 text-sm text-slate-700">{t("codeScope")}</p>
           {visibleCode ? (
             <div id={codeId} className="mt-2" role="status">
               <p className="m-0 inline-block max-w-full break-all rounded-lg bg-emerald-50 px-3 py-1 font-mono text-lg font-semibold tracking-wide text-emerald-950">
                 {visibleCode.value}
               </p>
+              {visibleCode.commonCodeReady ? <p className="mt-2 text-sm text-slate-700">{t("commonIssuedHint")}</p> : null}
             </div>
           ) : null}
-          {!recoveryOnly || visibleCode ? (
-            <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
+            {!recoveryOnly || visibleCode ? (
               <button type="button" disabled={busy} className={buttonClass} aria-expanded={Boolean(visibleCode)}
                 aria-controls={visibleCode ? codeId : undefined} onClick={visibleCode ? hideCode : () => void requestCode("reveal_code")}>
                 {t(visibleCode ? "hideCode" : "showCode")}
               </button>
-              {visibleCode ? (
-                <>
-                  <button type="button" disabled={busy} className={buttonClass} onClick={() => void copyCode()}>
-                    {codeCopy("actions.copy")}
-                  </button>
-                  <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={() => void copyCode(true)}>
-                    {t("copyEntry")}
-                  </button>
-                  <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={printCode}>
-                    {t("print.action")}
-                  </button>
-                </>
-              ) : null}
-            </div>
-          ) : null}
-          {codeFeedback ? <p role="status" className="mb-0 mt-2 text-sm text-slate-700">{t(codeFeedback)}</p> : null}
-          <div className={recoveryOnly && !visibleCode ? "mt-2" : "mt-3 border-0 border-t border-solid border-slate-200 pt-3"}>
+            ) : null}
             <button type="button" disabled={busy} onClick={() => void requestCode("rotate_code")} className={buttonClass}>
               {t("rotate")}
             </button>
+            {visibleCode ? (
+              <>
+                <button type="button" disabled={busy} className={buttonClass} onClick={() => void copyCode()}>
+                  {codeCopy("actions.copy")}
+                </button>
+                <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={() => void copyCode(true)}>
+                  {t("copyEntry")}
+                </button>
+                <button type="button" disabled={busy || !schoolEntryHref} className={buttonClass} onClick={printCode}>
+                  {t("print.action")}
+                </button>
+              </>
+            ) : null}
           </div>
+          {codeFeedback ? <p role="status" className="mb-0 mt-2 text-sm text-slate-700">{t(codeFeedback)}</p> : null}
         </section>
       ) : null}
       {alert ? <div className="px-3 pb-3 sm:px-4">{alert}</div> : null}

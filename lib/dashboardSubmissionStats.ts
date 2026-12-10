@@ -155,9 +155,10 @@ async function countNestedSubmissionsForTask(
 export async function getStudentDashboardStats(
   db: Firestore,
   uid: string,
+  isAnonymous = false,
 ): Promise<StudentDashboardStatsResult> {
   const snapshot = await getDocsFromServer(query(collection(db, "spaceMembers"), where("uid", "==", uid)));
-  const memberships = listStudentContentMemberships(snapshot.docs.filter((row) => !row.metadata.hasPendingWrites), uid);
+  const memberships = listStudentContentMemberships(snapshot.docs.filter((row) => !row.metadata.hasPendingWrites), uid, isAnonymous);
   const rooms = await Promise.allSettled(
     memberships.map((membership) => loadStudentContentRoom(db, membership, uid, { includeArchived: false })),
   );

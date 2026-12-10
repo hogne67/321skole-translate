@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Calculator, Headphones, MessageCircleCheck, TrendingUp } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { PublicModule } from "@/components/publicSite/PublicModules";
 import { studentEntryLinks } from "@/lib/publicSite/studentEntryLinks";
 import styles from "./studentShowcase.module.css";
@@ -13,8 +14,10 @@ function More({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export function StudentShowcase({ locale, copy: c }: { locale: string; copy: Copy }) {
+  const pupilCode = useTranslations("join.privateTeacher");
   const plans = `/${locale}/pricing`;
   const entry = studentEntryLinks(locale);
+  const codeEntryLabel = process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true" ? pupilCode("title") : c.codeEntry;
   return (
     <main className={styles.page} lang={locale}>
       <div className={styles.container}>
@@ -31,7 +34,7 @@ export function StudentShowcase({ locale, copy: c }: { locale: string; copy: Cop
           <PublicModule span={2} className={`${styles.card} ${styles.story}`} labelledBy="student-adults-title"><Image className={styles.storyImage} src="/landing/students/adult-hijab-study-v1.png" alt={c.adultModuleAlt} width={1536} height={1024} sizes="(max-width: 800px) 95vw, (max-width: 1248px) 64vw, 770px" /><div className={styles.storyCopy}><h2 id="student-adults-title">{c.adultModuleTitle}</h2><p>{c.adultModuleBody}</p><More label={c.adultModuleMore}><p>{c.adultModuleDetail}</p></More></div></PublicModule>
           <PublicModule className={`${styles.card} ${styles.result}`} labelledBy="student-results-title"><div className={styles.symbol}><TrendingUp aria-hidden="true" /></div><h2 id="student-results-title">{c.resultsTitle}</h2><p>{c.resultsBody}</p><More label={c.resultsMore}><p>{c.resultsDetail}</p></More></PublicModule>
 
-          <PublicModule span={2} className={`${styles.card} ${styles.story}`} labelledBy="student-classroom-title" id="start"><Image className={styles.storyImage} src="/landing/students/classroom-original.png" alt={c.classAlt} width={1024} height={1024} sizes="(max-width: 800px) 95vw, (max-width: 1248px) 64vw, 770px" /><div className={styles.storyCopy}><h2 id="student-classroom-title">{c.classTitle}</h2><p>{c.classBody}</p><More label={c.classMore}><p>{c.classDetail}</p><div className={styles.entryActions}><Link className={styles.button} href={entry.code}>{c.codeEntry}</Link><Link className={styles.button} href={entry.account}>{c.accountEntry}</Link></div></More></div></PublicModule>
+          <PublicModule span={2} className={`${styles.card} ${styles.story}`} labelledBy="student-classroom-title" id="start"><Image className={styles.storyImage} src="/landing/students/classroom-original.png" alt={c.classAlt} width={1024} height={1024} sizes="(max-width: 800px) 95vw, (max-width: 1248px) 64vw, 770px" /><div className={styles.storyCopy}><h2 id="student-classroom-title">{c.classTitle}</h2><p>{c.classBody}</p><More label={c.classMore}><p>{c.classDetail}</p><div className={styles.entryActions}><Link className={styles.button} href={entry.code}>{codeEntryLabel}</Link><Link className={styles.button} href={entry.account}>{c.accountEntry}</Link></div></More></div></PublicModule>
           <PublicModule className={`${styles.card} ${styles.mathematics}`} labelledBy="student-math-title"><div className={styles.symbol}><Calculator aria-hidden="true" /></div><div className={styles.mathSamples} aria-hidden="true"><span>¾ + ¼</span><span>2x + 8</span></div><h2 id="student-math-title">{c.mathTitle}</h2><p>{c.mathBody}</p><More label={c.mathMore}><p>{c.mathDetail}</p></More></PublicModule>
         </section>
 

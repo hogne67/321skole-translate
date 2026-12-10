@@ -5,14 +5,19 @@ import { randomInt } from "node:crypto";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { getEffectiveStudentModeForAccount } from "@/lib/studentAccessMode.server";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
+import { privatePupilCodeSessionAllowed } from "@/lib/security/privatePupilCodeAccess";
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
 import { currentSchoolPupilCodeSession, documentId, enterSchoolPupilWithCode, hasSchoolPupilCodeFormat,
   joinSchoolPupil, refreshSchoolPupilRooms, requestSchoolPupilRoom } from "@/lib/server/schoolSpacePupilCode";
 import { runCapacityTransaction } from "@/lib/server/runCapacityTransaction";
+import { hasCommonPupilCodeFormat } from "@/lib/server/commonPupilCode";
+import { enterPrivatePupilCode, privatePupilCodeEnabled, PrivatePupilCodeError, refreshPrivatePupilRooms } from "@/lib/server/privatePupilCode";
 import { evaluatePupilJoin, isActivePupil, joinText, type JoinMember } from "@/lib/spaceJoinPolicy";
 import { invitationEmail, joinSchoolRoomWithAccount } from "@/lib/server/schoolRoomAccountInvitations";
 import { SpaceRequestRoundError } from "@/lib/server/spaceRequestRound";
+import { joinWithCommonPupilCode } from "@/lib/server/joinWithCommonPupilCode";
+import { prepareRememberedPupilBrowser, setRememberedPupilBrowserCookie } from "@/lib/server/rememberedPupilBrowser";
 import { parsePupilAccountProviders, schoolPupilProviderAllowed, type PupilAccountProvider } from "@/lib/security/schoolPupilProviders";
 
 const json = (body: unknown, status = 200) => {
@@ -20,6 +25,14 @@ const json = (body: unknown, status = 200) => {
   if (status === 503) headers["Retry-After"] = "60";
   return NextResponse.json(body, { status, headers });
 };
+
+function pupilEntryJson(result: object, status: number, browser: ReturnType<typeof prepareRememberedPupilBrowser>) {
+  const { rememberedBrowserCreated, ...body } = result as { rememberedBrowserCreated?: boolean };
+  const response = json(body, status);
+  if (rememberedBrowserCreated && browser?.freshToken) setRememberedPupilBrowserCookie(response, browser.freshToken);
+  return response;
+}
+
 type JoinReply = { error: string; pupilAccountProviders?: PupilAccountProvider[] | null } | {
   ok: true; spaceId: string; title: string; preview: boolean;
   approvalRequired?: boolean; approvalCode?: string; expired?: boolean;
@@ -36,10 +49,24 @@ export async function POST(req: NextRequest) {
   try { decoded = await auth.verifyIdToken(token, true); }
   catch (accountError) { return json({ error: "unauthorized" }, (accountErrorStatus(accountError) ?? 401)); }
   try {
-    const body = await req.json().catch(() => ({}));
+    const body = await req.json().catch(() => null) ?? {};
+    if (body.method === "common-code") {
+      const browser = prepareRememberedPupilBrowser(req, body.rememberBrowser === true);
+      const result = await joinWithCommonPupilCode(db, decoded, req.headers, body, browser?.proof);
+      return pupilEntryJson(result.body, result.status, browser);
+    }
     if (body.refreshRooms === true) {
       const added = await runCapacityTransaction(db, tx => refreshSchoolPupilRooms(db, tx, decoded));
-      return json({ ok: true, added });
+      const privateRoomsAdded = privatePupilCodeEnabled()
+        ? await runCapacityTransaction(db, tx => refreshPrivatePupilRooms(db, tx, decoded))
+        : 0;
+      return json({ ok: true, added: added + privateRoomsAdded });
+    }
+    if (body.method === "private-code") {
+      if (!privatePupilCodeEnabled()) return json({ error: "space_not_found" }, 404);
+      const browser = prepareRememberedPupilBrowser(req, body.rememberBrowser === true);
+      const result = await runCapacityTransaction(db, tx => enterPrivatePupilCode(db, tx, decoded, body, browser?.proof));
+      return pupilEntryJson(result, "error" in result ? 403 : 200, browser);
     }
     if (body.schoolCodeSession === true) {
       const session = await runCapacityTransaction(db, tx => currentSchoolPupilCodeSession(db, tx, decoded));
@@ -58,22 +85,27 @@ export async function POST(req: NextRequest) {
     const accountEntry = body.method === "account";
     const schoolRoomEntry = body.method === "school-room";
     const statusOnly = body.statusOnly === true;
+    const requestAccess = body.requestAccess === true;
     const newRound = !statusOnly && body.submit === true && body.newRound === true;
     let verifiedEmail = "";
     if (accountEntry) {
       if (decoded.firebase?.sign_in_provider === "anonymous") return json({ error: "account_required" }, 403);
       if (body.submit !== true && !statusOnly) return json({ error: "invalid_request" }, 400);
+      const canRequestWithFeide = decoded.firebase?.sign_in_provider === "oidc.feide" && (requestAccess || statusOnly);
       const email = invitationEmail(decoded.email);
-      if (!email || decoded.email_verified !== true) return json({ error: "account_email_unverified" }, 403);
-      const account = await auth.getUser(decoded.uid);
-      if (account.disabled || !account.emailVerified || invitationEmail(account.email) !== email) {
+      if (email && decoded.email_verified === true) {
+        const account = await auth.getUser(decoded.uid);
+        if (account.disabled || !account.emailVerified || invitationEmail(account.email) !== email) {
+          return json({ error: "account_email_unverified" }, 403);
+        }
+        verifiedEmail = email;
+      } else if (!canRequestWithFeide) {
         return json({ error: "account_email_unverified" }, 403);
       }
-      verifiedEmail = email;
     } else if (schoolRoomEntry) {
       if (decoded.firebase?.sign_in_provider !== "anonymous") return json({ error: "school_code_session_required" }, 403);
       if (body.submit !== true && !statusOnly) return json({ error: "invalid_request" }, 400);
-    } else if (!/^[A-Z0-9]{4,12}$/.test(studentCode)) {
+    } else if (!/^[A-Z0-9]{4,12}$/.test(studentCode) && !hasCommonPupilCodeFormat(studentCode)) {
       return json({ error: "student_code_required" }, 400);
     }
     let spaceRef: FirebaseFirestore.DocumentReference | undefined;
@@ -101,7 +133,7 @@ export async function POST(req: NextRequest) {
         const data = (await tx.get(room)).data();
         if (!data || ![data.code, data.joinCode, data.join?.code].includes(code)) return { error: "space_not_found" } as const;
         return joinSchoolRoomWithAccount({ db, tx, spaceId: room.id, room: data, actor: decoded, email: verifiedEmail }, {
-          requestAccess: body.requestAccess === true, statusOnly, newRound,
+          requestAccess, statusOnly, newRound,
         });
       });
       if ("error" in result) {
@@ -134,9 +166,12 @@ export async function POST(req: NextRequest) {
       // isOpen was a legacy admission toggle.
       const membershipRef = db.collection("spaceMembers").doc(`${room.id}_${uid}`);
       const existing = await tx.get(membershipRef);
+      const existingData = existing.exists ? existing.data() as JoinMember : null;
+      if (!privatePupilCodeSessionAllowed(existingData, decoded.firebase?.sign_in_provider)) {
+        return { error: "access_revoked" } as const;
+      }
       const matching = (await tx.get(db.collection("spaceMembers").where("studentCodeKey", "==", `${room.id}:${studentCode}`)))
         .docs.filter(doc => !doc.get("schoolPupilId"));
-      const existingData = existing.exists ? existing.data() as JoinMember : null;
       // Do not create an inactive canonical pupil record for the room owner:
       // that would also revoke the owner's existing management authority.
       if (!existing.exists && getSpaceOwnerUid(data) === uid) return { error: "manager_account" };
@@ -233,6 +268,7 @@ export async function POST(req: NextRequest) {
     }
     return json(result);
   } catch (error) {
+    if (error instanceof PrivatePupilCodeError) return json({ error: error.message }, error.status);
     if (error instanceof SpaceRequestRoundError) return json({ error: error.message }, error.status);
     return json({ error: "join_failed" }, accountErrorStatus(error) ?? 500);
   }

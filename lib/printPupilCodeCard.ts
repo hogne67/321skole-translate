@@ -1,6 +1,10 @@
+export function commonPupilSignInHref(locale: string) {
+  return "/" + locale + "/join?method=code";
+}
+
 type PrintField = { label: string; value: string; code?: boolean };
 
-export function printSchoolPupilCard(locale: string, title: string, name: string, fields: PrintField[]) {
+export function printPupilCodeCard(locale: string, title: string, name: string, fields: PrintField[]) {
   const frame = document.createElement("iframe");
   frame.title = title;
   frame.tabIndex = -1;

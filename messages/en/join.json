@@ -2,6 +2,26 @@
   "join": {
     "title": "Join",
     "subtitle": "Use the QR code on your pupil card, or enter the room code and your personal student code.",
+    "privateTeacher": {
+      "title": "Sign in with a pupil code",
+      "help": "Enter the personal pupil code from your teacher. Your teacher approves this browser the first time.",
+      "continue": "Continue",
+      "rememberBrowser": "Remember this browser",
+      "rememberBrowserHelp": "Applies to codes from private teachers. Choose this only on your own device.",
+      "accountSignedIn": "You are signed in with an account. Sign out to use the pupil code.",
+      "switchToCode": "Sign out and use a pupil code",
+      "invalidCode": "Check that you entered the pupil code from the teacher who gave you the link.",
+      "failed": "Could not check your access. Try again."
+    },
+    "commonCode": {
+      "help": "Enter the new shared pupil code from your teacher or school. Your teacher may need to approve a new device.",
+      "useRoomCode": "Use a room code and pupil code",
+      "invalidCode": "This pupil code could not be used here. Check the code or open the pupil link your teacher or school gave you.",
+      "failed": "Could not check the pupil code right now. Try again.",
+      "switchHelp": "You are already signed in with a different pupil code in this browser. Switch sessions to use the code you just entered.",
+      "switchAndForgetHelp": "Switch sessions to use the pupil code you just entered. This browser will forget its saved approvals.",
+      "switchAndContinue": "Switch sessions and continue"
+    },
     "school": {
       "title": "School pupil sign-in",
       "help": "Enter the personal pupil code your teacher gave you.",
@@ -99,7 +119,9 @@
       "confirm": "The next pupil must use their own code. Forgotten your student code? Ask your teacher. Answers and room access are kept.",
       "continue": "Go to pupil entrance",
       "logout": "Sign out of shared computer",
+      "logoutPersonal": "Sign out",
       "logoutConfirm": "You will be signed out of this browser. Your answers are kept. The next pupil must use their own pupil code or link.",
+      "logoutAndForgetConfirm": "This browser will sign you out and forget its saved approvals. Your answers are kept.",
       "loggingOut": "Signing out…",
       "signedOut": "You are signed out. The next pupil can use their own pupil code or link. Forgotten your pupil code? Ask your teacher.",
       "endFailed": "Could not end the session. Please try again."

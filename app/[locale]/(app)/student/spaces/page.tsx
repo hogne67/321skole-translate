@@ -12,6 +12,7 @@ import { listMySpaceIds } from "@/lib/spaceMembership";
 import { refreshSchoolStudentRooms } from "@/lib/studentRoomRefresh";
 import type { SpaceDoc } from "@/lib/spacesClient";
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { privatePupilCodeVisible } from "@/lib/privatePupilCodeConfig";
 
 const focusRing = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
@@ -97,7 +98,7 @@ export default function StudentSpacesPage() {
         const dbx = requireDb(db);
         if (user.isAnonymous) await refreshSchoolStudentRooms(user, roomRefresh.signal).catch(() => {});
         if (!alive) return;
-        const ids = await listMySpaceIds(dbx, user.uid);
+        const ids = await listMySpaceIds(dbx, user.uid, user.isAnonymous);
 
         if (!ids.length) {
           if (alive) setSpaces([]);
@@ -147,7 +148,9 @@ export default function StudentSpacesPage() {
           </span>
           <div className="min-w-0">
             <h1 className="m-0 break-words text-2xl font-semibold text-slate-950">{t("title")}</h1>
-            <p className="mb-0 mt-1 max-w-lg break-words text-sm leading-relaxed text-slate-700">{t("joinHint")}</p>
+            <p className="mb-0 mt-1 max-w-lg break-words text-sm leading-relaxed text-slate-700">
+              {t(privatePupilCodeVisible ? "joinHintWithPrivateCode" : "joinHint")}
+            </p>
           </div>
         </div>
         <Link

@@ -181,7 +181,7 @@ function redirectStudentAfterLogin(
   async function resolveRooms() {
     if (!user.isAnonymous) await refreshSchoolStudentRooms(user, controller.signal).catch(() => {});
     if (!returningFromHome || controller.signal.aborted) return null;
-    return loadStudentReturnRooms(db, user.uid, readLastStudentSpaceId());
+    return loadStudentReturnRooms(db, user.uid, readLastStudentSpaceId(), user.isAnonymous);
   }
   void resolveRooms().then(finish, () => finish(null));
   return () => {
@@ -259,7 +259,7 @@ export default function PostLoginPage() {
 
       (async () => {
         try {
-          const ids = await listMySpaceIds(requireDb(db), user.uid);
+          const ids = await listMySpaceIds(requireDb(db), user.uid, user.isAnonymous);
           if (cancelled) return;
           router.replace(ids[0] ? `/${locale}/student/spaces/${ids[0]}` : `/${locale}/student`);
         } catch {

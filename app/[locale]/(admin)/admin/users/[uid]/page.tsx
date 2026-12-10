@@ -17,6 +17,7 @@ import { useUserProfile } from "@/lib/useUserProfile";
 import { isSuperAdmin } from "@/lib/adminAccess";
 import { authedPost } from "@/lib/authedPost";
 import LegacyTeacherFlagRepair from "./LegacyTeacherFlagRepair";
+import CorrectAccountEmail from "./CorrectAccountEmail";
 
 type Role = "student" | "teacher" | "admin" | "parent" | "creator";
 type AdminLevel = "moderator" | "admin" | "superadmin";
@@ -321,6 +322,7 @@ export default function AdminUserDetailPage() {
   const [tempPassword, setTempPassword] = useState("");
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [emailVerifying, setEmailVerifying] = useState(false);
+  const [emailCorrecting, setEmailCorrecting] = useState(false);
 
   const canWrite = isSuperAdmin(currentProfile);
 
@@ -554,14 +556,14 @@ export default function AdminUserDetailPage() {
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <button
               onClick={load}
-              disabled={loading || saving || passwordSaving || emailVerifying}
+              disabled={loading || saving || passwordSaving || emailVerifying || emailCorrecting}
               style={{
                 padding: "10px 14px",
                 borderRadius: 10,
                 border: "1px solid rgba(0,0,0,0.12)",
                 background: "white",
                 cursor:
-                  loading || saving || passwordSaving || emailVerifying
+                  loading || saving || passwordSaving || emailVerifying || emailCorrecting
                     ? "not-allowed"
                     : "pointer",
                 fontWeight: 800,
@@ -726,7 +728,7 @@ export default function AdminUserDetailPage() {
                 <input
                   value={editDisplayName}
                   onChange={(e) => setEditDisplayName(e.target.value)}
-                  disabled={!canWrite || saving || passwordSaving || emailVerifying}
+                  disabled={!canWrite || saving || passwordSaving || emailVerifying || emailCorrecting}
                   placeholder="Full name"
                   style={{
                     width: "100%",
@@ -756,7 +758,7 @@ export default function AdminUserDetailPage() {
                     setEditRole(nextRole);
                     if (nextRole !== "admin") setEditAdminLevel("");
                   }}
-                  disabled={!canWrite || saving || passwordSaving || emailVerifying}
+                  disabled={!canWrite || saving || passwordSaving || emailVerifying || emailCorrecting}
                   style={{
                     width: "100%",
                     padding: "10px 12px",
@@ -841,7 +843,7 @@ export default function AdminUserDetailPage() {
                     type="checkbox"
                     checked={editDisabled}
                     onChange={(e) => setEditDisabled(e.target.checked)}
-                    disabled={!canWrite || saving || passwordSaving}
+                    disabled={!canWrite || saving || passwordSaving || emailCorrecting}
                   />
                   <span>
                     {editDisabled ? "User is disabled" : "User is active"}
@@ -861,7 +863,7 @@ export default function AdminUserDetailPage() {
             >
               <button
                 onClick={saveChanges}
-                disabled={!canWrite || saving || passwordSaving}
+                disabled={!canWrite || saving || passwordSaving || emailCorrecting}
                 style={{
                   padding: "10px 14px",
                   borderRadius: 10,
@@ -869,7 +871,7 @@ export default function AdminUserDetailPage() {
                   background: canWrite ? "#111827" : "rgba(0,0,0,0.08)",
                   color: canWrite ? "white" : "rgba(0,0,0,0.45)",
                   cursor:
-                    !canWrite || saving || passwordSaving || emailVerifying
+                    !canWrite || saving || passwordSaving || emailVerifying || emailCorrecting
                       ? "not-allowed"
                       : "pointer",
                   fontWeight: 800,
@@ -906,21 +908,21 @@ export default function AdminUserDetailPage() {
               <button
                 type="button"
                 onClick={markEmailVerified}
-                disabled={!canWrite || emailVerifying || data.emailVerified === true}
+                disabled={!canWrite || emailVerifying || emailCorrecting || data.emailVerified === true}
                 style={{
                   padding: "10px 14px",
                   borderRadius: 10,
                   border: "1px solid rgba(0,0,0,0.12)",
                   background:
-                    !canWrite || emailVerifying || data.emailVerified === true
+                    !canWrite || emailVerifying || emailCorrecting || data.emailVerified === true
                       ? "rgba(0,0,0,0.08)"
                       : "#111827",
                   color:
-                    !canWrite || emailVerifying || data.emailVerified === true
+                    !canWrite || emailVerifying || emailCorrecting || data.emailVerified === true
                       ? "rgba(0,0,0,0.45)"
                       : "white",
                   cursor:
-                    !canWrite || emailVerifying || data.emailVerified === true
+                    !canWrite || emailVerifying || emailCorrecting || data.emailVerified === true
                       ? "not-allowed"
                       : "pointer",
                   fontWeight: 800,
@@ -929,6 +931,22 @@ export default function AdminUserDetailPage() {
                 {emailVerifying ? "Verifying..." : "Mark email verified"}
               </button>
             </div>
+            {canWrite && currentUser && !currentUser.isAnonymous && currentUser.uid !== uid && data.id === uid
+              && data.role === "student" && !data.disabled && !data.adminLevel && data.roles?.admin !== true
+              && data.roles?.teacher !== true && data.email?.trim() ? (
+              <CorrectAccountEmail
+                key={uid + ":" + data.email}
+                uid={uid}
+                currentEmail={data.email.trim()}
+                busy={emailCorrecting}
+                disabled={saving || passwordSaving || emailVerifying}
+                onBusy={setEmailCorrecting}
+                onComplete={() => {
+                  setMsg("Email address corrected. The change was logged.");
+                  void load();
+                }}
+              />
+            ) : null}
           </Section>
 
           <Section title="Temporary password">
@@ -943,7 +961,7 @@ export default function AdminUserDetailPage() {
                 onChange={(e) => setTempPassword(e.target.value)}
                 type="text"
                 placeholder="New temporary password"
-                disabled={!canWrite || passwordSaving}
+                disabled={!canWrite || passwordSaving || emailCorrecting}
                 style={{
                   padding: "10px 12px",
                   borderRadius: 10,
@@ -955,21 +973,21 @@ export default function AdminUserDetailPage() {
               <button
                 type="button"
                 onClick={setTemporaryPassword}
-                disabled={!canWrite || passwordSaving || tempPassword.length < 8}
+                disabled={!canWrite || passwordSaving || emailCorrecting || tempPassword.length < 8}
                 style={{
                   padding: "10px 14px",
                   borderRadius: 10,
                   border: "1px solid rgba(0,0,0,0.12)",
                   background:
-                    !canWrite || passwordSaving || tempPassword.length < 8
+                    !canWrite || passwordSaving || emailCorrecting || tempPassword.length < 8
                       ? "rgba(0,0,0,0.08)"
                       : "#111827",
                   color:
-                    !canWrite || passwordSaving || tempPassword.length < 8
+                    !canWrite || passwordSaving || emailCorrecting || tempPassword.length < 8
                       ? "rgba(0,0,0,0.45)"
                       : "white",
                   cursor:
-                    !canWrite || passwordSaving || tempPassword.length < 8
+                    !canWrite || passwordSaving || emailCorrecting || tempPassword.length < 8
                       ? "not-allowed"
                       : "pointer",
                   fontWeight: 800,

@@ -8,6 +8,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { getFirestore } from 'firebase-admin/firestore';
 import { initializeApp as clientApp, deleteApp as deleteClientApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, signInWithCredential, signInAnonymously, OAuthProvider, type User } from 'firebase/auth';
+import { collection, connectFirestoreEmulator, getDocs, getFirestore as getClientFirestore, query, where } from 'firebase/firestore';
 import { NextRequest } from 'next/server';
 import { POST as join } from '../../../app/api/spaces/join/route';
 import { POST as decide } from '../../../app/api/teacher/spaces/[spaceId]/members/[memberId]/access-request/route';
@@ -16,6 +17,8 @@ import { PATCH as changeMember } from '../../../app/api/teacher/spaces/[spaceId]
 import { GET as individual } from '../../../app/api/spaces/[spaceId]/lessons/[assignmentId]/geometry-submission/[studentUid]/route';
 import { GET as overview } from '../../../app/api/student/submissions/route';
 import { getSpaceAccess } from '../../../lib/security/spaceAccess.server';
+import { listMySpaceIds } from '../../spaceMembership';
+import { listStudentContentMemberships } from '../../studentContentTasks';
 
 const project = 'demo-phase2-local';
 const room = 'pilot-room', participant = 'pilot-participant';
@@ -147,6 +150,49 @@ test('B08 teacher can approve emulated Feide identity without provider-specific 
   assert.equal((await db.doc(`users/${uid('feide')}`).get()).get('role'),'student');
   note('B08',{emulatedFeideApproved:true,realFeide:false});
 });
+test('private pupil code grants stay with anonymous sessions and ordinary memberships still work', async () => {
+  const markedGrant = {
+    spaceId: room,
+    participantId: participant,
+    role: 'student',
+    status: 'active',
+    active: true,
+    isAnon: true,
+    privatePupilCodeTeacherId: uid('teacher'),
+    privatePupilCodePupilId: 'synthetic-pupil',
+  };
+  await db.doc(memberPath(uid('anonA'))).set({ ...markedGrant, uid: uid('anonA') });
+  await db.doc(memberPath(uid('feide'))).set({ ...markedGrant, uid: uid('feide') });
+  await seedAnswer();
+
+  assert.equal((await rest('anonA', answerPath)).status, 200);
+  assert.equal((await readAnswer('anonA')).status, 200);
+  assert.equal((await rest('feide', answerPath)).status, 403);
+  assert.equal((await readAnswer('feide')).status, 403);
+  assert.equal((await getSpaceAccess(db, room, uid('anonA'))).canRead, false);
+  assert.equal((await joinAs('feide')).status, 403);
+  assert.equal((await db.doc(memberPath(uid('feide'))).get()).get('privatePupilCodeTeacherId'), uid('teacher'));
+
+  const accountRoom = 'account-room';
+  await db.doc('spaces/' + accountRoom).set({ ownerUid: uid('teacher'), title: 'Ordinary account room' });
+  await db.doc('spaceMembers/' + accountRoom + '_' + uid('feide')).set({
+    uid: uid('feide'), spaceId: accountRoom, role: 'student', status: 'active', active: true,
+  });
+  assert.equal((await rest('feide', 'spaces/' + accountRoom)).status, 200);
+  assert.equal((await rest('teacher', answerPath)).status, 200);
+
+  const accountDb = getClientFirestore(identities.feide.app);
+  connectFirestoreEmulator(accountDb, '127.0.0.1', 8287);
+  assert.deepEqual(await listMySpaceIds(accountDb, uid('feide')), [accountRoom]);
+  const accountMemberships = await getDocs(query(collection(accountDb, 'spaceMembers'), where('uid', '==', uid('feide'))));
+  const contentRooms = listStudentContentMemberships(accountMemberships.docs, uid('feide'));
+  assert.deepEqual(contentRooms.map(({ spaceId }) => spaceId), [accountRoom]);
+
+  const anonymousDb = getClientFirestore(identities.anonA.app);
+  connectFirestoreEmulator(anonymousDb, '127.0.0.1', 8287);
+  assert.deepEqual(await listMySpaceIds(anonymousDb, uid('anonA'), true), [room]);
+});
+
 test('B09 approval cannot be replayed',async () => {
   const value=await pending('anonA');assert.equal((await decision('teacher','anonA',value.approvalCode)).status,200);
   assert.equal((await decision('teacher','anonA',value.approvalCode)).status,409);

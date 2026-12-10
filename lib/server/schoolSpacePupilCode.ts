@@ -9,6 +9,7 @@ import { schoolPupilProviderAllowed } from "@/lib/security/schoolPupilProviders"
 import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { joinText } from "@/lib/spaceJoinPolicy";
 import { isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { hasCommonPupilCodeFormat } from "./commonPupilCode";
 import { pendingRequestRound, requestRoundState, SpaceRequestRoundError } from "./spaceRequestRound";
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -31,7 +32,7 @@ export function schoolPupilRegistrationId(spaceId: string, pupilId: string) {
 }
 
 export function hasSchoolPupilCodeFormat(code: string) {
-  return codePattern.test(code);
+  return codePattern.test(code) || hasCommonPupilCodeFormat(code);
 }
 
 export function createSchoolPupilCode() {

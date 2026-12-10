@@ -57,7 +57,7 @@ test("audio playback and deletion use an authenticated request and disregard sto
   const calls: string[] = [];
   mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     assert.equal(url, "/api/teacher/audio-url");
-    assert.equal((init.headers as Record<string, string>).Authorization, "Bearer synthetic-token");
+    assert.equal(new Headers(init.headers).get("Authorization"), "Bearer synthetic-token");
     const body = JSON.parse(String(init.body));
     assert.equal(body.storagePath, asset.storagePath);
     calls.push(body.mode);
@@ -74,7 +74,7 @@ test("revoked audio access and failed overview requests fail without returning o
   signIn();
   mock.method(globalThis, "fetch", async () => new Response("Forbidden", { status: 403 }));
   await assert.rejects(getOwnSubmissions("spaceSubmissions", "pupil"), /Could not load/);
-  const asset = { version: 1 as const, activityType: "podcast", storagePath: "synthetic", audioDataUrl: "https://synthetic.invalid/old-token", mimeType: "audio/webm", durationSeconds: 1, recordedAt: 1 };
+  const asset = { version: 1 as const, activityType: "podcast", storagePath: "spaces/room/assignments/task/submissions/pupil/audio/test.webm", audioDataUrl: "https://synthetic.invalid/old-token", mimeType: "audio/webm", durationSeconds: 1, recordedAt: 1 };
   await assert.rejects(audio.resolveStudentAudioForPlayback(asset), /No access/);
   await assert.rejects(audio.deleteStudentAudioAsset(asset), /Could not delete/);
 });

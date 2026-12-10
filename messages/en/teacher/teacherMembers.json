@@ -1,8 +1,43 @@
 {
   "teacherMembers": {
+    "privatePupilCode": {
+      "printApproval": "Your teacher approves the first sign-in in a new browser.",
+      "printFailed": "Could not open the student card for printing.",
+      "title": "Pupil code for your rooms",
+      "description": "The code works in the rooms you have added the pupil to.",
+      "commonDescription": "Share the code with the pupil. They can go to 321school.com and choose ‘Sign in with a student code’ to find their rooms with you.",
+      "show": "Show shared pupil code",
+      "working": "Getting pupil code…",
+      "issue": "Create shared pupil code",
+      "hide": "Hide shared pupil code",
+      "copyCode": "Copy shared pupil code",
+      "copyLink": "Copy sign-in link",
+      "codeCopied": "Pupil code copied. Share it with the pupil.",
+      "linkCopied": "Link copied. Share it with the pupil.",
+      "failed": "Could not retrieve or copy the pupil code. Try again.",
+      "approvedBrowsers": "Approved browsers",
+      "loadingBrowsers": "Loading approved browsers …",
+      "noApprovedBrowsers": "No browsers are approved for the shared pupil code.",
+      "browser": "Browser {number}",
+      "browserApprovedAt": "Approved {date}",
+      "browserApprovalDateUnknown": "Approval time unknown",
+      "browsersFailed": "Could not load approved browsers. Try again.",
+      "revokeBrowser": "Revoke access",
+      "revokeDescription": "This browser will lose access granted through the shared pupil code. The pupil will need your approval to use the code in this browser again. Drafts and submissions are kept.",
+      "confirmRevoke": "Revoke this access",
+      "browserRevoked": "Access for this browser was revoked.",
+      "rotate": "Give a new shared pupil code",
+      "rotateDescription": "All browsers you approved through the shared pupil code must use the new code and request access again. Drafts and submissions in your rooms are kept.",
+      "confirmRotate": "Replace shared pupil code",
+      "codeRotated": "The new shared pupil code is ready.",
+      "cancelChange": "Cancel",
+      "accessChangeFailed": "Could not confirm the change. Check the access settings before trying again.",
+      "requestType": "New browser · pupil code for your rooms",
+      "roomCode": "Pupil code for this room"
+    },
     "accountInvite": {
-      "transferTitle": "Link student account",
-      "transferHelp": "Invite the email address the student uses for their account. The invitation is valid for 14 days. When they join with their account, their drafts and submissions in this room become available and student-code access to the room ends.",
+      "transferTitle": "Link email account and student code",
+      "transferHelp": "Invite the email address the student uses for their account. The invitation is valid for 14 days. When they join with their account, their drafts and submissions in this room become available. The student code is then removed for this room.",
       "transferSave": "Register account link",
       "transferSaved": "The account invitation is ready.",
       "transferLabel": "Account link",
@@ -32,21 +67,24 @@
       "retry": "Try again"
     },
     "schoolPupil": {
+      "codeScope": "The code works in the rooms the pupil has joined at this school.",
       "copyEntry": "Copy school pupil link",
       "entryCopied": "The school pupil link was copied.",
       "accountLinked": "The student uses their account in this room.",
-      "fullName": "Full name (teachers)",
+      "fullName": "Full name of the pupil (visible to teachers only)",
       "displayName": "First name or alias",
       "displayNamePlaceholder": "First name if left blank",
       "loading": "Loading student profile…",
       "save": "Save names",
       "create": "Create student profile",
       "convert": "Create a shared school profile for this pupil",
+      "convertHelp": "The new personal pupil code replaces the old code for this room. Use the same pupil profile when adding the pupil to other rooms at the school.",
       "rotate": "Issue new student code",
       "rotateConfirmation": "Issue a new code for all rooms? This ends sessions opened with the old code.",
       "saved": "Names saved.",
       "issued": "Personal student code",
       "issuedHint": "Give the code to the pupil. It works in every room at this school they are a member of.",
+      "commonIssuedHint": "Share the code with the pupil. They can go to 321school.com and choose ‘Sign in with a student code’ to find their rooms at school.",
       "closeCode": "Close code",
       "copied": "Student code copied.",
       "showCode": "Show student code",
@@ -118,6 +156,11 @@
     "labels": {
       "spaceId": "Room ID"
     },
+    "views": {
+      "navigationLabel": "Member views",
+      "addUnavailable": "You cannot add members to this room.",
+      "admissionsUnavailable": "Join requests are unavailable in this room."
+    },
     "actions": {
       "backToSpace": "Back to room",
       "allSpaces": "All rooms",
@@ -147,6 +190,7 @@
       "added": "{name} has access to the room."
     },
     "access": {
+      "verifiedEmail": "Verified email",
       "inactive": "No active room access",
       "codeDisabled": "Pupil code access is disabled",
       "schoolStaff": "Requires an active school assignment",
@@ -177,6 +221,11 @@
       }
     },
     "studentCode": {
+      "legacyAccess": "Older access",
+      "printCommonInstructions": "Go to 321school.com, choose “Sign in with a student code” and enter your student code.",
+      "printScopedInstructions": "Open the sign-in link and enter your student code.",
+      "scanToSignIn": "Scan the QR code and enter your student code.",
+      "firstTime": "New browser",
       "actions": {
         "copy": "Copy student code",
         "copyLink": "Copy student link",
@@ -241,6 +290,7 @@
       "roomDetails": "Room details"
     },
     "approval": {
+      "pendingCount": "{count, plural, one {# pending join request} other {# pending join requests}}",
       "expiryDate": "Deadline <time>{date}</time>",
       "schoolPupil": "Personal pupil code",
       "title": "Requests to join",

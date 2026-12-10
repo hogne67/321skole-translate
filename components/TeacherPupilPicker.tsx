@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Circle, Search } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { auth } from "@/lib/firebase";
@@ -87,14 +87,38 @@ export default function TeacherPupilPicker({ spaceId, targetMemberId, targetName
       </div>
       {!targetMemberId && visible.length ? <button type="button" disabled={busy} onClick={() => setSelected([...new Set([...selected, ...visible.map(p => p.sourceMemberId)])])} className="rounded-lg border bg-white px-3 py-2">{t("selectAll")}</button> : null}
       <div className="max-h-72 space-y-2 overflow-y-auto">
-        {visible.map(p => <label key={p.id} className="flex items-start gap-2 rounded-lg border bg-white p-2">
-          <input type={targetMemberId ? "radio" : "checkbox"} name={targetMemberId ? `link-${targetMemberId}` : undefined} disabled={busy} checked={selected.includes(p.sourceMemberId)} onChange={e => setSelected(targetMemberId ? [p.sourceMemberId] : e.target.checked ? [...selected, p.sourceMemberId] : selected.filter(id => id !== p.sourceMemberId))} />
-          <span>
-            <strong>{p.fullName || p.displayName}</strong>
-            {p.restoreAccount && !accountRestoreOnly ? <span className="block text-xs text-slate-700">{t("restoreLabel")}</span> : null}
-            {p.spaces.length ? <span className="block text-xs text-slate-600">{p.spaces.map(s => `${s.title}: ${s.displayName}`).join(" · ")}</span> : null}
-          </span>
-        </label>)}
+        {visible.map(pupil => {
+          const checked = selected.includes(pupil.sourceMemberId);
+          const rowColor = checked ? "border-sky-700 bg-sky-100" : "border-slate-300 bg-white hover:bg-slate-50";
+          const indicatorColor = checked ? "border-sky-800 bg-sky-800 text-white" : "border-slate-500 bg-white";
+          return (
+            <label key={pupil.id} className={["flex min-h-11 items-start gap-3 rounded-lg border border-solid px-3 py-2",
+              busy ? "cursor-wait" : "cursor-pointer", rowColor].join(" ")}>
+              <input
+                type={targetMemberId ? "radio" : "checkbox"}
+                name={targetMemberId ? "link-" + targetMemberId : undefined}
+                className="peer sr-only"
+                disabled={busy}
+                checked={checked}
+                onChange={event => {
+                  const isChecked = event.target.checked;
+                  setSelected(current => targetMemberId ? [pupil.sourceMemberId]
+                    : isChecked ? [...current, pupil.sourceMemberId] : current.filter(id => id !== pupil.sourceMemberId));
+                }}
+              />
+              <span aria-hidden="true" className={["mt-0.5 flex size-5 shrink-0 items-center justify-center border-2 border-solid",
+                targetMemberId ? "rounded-full" : "rounded", indicatorColor,
+                "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky-800"].join(" ")}>
+                {checked ? (targetMemberId ? <Circle className="size-2 fill-current" /> : <Check className="size-3.5" strokeWidth={3} />) : null}
+              </span>
+              <span className="min-w-0 break-words">
+                <strong>{pupil.fullName || pupil.displayName}</strong>
+                {pupil.restoreAccount && !accountRestoreOnly ? <span className="block text-xs text-slate-700">{t("restoreLabel")}</span> : null}
+                {pupil.spaces.length ? <span className="block text-xs text-slate-600">{pupil.spaces.map(space => space.title + ": " + space.displayName).join(" · ")}</span> : null}
+              </span>
+            </label>
+          );
+        })}
         {!busy && !visible.length ? <p>{t(accountRestoreOnly ? "restoreEmpty" : "empty")}</p> : null}
       </div>
       <button type="button" disabled={busy || !selected.length} onClick={() => void apply()} className="rounded-lg bg-sky-800 px-3 py-2 font-semibold text-white disabled:opacity-50">{t(busy ? "working" : targetMemberId ? "confirmLink" : "add")}</button>

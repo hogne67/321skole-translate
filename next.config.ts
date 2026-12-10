@@ -6,6 +6,9 @@ const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["oidc-provider"],
+  ...(process.env.SPACES_RELEASE_BUILD === "1" && {
+    experimental: { webpackMemoryOptimizations: true, cpus: 2 },
+  }),
   async rewrites() {
     return [
       { source: "/.well-known/oauth-authorization-server/api/oauth", destination: "/api/oauth/.well-known/oauth-authorization-server" },

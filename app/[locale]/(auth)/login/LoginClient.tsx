@@ -96,6 +96,7 @@ function GoogleIcon() {
 
 export default function LoginClient() {
   const t = useTranslations("login");
+  const pupilCode = useTranslations("join.privateTeacher");
   const locale = useLocale();
   const sp = useSearchParams();
 
@@ -159,6 +160,7 @@ export default function LoginClient() {
   const isAnon = !!currentUser?.isAnonymous;
   const isAnonUpgrade = isAnon && mode === "signup";
   const pupilCodeHref = studentEntryLinks(locale).code;
+  const pupilCodeLabel = process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true" ? pupilCode("title") : t("entry.pupilCode");
   const guestRole = roleFromPathname(sp.get("next")) ?? "student";
   const guestHref = isAnon ? `/${locale}/post-login?from=home` : `/${locale}/${guestRole}`;
 
@@ -953,7 +955,7 @@ export default function LoginClient() {
                 className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-2 text-base font-extrabold text-emerald-950 no-underline hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
               >
                 <KeyRound size={22} className="shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1">{t("entry.pupilCode")}</span>
+                <span className="min-w-0 flex-1">{pupilCodeLabel}</span>
                 <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
               </Link>
             </div>
