@@ -28,7 +28,7 @@ import { ensureUserProfile } from "@/lib/userProfile";
 import { useLocale, useTranslations } from "next-intl";
 import { trackSignUp } from "@/lib/analytics";
 import { trackEvent } from "@/lib/trackEvent";
-import { ArrowRight, Eye, EyeOff, KeyRound } from "lucide-react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { requestPasswordReset } from "@/lib/email/passwordResetClient";
 import { passwordResetCopy } from "@/lib/email/passwordResetEmail";
 import { roleFromPathname } from "@/lib/guestRole";
@@ -589,6 +589,20 @@ export default function LoginClient() {
     padding: "0 16px",
   };
 
+  const pupilCodeButtonStyle: React.CSSProperties = {
+    ...emailChoiceButtonStyle,
+    boxSizing: "border-box",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    background: "#ecfdf5",
+    border: "1px solid #a7f3d0",
+    color: "#064e3b",
+    textAlign: "center",
+    textDecoration: "none",
+  };
+
   const choiceHintStyle: React.CSSProperties = {
     margin: 0,
     textAlign: "center",
@@ -947,17 +961,6 @@ export default function LoginClient() {
               </p>
             </div>
 
-            <div className="mb-4 rounded-2xl border border-solid border-emerald-200 bg-emerald-50 p-3">
-              <Link
-                href={pupilCodeHref}
-                className="inline-flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-2 text-base font-extrabold text-emerald-950 no-underline hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-              >
-                <KeyRound size={22} className="shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1">{t("entry.pupilCode")}</span>
-                <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
-
             <div style={modeRowStyle}>
               <button
                 type="button"
@@ -1021,6 +1024,15 @@ export default function LoginClient() {
                   {emailChoiceLabel}
                 </button>
               ) : null}
+
+              <Link
+                href={pupilCodeHref}
+                style={pupilCodeButtonStyle}
+                className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+              >
+                <KeyRound size={20} className="shrink-0" aria-hidden="true" />
+                <span>{t("entry.pupilCode")}</span>
+              </Link>
 
               {!showEmailForm ? (
                 <p style={choiceHintStyle}>
