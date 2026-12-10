@@ -206,6 +206,40 @@
       "readSubmission": "Não foi possível ler a resposta.",
       "readSubmissions": "Não foi possível ler as respostas.",
       "notFound": "Não foi possível encontrar a atividade de escrita ou a resposta."
+    },
+    "studio": {
+      "title": "Deixe os alunos criar.",
+      "text": "De ideias a palavras. De imagens a histórias. De pensamentos a uma voz própria.",
+      "choose": "Escolha uma oficina",
+      "chooseHint": "Você prepara o cenário. Os alunos trazem as ideias.",
+      "loginCreate": "Entrar para criar",
+      "guest": "Explore o Studio como convidado. Entre como professor para criar e salvar atividades.",
+      "writing": {
+        "eyebrow": "Criar com palavras",
+        "title": "Oficina de escrita",
+        "text": "Dê um ponto de partida. Deixe os alunos encontrar suas palavras.",
+        "action": "Criar tarefa de escrita"
+      },
+      "image": {
+        "eyebrow": "Olhar. Pensar. Contar.",
+        "title": "Escrever a partir de imagens",
+        "text": "Uma imagem. Muitas histórias possíveis.",
+        "action": "Criar tarefa com imagem"
+      },
+      "podcast": {
+        "eyebrow": "Dê voz às ideias",
+        "title": "Oficina de podcast",
+        "text": "Os alunos planejam, escrevem o roteiro e gravam.",
+        "action": "Criar tarefa de podcast"
+      },
+      "flow": {
+        "title": "Da oficina para a sala de aula.",
+        "text": "Crie a tarefa e compartilhe quando a turma estiver pronta.",
+        "create": "Criar a tarefa",
+        "save": "Salvar em Meus conteúdos",
+        "share": "Compartilhar no Spaces",
+        "open": "Abrir Meus conteúdos"
+      }
     }
   }
 }

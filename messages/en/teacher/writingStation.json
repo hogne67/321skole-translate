@@ -206,6 +206,40 @@
       "readSubmission": "Could not read the submission.",
       "readSubmissions": "Could not read the submissions.",
       "notFound": "Could not find the writing activity or submission."
+    },
+    "studio": {
+      "title": "Let students create.",
+      "text": "From thoughts to words. From pictures to stories. From ideas to a voice of their own.",
+      "choose": "Choose a workshop",
+      "chooseHint": "You set the scene. Students bring their own ideas.",
+      "loginCreate": "Sign in to create",
+      "guest": "Explore Studio as a guest. Sign in as a teacher to create and save activities.",
+      "writing": {
+        "eyebrow": "Make something with words",
+        "title": "Writing workshop",
+        "text": "Give students a starting point. Let them find their own words.",
+        "action": "Create a writing task"
+      },
+      "image": {
+        "eyebrow": "Look. Think. Tell.",
+        "title": "Write to a picture",
+        "text": "One picture. Many possible stories.",
+        "action": "Create an image task"
+      },
+      "podcast": {
+        "eyebrow": "Give ideas a voice",
+        "title": "Podcast workshop",
+        "text": "Let students plan, write a script and record.",
+        "action": "Create a podcast task"
+      },
+      "flow": {
+        "title": "From workshop to classroom.",
+        "text": "Create the task and share it when the class is ready.",
+        "create": "Create the task",
+        "save": "Save to My content",
+        "share": "Share in Spaces",
+        "open": "Open My content"
+      }
     }
   }
 }
