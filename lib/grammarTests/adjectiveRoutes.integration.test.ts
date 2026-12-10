@@ -91,7 +91,3 @@ test("two failed punctuation reviews expose no adjective draft and consume no qu
   assert.equal((await usage()).length, 0); assert.equal(calls.length, 4);
 });
 
-test("reserve rejects new adjective generation before model calls or quota consumption", async () => {
-  assert.equal((await generate(generateRequest())).status, 503);
-  assert.equal(calls.length, 0); assert.equal((await usage()).length, 0);
-});

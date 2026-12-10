@@ -17,13 +17,13 @@ test("catalogue exposes Bokmål as available and twelve items as the default",()
   assert.deepEqual(PRACTICE_LANGUAGES.map(item=>item.id),["nb"]);assert.equal(GRAMMAR_PRACTICE_HREF,"/tools/grammar-tests");
 });
 
-test("reserve hides adjective choice when creating a new worksheet",()=>{
+test("adjective choice is available when creating a new grammar worksheet",()=>{
   const markup=renderToStaticMarkup(<GrammarPracticeControls selection={{...DEFAULT_PRACTICE_SELECTION,area:"grammar",focus:"den_det"}} onChange={()=>{}} topic="" onTopicChange={()=>{}} onPrepared={()=>{}} onGenerate={()=>{}} busy={false} hasWorksheet={false} locale="nb"/>),$=load(markup);
-  assert.equal($('#grammar-focus option[value="adjective"]').length,0);
+  assert.equal($('#grammar-focus option[value="adjective"]').length,1);
   assert.equal($('#grammar-focus option[value="verb"]').length,1);
 });
 
-test("reserve still renders an opened adjective worksheet at its own focus",()=>{
+test("an opened adjective worksheet retains its own focus",()=>{
   const markup=renderToStaticMarkup(<GrammarPracticeControls selection={{...DEFAULT_PRACTICE_SELECTION,area:"grammar",focus:"adjective"}} onChange={()=>{}} topic="" onTopicChange={()=>{}} onPrepared={()=>{}} onGenerate={()=>{}} busy={false} hasWorksheet locale="nb"/>),$=load(markup);
   assert.equal($('#grammar-focus option:selected').attr('value'),'adjective');
   assert.ok($('#grammar-focus').closest('fieldset').is('[disabled]'));
