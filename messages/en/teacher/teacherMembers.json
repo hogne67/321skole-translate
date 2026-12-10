@@ -218,6 +218,7 @@
         "working": "Creating…"
       },
       "messages": {
+        "addedToRoom": "{name} has been added to the room.",
         "created": "{name} was created with student code {code}.",
         "failed": "Could not create student."
       }

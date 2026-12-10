@@ -218,6 +218,7 @@
         "working": "Oppretter…"
       },
       "messages": {
+        "addedToRoom": "{name} er lagt til i rommet.",
         "created": "{name} er opprettet med elevkode {code}.",
         "failed": "Kunne ikke opprette elev."
       }

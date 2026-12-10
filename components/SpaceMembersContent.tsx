@@ -19,7 +19,8 @@ import { useUserProfile } from "@/lib/useUserProfile";
 import { useTeacherSpaceSchoolLookup } from "@/lib/useTeacherSpaceSchool";
 import { activeTeacherSchoolId, canReviewRoomAccountRequests, supportsRoomAccountRequests, teacherSpaceArea } from "@/lib/teacherSpaceArea";
 import { canAccessSchoolAdmin } from "@/lib/schools/access";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
+import { printPupilCodeCard } from "@/lib/printPupilCodeCard";
 import { getSpaceJoinCode } from "@/lib/spaceCode";
 import { privatePupilCodeVisible } from "@/lib/privatePupilCodeConfig";
 import { collection, doc, getDoc, onSnapshot, orderBy, query, where } from "firebase/firestore";
@@ -54,6 +55,11 @@ type MemberRow = {
   deviceCount?: number;
   accountMemberId?: string;
 };
+
+type PupilCodeConfirmation = { spaceId: string; uid: string } & (
+  | { kind: "school"; view: "add" | "members"; code: string; commonCodeReady?: boolean; displayName?: string }
+  | { kind: "private"; view: "add"; memberId: string; displayName: string }
+);
 
 const emptyMemberRows: MemberRow[] = [];
 
@@ -246,9 +252,7 @@ export default function SpaceMembersContent({
   const pupilCodesAllowed = !schoolRoom || schoolPolicy?.allowPupilCodeAccess === true;
   const canOpenSubstitutes = schoolRoom && profile?.schoolId === schoolId && canAccessSchoolAdmin(profile);
   const [pupilNames, setPupilNames] = useState({ fullName: "", displayName: "" });
-  const [issuedCode, setIssuedCode] = useState<{
-    spaceId: string; uid: string; value: string; commonCodeReady?: boolean; view: "members" | "add";
-  } | null>(null);
+  const [pupilCodeConfirmation, setPupilCodeConfirmation] = useState<PupilCodeConfirmation | null>(null);
   const canManageStaff = Boolean(user && currentRoom && (isAdmin || currentRoom.ownerId === user.uid));
   const canInviteAccount = Boolean(user && currentRoom?.ownerId === user.uid && currentRoom.acceptsAccountInvites
     && canReviewRoomAccountRequests(schoolId, profile));
@@ -259,9 +263,12 @@ export default function SpaceMembersContent({
   const showRoomCodeRequests = !roomArchived && pupilCodesAllowed;
   const canReviewAdmissions = canManagePrivateCode
     || (!roomArchived && canManageStaff && (canInviteAccount || pupilCodesAllowed));
-  const visibleCode = !roomArchived && pupilCodesAllowed && canManageStaff && issuedCode?.view === view
-    && issuedCode.spaceId === spaceId && issuedCode.uid === user?.uid ? issuedCode.value : undefined;
-  const issuedCodePanel = useRef<HTMLDivElement>(null);
+  const visiblePupilCode = !roomArchived && pupilCodesAllowed && canManageStaff && pupilCodeConfirmation?.view === view
+    && pupilCodeConfirmation.spaceId === spaceId && pupilCodeConfirmation.uid === user?.uid
+    && (view !== "add" || canAddMembers)
+    && (pupilCodeConfirmation.kind === "school" || canManagePrivateCode) ? pupilCodeConfirmation : null;
+  const pupilCodePanel = useRef<HTMLDivElement>(null);
+  const pupilPrintFrame = useRef<HTMLIFrameElement | null>(null);
   const [roomMembers, setRoomMembers] = useState<{ spaceId: string; uid: string; rows: MemberRow[] } | null>(null);
   const rows = roomMembers && roomMembers.spaceId === spaceId && roomMembers.uid === user?.uid
     ? roomMembers.rows
@@ -523,11 +530,14 @@ export default function SpaceMembersContent({
   }
 
   useEffect(() => {
-    if (visibleCode) issuedCodePanel.current?.focus();
-  }, [visibleCode]);
+    if (visiblePupilCode) pupilCodePanel.current?.focus();
+    return () => pupilPrintFrame.current?.remove();
+  }, [visiblePupilCode]);
 
-  function showIssuedCode(code: string, commonCodeReady?: boolean, origin: "members" | "add" = "members") {
-    if (spaceId && user) setIssuedCode({ spaceId, uid: user.uid, value: code, commonCodeReady, view: origin });
+  function showIssuedCode(code: string, commonCodeReady?: boolean, origin: "members" | "add" = "members", displayName?: string) {
+    if (spaceId && user) {
+      setPupilCodeConfirmation({ kind: "school", spaceId, uid: user.uid, code, commonCodeReady, view: origin, displayName });
+    }
   }
 
   function setIssuedCodeFeedback(message: string, error?: true) {
@@ -542,11 +552,26 @@ export default function SpaceMembersContent({
   }
 
   async function copyIssuedCode(code: string, entryLink = false) {
+    if (!user || auth.currentUser !== user) return;
     try {
       await navigator.clipboard.writeText(code);
       setIssuedCodeFeedback(t(entryLink ? "schoolPupil.entryCopied" : "schoolPupil.copied"));
     } catch {
       setIssuedCodeFeedback(t(entryLink ? "schoolPupil.errors.pupil_link_copy_failed" : "studentCode.messages.copyFailed"), true);
+    }
+  }
+
+  function printNewSchoolPupilCard() {
+    if (!user || auth.currentUser !== user || visiblePupilCode?.kind !== "school" || !visiblePupilCode.displayName || !schoolEntryHref) return;
+    pupilPrintFrame.current?.remove();
+    try {
+      pupilPrintFrame.current = printPupilCodeCard(locale, t("schoolPupil.print.title"), visiblePupilCode.displayName, [
+        { label: t("schoolPupil.issued"), value: visiblePupilCode.code, code: true },
+        { label: t("schoolPupil.print.address"), value: visiblePupilCode.commonCodeReady
+          ? t("studentCode.printCommonInstructions") : new URL(schoolEntryHref, window.location.origin).href },
+      ]);
+    } catch {
+      setIssuedCodeFeedback(t("schoolPupil.errors.pupil_code_print_failed"), true);
     }
   }
 
@@ -556,6 +581,7 @@ export default function SpaceMembersContent({
 
     setStudentBusy(true);
     setAdditionFeedback(null);
+    setPupilCodeConfirmation(null);
 
     try {
       const token = await user.getIdToken();
@@ -570,7 +596,7 @@ export default function SpaceMembersContent({
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         error?: string;
-        member?: { displayName?: string; studentCode?: string; commonCodeReady?: boolean };
+        member?: { id?: string; displayName?: string; studentCode?: string; commonCodeReady?: boolean };
       };
 
       if (!response.ok || !data.ok) {
@@ -580,11 +606,17 @@ export default function SpaceMembersContent({
       const member = data.member;
       if (schoolRoom && member?.studentCode) {
         setPupilNames({ fullName: "", displayName: "" });
-        showIssuedCode(member.studentCode, member.commonCodeReady, "add");
+        showIssuedCode(member.studentCode, member.commonCodeReady, "add", member.displayName);
         return;
       }
 
       setStudentName("");
+      if (canManagePrivateCode && member?.id) {
+        setPupilCodeConfirmation({
+          kind: "private", spaceId, uid: user.uid, view: "add", memberId: member.id, displayName: member.displayName || displayName,
+        });
+        return;
+      }
       setAdditionFeedback({
         uid: user.uid,
         spaceId,
@@ -743,22 +775,37 @@ export default function SpaceMembersContent({
   if (canReviewAdmissions) {
     navigation.push({ view: "admissions", href: membersHref + "?tab=admissions", label: t("approval.title") });
   }
-  const issuedCodeElement = visibleCode ? (
-    <div ref={issuedCodePanel} tabIndex={-1} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50 p-3" role="status">
-      <div>
+  const pupilCodeElement = visiblePupilCode?.kind === "school" ? (
+    <div ref={pupilCodePanel} tabIndex={-1} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-emerald-50 p-3">
+      <div role="status">
+        {visiblePupilCode.displayName ? (
+          <p className="mb-2 mt-0 text-sm font-semibold">{t("createStudent.messages.addedToRoom", { name: visiblePupilCode.displayName })}</p>
+        ) : null}
         <p className="m-0 text-sm font-semibold">{t("schoolPupil.issued")}</p>
-        <p className="my-1 font-mono text-lg font-semibold tracking-wide">{visibleCode}</p>
-        <p className="m-0 text-sm text-slate-600">{t(issuedCode?.commonCodeReady ? "schoolPupil.commonIssuedHint" : "schoolPupil.issuedHint")}</p>
+        <p className="my-1 font-mono text-lg font-semibold tracking-wide">{visiblePupilCode.code}</p>
+        <p className="m-0 text-sm text-slate-600">{t(visiblePupilCode.commonCodeReady ? "schoolPupil.commonIssuedHint" : "schoolPupil.issuedHint")}</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(visibleCode)}>{t("studentCode.actions.copy")}</button>
+        <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(visiblePupilCode.code)}>{t("studentCode.actions.copy")}</button>
         {schoolEntryHref ? (
           <button type="button" className={secondaryButton} onClick={() => void copyIssuedCode(new URL(schoolEntryHref, window.location.origin).href, true)}>
             {t("schoolPupil.copyEntry")}
           </button>
         ) : null}
-        <button type="button" className={secondaryButton} onClick={() => setIssuedCode(null)}>{t("schoolPupil.closeCode")}</button>
+        {schoolEntryHref && visiblePupilCode.displayName ? (
+          <button type="button" className={secondaryButton} onClick={printNewSchoolPupilCard}>{t("schoolPupil.print.action")}</button>
+        ) : null}
+        <button type="button" className={secondaryButton} onClick={() => setPupilCodeConfirmation(null)}>{t("schoolPupil.closeCode")}</button>
       </div>
+    </div>
+  ) : visiblePupilCode?.kind === "private" && user ? (
+    <div ref={pupilCodePanel} tabIndex={-1} className="mt-3 space-y-2">
+      <p role="status" className="m-0 text-sm font-semibold text-emerald-900">
+        {t("createStudent.messages.addedToRoom", { name: visiblePupilCode.displayName })}
+      </p>
+      <PrivateTeacherPupilCode key={JSON.stringify([user.uid, spaceId, visiblePupilCode.memberId])}
+        user={user} spaceId={spaceId} memberId={visiblePupilCode.memberId}
+        displayName={visiblePupilCode.displayName} mode="new-pupil" />
     </div>
   ) : null;
 
@@ -888,7 +935,7 @@ export default function SpaceMembersContent({
           </div>
         </div>
         <p role="status" className={inviteMessage ? "mb-0 mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900" : "sr-only"}>{inviteMessage}</p>
-        {issuedCodeElement}
+        {pupilCodeElement}
         {inviteError ? <p role="alert" className="mb-0 mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{inviteError}</p> : null}
 
         <div className="mt-4 grid gap-3">
@@ -989,7 +1036,7 @@ export default function SpaceMembersContent({
                       ) : null}
                       {canManagePrivateCode && user && isStudent && usesPupilCode && isActiveSpaceMember(r.data) ? (
                         <PrivateTeacherPupilCode key={`${user.uid}:${spaceId}:${r.id}:${roomArchived}`}
-                          user={user} spaceId={spaceId} memberId={r.id} displayName={name} browsersOnly={roomArchived} />
+                          user={user} spaceId={spaceId} memberId={r.id} displayName={name} mode={roomArchived ? "browsers" : "member"} />
                       ) : null}
 
                       {!roomArchived && isStudent && schoolRoom && user && (!hasPupilAccount || schoolPupil)
@@ -999,7 +1046,7 @@ export default function SpaceMembersContent({
                           key={JSON.stringify([user.uid, r.id, r.data.schoolPupilId, canManageStaff])}
                           spaceId={spaceId} schoolEntryHref={schoolEntryHref} roomCode={spaceCode}
                           memberId={r.id} registered={schoolPupil} viewerUid={user.uid}
-                          onCodeIssued={showIssuedCode} onCodeShown={() => setIssuedCode(null)}
+                          onCodeIssued={showIssuedCode} onCodeShown={() => setPupilCodeConfirmation(null)}
                           recoveryOnly={!canManageStaff}
                           pupilCodesAllowed={pupilCodesAllowed && !hasPupilAccount}
                           accountLinkUser={!hasPupilAccount && !roomClosed && canInviteAccount && r.data.schoolPupilRegistration === true && isActiveSpaceMember(r.data) ? user : undefined}
@@ -1121,7 +1168,7 @@ export default function SpaceMembersContent({
       {view === "add" && canAddMembers ? (
         <section id="add-students" tabIndex={-1} aria-labelledby="add-students-heading" className="mt-4 scroll-mt-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
           <h2 id="add-students-heading" className="m-0 text-lg font-semibold text-slate-950">{t("sections.addTitle")}</h2>
-          {issuedCodeElement}
+          {pupilCodeElement}
           {user && canInviteAccount ? (
             <SchoolRoomAccountInvitations key={"account-invite:" + user.uid + ":" + spaceId}
               spaceId={spaceId} user={user} roomCode={spaceCode}

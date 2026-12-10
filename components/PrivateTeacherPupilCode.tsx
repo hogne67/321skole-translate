@@ -33,9 +33,11 @@ type Operation = "code" | "browsers" | "access" | "clipboard";
 type ErrorMessage = "failed" | "browsersFailed" | "accessChangeFailed" | "printFailed";
 type Feedback = "codeCopied" | "linkCopied" | "codeRotated" | "browserRevoked";
 
-export default function PrivateTeacherPupilCode({ spaceId, memberId, user, displayName, browsersOnly = false }: {
-  spaceId: string; memberId: string; user: User; displayName: string; browsersOnly?: boolean;
+export default function PrivateTeacherPupilCode({ spaceId, memberId, user, displayName, mode = "member" }: {
+  spaceId: string; memberId: string; user: User; displayName: string; mode?: "member" | "new-pupil" | "browsers";
 }) {
+  const browsersOnly = mode === "browsers";
+  const showBrowserManagement = mode !== "new-pupil";
   const locale = useLocale();
   const format = useFormatter();
   const t = useTranslations("teacherMembers.privatePupilCode");
@@ -55,6 +57,7 @@ export default function PrivateTeacherPupilCode({ spaceId, memberId, user, displ
   const visibleCard = auth.currentUser === user ? card : null;
   const visibleBrowsers = auth.currentUser === user ? browsers : null;
   const browsersOpen = visibleBrowsers !== null || busy === "browsers";
+  const readyToIssue = Boolean(visibleCard && !visibleCard.code) || (mode === "new-pupil" && !hasIssuedCode);
 
   async function run(operation: Operation, errorMessage: ErrorMessage, task: () => Promise<void>) {
     if (busy || auth.currentUser !== user) return;
@@ -117,7 +120,7 @@ export default function PrivateTeacherPupilCode({ spaceId, memberId, user, displ
       setError(null);
       return;
     }
-    void readOrIssue(Boolean(visibleCard));
+    void readOrIssue(readyToIssue);
   }
 
   function toggleBrowsers() {
@@ -185,26 +188,28 @@ export default function PrivateTeacherPupilCode({ spaceId, memberId, user, displ
     {visibleCard?.code && !visibleCard.commonCodeReady ? <p className="my-1 text-sm text-slate-700">{codeCopy("printScopedInstructions")}</p> : null}
     <div className="mt-2 flex flex-wrap gap-2">
       {!browsersOnly ? <button type="button" disabled={busy !== null} className={button} onClick={toggleCode}>
-        {t(busy === "code" ? "working" : visibleCard?.code ? "hide" : visibleCard ? "issue" : "show")}
+        {t(busy === "code" ? "working" : visibleCard?.code ? "hide" : readyToIssue ? "issue" : "show")}
       </button> : null}
       {visibleCard?.code ? <>
         <button type="button" disabled={busy !== null} className={button} onClick={() => void copy(true)}>{t("copyLink")}</button>
         <button type="button" disabled={busy !== null} className={button} onClick={() => void copy(false)}>{t("copyCode")}</button>
         <button type="button" disabled={busy !== null} className={button} onClick={printCode}>{printCopy("action")}</button>
       </> : null}
-      {!browsersOnly && (hasIssuedCode || Boolean(visibleBrowsers?.length)) ? (
+      {mode === "member" && (hasIssuedCode || Boolean(visibleBrowsers?.length)) ? (
         <button type="button" disabled={busy !== null} className={button} aria-expanded={confirmation?.action === "rotate"}
           aria-controls={confirmation?.action === "rotate" ? rotateId : undefined}
           onClick={() => askToConfirm({ action: "rotate" })}>
           {t("rotate")}
         </button>
       ) : null}
-      <button type="button" disabled={busy !== null} className={button} aria-expanded={browsersOpen} aria-controls={browsersId} onClick={toggleBrowsers}>
-        {t("approvedBrowsers")}
-      </button>
+      {showBrowserManagement ? (
+        <button type="button" disabled={busy !== null} className={button} aria-expanded={browsersOpen} aria-controls={browsersId} onClick={toggleBrowsers}>
+          {t("approvedBrowsers")}
+        </button>
+      ) : null}
     </div>
     {confirmation?.action === "rotate" ? confirmChange(confirmation, rotateId) : null}
-    <div id={browsersId} hidden={!browsersOpen}>
+    {showBrowserManagement ? <div id={browsersId} hidden={!browsersOpen}>
       {busy === "browsers" ? <p role="status" className="mb-0 mt-2 text-sm text-slate-700">{t("loadingBrowsers")}</p> : null}
       {visibleBrowsers && visibleBrowsers.length === 0 ? <p className="mb-0 mt-2 text-sm text-slate-700">{t("noApprovedBrowsers")}</p> : null}
       {visibleBrowsers?.length ? (
@@ -237,7 +242,7 @@ export default function PrivateTeacherPupilCode({ spaceId, memberId, user, displ
           })}
         </ul>
       ) : null}
-    </div>
+    </div> : null}
     {feedback ? <p role="status" className="mb-0 mt-2 text-sm text-emerald-950">{t(feedback)}</p> : null}
     {error ? <p role="alert" className="mb-0 mt-2 text-sm text-red-800">{t(error)}</p> : null}
   </section>;
