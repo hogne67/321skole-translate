@@ -99,6 +99,24 @@
         "text": "Start a conversation with a picture.",
         "action": "Choose an image"
       }
+    },
+    "wordCloud": {
+      "light": "Light view",
+      "dark": "Dark view",
+      "showQr": "Show QR code",
+      "hideQr": "Hide QR code",
+      "qrAlt": "QR code to join the word cloud",
+      "cloudLabel": "Word cloud of submitted responses",
+      "cloud": "Word cloud",
+      "list": "All words",
+      "waiting": "Ready to start",
+      "active": "Collecting words",
+      "finished": "Finished",
+      "loading": "Loading the word cloud …",
+      "sizeHint": "More responses make a word larger.",
+      "moveHint": "Drag a word, or use the arrow keys when it is focused.",
+      "visible": "{shown} of {total} words",
+      "wordCount": "{word} – {count, plural, one {# response} other {# responses}}"
     }
   }
 }
