@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { load } from "cheerio";
-import { DEFAULT_PRACTICE_SELECTION,selectPracticeLanguage,practiceLevels,practiceTopics } from "./catalog";
+import { DEFAULT_PRACTICE_SELECTION,selectPracticeLanguage,practiceLevels,practiceTopics,canFetchPreparedWorksheet } from "./catalog";
+import { PORTUGUESE_PRACTICE_CREATION_ENABLED } from "./availability";
 import { createPracticeWorksheet } from "./practice";
 import { gradeGrammar,parseGrammarTest,GRAMMAR_TASK_COUNTS } from "./types";
 import { grammarFeedbackInput } from "./feedback";
@@ -24,9 +25,17 @@ test("worksheet languages accept exact strings only, never coerced lists, object
 test("Brazilian Portuguese switches coherently to its available topic and levels, independently of interface",()=>{
   assert.equal(selection.count,12);assert.equal(selection.area,"grammar");assert.equal(selection.focus,"adjective");assert.equal(selection.level,"A1Start");
   assert.deepEqual(practiceLevels("pt-BR"),["A1Start","A1"]);assert.deepEqual(practiceTopics("pt-BR").map(x=>x.id),["adjective"]);
-  const markup=renderToStaticMarkup(<GrammarPracticeControls selection={selection} onChange={()=>{}} topic="" onTopicChange={()=>{}} onPrepared={()=>{}} onGenerate={()=>{}} busy={false} hasWorksheet={false} locale="en"/>),$=load(markup);
-  assert.deepEqual($("#grammar-level option").map((_,el)=>$(el).val()).get(),["A1Start","A1"]);assert.equal($("#grammar-focus option").length,1);assert.equal($("#grammar-topic").length,0);assert.ok(markup.includes("Hent oppgaveark"));
+  const markup=renderToStaticMarkup(<GrammarPracticeControls selection={selection} onChange={()=>{}} topic="" onTopicChange={()=>{}} onPrepared={()=>{}} onGenerate={()=>{}} busy={false} hasWorksheet locale="en"/>),$=load(markup);
+  assert.deepEqual($("#grammar-level option").map((_,el)=>$(el).val()).get(),["A1Start","A1"]);assert.equal($("#grammar-focus option").length,1);assert.equal($("#grammar-topic").length,0);assert.ok($("#grammar-language").closest("fieldset").is("[disabled]"));
   assert.equal(selectPracticeLanguage(selection,"nb").language,"nb");
+});
+test("release gate preserves all current Bokmål choices while Portuguese creation follows the release phase",()=>{
+  const markup=renderToStaticMarkup(<GrammarPracticeControls selection={{...DEFAULT_PRACTICE_SELECTION,area:"grammar",focus:"den_det"}} onChange={()=>{}} topic="" onTopicChange={()=>{}} onPrepared={()=>{}} onGenerate={()=>{}} busy={false} hasWorksheet={false} locale="nb"/>),$=load(markup);
+  assert.deepEqual($("#grammar-language option").map((_,el)=>$(el).val()).get(),PORTUGUESE_PRACTICE_CREATION_ENABLED?["nb","pt-BR"]:["nb"]);
+  assert.deepEqual($("#grammar-focus option").map((_,el)=>$(el).val()).get(),["den_det","verb","noun","adjective","mixed_words"]);
+  assert.equal(canFetchPreparedWorksheet(DEFAULT_PRACTICE_SELECTION),true);assert.equal(canFetchPreparedWorksheet(selection),PORTUGUESE_PRACTICE_CREATION_ENABLED);
+  const stale=load(renderToStaticMarkup(<GrammarPracticeControls selection={selection} onChange={()=>{}} topic="" onTopicChange={()=>{}} onPrepared={()=>{}} onGenerate={()=>{}} busy={false} hasWorksheet={false} locale="nb"/>));
+  assert.equal(stale('button').filter((_,el)=>stale(el).text()==="Hent oppgaveark").is('[disabled]'),!PORTUGUESE_PRACTICE_CREATION_ENABLED);
 });
 test("Portuguese pilot banks parse and grade every count; unsupported language/topic/level combinations are rejected",()=>{
   for(const level of ["A1Start","A1"] as const)for(const count of GRAMMAR_TASK_COUNTS){
