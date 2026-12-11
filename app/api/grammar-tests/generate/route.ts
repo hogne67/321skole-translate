@@ -19,6 +19,7 @@ export async function POST(req:Request){
     if(!(await getFeatureStatusAdmin({...user,feature:"producer_create_reading_test"})).allowed)return Response.json({error:"Prøvegeneratoren er ikke tilgjengelig for kontoen nå."},{status:403});
     const raw=await req.text();if(raw.length>8000)return Response.json({error:"For lang forespørsel."},{status:413});
     let body;try{body=JSON.parse(raw);}catch{return Response.json({error:"Ugyldig forespørsel."},{status:400});}
+    if(body?.language==="pt-BR")return Response.json({error:"Nye portugisiske ark er ikke tilgjengelige i denne utgaven. Lagrede ark kan åpnes fra Mitt innhold."},{status:400});
     if(!body||!isPracticeLevel(body.level)||!GRAMMAR_FOCUSES.includes(body.focus)||typeof body.topic!=="string"||body.topic.length>1500||body.language!==undefined&&body.language!=="nb")return Response.json({error:"Velg bokmål, et nivå fra A1 Start til B2 og emne."},{status:400});
     // Requests from an older editor omit count; preserve their ten-item contract.
     const count=body.count===undefined?10:body.count;
