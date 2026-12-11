@@ -17,7 +17,7 @@ import { POST as audio } from "../../app/api/grammar-tests/audio/route";
 import { POST as feedback } from "../../app/api/teacher/ai-feedback/route";
 
 const projectId="demo-grammar-ptbr-school-release-routes-20261211";
-assert.equal(process.env.FIRESTORE_EMULATOR_HOST,"127.0.0.1:8372");assert.equal(process.env.GOOGLE_CLOUD_PROJECT,projectId);assert.equal(process.env.OPENAI_API_KEY,"synthetic-ptbr-no-network");
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST,"127.0.0.1:8378");assert.equal(process.env.GOOGLE_CLOUD_PROJECT,projectId);assert.equal(process.env.OPENAI_API_KEY,"synthetic-ptbr-no-network");
 const app=initializeApp({projectId}),db=getFirestore(app),owner={uid:"teacher",email_verified:true,firebase:{sign_in_provider:"oidc.feide"}} as DecodedIdToken;
 const calls:{input:{content:string}[]}[]=[],speech:{input:string;instructions:string}[]=[];
 const request=(uid:string,body:unknown)=>new Request("http://synthetic.invalid",{method:"POST",headers:{authorization:`Bearer ${uid}`,"content-type":"application/json"},body:JSON.stringify(body)});
