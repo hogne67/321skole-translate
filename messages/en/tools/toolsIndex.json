@@ -100,6 +100,46 @@
         "title": "Speaking topics",
         "description": "Generate a topic and follow-up questions for speaking practice."
       }
+    },
+    "launchpad": {
+      "eyebrow": "From ideas to learning",
+      "intro": "Choose what to create. Adapt the content to your language, level and topic.",
+      "more": "Find more tools",
+      "featured": "Start here",
+      "generators": "More ways to create",
+      "generatorsHint": "Writing, pictures, practice and assessment.",
+      "support": "Language and support",
+      "supportHint": "Small tools to help you and your learners move forward.",
+      "feature": {
+        "assignmentGenerator": {
+          "eyebrow": "Text · tasks · lessons",
+          "description": "Use your own text or start with an idea. Adapt the language, level and tasks.",
+          "action": "Create a lesson"
+        },
+        "mathematics": {
+          "eyebrow": "From the basics and beyond",
+          "description": "Choose a maths topic and create tasks at the right level. Use them digitally or on paper.",
+          "action": "Explore maths topics"
+        },
+        "quizGenerator": {
+          "eyebrow": "Questions that engage",
+          "description": "Create a quiz from a topic or a text.",
+          "action": "Create a quiz"
+        },
+        "podcastWorkshop": {
+          "eyebrow": "Give your ideas a voice",
+          "description": "From ideas and scripts to recording.",
+          "action": "Open the workshop"
+        }
+      },
+      "generatorDescriptions": {
+        "writingActivityGenerator": "From the first idea to drafts, feedback and a finished text.",
+        "imageWritingGenerator": "Let a picture spark writing, vocabulary and conversation.",
+        "learningPosterGenerator": "Bring words and concepts into view with a learning poster.",
+        "assessments": "Find reading tests and assessments for digital use or paper.",
+        "grammarPractice": "Practise grammar and spelling in your chosen language and level.",
+        "academyGenerator": "Bring sessions and resources together in a structured course."
+      }
     }
   }
 }
