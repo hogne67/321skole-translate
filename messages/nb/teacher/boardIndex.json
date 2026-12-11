@@ -393,7 +393,9 @@
       "timerAuto": "Neste fase starter automatisk.",
       "timerManual": "Dere går videre når læreren er klar.",
       "closeDialog": "Lukk vinduet",
-      "startQuestion": "Vis spørsmålet"
+      "startQuestion": "Vis spørsmålet",
+      "lightBackground": "Lys bakgrunn",
+      "darkBackground": "Mørk bakgrunn"
     }
   }
 }

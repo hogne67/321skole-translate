@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { ArrowRight, Check, Circle, Clock3, Diamond, Eye, Layers3, Maximize, MessageCircle, Minimize, Play, QrCode, RotateCcw, Settings2, Square, Triangle, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, Check, Circle, Clock3, Diamond, Eye, Layers3, Maximize, MessageCircle, Minimize, Moon, Play, QrCode, RotateCcw, Settings2, Square, Sun, Triangle, Trophy, Users, Volume2, VolumeX, X } from "lucide-react";
 import { quizDisplayAction, quizPhaseSeconds, type SessionView, type ScoreRow } from "@/lib/live/quizDisplay";
 import "./quizScreen.css";
 
@@ -27,6 +27,7 @@ export default function QuizScreen(props: Props) {
   const { session, busy, secondsLeft } = props;
   const t = useTranslations("teacherBoardIndex.quizScreen");
   const ref = useRef<HTMLElement>(null);
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [qrOpen, setQrOpen] = useState(false), [fullscreen, setFullscreen] = useState(false);
   const [confirm, setConfirm] = useState<"reset" | "finish" | null>(null);
   const question = session?.questions[session.currentIndex];
@@ -37,11 +38,12 @@ export default function QuizScreen(props: Props) {
   useEffect(() => { const update = () => setFullscreen(document.fullscreenElement === ref.current); document.addEventListener("fullscreenchange", update); return () => document.removeEventListener("fullscreenchange", update); }, []);
   async function toggleFullscreen() { try { if (document.fullscreenElement) await document.exitFullscreen(); else await ref.current?.requestFullscreen(); } catch { /* Browser full screen is optional. */ } }
 
-  return <main ref={ref} className="quiz-screen" data-phase={session?.status === "active" ? session.phase : session?.status ?? "loading"}>
+  return <main ref={ref} className="quiz-screen" data-theme={theme} data-phase={session?.status === "active" ? session.phase : session?.status ?? "loading"}>
     <header className="quiz-screen-header"><div className="quiz-screen-brand"><span className="quiz-brand-mark" aria-hidden="true"><Triangle /><Diamond /><Circle /><Square /></span><div><strong>321 LIVE <span>/ QUIZ</span></strong><small>{session?.title || t("displayTitle")}</small></div></div>
       <div className="quiz-screen-header-actions">{session ? <button type="button" className="quiz-code-button" onClick={() => setQrOpen(true)} aria-label={t("showQr")}><small>{t("code")}</small><strong>{session.code}</strong><QrCode size={21} aria-hidden="true" /></button> : null}
         <details className="quiz-screen-tools"><summary aria-label={t("tools")}><Settings2 size={20} aria-hidden="true" /><span>{t("tools")}</span></summary><div>
           {session?.status === "active" && question ? <button type="button" onClick={props.onSpeak}><Volume2 size={18} aria-hidden="true" />{t(props.speaking ? "stopReading" : "readQuestion")}</button> : null}
+          <button type="button" onClick={() => setTheme(current => current === "dark" ? "light" : "dark")}>{theme === "dark" ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}{t(theme === "dark" ? "lightBackground" : "darkBackground")}</button>
           <button type="button" onClick={props.onAudio} aria-pressed={props.audioEnabled}>{props.audioEnabled ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}{t(props.audioEnabled ? "audioOn" : "audioOff")}</button>
           <button type="button" onClick={() => void toggleFullscreen()}>{fullscreen ? <Minimize size={18} aria-hidden="true" /> : <Maximize size={18} aria-hidden="true" />}{t(fullscreen ? "exitFullscreen" : "fullscreen")}</button>
           {session && session.status !== "lobby" ? <button type="button" onClick={() => setConfirm("reset")}><RotateCcw size={18} aria-hidden="true" />{t("reset")}</button> : null}

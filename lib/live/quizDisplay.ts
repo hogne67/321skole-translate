@@ -1,3 +1,5 @@
+import { QUIZ_DEFAULT_TIMINGS } from "./quizDefaults";
+
 export type Question = {
   question: string;
   options: string[];
@@ -72,10 +74,10 @@ export function normalizeSession(value: unknown, participantFallback: string): S
     answerShownAt: typeof session.answerShownAt === "number" ? session.answerShownAt : null,
     phase: session.phase === "reveal" || session.phase === "results" || session.phase === "next" ? session.phase : "answer",
     phaseStartedAt: typeof session.phaseStartedAt === "number" ? session.phaseStartedAt : null,
-    answerSeconds: typeof session.answerSeconds === "number" ? session.answerSeconds : 30,
-    revealSeconds: typeof session.revealSeconds === "number" ? session.revealSeconds : 20,
-    resultsSeconds: typeof session.resultsSeconds === "number" ? session.resultsSeconds : 20,
-    nextSeconds: typeof session.nextSeconds === "number" ? session.nextSeconds : 5,
+    answerSeconds: typeof session.answerSeconds === "number" ? session.answerSeconds : QUIZ_DEFAULT_TIMINGS.answerSeconds,
+    revealSeconds: typeof session.revealSeconds === "number" ? session.revealSeconds : QUIZ_DEFAULT_TIMINGS.revealSeconds,
+    resultsSeconds: typeof session.resultsSeconds === "number" ? session.resultsSeconds : QUIZ_DEFAULT_TIMINGS.resultsSeconds,
+    nextSeconds: typeof session.nextSeconds === "number" ? session.nextSeconds : QUIZ_DEFAULT_TIMINGS.nextSeconds,
     questions: questions.filter(isRecord).map((q) => ({
       question: safeString(q.question),
       options: Array.isArray(q.options) ? q.options.map((item) => safeString(item)).filter(Boolean) : [],

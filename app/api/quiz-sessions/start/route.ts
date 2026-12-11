@@ -3,6 +3,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
+import { QUIZ_DEFAULT_TIMINGS } from "@/lib/live/quizDefaults";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { isRecord, makeUniqueSessionCode, normalizeQuestions, safeString } from "@/lib/quizSessions";
 
@@ -63,10 +64,7 @@ export async function POST(req: Request) {
       answerShownAt: null,
       phase: "answer",
       phaseStartedAt: null,
-      answerSeconds: 30,
-      revealSeconds: 20,
-      resultsSeconds: 20,
-      nextSeconds: 5,
+      ...QUIZ_DEFAULT_TIMINGS,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(),
     });

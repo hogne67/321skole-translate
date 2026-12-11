@@ -393,7 +393,9 @@
       "timerAuto": "A próxima fase começa automaticamente.",
       "timerManual": "Continuem quando o professor estiver pronto.",
       "closeDialog": "Fechar janela",
-      "startQuestion": "Mostrar pergunta"
+      "startQuestion": "Mostrar pergunta",
+      "lightBackground": "Fundo claro",
+      "darkBackground": "Fundo escuro"
     }
   }
 }

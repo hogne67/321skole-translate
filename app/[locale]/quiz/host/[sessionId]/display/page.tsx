@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { useTranslations } from "next-intl";
+import { QUIZ_DEFAULT_TIMINGS } from "@/lib/live/quizDefaults";
 import QuizScreen from "@/components/live/quiz/QuizScreen";
 import { isRecord, normalizeSession, quizSecondsLeft, type Question, type SessionView } from "@/lib/live/quizDisplay";
 
@@ -108,10 +109,10 @@ export default function QuizSessionDisplayPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [qrUrl, setQrUrl] = useState("");
-  const [answerSeconds, setAnswerSeconds] = useState(30);
-  const [revealSeconds, setRevealSeconds] = useState(20);
-  const [resultsSeconds, setResultsSeconds] = useState(20);
-  const [nextSeconds, setNextSeconds] = useState(5);
+  const [answerSeconds, setAnswerSeconds] = useState<number>(QUIZ_DEFAULT_TIMINGS.answerSeconds);
+  const [revealSeconds, setRevealSeconds] = useState<number>(QUIZ_DEFAULT_TIMINGS.revealSeconds);
+  const [resultsSeconds, setResultsSeconds] = useState<number>(QUIZ_DEFAULT_TIMINGS.resultsSeconds);
+  const [nextSeconds, setNextSeconds] = useState<number>(QUIZ_DEFAULT_TIMINGS.nextSeconds);
   const [timingDirty, setTimingDirty] = useState(false);
   const [liveAudioEnabled, setLiveAudioEnabled] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);

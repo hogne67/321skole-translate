@@ -3,6 +3,7 @@ import "server-only";
 
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
+import { QUIZ_DEFAULT_TIMINGS } from "@/lib/live/quizDefaults";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { isRecord, safeString, type QuizSessionDoc } from "@/lib/quizSessions";
 
@@ -53,10 +54,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ sessionId: str
       return allowed.includes(next) ? next : fallback;
     };
     const timingPayload = {
-      answerSeconds: numberFrom(body.answerSeconds, typeof session.answerSeconds === "number" ? session.answerSeconds : 30, [15, 30, 60]),
-      revealSeconds: numberFrom(body.revealSeconds, typeof session.revealSeconds === "number" ? session.revealSeconds : 20, [10, 20, 30]),
-      resultsSeconds: numberFrom(body.resultsSeconds, typeof session.resultsSeconds === "number" ? session.resultsSeconds : 20, [10, 20, 30]),
-      nextSeconds: numberFrom(body.nextSeconds, typeof session.nextSeconds === "number" ? session.nextSeconds : 5, [5, 10]),
+      answerSeconds: numberFrom(body.answerSeconds, typeof session.answerSeconds === "number" ? session.answerSeconds : QUIZ_DEFAULT_TIMINGS.answerSeconds, [15, 30, 60]),
+      revealSeconds: numberFrom(body.revealSeconds, typeof session.revealSeconds === "number" ? session.revealSeconds : QUIZ_DEFAULT_TIMINGS.revealSeconds, [10, 20, 30]),
+      resultsSeconds: numberFrom(body.resultsSeconds, typeof session.resultsSeconds === "number" ? session.resultsSeconds : QUIZ_DEFAULT_TIMINGS.resultsSeconds, [10, 20, 30]),
+      nextSeconds: numberFrom(body.nextSeconds, typeof session.nextSeconds === "number" ? session.nextSeconds : QUIZ_DEFAULT_TIMINGS.nextSeconds, [5, 10]),
     };
 
     if (action === "settings") {

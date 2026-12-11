@@ -393,7 +393,9 @@
       "timerAuto": "The next phase starts automatically.",
       "timerManual": "Continue when your teacher is ready.",
       "closeDialog": "Close dialog",
-      "startQuestion": "Show question"
+      "startQuestion": "Show question",
+      "lightBackground": "Light background",
+      "darkBackground": "Dark background"
     }
   }
 }
