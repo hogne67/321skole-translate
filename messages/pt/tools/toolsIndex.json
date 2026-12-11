@@ -100,6 +100,46 @@
         "title": "Temas de conversação",
         "description": "Gere um tema e perguntas para prática oral."
       }
+    },
+    "launchpad": {
+      "eyebrow": "Da ideia à aprendizagem",
+      "intro": "Escolha o que criar. Adapte o conteúdo ao idioma, nível e tema.",
+      "more": "Encontrar mais ferramentas",
+      "featured": "Comece aqui",
+      "generators": "Mais formas de criar conteúdo",
+      "generatorsHint": "Escrita, imagens, prática e avaliação.",
+      "support": "Idiomas e apoio",
+      "supportHint": "Pequenas ferramentas para ajudar você e seus alunos a avançar.",
+      "feature": {
+        "assignmentGenerator": {
+          "eyebrow": "Textos · atividades · aulas",
+          "description": "Use seu próprio texto ou comece com uma ideia. Adapte o idioma, o nível e as atividades.",
+          "action": "Criar uma aula"
+        },
+        "mathematics": {
+          "eyebrow": "Do básico em diante",
+          "description": "Escolha um tema de matemática e crie atividades no nível adequado. Use no digital ou no papel.",
+          "action": "Explorar matemática"
+        },
+        "quizGenerator": {
+          "eyebrow": "Perguntas que envolvem",
+          "description": "Crie um quiz a partir de um tema ou texto.",
+          "action": "Criar um quiz"
+        },
+        "podcastWorkshop": {
+          "eyebrow": "Dê voz às suas ideias",
+          "description": "Da ideia e do roteiro à gravação.",
+          "action": "Abrir a oficina"
+        }
+      },
+      "generatorDescriptions": {
+        "writingActivityGenerator": "Da primeira ideia aos rascunhos, ao feedback e ao texto final.",
+        "imageWritingGenerator": "Use uma imagem para inspirar a escrita, o vocabulário e a conversa.",
+        "learningPosterGenerator": "Dê destaque a palavras e conceitos com um cartaz de aprendizagem.",
+        "assessments": "Encontre provas de leitura e avaliações para uso digital ou em papel.",
+        "grammarPractice": "Pratique gramática e ortografia no idioma e nível escolhidos.",
+        "academyGenerator": "Reúna sessões e recursos em um curso com estrutura clara."
+      }
     }
   }
 }

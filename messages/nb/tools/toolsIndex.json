@@ -104,6 +104,46 @@
         "title": "Samtaletema",
         "description": "Generer et tema og oppfølgingsspørsmål for muntlig øving."
       }
+    },
+    "launchpad": {
+      "eyebrow": "Fra idé til læring",
+      "intro": "Velg hva du vil lage. Tilpass innholdet til språk, nivå og tema.",
+      "more": "Finn flere verktøy",
+      "featured": "Start her",
+      "generators": "Flere måter å lage innhold på",
+      "generatorsHint": "Skriving, bilder, øving og kartlegging.",
+      "support": "Språk og støtte",
+      "supportHint": "Små verktøy som hjelper deg og elevene videre.",
+      "feature": {
+        "assignmentGenerator": {
+          "eyebrow": "Tekst · oppgaver · leksjoner",
+          "description": "Bruk egen tekst eller start med en idé. Tilpass språk, nivå og oppgaver.",
+          "action": "Lag en leksjon"
+        },
+        "mathematics": {
+          "eyebrow": "Fra grunnlaget og videre",
+          "description": "Velg et mattetema og lag oppgaver på riktig nivå. Bruk dem digitalt eller på papir.",
+          "action": "Finn mattetema"
+        },
+        "quizGenerator": {
+          "eyebrow": "Spørsmål som engasjerer",
+          "description": "Lag en quiz fra et tema eller en tekst.",
+          "action": "Lag en quiz"
+        },
+        "podcastWorkshop": {
+          "eyebrow": "Gi ideene en stemme",
+          "description": "Fra idé og manus til innspilling.",
+          "action": "Åpne verkstedet"
+        }
+      },
+      "generatorDescriptions": {
+        "writingActivityGenerator": "Fra den første ideen til utkast, respons og ferdig tekst.",
+        "imageWritingGenerator": "La et bilde åpne for skriving, ord og samtale.",
+        "learningPosterGenerator": "Gjør ord og begreper synlige med en læringsplakat.",
+        "assessments": "Finn leseprøver og kartlegging til digital bruk eller papir.",
+        "grammarPractice": "Øv på grammatikk og rettskriving på valgt språk og nivå.",
+        "academyGenerator": "Samle økter og ressurser i et kurs med tydelig struktur."
+      }
     }
   }
 }
