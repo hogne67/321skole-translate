@@ -24,3 +24,10 @@ test("public session data without an answer key does not invent a correct answer
   assert.equal(publicView.questions[0].correctIndex, undefined);
   assert.equal(publicView.questions[0].explanation, "");
 });
+
+test("missing timings use the new defaults without replacing saved teacher choices", () => {
+  const fresh = normalizeSession({ session: {} }, "Participant")!;
+  assert.deepEqual([fresh.answerSeconds, fresh.revealSeconds, fresh.resultsSeconds, fresh.nextSeconds], [30, 10, 10, 5]);
+  const saved = normalizeSession({ session: { answerSeconds: 60, revealSeconds: 20, resultsSeconds: 30, nextSeconds: 10 } }, "Participant")!;
+  assert.deepEqual([saved.answerSeconds, saved.revealSeconds, saved.resultsSeconds, saved.nextSeconds], [60, 20, 30, 10]);
+});

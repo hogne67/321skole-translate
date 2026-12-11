@@ -2,6 +2,7 @@ import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import "server-only";
 
 import { NextResponse } from "next/server";
+import { QUIZ_DEFAULT_TIMINGS } from "@/lib/live/quizDefaults";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { isRecord, safeString, scoreRowsFromAnswers, type QuizSessionDoc, type SessionAnswer } from "@/lib/quizSessions";
 
@@ -98,10 +99,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ sessionId: stri
         answerShownAt: typeof session.answerShownAt === "number" ? session.answerShownAt : null,
         phase: session.phase === "reveal" || session.phase === "results" || session.phase === "next" ? session.phase : "answer",
         phaseStartedAt: typeof session.phaseStartedAt === "number" ? session.phaseStartedAt : null,
-        answerSeconds: typeof session.answerSeconds === "number" ? session.answerSeconds : 30,
-        revealSeconds: typeof session.revealSeconds === "number" ? session.revealSeconds : 20,
-        resultsSeconds: typeof session.resultsSeconds === "number" ? session.resultsSeconds : 20,
-        nextSeconds: typeof session.nextSeconds === "number" ? session.nextSeconds : 5,
+        answerSeconds: typeof session.answerSeconds === "number" ? session.answerSeconds : QUIZ_DEFAULT_TIMINGS.answerSeconds,
+        revealSeconds: typeof session.revealSeconds === "number" ? session.revealSeconds : QUIZ_DEFAULT_TIMINGS.revealSeconds,
+        resultsSeconds: typeof session.resultsSeconds === "number" ? session.resultsSeconds : QUIZ_DEFAULT_TIMINGS.resultsSeconds,
+        nextSeconds: typeof session.nextSeconds === "number" ? session.nextSeconds : QUIZ_DEFAULT_TIMINGS.nextSeconds,
         questions: publicQuestions(session, isHost),
         participantCount: participantsSnap.size,
         ...(isHost ? { participants } : {}),
