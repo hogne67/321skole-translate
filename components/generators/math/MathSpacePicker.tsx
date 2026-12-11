@@ -14,7 +14,7 @@ export default function MathSpacePicker({ worksheetId, title, language, interfac
   const copy = getMeasurementCopy(interfaceLanguage??language);
   const editorCopy = getMathEditorCopy(interfaceLanguage??language);
   const dialog = useRef<HTMLDivElement>(null);
-  const [spaces, setSpaces] = useState<{ id: string; title: string; code: string; open: boolean }[]>([]);
+  const [spaces, setSpaces] = useState<{ id: string; title: string; code: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,10 +33,13 @@ export default function MathSpacePicker({ worksheetId, title, language, interfac
       if (!user) { setError(copy.login); setLoading(false); return; }
       setLoading(true);
       unsubscribeSpaces = watchOwnedSpaceSnapshots(db, user.uid, snapshot => {
-        setSpaces(snapshot.docs.map(doc => {
-          const data = doc.data();
-          return { id: doc.id, title: String(data.title || doc.id), code: String(data.code || data.joinCode || ""), open: isSpaceOpenForSharing(data) };
-        }).sort((a, b) => a.title.localeCompare(b.title)));
+        const openSpaces = snapshot.docs
+          .filter(doc => isSpaceOpenForSharing(doc.data()))
+          .map(doc => {
+            const data = doc.data();
+            return { id: doc.id, title: String(data.title || doc.id), code: String(data.code || data.joinCode || "") };
+          });
+        setSpaces(openSpaces.sort((a, b) => a.title.localeCompare(b.title)));
         setLoading(false);
       }, () => { setError(copy.failed); setLoading(false); });
     });
@@ -69,8 +72,13 @@ export default function MathSpacePicker({ worksheetId, title, language, interfac
     }}>
       <header><h2>{copy.selectSpace}</h2><button type="button" aria-label={copy.close} title={copy.close} disabled={busy} onClick={onClose}><X size={18} /></button></header>
       <input aria-label={copy.searchSpaces} placeholder={copy.searchSpaces} value={search} onChange={e => setSearch(e.target.value)} />
-      {loading ? <p role="status">{copy.busy}</p> : filteredSpaces.map(space => <div className="length-space" key={space.id}><span>{space.title}{space.code ? <small className="block">{space.code}</small> : null}{!space.open ? <small className="block">{editorCopy.closed}</small> : null}</span><button type="button" disabled={busy || !space.open} onClick={() => { void assign(space.id); }}>{copy.shareHere}</button></div>)}
-      {!loading && !spaces.length ? <p>{copy.noSpaces}</p> : null}
+      {loading ? <p role="status">{copy.busy}</p> : filteredSpaces.map(space => (
+        <div className="length-space" key={space.id}>
+          <span>{space.title}{space.code ? <small className="block">{space.code}</small> : null}</span>
+          <button type="button" disabled={busy} onClick={() => { void assign(space.id); }}>{copy.shareHere}</button>
+        </div>
+      ))}
+      {!loading && !spaces.length ? <p role="status">{copy.noSpaces}</p> : null}
       {!loading && spaces.length > 0 && !filteredSpaces.length ? <p role="status">{editorCopy.noMatches}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>
