@@ -10,9 +10,9 @@ import { getMathEditorCopy } from "@/lib/math/editorCopy";
 import { isSpaceOpenForSharing } from "@/lib/spaceSharing";
 import "./length/length.css";
 
-export default function MathSpacePicker({ worksheetId, title, language, onClose, onShared }: { worksheetId: string; title: string; language: string; onClose: () => void; onShared: () => void }) {
-  const copy = getMeasurementCopy(language);
-  const editorCopy = getMathEditorCopy(language);
+export default function MathSpacePicker({ worksheetId, title, language, interfaceLanguage, onClose, onShared }: { worksheetId: string; title: string; language: string; interfaceLanguage?: string; onClose: () => void; onShared: () => void }) {
+  const copy = getMeasurementCopy(interfaceLanguage??language);
+  const editorCopy = getMathEditorCopy(interfaceLanguage??language);
   const dialog = useRef<HTMLDivElement>(null);
   const [spaces, setSpaces] = useState<{ id: string; title: string; code: string; open: boolean }[]>([]);
   const [loading, setLoading] = useState(true);
