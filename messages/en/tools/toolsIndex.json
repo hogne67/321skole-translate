@@ -1,6 +1,6 @@
 {
   "toolsIndex": {
-    "title": "Tools",
+    "title": "All tools",
     "subtitle": "Learning resources for school and home.",
     "open": "Open tool",
     "loginOpen": "Sign in to open",
@@ -112,14 +112,16 @@
       "supportHint": "Small tools to help you and your learners move forward.",
       "feature": {
         "assignmentGenerator": {
-          "eyebrow": "Text · tasks · lessons",
-          "description": "Use your own text or start with an idea. Adapt the language, level and tasks.",
-          "action": "Create a lesson"
+          "eyebrow": "Text, tasks and an image",
+          "description": "Use your own text or get help from 321school. Publish, print or share with your class.",
+          "action": "Create a lesson",
+          "title": "Create a new lesson"
         },
         "mathematics": {
-          "eyebrow": "From the basics and beyond",
-          "description": "Choose a maths topic and create tasks at the right level. Use them digitally or on paper.",
-          "action": "Explore maths topics"
+          "eyebrow": "Try our fantastic new",
+          "description": "Create great worksheets ready to print or share digitally with automatic marking.",
+          "action": "Explore maths topics",
+          "title": "Maths generator"
         },
         "quizGenerator": {
           "eyebrow": "Questions that engage",
@@ -130,6 +132,12 @@
           "eyebrow": "Give your ideas a voice",
           "description": "From ideas and scripts to recording.",
           "action": "Open the workshop"
+        },
+        "writingActivityGenerator": {
+          "title": "Writing workshop",
+          "eyebrow": "Factual or fictional writing",
+          "description": "Create tasks and follow the writing process from the first idea to the finished result.",
+          "action": "Open the writing workshop"
         }
       },
       "generatorDescriptions": {
