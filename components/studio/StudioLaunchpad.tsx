@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
+import { ImageWritingArtwork, WritingWorkshopArtwork } from "@/components/creation/CreationArtwork";
 import Link from "next/link";
-import { ArrowRight, FileText, FolderOpen, Headphones, ImageIcon, Mic2, PencilLine, Send } from "lucide-react";
+import { ArrowRight, FileText, FolderOpen, Headphones, Mic2, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import "./studioLaunchpad.css";
 
@@ -10,6 +10,7 @@ type StudioLinks = { writing: string; image: string; podcast: string; content: s
 
 export default function StudioLaunchpad({ links, isGuest }: { links: StudioLinks; isGuest: boolean }) {
   const t = useTranslations("teacherWritingStation.studio");
+  const writingText = useTranslations("toolsIndex.launchpad.feature.writingActivityGenerator");
   return (
     <>
       <section className="studio-modules" aria-labelledby="studio-choose">
@@ -19,23 +20,16 @@ export default function StudioLaunchpad({ links, isGuest }: { links: StudioLinks
         </div>
         <div className="studio-module-grid">
           <Link href={links.writing} className="studio-module studio-module-writing">
-            <div className="studio-art studio-art-writing" aria-hidden="true">
-              <div className="studio-paper"><span /><span /><span /><span /></div>
-              <PencilLine className="studio-pencil" strokeWidth={1.5} />
-              <span className="studio-quote">“</span>
-            </div>
+            <WritingWorkshopArtwork className="studio-art studio-art-writing" />
             <div className="studio-module-copy">
-              <span className="studio-eyebrow">{t("writing.eyebrow")}</span>
-              <h3>{t("writing.title")}</h3>
-              <p>{t("writing.text")}</p>
-              <span className="studio-action">{isGuest ? t("loginCreate") : t("writing.action")}<ArrowRight aria-hidden="true" /></span>
+              <span className="studio-eyebrow">{writingText("eyebrow")}</span>
+              <h3>{writingText("title")}</h3>
+              <p>{writingText("description")}</p>
+              <span className="studio-action">{isGuest ? t("loginCreate") : writingText("action")}<ArrowRight aria-hidden="true" /></span>
             </div>
           </Link>
           <Link href={links.image} className="studio-module studio-module-image">
-            <div className="studio-art studio-art-image">
-              <Image src="/marketing/20261205/school-learning-v1.webp" alt="" fill sizes="(min-width: 1024px) 360px, (min-width: 641px) 40vw, 100vw" className="studio-photo" />
-              <span className="studio-image-icon" aria-hidden="true"><ImageIcon size={27} /></span>
-            </div>
+            <ImageWritingArtwork className="studio-art studio-art-image" sizes="(min-width: 1024px) 360px, (min-width: 641px) 40vw, 100vw" />
             <div className="studio-module-copy">
               <span className="studio-eyebrow">{t("image.eyebrow")}</span>
               <h3>{t("image.title")}</h3>

@@ -67,7 +67,7 @@ export default function ToolsPage() {
 
   if (loading) return null;
 
-  const featuredIds = ["assignmentGenerator", "mathematics", "quizGenerator", "podcastWorkshop"];
+  const featuredIds = ["assignmentGenerator", "mathematics", "writingActivityGenerator", "quizGenerator", "podcastWorkshop"];
   const entry = (tool: Tool, premium: boolean): ToolEntry => ({
     ...tool,
     href: toolHref(tool.href),

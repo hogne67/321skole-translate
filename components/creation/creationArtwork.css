@@ -1,0 +1,17 @@
+.creation-workshop-art { position:relative; flex-shrink:0; overflow:hidden; background:#e1d5f4; }
+.creation-workshop-orbit { position:absolute; width:240px; height:240px; border:1px solid #795aab26; border-radius:50%; left:50%; top:-66px; }
+.creation-workshop-sheet { position:absolute; width:120px; height:150px; left:calc(50% - 74px); top:clamp(22px,calc(50% - 70px),38px); background:#f9faf5; border-radius:10px; padding:15px; transform:rotate(-8deg); box-shadow:10px 10px 0 #bda9db; color:#795aab; }
+.creation-workshop-sheet>svg { width:25px; height:25px; margin-bottom:10px; }
+.creation-workshop-sheet>span { display:block; height:4px; border-radius:3px; background:#d1c4e2; margin-bottom:7px; }
+.creation-workshop-sheet>span:nth-of-type(2) { width:70%; }
+.creation-workshop-sheet>div { display:grid; grid-template-columns:12px 1fr; gap:5px 7px; margin-top:15px; }
+.creation-workshop-sheet>div>svg { width:12px; height:12px; }
+.creation-workshop-sheet i { height:4px; margin-top:4px; background:#d1c4e2; border-radius:3px; }
+.creation-workshop-pencil { position:absolute; width:65px; height:65px; color:#795aab; left:calc(50% + 35px); top:calc(50% - 20px); transform:rotate(8deg); }
+.creation-workshop-feedback { position:absolute; left:calc(50% + 61px); top:clamp(24px,calc(50% - 70px),38px); display:grid; place-items:center; width:52px; height:52px; background:#f1d08e; color:#68553b; border-radius:16px; transform:rotate(8deg); }
+.creation-workshop-feedback>svg { width:29px; height:29px; stroke-width:1.6; }
+.creation-photo-art { position:relative; flex-shrink:0; overflow:hidden; border-radius:16px; }
+.creation-photo { object-fit:cover; object-position:50% 45%; transition:transform .25s; }
+.creation-photo-course .creation-photo { object-position:50% 25%; }
+.creation-photo-symbol { display:grid; place-items:center; position:absolute; bottom:14px; right:14px; width:48px; height:48px; border-radius:15px; background:#fff7df; color:#316355; transform:rotate(7deg); }
+@media(prefers-reduced-motion:reduce) { .creation-photo { transition:none; } }

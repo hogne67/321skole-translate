@@ -1,6 +1,6 @@
 {
   "toolsIndex": {
-    "title": "Verktøy",
+    "title": "Alle verktøy",
     "subtitle": "Læringsressurser for skole og hjem.",
     "open": "Åpne verktøy",
     "loginOpen": "Logg inn for å åpne",
@@ -116,14 +116,16 @@
       "supportHint": "Små verktøy som hjelper deg og elevene videre.",
       "feature": {
         "assignmentGenerator": {
-          "eyebrow": "Tekst · oppgaver · leksjoner",
-          "description": "Bruk egen tekst eller start med en idé. Tilpass språk, nivå og oppgaver.",
-          "action": "Lag en leksjon"
+          "eyebrow": "Tekst, oppgaver og bilde",
+          "description": "Bruk egen tekst eller få hjelp av 321skole. Publiser, skriv ut eller del med klassen.",
+          "action": "Lag en leksjon",
+          "title": "Lag en ny leksjon"
         },
         "mathematics": {
-          "eyebrow": "Fra grunnlaget og videre",
-          "description": "Velg et mattetema og lag oppgaver på riktig nivå. Bruk dem digitalt eller på papir.",
-          "action": "Finn mattetema"
+          "eyebrow": "Prøv vår nye fantastiske",
+          "description": "Lag flotte arbeidsark ferdig for utskrift og digital deling med automatisk retting.",
+          "action": "Finn mattetema",
+          "title": "Matematikkgenerator"
         },
         "quizGenerator": {
           "eyebrow": "Spørsmål som engasjerer",
@@ -134,6 +136,12 @@
           "eyebrow": "Gi ideene en stemme",
           "description": "Fra idé og manus til innspilling.",
           "action": "Åpne verkstedet"
+        },
+        "writingActivityGenerator": {
+          "title": "Skriveverksted",
+          "eyebrow": "Fakta eller skjønnlitterær tekst",
+          "description": "Lag oppgaver og følg skriveprosessen fra idé til ferdig resultat.",
+          "action": "Åpne skriveverkstedet"
         }
       },
       "generatorDescriptions": {

@@ -176,3 +176,51 @@
   .tools-generator { transition:none; }
   .tools-generator:hover { transform:none; }
 }
+
+/* Primary creation choices share a visual language with varied desktop widths. */
+.tools-hub-feature-writingActivityGenerator { background:#eee7fa; color:#382951; }
+.tools-hub-feature-writingActivityGenerator .tools-hub-eyebrow { color:#6b4c90; }
+.tools-hub-feature-writingActivityGenerator p { color:#66557d; }
+.tools-hub-featured { grid-template-columns:repeat(12,minmax(0,1fr)); }
+.tools-hub-feature-assignmentGenerator { grid-column:span 7; }
+.tools-hub-feature-mathematics { grid-column:span 5; }
+.tools-hub-feature-writingActivityGenerator { grid-column:span 6; grid-row:span 2; }
+.tools-hub-feature-writingActivityGenerator .tools-art { height:205px; }
+.tools-hub-feature-quizGenerator,
+.tools-hub-feature-podcastWorkshop { grid-column:span 6; }
+.tools-generator-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.tools-generator { grid-column:span 2; }
+.tools-generator-imageWritingGenerator,
+.tools-generator-learningPosterGenerator { grid-column:span 3; }
+@media(max-width:960px) {
+  .tools-hub-featured { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tools-hub-feature { grid-column:auto; grid-row:auto; }
+  .tools-hub-feature-writingActivityGenerator { grid-column:1/-1; }
+  .tools-hub-feature-writingActivityGenerator .tools-art { height:155px; }
+  .tools-generator-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tools-generator { grid-column:auto; }
+  .tools-generator-academyGenerator { grid-column:1/-1; }
+}
+@media(max-width:640px) {
+  .tools-hub-featured,
+  .tools-generator-grid { grid-template-columns:minmax(0,1fr); }
+  .tools-hub-feature,
+  .tools-generator { grid-column:auto; grid-row:auto; }
+  .tools-hub-feature-writingActivityGenerator .tools-art { height:123px; }
+}
+@media(max-width:960px) {
+  .tools-hub-feature-mathematics[data-primary=true] h3 { font-size:clamp(18px,6vw,24px); }
+}
+@media(max-width:380px) {
+  .tools-hub-feature-mathematics[data-primary=true] h3 { font-size:18px; }
+}
+
+.tools-generator-photo { height:auto; aspect-ratio:16/10; max-height:220px; margin:12px 12px 0; }
+.tools-generator-academyGenerator .tools-generator-photo { aspect-ratio:4/3; max-height:190px; }
+.tools-generator-imageWritingGenerator { --generator-bg:#e2f2e9; --generator-ink:#174e43; --generator-muted:#37685c; }
+.tools-generator-imageWritingGenerator .tools-generator-title { margin-top:10px; }
+.tools-generator:hover .creation-photo { transform:scale(1.025); }
+
+@media(prefers-reduced-motion:reduce) { .tools-generator:hover .creation-photo { transform:none; } }
+
+.tools-generator-imageWritingGenerator .creation-photo { object-position:50% 15%; }

@@ -1,6 +1,6 @@
 {
   "toolsIndex": {
-    "title": "Ferramentas",
+    "title": "Todas as ferramentas",
     "subtitle": "Recursos de aprendizagem para escola e casa.",
     "open": "Abrir ferramenta",
     "loginOpen": "Entrar para abrir",
@@ -112,14 +112,16 @@
       "supportHint": "Pequenas ferramentas para ajudar você e seus alunos a avançar.",
       "feature": {
         "assignmentGenerator": {
-          "eyebrow": "Textos · atividades · aulas",
-          "description": "Use seu próprio texto ou comece com uma ideia. Adapte o idioma, o nível e as atividades.",
-          "action": "Criar uma aula"
+          "eyebrow": "Texto, atividades e imagem",
+          "description": "Use seu próprio texto ou conte com a ajuda da 321escola. Publique, imprima ou compartilhe com a turma.",
+          "action": "Criar uma aula",
+          "title": "Crie uma nova aula"
         },
         "mathematics": {
-          "eyebrow": "Do básico em diante",
-          "description": "Escolha um tema de matemática e crie atividades no nível adequado. Use no digital ou no papel.",
-          "action": "Explorar matemática"
+          "eyebrow": "Experimente nosso fantástico novo",
+          "description": "Crie ótimas fichas prontas para imprimir ou compartilhar digitalmente com correção automática.",
+          "action": "Explorar matemática",
+          "title": "Gerador de matemática"
         },
         "quizGenerator": {
           "eyebrow": "Perguntas que envolvem",
@@ -130,6 +132,12 @@
           "eyebrow": "Dê voz às suas ideias",
           "description": "Da ideia e do roteiro à gravação.",
           "action": "Abrir a oficina"
+        },
+        "writingActivityGenerator": {
+          "title": "Oficina de escrita",
+          "eyebrow": "Texto informativo ou de ficção",
+          "description": "Crie atividades e acompanhe o processo de escrita, da primeira ideia ao resultado final.",
+          "action": "Abrir a oficina de escrita"
         }
       },
       "generatorDescriptions": {
