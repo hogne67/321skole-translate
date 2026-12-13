@@ -17,9 +17,10 @@ const oldKey = process.env.OPENAI_API_KEY;
 const req = (uid: string, body: unknown) => new NextRequest("http://localhost/synthetic", { method: "POST", headers: { authorization: `Bearer ${uid}`, "content-type": "application/json" }, body: JSON.stringify(body) });
 const lesson = (ownerId: string) => ({ ownerId, status: "draft", title: "Synthetic", textType: "story", sourceText: "Synthetic teaching text.", tasks: [{ id: "q", type: "open", prompt: "Synthetic question" }] });
 before(async () => {
-  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, "127.0.0.1:8080");
+  const listener = process.env.FIRESTORE_EMULATOR_HOST?.match(/^127\.0\.0\.1:(\d+)$/);
+  assert.ok(listener, "The publication test requires a local emulator.");
   process.env.OPENAI_API_KEY = "isolated-test-no-network";
-  env = await initializeTestEnvironment({ projectId: project, firestore: { host: "127.0.0.1", port: 8080, rules: await readFile("firestore.rules", "utf8") } });
+  env = await initializeTestEnvironment({ projectId: project, firestore: { host: "127.0.0.1", port: Number(listener[1]), rules: await readFile("firestore.rules", "utf8") } });
   await env.clearFirestore();
   for (const [uid, role] of Object.entries({ teacher: "teacher", other: "teacher", pupil: "student", admin: "admin", parent: "parent" })) await db.doc(`users/${uid}`).set({ role, plan: "plus" });
   await db.doc("spaces/room").set({ ownerId: "teacher", isOpen: true });
@@ -76,6 +77,7 @@ test("unpublish cannot take over a foreign copy, forge its binding or create mis
 
 test("quiz sharing rejects forged pointers and creates an unlisted copy from an own private quiz", async () => {
   const { POST } = await import("../../app/api/quiz/share/route");
+  await Promise.all(["quiz-own", "quiz-forged"].map(id => db.doc("quizSources/" + id).set({ ownerId: "teacher", source: "topic" })));
   await db.doc("lessons/quiz-forged").set({ ...lesson("teacher"), lessonType: "quiz", activePublishedId: "foreign" });
   assert.equal((await POST(req("teacher", { lessonId: "quiz-forged" }))).status, 403);
   await db.doc("lessons/quiz-own").set({ ...lesson("teacher"), lessonType: "quiz", activePublishedId: "quiz-private" });

@@ -1,3 +1,4 @@
+import { canReadOpenQuiz } from "@/lib/quizPublishing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdmin } from "@/lib/firebaseAdmin";
@@ -53,15 +54,9 @@ function questionFrom(raw: unknown): PublicQuestion | null {
 
 function coerceQuiz(id: string, raw: unknown): PublicQuiz | null {
   const data = isRecord(raw) ? raw : {};
-  const visibility = asString(data.visibility, "").toLowerCase();
-  const lessonType = asString(data.lessonType || data.contentType || data.textType || data.texttype).toLowerCase();
+  if (!canReadOpenQuiz(data)) return null;
   const quiz = isRecord(data.quiz) ? data.quiz : {};
   const signedBy = isRecord(data.signedBy) ? data.signedBy : {};
-  const isQuiz = lessonType === "quiz" || Array.isArray(quiz.questions);
-
-  if (!isQuiz) return null;
-  if (data.isActive !== true) return null;
-  if (visibility !== "public" && visibility !== "unlisted") return null;
 
   const questions = (Array.isArray(quiz.questions) ? quiz.questions : Array.isArray(data.tasks) ? data.tasks : [])
     .map(questionFrom)

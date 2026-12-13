@@ -1,3 +1,4 @@
+import { recordQuizSource } from "@/lib/quizPublishing.server";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import OpenAI, { toFile } from "openai";
 import { getAdmin } from "@/lib/firebaseAdmin";
@@ -28,7 +29,7 @@ type QuizRequest = {
   language: string;
   level: string;
   difficulty: Difficulty;
-  sourceMode: string;
+  sourceMode: "topic" | "text" | "lesson" | "pdf";
   topic: string;
   sourceText: string;
   focus: string;
@@ -295,11 +296,15 @@ async function readQuizRequest(req: Request): Promise<QuizRequest> {
   }
 
   const body = (await req.json().catch(() => ({}))) as unknown;
+  const sourceMode = pickString(body, "sourceMode", "topic");
+  if (sourceMode !== "topic" && sourceMode !== "text" && sourceMode !== "lesson" && sourceMode !== "pdf") {
+    throw new BadRequestError("Ugyldig quizkilde.");
+  }
   return {
     language: normalizeLanguage(pickString(body, "language", "nb")),
     level: pickString(body, "level", "A2"),
     difficulty: pickDifficulty(pickString(body, "difficulty", "medium")),
-    sourceMode: pickString(body, "sourceMode", "topic"),
+    sourceMode,
     topic: pickString(body, "topic"),
     sourceText: pickString(body, "sourceText"),
     focus: pickString(body, "focus", "easy_mix"),
@@ -441,11 +446,12 @@ export async function POST(req: Request) {
       seconds,
       pdfFile,
     } = request;
-    const sourceHasDocument = sourceMode === "text" || sourceMode === "pdf";
+    const usesSourceText = sourceMode === "text" || sourceMode === "lesson";
+    const sourceHasDocument = usesSourceText || sourceMode === "pdf";
     const topicHasHistoricalYear = !sourceHasDocument && hasHistoricalYear(topic);
     const contextRichLevel = requiresContextRichQuestions(level);
 
-    if (sourceMode === "text" && sourceText.length < 40) {
+    if (usesSourceText && sourceText.length < 40) {
       return Response.json({ error: "Add a little more lesson text first." }, { status: 400 });
     }
     if (sourceMode === "pdf" && !pdfFile) {
@@ -476,7 +482,7 @@ export async function POST(req: Request) {
             : "Use a good mix of multiple choice and true/false questions."
       }\n\n` +
       `Source:\n` +
-      (sourceMode === "text" ? sourceText : sourceMode === "pdf" ? `PDF file: ${pdfFile?.name || topic || "quiz-source.pdf"}` : topic) +
+      (usesSourceText ? sourceText : sourceMode === "pdf" ? `PDF file: ${pdfFile?.name || topic || "quiz-source.pdf"}` : topic) +
       `\n\nRules:\n` +
       `- Create a useful classroom quiz, not a worksheet.\n` +
       (sourceHasDocument
@@ -608,14 +614,16 @@ export async function POST(req: Request) {
       feature: "producer_create_quiz",
     });
 
+    const generationId = await recordQuizSource(getAdmin().db, user.uid, sourceMode === "text" ? "paste" : sourceMode);
     return Response.json({
+      generationId,
       title: pickString(parsed, "title", topic || "321 quiz"),
       description: pickString(parsed, "description", ""),
       level: pickString(parsed, "level", level),
       language: pickString(parsed, "language", language),
       sourceMode,
       topic,
-      sourceText: sourceMode === "text" ? sourceText : "",
+      sourceText: usesSourceText ? sourceText : "",
       focus,
       questionMode,
       difficulty,

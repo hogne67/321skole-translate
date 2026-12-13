@@ -1,3 +1,4 @@
+import { canReadOpenQuiz } from "@/lib/quizPublishing";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import "server-only";
 
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
     const isQuiz = lessonType === "quiz" || Array.isArray(quiz.questions);
     if (!isQuiz) return json({ ok: false, error: "Not a quiz." }, 400);
     if (source.isActive !== true) return json({ ok: false, error: "Quiz is not active." }, 400);
-    if (source.visibility !== "public") return json({ ok: false, error: "Quiz is not in the public library." }, 404);
+    if (source.visibility !== "public" || !canReadOpenQuiz(source)) return json({ ok: false, error: "Quiz is not in the public library." }, 404);
 
     const legacySourceLessonId = safeString(source.lessonId);
     const existingQueries = await Promise.all([

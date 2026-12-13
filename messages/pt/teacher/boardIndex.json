@@ -334,6 +334,7 @@
       "reset": "Reiniciar",
       "finish": "Encerrar",
       "participantCode": "Código do participante",
+      "liveSharingNotice": "Compartilhe o código ou mostre o QR code a quem vai participar.",
       "goTo": "Ir para",
       "makingQr": "Criando QR...",
       "readyForLiveQuiz": "Pronto para o quiz ao vivo",

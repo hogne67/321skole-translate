@@ -23,6 +23,7 @@ import { db } from "@/lib/firebase";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { getStudentAccessMode } from "@/lib/studentAccessMode";
 import { loadMyContent, type ContentItem } from "@/lib/contentFeed";
+import { canPublishQuizToLibrary, quizSourceAllowsOpenSharing } from "@/lib/quizPublishing";
 import StudentContentAssignments from "@/components/StudentContentAssignments";
 import { fetchPosterContentItems } from "@/lib/learningPosters/contentClient";
 import LearningPosterContentCard from "@/components/learning-posters/LearningPosterContentCard";
@@ -428,6 +429,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
     && getStudentAccessMode(profile, { isAnonymous: isAnon }) === "self_study"
   );
   const canUsePublishActions = isTeacher || isActivePartner;
+  const canPublishOwnQuiz = !isAnon && canPublishQuizToLibrary(profile);
 
   const contentMode = isParent ? "parent" : isTeacher ? "teacher" : isCreator ? "creator" : "student";
   const isTeacherApproved = canUsePublishActions;
@@ -472,7 +474,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
     audioReadingEnabled?: boolean;
     audioReadingRequired?: boolean;
   } | null>(null);
-  const [publishConfirm, setPublishConfirm] = useState<{ lessonId: string; title: string } | null>(null);
+  const [publishConfirm, setPublishConfirm] = useState<{ lessonId: string; title: string; quiz: boolean } | null>(null);
   const [publishSigned, setPublishSigned] = useState(false);
 
   const [parentSpaceMeta, setParentSpaceMeta] = useState<Record<string, ParentSpaceMeta>>({});
@@ -1068,20 +1070,16 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
   async function openShareForQuiz(it: Extract<ContentItem, { type: "lesson" }>) {
     const key = `${it.type}:${it.id}`;
     const title = titleForCard(it);
-    let publishedId = String(it.activePublishedId || "").trim();
-
     setErr(null);
     setBusy(key, true);
 
     try {
-      if (!publishedId) {
-        const res = await authedPost<{ publishedId?: string; publishedLessonId?: string; error?: string }>("/api/quiz/share", {
-          lessonId: it.id,
-        });
-        publishedId = res.publishedId || res.publishedLessonId || "";
-        if (!publishedId) throw new Error(res.error || safeMsg("errors.publishFailed", "Kunne ikke oppdatere publiseringsstatus"));
-        await refresh();
-      }
+      const res = await authedPost<{ publishedId?: string; publishedLessonId?: string; error?: string }>("/api/quiz/share", {
+        lessonId: it.id,
+      });
+      const publishedId = res.publishedId || res.publishedLessonId || "";
+      if (!publishedId) throw new Error(res.error || safeMsg("errors.publishFailed", "Kunne ikke oppdatere publiseringsstatus"));
+      if (publishedId !== it.activePublishedId) await refresh();
 
       await openShareModal({
         title,
@@ -1393,14 +1391,14 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
     }
   }
 
-  function requestPublishChange(lessonId: string, title: string, nextPublished: boolean) {
+  function requestPublishChange(lessonId: string, title: string, nextPublished: boolean, quiz = false) {
     if (!nextPublished) {
       void setPublished(lessonId, false);
       return;
     }
 
     setPublishSigned(false);
-    setPublishConfirm({ lessonId, title });
+    setPublishConfirm({ lessonId, title, quiz });
   }
 
   function closePublishConfirm() {
@@ -2028,6 +2026,9 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
     }
 
     if (isQuiz) {
+      const canShareQuizOpenly = !isDeleted && !isImportedQuiz && quizSourceAllowsOpenSharing(ls.quizSource);
+      const hasPublishedQuiz = !isDeleted && isPublished && !!ls.activePublishedId;
+      const inQuizLibrary = hasPublishedQuiz && (ls.publishVisibility ?? ls.visibility) === "public";
       return [
         ...restoreAction,
         ...(canEdit
@@ -2063,34 +2064,29 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
             },
           ]
           : []),
-        ...(canUsePublishActions && !isImportedQuiz
-          ? [
-            {
-              key: isPublished ? "unpublish" : "publish",
-              label: busy ? t("actions.working") : isPublished ? t("actions.unpublish") : t("actions.publish"),
-              disabled: busy || !canPublish,
-              onClick: () => requestPublishChange(ls.id, titleForCard(ls), !isPublished),
-            },
-          ]
+        ...(canShareQuizOpenly && canPublishOwnQuiz && !inQuizLibrary
+          ? [{
+            key: "publish",
+            label: safeMsg("publishConfirm.title", "Publish to library"),
+            disabled: busy,
+            onClick: () => requestPublishChange(ls.id, titleForCard(ls), true, true),
+          }]
           : []),
-        ...(!isImportedQuiz
-          ? isPublished && ls.activePublishedId
-            ? [
-              {
-                key: "shareQuizPublic",
-                label: safeMsg("actions.shareQuizPublic", "Del lenke/QR"),
-                disabled: busy,
-                onClick: () => openShareForQuiz(ls),
-              },
-            ]
-            : [
-              {
-                key: "shareQuizPublic",
-                label: busy ? t("actions.working") : safeMsg("actions.shareQuizPublic", "Del lenke/QR"),
-                disabled: busy,
-                onClick: () => openShareForQuiz(ls),
-              },
-            ]
+        ...(hasPublishedQuiz
+          ? [{
+            key: "unpublish",
+            label: t("actions.unpublish"),
+            disabled: busy,
+            onClick: () => requestPublishChange(ls.id, titleForCard(ls), false),
+          }]
+          : []),
+        ...(canShareQuizOpenly
+          ? [{
+            key: "shareQuizPublic",
+            label: busy ? t("actions.working") : safeMsg("actions.shareQuizPublic", "Share an open link"),
+            disabled: busy,
+            onClick: () => openShareForQuiz(ls),
+          }]
           : []),
         {
           key: "delete",
@@ -2658,6 +2654,8 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
               } else if (it.type === "lesson") {
                 if (isLibraryLessonCopy(it)) {
                   pill = <StatusPill label={t("pills.library")} variant="gray" />;
+                } else if (isQuizLesson(it) && !quizSourceAllowsOpenSharing(it.quizSource)) {
+                  pill = <StatusPill label={safeMsg("pills.quizOpenBlocked", "Open sharing blocked")} variant="gray" />;
                 } else if (isReadingTestLesson(it)) {
                   pill = <StatusPill label={t("pills.readingTest")} variant="gray" />;
                 } else if (isListeningTestLesson(it) || isGrammarTestLesson(it)) {
@@ -2991,6 +2989,9 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
                     "Your name will be shown as author. Read through the content before publishing."
                   )}
                 </p>
+                {publishConfirm.quiz ? (
+                  <p className="mt-2 font-semibold">{safeMsg("publishConfirm.quizAudience", "Can others use this quiz without knowing the participants or having read the teaching material?")}</p>
+                ) : null}
               </div>
 
               <label className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-sm font-semibold leading-6 text-slate-800">

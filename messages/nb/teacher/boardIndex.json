@@ -334,6 +334,7 @@
       "reset": "Nullstill",
       "finish": "Avslutt",
       "participantCode": "Deltakerkode",
+      "liveSharingNotice": "Del koden eller vis QR-koden til dem som skal spille.",
       "goTo": "Gå til",
       "makingQr": "Lager QR...",
       "readyForLiveQuiz": "Klar til livequiz",

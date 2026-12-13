@@ -742,7 +742,7 @@ export default function QuizEditorPage() {
     setError(null);
     setMessage(null);
     try {
-      const canUseText = draft.sourceMode === "text" && draft.sourceText.trim().length >= 40;
+      const canUseText = (draft.sourceMode === "text" || draft.sourceMode === "lesson") && draft.sourceText.trim().length >= 40;
       const effectivePromptMode: CoverPromptMode = coverPromptMode === "fromText" && canUseText ? "fromText" : "custom";
       const prompt = draft.coverImagePrompt.trim() || labels.coverPrompt(draft.title);
       const res = await authedFetch("/api/images/generate", {
@@ -855,7 +855,7 @@ export default function QuizEditorPage() {
     return <main className="mx-auto w-full max-w-5xl px-4 py-8"><div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 font-bold text-rose-700">{error || labels.errors.notFound}</div></main>;
   }
 
-  const canUseTextAsImageInspiration = draft.sourceMode === "text" && draft.sourceText.trim().length >= 40;
+  const canUseTextAsImageInspiration = (draft.sourceMode === "text" || draft.sourceMode === "lesson") && draft.sourceText.trim().length >= 40;
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-8">
