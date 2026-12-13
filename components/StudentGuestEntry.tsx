@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 const actionClass = "inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-center text-sm font-semibold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700";
 
-export function StudentGuestEntry() {
+export function StudentGuestEntry({ hideHeading = false }: { hideHeading?: boolean }) {
   const locale = useLocale();
   const t = useTranslations("dashboard");
   const next = encodeURIComponent(`/${locale}/student`);
@@ -18,7 +18,7 @@ export function StudentGuestEntry() {
 
   return (
     <section aria-labelledby="student-entry-choices" className="mt-5">
-      <h2 id="student-entry-choices" className="mb-3 mt-0 text-xl font-semibold text-slate-950">{t("entry.choicesTitle")}</h2>
+      <h2 id="student-entry-choices" className={hideHeading ? "sr-only" : "mb-3 mt-0 text-xl font-semibold text-slate-950"}>{t("entry.choicesTitle")}</h2>
       <div className="grid gap-3 md:grid-cols-3">
         {choices.map(({ key, icon: Icon, href }) => (
           <div key={key} className="flex min-w-0 flex-col items-start rounded-2xl border border-solid border-slate-200 bg-white p-5">
@@ -38,10 +38,7 @@ export function StudentGuestEntry() {
           </div>
         ))}
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-5 gap-y-1 rounded-xl bg-slate-100 px-4 py-2">
-        <p className="m-0 text-sm leading-relaxed text-slate-600">{t("entry.exploreHelp")}</p>
-        <Link href={`/${locale}/321lessons`} className={`${actionClass} text-blue-800 underline underline-offset-4`}>{t("dashboardIntro.actions.openLibrary")}</Link>
-      </div>
+
     </section>
   );
 }

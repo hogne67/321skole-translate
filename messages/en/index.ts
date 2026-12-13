@@ -1,3 +1,4 @@
+import guestExperience from "./guestExperience.json";
 import publicPages from "./publicPages.json";
 import common from "./common.json";
 import nav from "./nav.json";
@@ -85,6 +86,7 @@ const messages = {
   ...parentsLanding,
   ...studentsLanding,
   ...modes,
+  ...guestExperience,
   ...actions,
   ...status,
   ...brandLogo,

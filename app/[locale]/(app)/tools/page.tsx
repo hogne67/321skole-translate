@@ -1,6 +1,11 @@
 // app/[locale]/(app)/tools/page.tsx
 "use client";
 
+import { useContext } from "react";
+import { SpacePupilContext } from "@/components/SpacePupilMenu";
+import { GuestStudentStart } from "@/components/guest/GuestExperience";
+import { readGuestRole } from "@/lib/guestRole";
+import { getGuestPresentationRole } from "@/lib/guestPresentation";
 import { PLANNER_PAUSED } from "@/lib/planner/availability";
 
 import ToolsLaunchpad, { type ToolEntry } from "@/components/tools/ToolsLaunchpad";
@@ -45,6 +50,8 @@ export default function ToolsPage() {
   const t = useTranslations("toolsIndex");
   const { user, profile, loading } = useUserProfile();
   const isGuestPreview = Boolean(user?.isAnonymous);
+  const pupil = useContext(SpacePupilContext);
+  const guestView = getGuestPresentationRole({ isAnonymous: isGuestPreview, uid: user?.uid ?? null, guestRole: readGuestRole(), pupil });
   const role = profile?.role === "student" || isGuestPreview ? "student" : profile?.role;
   const spaceOnlyStudent = role === "student" && isSpaceOnlyStudent(profile, {
     isAnonymous: isGuestPreview,
@@ -61,11 +68,12 @@ export default function ToolsPage() {
     return `/${locale}/login?next=${encodeURIComponent(localizedHref)}`;
   }
 
-  if (spaceOnlyStudent) {
+  if (loading) return null;
+  if (guestView === "student") return <GuestStudentStart />;
+
+  if (spaceOnlyStudent && !guestView) {
     return <StudentSelfStudyPrompt isAnonymous={isGuestPreview} nextHref={`/${locale}/tools`} />;
   }
-
-  if (loading) return null;
 
   const featuredIds = ["assignmentGenerator", "mathematics", "writingActivityGenerator", "quizGenerator", "podcastWorkshop"];
   const entry = (tool: Tool, premium: boolean): ToolEntry => ({

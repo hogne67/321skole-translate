@@ -36,6 +36,9 @@ function isAnonymousAllowedPath(pathname: string | null): boolean {
     pathname === "/nb/parent/spaces" ||
     pathname === "/en/parent/spaces" ||
     pathname === "/pt/parent/spaces" ||
+    pathname === "/nb/content" ||
+    pathname === "/en/content" ||
+    pathname === "/pt/content" ||
     pathname === "/nb/tools" ||
     pathname === "/en/tools" ||
     pathname === "/pt/tools" ||
