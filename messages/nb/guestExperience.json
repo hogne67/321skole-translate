@@ -19,7 +19,7 @@
     },
     "account": {
       "title": "Klar til å ta det i bruk?",
-      "body": "Logg inn eller opprett en konto for å lage og lagre egne opplegg. Du kommer tilbake hit etter innlogging.",
+      "body": "Logg inn eller opprett en konto for å lage og lagre egne opplegg.",
       "action": "Logg inn / opprett konto"
     },
     "teacher": {
