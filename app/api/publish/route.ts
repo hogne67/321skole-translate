@@ -1,3 +1,5 @@
+import { canPublishQuizToLibrary, isQuizContent } from "@/lib/quizPublishing";
+import { assertQuizOpenSource, publicQuizFields, publicQuizRatings, quizSourceCollection, verifiedQuizSource } from "@/lib/quizPublishing.server";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { assertPublishedBinding, PublicationAccessError } from "@/lib/security/publicationAccess.server";
 // app/api/publish/route.ts
@@ -221,15 +223,10 @@ export async function POST(req: Request) {
   }
 
   const effectiveOwnerId = ownerId || uid;
-  const draftLessonType = typeof draft.lessonType === "string" ? draft.lessonType.trim().toLowerCase() : "";
-  const draftTextType =
-    typeof draft.textType === "string"
-      ? draft.textType.trim().toLowerCase()
-      : typeof draft.texttype === "string"
-        ? draft.texttype.trim().toLowerCase()
-        : "";
-  const isQuizDraft = draftLessonType === "quiz" || draftTextType === "quiz";
+  const sourceSnap = visibility === "private" ? null : await db.collection(quizSourceCollection).doc(draftId).get();
+  const isQuizDraft = sourceSnap?.exists === true || isQuizContent(draft);
   const effectiveShowInLibrary = isQuizDraft ? false : showInLibrary;
+  let openQuizSource: "topic" | "paste" | null = null;
 
   if (importedFromQuizLibrary && visibility === "public") {
     await db.collection("auditEvents").add({
@@ -244,6 +241,20 @@ export async function POST(req: Request) {
       { error: "Quizzes imported from the library cannot be published back to the public library." },
       { status: 400 }
     );
+  }
+
+  if (isQuizDraft && visibility !== "private") {
+    try {
+      const source = verifiedQuizSource(sourceSnap?.data(), effectiveOwnerId);
+      assertQuizOpenSource(source, draft);
+      openQuizSource = source;
+      if (visibility === "public" && !canPublishQuizToLibrary(profile)) {
+        throw new PublicationAccessError("Bare godkjente lærere og aktive partnere kan publisere i 321Quiz-biblioteket.");
+      }
+    } catch (error) {
+      if (error instanceof PublicationAccessError) return NextResponse.json({ error: error.message }, { status: error.status });
+      throw error;
+    }
   }
 
   const factCheckRequirement = inferFactCheckRequired(draft);
@@ -311,8 +322,7 @@ export async function POST(req: Request) {
   };
 
   const publishedDoc = {
-    ...draft,
-    learningPosterAttachments: currentPosterAttachments(draft),
+    ...(openQuizSource ? publicQuizFields(draft, openQuizSource) : { ...draft, learningPosterAttachments: currentPosterAttachments(draft) }),
 
     // Correct linkage
     lessonId: draftId,
@@ -323,13 +333,13 @@ export async function POST(req: Request) {
     // Publish metadata
     visibility,
     publishVisibility: visibility,
-    publish: { ...(isRecord(draft.publish) ? draft.publish : {}), state: "published", visibility },
+    publish: { ...(!openQuizSource && isRecord(draft.publish) ? draft.publish : {}), state: "published", visibility },
     showInLibrary: effectiveShowInLibrary,
     status: "published",
     publishedAt: now,
     updatedAt: now,
 
-    signedBy,
+    signedBy: openQuizSource ? { nameSnapshot: signedBy.nameSnapshot } : signedBy,
 
     moderation: {
       status: "pending",
@@ -343,7 +353,11 @@ export async function POST(req: Request) {
       const [currentDraft, currentPublished] = await Promise.all([tx.get(draftSnap.ref), tx.get(publishedRef)]);
       if (!currentDraft.exists || !currentDraft.updateTime?.isEqual(draftSnap.updateTime!)) throw new PublicationAccessError("Draft changed; try again", 409);
       assertPublishedBinding(currentPublished.data(), effectiveOwnerId, draftId);
-      tx.set(publishedRef, publishedDoc, { merge: true });
+      if (openQuizSource && visibility === "public" && !canPublishQuizToLibrary((await tx.get(userRef)).data())) {
+        throw new PublicationAccessError("Bare godkjente lærere og aktive partnere kan publisere i 321Quiz-biblioteket.");
+      }
+      if (openQuizSource) tx.set(publishedRef, { ...publishedDoc, ...publicQuizRatings(currentPublished.data()) });
+      else tx.set(publishedRef, publishedDoc, { merge: true });
       tx.set(draftSnap.ref, {
         status: "published",
         activePublishedId: publishedId,

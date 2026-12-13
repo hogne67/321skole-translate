@@ -4,6 +4,8 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { getAdmin } from "@/lib/firebaseAdmin";
+import { quizSourceHint } from "@/lib/quizPublishing";
+import { quizSourceCollection, verifiedQuizSource } from "@/lib/quizPublishing.server";
 
 export const runtime = "nodejs";
 
@@ -20,6 +22,7 @@ type QuizQuestionInput = {
 
 type SaveQuizBody = {
   id?: unknown;
+  generationId?: unknown;
   requireCover?: unknown;
   title?: unknown;
   description?: unknown;
@@ -115,12 +118,16 @@ export async function POST(req: Request) {
 
     const body = (await req.json().catch(() => ({}))) as SaveQuizBody;
     const requestedId = safeString(body.id);
+    const generationId = safeString(body.generationId);
+    if (generationId && (!/^[a-zA-Z0-9]{20}$/.test(generationId) || (requestedId && requestedId !== generationId))) {
+      return json({ ok: false, error: "Ugyldig quizreferanse." }, 400);
+    }
     const requireCover = body.requireCover === true;
     const title = safeString(body.title);
     const description = safeString(body.description);
     const language = safeString(body.language) || "nb";
     const level = safeString(body.level) || "A2";
-    const sourceMode = safeString(body.sourceMode) || "topic";
+    const submittedSourceMode = safeString(body.sourceMode) || "topic";
     const topic = safeString(body.topic);
     const tags = safeStringArray(body.tags);
     const sourceText = safeString(body.sourceText);
@@ -139,109 +146,112 @@ export async function POST(req: Request) {
     if (requireCover && !coverImageUrl) return json({ ok: false, error: "Cover image is required before saving to My content." }, 400);
     if (questions.length < 1) return json({ ok: false, error: "At least one question is required." }, 400);
 
-    const sourceSummary = sourceMode === "text" ? sourceText : topic;
-    const sourceTextForLesson = [
-      description,
-      sourceSummary ? `Kilde: ${sourceSummary}` : "",
-      "",
-      ...questions.flatMap((q) => [
-        `${q.order}. ${q.question}`,
-        ...q.options.map((option, optionIndex) => `${String.fromCharCode(65 + optionIndex)}. ${option}`),
-        `Riktig svar: ${q.options[q.correctIndex] ?? ""}`,
-        q.explanation ? `Forklaring: ${q.explanation}` : "",
-        "",
-      ]),
-    ]
-      .filter(Boolean)
-      .join("\n");
-
-    const tasks = questions.map((q) => ({
-      id: q.id,
-      order: q.order,
-      type: "quiz",
-      questionType: q.type,
-      prompt: q.question,
-      question: q.question,
-      options: q.options,
-      correctIndex: q.correctIndex,
-      explanation: q.explanation,
-      seconds: q.seconds,
-    }));
-
-    const lessonRef = requestedId ? db.collection("lessons").doc(requestedId) : db.collection("lessons").doc();
-    if (requestedId) {
-      const existingSnap = await lessonRef.get();
-      const existing = existingSnap.exists ? existingSnap.data() : null;
+    const draftId = requestedId || generationId;
+    const lessons = db.collection("lessons");
+    const lessonRef = draftId ? lessons.doc(draftId) : lessons.doc();
+    const originRef = db.collection(quizSourceCollection).doc(lessonRef.id);
+    return await db.runTransaction(async tx => {
+      const [existingSnap, originSnap] = await Promise.all([tx.get(lessonRef), tx.get(originRef)]);
+      const existing = existingSnap.data();
       if (existing && existing.ownerId !== uid && existing.uid !== uid) {
         return json({ ok: false, error: "Forbidden" }, 403);
       }
-    }
+      const origin = verifiedQuizSource(originSnap.data(), uid);
+      if ((generationId || originSnap.exists) && !origin) {
+        return json({ ok: false, error: "Ugyldig quizreferanse." }, 403);
+      }
+      const sourceHint = quizSourceHint(existing);
+      const storedMode = sourceHint === "lesson" || sourceHint === "pdf" ? sourceHint : safeString(existing?.sourceMode);
+      const sourceMode = origin === "paste" ? "text" : origin ?? (storedMode || submittedSourceMode);
 
-    const payload = {
-      ownerId: uid,
-      uid,
-      status: "draft",
-      title,
-      description,
-      producerName,
-      language,
-      level,
-      lessonType: "quiz",
-      textType: "quiz",
-      texttype: "Quiz",
-      category: focus,
-      quizCategory: focus,
-      contentType: "quiz",
-      source: "tools-quiz-generator",
-      sourceMode,
-      topic,
-      tags,
-      focus,
-      difficulty,
-      questionMode,
-      sourceText: sourceTextForLesson,
-      text: sourceTextForLesson,
-      coverImageUrl,
-      imageUrl: coverImageUrl,
-      coverImagePrompt,
-      quiz: {
+      const sourceSummary = sourceMode === "text" || sourceMode === "lesson" ? sourceText : topic;
+      const sourceTextForLesson = [
+        description,
+        sourceSummary ? `Kilde: ${sourceSummary}` : "",
+        "",
+        ...questions.flatMap((q) => [
+          `${q.order}. ${q.question}`,
+          ...q.options.map((option, optionIndex) => `${String.fromCharCode(65 + optionIndex)}. ${option}`),
+          `Riktig svar: ${q.options[q.correctIndex] ?? ""}`,
+          q.explanation ? `Forklaring: ${q.explanation}` : "",
+          "",
+        ]),
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const tasks = questions.map((q) => ({
+        id: q.id,
+        order: q.order,
+        type: "quiz",
+        questionType: q.type,
+        prompt: q.question,
+        question: q.question,
+        options: q.options,
+        correctIndex: q.correctIndex,
+        explanation: q.explanation,
+        seconds: q.seconds,
+      }));
+
+      const payload = {
+        ownerId: uid,
+        uid,
+        status: "draft",
         title,
         description,
+        producerName,
         language,
         level,
+        lessonType: "quiz",
+        textType: "quiz",
+        texttype: "Quiz",
+        category: focus,
+        quizCategory: focus,
+        contentType: "quiz",
+        source: "tools-quiz-generator",
+        quizSource: origin ?? (sourceMode === "lesson" || sourceMode === "pdf" ? sourceMode : null),
         sourceMode,
         topic,
         tags,
-        sourceText,
         focus,
-        category: focus,
         difficulty,
         questionMode,
-        questions,
-      },
-      tasks,
-      estimatedMinutes: Math.max(5, Math.ceil(questions.reduce((sum, q) => sum + q.seconds, 0) / 60) + 5),
-      releaseMode: "ALL_AT_ONCE",
-      isActive: true,
-      publishVisibility: "private",
-      showInLibrary: false,
-      meta: ["quiz", "board", "live_quiz"],
-      deletedAt: null,
-      activePublishedId: null,
-      updatedAt: FieldValue.serverTimestamp(),
-    };
+        sourceText: sourceTextForLesson,
+        text: sourceTextForLesson,
+        coverImageUrl,
+        imageUrl: coverImageUrl,
+        coverImagePrompt,
+        quiz: {
+          title,
+          description,
+          language,
+          level,
+          sourceMode,
+          topic,
+          tags,
+          sourceText,
+          focus,
+          category: focus,
+          difficulty,
+          questionMode,
+          questions,
+        },
+        tasks,
+        estimatedMinutes: Math.max(5, Math.ceil(questions.reduce((sum, q) => sum + q.seconds, 0) / 60) + 5),
+        releaseMode: "ALL_AT_ONCE",
+        isActive: true,
+        publishVisibility: "private",
+        showInLibrary: false,
+        meta: ["quiz", "board", "live_quiz"],
+        deletedAt: null,
+        activePublishedId: null,
+        updatedAt: FieldValue.serverTimestamp(),
+      };
 
-    await lessonRef.set(
-      requestedId
-        ? payload
-        : {
-            ...payload,
-            createdAt: FieldValue.serverTimestamp(),
-          },
-      { merge: true }
-    );
+      tx.set(lessonRef, existing ? payload : { ...payload, createdAt: FieldValue.serverTimestamp() }, { merge: true });
 
-    return json({ ok: true, id: lessonRef.id }, 200);
+      return json({ ok: true, id: lessonRef.id }, 200);
+    });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Failed to save quiz.";
     return json({ ok: false, error: message }, (accountErrorStatus(error) ?? 500));

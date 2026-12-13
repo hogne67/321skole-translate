@@ -26,6 +26,7 @@
       }
     },
     "source": {
+      "liveSharingHint": "Quizzes from a lesson or PDF can be played Live with a code or QR.",
       "title": "Choose source",
       "text": "Create a new quiz from a topic, paste text, or use text from a lesson you already made.",
       "pickContent": "Choose lesson",

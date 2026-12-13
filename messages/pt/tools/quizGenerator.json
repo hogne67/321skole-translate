@@ -26,6 +26,7 @@
       }
     },
     "source": {
+      "liveSharingHint": "Quizzes de uma lição ou PDF podem ser usados ao vivo com código ou QR.",
       "title": "Escolha a fonte",
       "text": "Crie um novo quiz a partir de um tema, cole texto ou use texto de uma lição já criada.",
       "pickContent": "Escolher lição",

@@ -79,7 +79,21 @@ export default function QuizScreen(props: Props) {
 
 function QuizJoin({ qrUrl, code, liveUrl }: { qrUrl: string; code: string; liveUrl: string }) {
   const t = useTranslations("teacherBoardIndex.quizScreen");
-  return <div className="quiz-join-panel"><div className="quiz-join-code"><span>{t("participantCode")}</span><strong>{code}</strong><p>{t("goTo")} <b>{liveUrl}</b></p></div><div className="quiz-join-qr">{qrUrl ? <Image src={qrUrl} alt={t("qrAlt")} width={240} height={240} unoptimized /> : <QrCode size={100} aria-label={t("makingQr")} />}</div></div>;
+  return (
+    <div className="quiz-join-panel">
+      <div className="quiz-join-code">
+        <span>{t("participantCode")}</span>
+        <strong>{code}</strong>
+        <p>{t("goTo")} <b>{liveUrl}</b></p>
+        <p>{t("liveSharingNotice")}</p>
+      </div>
+      <div className="quiz-join-qr">
+        {qrUrl
+          ? <Image src={qrUrl} alt={t("qrAlt")} width={240} height={240} unoptimized />
+          : <QrCode size={100} aria-label={t("makingQr")} />}
+      </div>
+    </div>
+  );
 }
 
 function QuizLobby(props: Props) {

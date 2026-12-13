@@ -1,3 +1,4 @@
+import { canReadOpenQuiz } from "@/lib/quizPublishing";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { getAdmin } from "@/lib/firebaseAdmin";
@@ -273,14 +274,8 @@ function categoryFrom(data: Record<string, unknown>, quiz: Record<string, unknow
 
 function coerceQuiz(id: string, raw: unknown, locale: string): QuizCard | null {
   const data = isRecord(raw) ? raw : {};
-  const visibility = asString(data.visibility, "").toLowerCase();
-  const lessonType = asString(data.lessonType || data.contentType || data.textType || data.texttype).toLowerCase();
+  if (data.visibility !== "public" || !canReadOpenQuiz(data)) return null;
   const quiz = isRecord(data.quiz) ? data.quiz : {};
-  const isQuiz = lessonType === "quiz" || Array.isArray(quiz.questions);
-
-  if (!isQuiz) return null;
-  if (data.isActive === false) return null;
-  if (visibility !== "public") return null;
 
   const signedBy = isRecord(data.signedBy) ? data.signedBy : {};
 

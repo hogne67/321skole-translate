@@ -13,10 +13,11 @@ let env: RulesTestEnvironment;
 let publish: typeof import("../../app/api/publish/route").POST;
 
 before(async () => {
-  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, "127.0.0.1:8080");
+  const listener = process.env.FIRESTORE_EMULATOR_HOST?.match(/^127\.0\.0\.1:(\d+)$/);
+  assert.ok(listener, "The publication test requires a local emulator.");
   env = await initializeTestEnvironment({
     projectId,
-    firestore: { host: "127.0.0.1", port: 8080, rules: await readFile("firestore.rules", "utf8") },
+    firestore: { host: "127.0.0.1", port: Number(listener[1]), rules: await readFile("firestore.rules", "utf8") },
   });
   await env.clearFirestore();
   await db.doc("users/teacher").set({ role: "teacher", plan: "plus" });
@@ -63,6 +64,7 @@ test("explicit private, unlisted and public choices retain their intended visibi
 });
 
 test("new quiz share does not inherit private visibility from its draft", async () => {
+  await db.doc("quizSources/synthetic-quiz").set({ ownerId: "teacher", source: "topic" });
   await db.doc("lessons/synthetic-quiz").set({ ownerId: "teacher", lessonType: "quiz", visibility: "private", publishVisibility: "private", publish: { visibility: "private" } });
   const { POST: shareQuiz } = await import("../../app/api/quiz/share/route");
   const response = await shareQuiz(request({ lessonId: "synthetic-quiz" }));

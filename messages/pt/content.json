@@ -94,6 +94,7 @@
       "loadingContent": "Carregando conteúdo…"
     },
     "pills": {
+      "quizOpenBlocked": "Compartilhamento aberto bloqueado",
       "published": "publicado",
       "unpublished": "não publicado",
       "library": "Biblioteca",
@@ -164,10 +165,10 @@
       "shareTitle": "Compartilhar (link + QR)",
       "shareToSpace": "Compartilhar com Spaces",
       "newWritingActivity": "Nova atividade de escrita",
-      "startQuiz": "Iniciar quiz ao vivo",
+      "startQuiz": "Iniciar ao vivo com código",
       "startImageLive": "Iniciar ao vivo",
       "shareToBoard": "Compartilhar com Live",
-      "shareQuizPublic": "Compartilhar link/QR",
+      "shareQuizPublic": "Compartilhar link aberto",
       "pdf": "PDF",
       "delete": "Excluir",
       "restore": "Restaurar",
@@ -265,6 +266,7 @@
       "text": "Estou compartilhando um quiz do 321quiz."
     },
     "publishConfirm": {
+      "quizAudience": "Outras pessoas conseguem usar este quiz sem conhecer os participantes ou ter lido o material didático?",
       "title": "Publicar na biblioteca",
       "noticeTitle": "Você está publicando isto publicamente",
       "noticeBody": "Seu nome será mostrado como autor. Revise o conteúdo antes de publicar.",

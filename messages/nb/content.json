@@ -94,6 +94,7 @@
       "loadingContent": "Laster innhold…"
     },
     "pills": {
+      "quizOpenBlocked": "Åpen deling sperret",
       "published": "publisert",
       "unpublished": "ikke publisert",
       "library": "Bibliotek",
@@ -164,10 +165,10 @@
       "shareTitle": "Del (lenke + QR)",
       "shareToSpace": "Del til Spaces",
       "newWritingActivity": "Ny skriveaktivitet",
-      "startQuiz": "Start livequiz",
+      "startQuiz": "Start Live med kode",
       "startImageLive": "Start live",
       "shareToBoard": "Del til live",
-      "shareQuizPublic": "Del lenke/QR",
+      "shareQuizPublic": "Del åpen lenke",
       "pdf": "PDF",
       "delete": "Slett",
       "restore": "Gjenopprett",
@@ -265,6 +266,7 @@
       "text": "Jeg deler en quiz fra 321quiz."
     },
     "publishConfirm": {
+      "quizAudience": "Kan andre bruke quizen uten å kjenne deltakerne eller ha lest undervisningsmaterialet?",
       "title": "Publiser i biblioteket",
       "noticeTitle": "Du publiserer dette offentlig",
       "noticeBody": "Navnet ditt vises som forfatter. Les gjennom innholdet før du publiserer.",

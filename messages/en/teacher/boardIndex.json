@@ -334,6 +334,7 @@
       "reset": "Reset",
       "finish": "Finish",
       "participantCode": "Participant code",
+      "liveSharingNotice": "Share the code or show the QR code to players.",
       "goTo": "Go to",
       "makingQr": "Making QR...",
       "readyForLiveQuiz": "Ready for live quiz",

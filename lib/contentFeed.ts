@@ -20,6 +20,7 @@ import { getOwnSubmissions } from "@/lib/security/ownSubmissions.client";
 import { isActiveSpaceMember } from "@/lib/security/spaceAccess";
 import { canShareContentToParentSpace, canShareContentToSpace, isParentSpaceKind } from "@/lib/spaceSharing";
 import { isSpaceRoomArchived } from "@/lib/spaceRoomClosure";
+import { quizSourceHint, type QuizSource } from "@/lib/quizPublishing";
 
 const MY_CONTENT_QUERY_LIMIT = 250;
 const MY_SPACE_QUERY_LIMIT = 250;
@@ -63,6 +64,7 @@ export type ContentItem =
     authorName?: string;
     source?: string;
     sourcePublishedQuizId?: string;
+    quizSource?: QuizSource;
     deletedAt?: Date | null;
   }
   | {
@@ -451,6 +453,7 @@ async function fetchMyLessons(db: Firestore, uid: string, mode: AppMode, locale:
         authorName: pickAuthorName(d),
         source: typeof d.source === "string" ? d.source : undefined,
         sourcePublishedQuizId: typeof d.sourcePublishedQuizId === "string" ? d.sourcePublishedQuizId : undefined,
+        quizSource: quizSourceHint(d) ?? undefined,
         deletedAt: toDateSafe(d.deletedAt),
       });
     });

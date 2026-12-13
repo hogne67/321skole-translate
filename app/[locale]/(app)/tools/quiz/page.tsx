@@ -37,6 +37,7 @@ type QualityCheck = {
 };
 
 type QuizResult = {
+  generationId: string;
   title: string;
   description: string;
   level: string;
@@ -149,6 +150,7 @@ function normalizeQuiz(data: unknown): QuizResult {
     description: typeof data.description === "string" ? data.description : "",
     level: typeof data.level === "string" ? data.level : "",
     language: typeof data.language === "string" ? data.language : "",
+    generationId: typeof data.generationId === "string" ? data.generationId : "",
     sourceMode: typeof data.sourceMode === "string" ? data.sourceMode : "topic",
     topic: typeof data.topic === "string" ? data.topic : "",
     sourceText: typeof data.sourceText === "string" ? data.sourceText : "",
@@ -397,7 +399,6 @@ export default function QuizGeneratorPage() {
     return languageOptions.find((item) => item.code === locale)?.code || (locale === "no" ? "nb" : languageOptions[0]?.code || "nb");
   }, [languageOptions, locale]);
 
-  const [sourceMode, setSourceMode] = useState<"topic" | "text">("topic");
   const [sourceChoice, setSourceChoice] = useState<SourceChoice>("new");
   const [topic, setTopic] = useState("");
   const [sourceText, setSourceText] = useState("");
@@ -462,7 +463,6 @@ export default function QuizGeneratorPage() {
 
   function selectSourceChoice(next: SourceChoice) {
     setSourceChoice(next);
-    setSourceMode(next === "new" ? "topic" : "text");
     if (next !== "pdf") setPdfFile(null);
     if (next === "content" && !selectedContentId) {
       setTopic("");
@@ -483,7 +483,8 @@ export default function QuizGeneratorPage() {
     setErr(null);
     setCopied(false);
     try {
-      const next = await generateQuiz({ sourceMode: sourceChoice === "pdf" ? "pdf" : sourceMode, topic, sourceText, pdfFile, language, level, difficulty, focus, questionMode, count, seconds });
+      const generationModes = { new: "topic", paste: "text", content: "lesson", pdf: "pdf" } as const;
+      const next = await generateQuiz({ sourceMode: generationModes[sourceChoice], topic, sourceText, pdfFile, language, level, difficulty, focus, questionMode, count, seconds });
       setQuiz(next.quiz);
       setQualityChecks({});
       if (next.quota) setGenerationQuota(next.quota);
@@ -547,7 +548,6 @@ export default function QuizGeneratorPage() {
     if (!id) {
       setTopic("");
       setSourceText("");
-      setSourceMode("text");
       setSourceChoice("content");
       return;
     }
@@ -555,7 +555,6 @@ export default function QuizGeneratorPage() {
     if (!item) return;
     setTopic(item.title);
     setSourceText(item.text);
-    setSourceMode("text");
     setSourceChoice("content");
   }
 
@@ -759,6 +758,10 @@ export default function QuizGeneratorPage() {
             </button>
           ))}
         </div>
+
+        {sourceChoice === "content" || sourceChoice === "pdf" ? (
+          <p className="mt-3 text-sm text-slate-700" role="status">{t("source.liveSharingHint")}</p>
+        ) : null}
 
         <div className="mt-4 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:mt-5 sm:gap-4 sm:p-4 md:grid-cols-3">
           <label className="block">

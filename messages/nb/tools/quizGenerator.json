@@ -26,6 +26,7 @@
       }
     },
     "source": {
+      "liveSharingHint": "Quizer fra leksjon eller PDF kan brukes med Live-kode og QR.",
       "title": "Velg grunnlag",
       "text": "Lag en ny quiz fra et tema, lim inn tekst, eller hent tekst fra en leksjon du allerede har laget.",
       "pickContent": "Velg leksjon",
