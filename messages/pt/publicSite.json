@@ -21,6 +21,26 @@
     "myPage": "Minha área",
     "openMenu": "Abrir menu",
     "closeMenu": "Fechar menu",
-    "skipToContent": "Pular para o conteúdo"
+    "skipToContent": "Pular para o conteúdo",
+    "openPlatformShort": "Abrir",
+    "entry": {
+      "title": "O que você quer explorar?",
+      "body": "Escolha uma entrada e conheça a plataforma. Entre na sua conta quando quiser começar a usar.",
+      "close": "Fechar",
+      "teacher": {
+        "title": "Professor",
+        "body": "Ferramentas, ensino e salas de aula."
+      },
+      "parent": {
+        "title": "Responsável",
+        "body": "Atividades próprias e aprendizagem em casa."
+      },
+      "student": {
+        "title": "Aluno e estudante",
+        "body": "Atividades escolares e autoestudo."
+      },
+      "code": "Tenho um código de aluno",
+      "account": "Já tem uma conta?"
+    }
   }
 }

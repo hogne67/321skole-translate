@@ -81,10 +81,8 @@ export function HomePresentation() { const t = useTranslations("publicPages.home
 </h1>
 <p className="lead">{t("heroBody")}</p>
 <p className="hero-tagline">{t("heroTagline")}</p>
-<div className="actions">
-<a className="button primary" href={"#entry"}>{t("entryAction")}</a>
-<a className="button secondary" href={"#modules"}>{t("explore")}</a>
-</div>
+
+
 </div>
 <div className="hero-universe">
 <span className="orbit orbit-one" aria-hidden="true">
@@ -419,10 +417,7 @@ export function HomePresentation() { const t = useTranslations("publicPages.home
 <h2 id="closing-title">{t("closingTitle")}</h2>
 <p>{t("closingBody")}</p>
 </div>
-<div className="actions">
-<a className="button primary" href={"#entry"}>{t("entryAction")}</a>
-<a className="button secondary" href={`/${locale}/pricing`}>{t("closingAction")}</a>
-</div>
+<a className="button primary" href={`/${locale}/pricing`}>{t("closingAction")}</a>
 </section>
 </main>
 <MarketingDialog open={open} onClose={() => setOpen(false)} openerRef={openerRef} title={t("dialogTitle")} closeLabel={t("close")}> <div className="dialog-body">

@@ -21,6 +21,26 @@
     "myPage": "Min side",
     "openMenu": "Åpne meny",
     "closeMenu": "Lukk meny",
-    "skipToContent": "Hopp til innhold"
+    "skipToContent": "Hopp til innhold",
+    "openPlatformShort": "Åpne",
+    "entry": {
+      "title": "Hva vil du utforske?",
+      "body": "Velg en inngang og se deg rundt. Du kan logge inn når du vil ta det i bruk.",
+      "close": "Lukk",
+      "teacher": {
+        "title": "Lærer",
+        "body": "Verktøy, undervisning og klasserom."
+      },
+      "parent": {
+        "title": "Forelder",
+        "body": "Egne opplegg og læring hjemme."
+      },
+      "student": {
+        "title": "Elev og student",
+        "body": "Elevoppgaver og selvstudium."
+      },
+      "code": "Jeg har elevkode",
+      "account": "Har du allerede en konto?"
+    }
   }
 }

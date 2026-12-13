@@ -31,3 +31,5 @@
 
 
 .marketing-home{font-family:Arial,Helvetica,sans-serif;color:#172639;background:#fbfcfe;line-height:1.65;--ink:#172639;--muted:#52677c;--navy:#17263c;--yellow:#ffdb6b;--lilac:#bca8fa;overflow-x:clip}.marketing-home h1,.marketing-home h2,.marketing-home h3{font-family:Arial,Helvetica,sans-serif}.marketing-home [id]{scroll-margin-top:105px}.marketing-home main{padding-top:28px}.marketing-home .dialog-title{white-space:pre-line}.marketing-home dialog{position:fixed;margin:auto}.marketing-home .country-note[hidden]{display:none}
+
+.marketing-home .role-section>.text-link{float:right;margin:0 0 16px 20px}.marketing-home .role-section .entry-grid{clear:both}@media(max-width:760px){.marketing-home .role-section>.text-link{float:none;display:inline-flex;align-items:center;margin:0 0 20px}}
