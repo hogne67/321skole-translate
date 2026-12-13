@@ -62,6 +62,125 @@
       "contact": "Contato"
     },
     "perMonth": "/ mês",
-    "priceUnavailable": "Veja o preço no checkout"
+    "priceUnavailable": "Veja o preço no checkout",
+    "design": {
+      "hero": {
+        "eyebrow": "Aprender na escola, em casa e no seu ritmo",
+        "body": "Comece grátis. Escolha mais capacidade quando precisar, com um plano para o seu jeito de usar a 321school.",
+        "action": "Encontre seu plano"
+      },
+      "freeNote": {
+        "title": "Espaço para explorar.",
+        "body": "Comece com o Free. Conheça as possibilidades no seu ritmo."
+      },
+      "chooseRole": "Para quem você quer ver os planos?",
+      "roles": {
+        "teacher": "Professor",
+        "student": "Autoestudo",
+        "parent": "Responsável"
+      },
+      "freePeriod": "grátis",
+      "included": "Incluído",
+      "startFree": "Começar grátis",
+      "planIntro": {
+        "teacher": {
+          "free": "Conheça",
+          "basic": "Comece bem",
+          "plus": "Espaço para mais",
+          "pro": "Para uso intenso"
+        },
+        "student": {
+          "free": "Comece aqui",
+          "pro": "Mais espaço para praticar"
+        },
+        "parent": {
+          "free": "Experimentem juntos",
+          "pro": "Mais momentos de aprendizagem"
+        }
+      },
+      "planBody": {
+        "teacher": {
+          "free": "Explore as ferramentas e experimente com um pequeno grupo.",
+          "basic": "Mais capacidade para suas atividades e o trabalho com a turma.",
+          "plus": "Espaço para criar, compartilhar e acompanhar mais alunos.",
+          "pro": "Maior capacidade para quem cria e usa bastante conteúdo."
+        },
+        "student": {
+          "free": "Conheça o conteúdo e encontre seu jeito de praticar.",
+          "pro": "Crie mais atividades e tenha mais capacidade para praticar e receber orientações."
+        },
+        "parent": {
+          "free": "Experimentem uma atividade sobre algo que desperta a curiosidade da criança.",
+          "pro": "Mais capacidade para atividades próprias, os interesses da criança e o apoio durante a aprendizagem."
+        }
+      },
+      "roleIntro": {
+        "teacher": {
+          "eyebrow": "Para quem ensina",
+          "title": "Mais espaço para suas ideias.",
+          "body": "Encontre, crie e adapte atividades. Use no papel ou compartilhe com a turma digitalmente.",
+          "one": "Adapte idioma, nível e tema",
+          "two": "Reúna e compartilhe atividades no Spaces",
+          "three": "Acompanhe respostas e dê orientações"
+        },
+        "student": {
+          "eyebrow": "Para aprender por conta própria",
+          "title": "Sua curiosidade. Seu ritmo.",
+          "body": "Pratique o que quer entender melhor e crie atividades no seu nível.",
+          "one": "Idiomas, leitura e matemática",
+          "two": "Atividades próprias e orientações",
+          "three": "Áudio e tradução nas lições"
+        },
+        "parent": {
+          "eyebrow": "Para aprender em casa",
+          "title": "Comece pelos interesses da criança.",
+          "body": "Crie pequenas atividades no nível da criança. Aprendam juntos e acompanhem o trabalho no espaço da família.",
+          "one": "Adapte atividades à criança",
+          "two": "Reúna conteúdo no espaço da família",
+          "three": "Ofereça apoio e incentivo"
+        }
+      },
+      "compare": {
+        "eyebrow": "Quer ver os detalhes?",
+        "title": "Compare todos os recursos e limites",
+        "body": "Abra a visão geral e encontre as diferenças que importam para você.",
+        "caption": "Comparação dos planos para {role}"
+      },
+      "school": {
+        "eyebrow": "Licença escolar",
+        "title": "A escola tem a licença. Os alunos estão incluídos.",
+        "body": "Os alunos não precisam de uma assinatura paga própria para as atividades escolares cobertas pela licença da escola.",
+        "expand": "Como funciona para o aluno",
+        "expanded": "Use o código de aluno ou a conta fornecida pela escola. O acesso e os recursos seguem o acordo da escola. O estudo independente fora das atividades escolares tem planos próprios em Autoestudo.",
+        "code": "Tenho um código de aluno",
+        "action": "Ver licença escolar",
+        "short": "Sua escola tem licença? Você não precisa de um plano pago próprio para as atividades escolares que ela cobre.",
+        "shortAction": "Sobre a licença escolar"
+      },
+      "support": {
+        "eyebrow": "Mais caminhos para entender",
+        "title": "Leia. Ouça. Tente de novo.",
+        "body": "Aprender também é contar com apoio durante o caminho.",
+        "expand": "Veja as possibilidades",
+        "expanded": "Nas lições, textos, atividades e orientações podem ser ouvidos e traduzidos. Veja os recursos e limites de cada plano na comparação."
+      },
+      "faq": {
+        "eyebrow": "Bom saber",
+        "title": "Algumas respostas rápidas.",
+        "free": {
+          "question": "Posso começar grátis?",
+          "answer": "Sim. O Free é um plano gratuito com seus próprios limites de uso. Você pode conhecer a plataforma antes de decidir se precisa de mais capacidade."
+        },
+        "role": {
+          "question": "Qual perfil devo escolher?",
+          "answer": "Veja os planos de professor se você ensina, de autoestudo se quer praticar por conta própria e de responsável para aprender em casa. Os planos atendem a diferentes formas de usar a plataforma."
+        },
+        "payment": {
+          "question": "Onde escolho uma assinatura?",
+          "answer": "Entre ou crie uma conta e abra Sua assinatura. Lá você verá os planos disponíveis para sua conta. O preço atual aparece antes de confirmar o pagamento."
+        }
+      },
+      "terms": "Termos e contato"
+    }
   }
 }

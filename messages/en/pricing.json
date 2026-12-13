@@ -62,6 +62,125 @@
       "contact": "Contact"
     },
     "perMonth": "/ month",
-    "priceUnavailable": "See price at checkout"
+    "priceUnavailable": "See price at checkout",
+    "design": {
+      "hero": {
+        "eyebrow": "Learning for school, home and you",
+        "body": "Start for free. Choose more capacity when you need it, with a plan that fits how you use 321school.",
+        "action": "Find your plan"
+      },
+      "freeNote": {
+        "title": "Room to explore.",
+        "body": "Start with Free. Get to know the possibilities at your own pace."
+      },
+      "chooseRole": "Who would you like to see plans for?",
+      "roles": {
+        "teacher": "Teacher",
+        "student": "Self-study",
+        "parent": "Parent"
+      },
+      "freePeriod": "free",
+      "included": "Included",
+      "startFree": "Get started for free",
+      "planIntro": {
+        "teacher": {
+          "free": "Explore",
+          "basic": "Get going",
+          "plus": "Room for more",
+          "pro": "For extensive use"
+        },
+        "student": {
+          "free": "Start here",
+          "pro": "More room to practise"
+        },
+        "parent": {
+          "free": "Try it together",
+          "pro": "More learning together"
+        }
+      },
+      "planBody": {
+        "teacher": {
+          "free": "Explore the tools and try them with a small group.",
+          "basic": "More capacity for your own activities and work with your class.",
+          "plus": "Room to create, share and follow up with more learners.",
+          "pro": "Greater capacity when you create and use a lot of content."
+        },
+        "student": {
+          "free": "Explore the content and find your own way to practise.",
+          "pro": "Create more activities and get more capacity for practice and feedback."
+        },
+        "parent": {
+          "free": "Try a learning activity around something your child is curious about.",
+          "pro": "More capacity for your own activities, your child’s interests and support along the way."
+        }
+      },
+      "roleIntro": {
+        "teacher": {
+          "eyebrow": "For your teaching",
+          "title": "More room for your ideas.",
+          "body": "Find, create and adapt activities. Use them on paper or share digitally with your class.",
+          "one": "Adapt language, level and topic",
+          "two": "Collect and share activities in Spaces",
+          "three": "Follow answers and give feedback"
+        },
+        "student": {
+          "eyebrow": "For independent learning",
+          "title": "Your curiosity. Your pace.",
+          "body": "Practise what you want to understand better and create activities at your level.",
+          "one": "Language, reading and mathematics",
+          "two": "Your own activities and feedback",
+          "three": "Audio and translation in lessons"
+        },
+        "parent": {
+          "eyebrow": "For learning at home",
+          "title": "Start with your child’s interests.",
+          "body": "Create small activities at your child’s level. Learn together and follow the work in your family space.",
+          "one": "Adapt activities to your child",
+          "two": "Collect content in a family space",
+          "three": "Offer support and encouragement"
+        }
+      },
+      "compare": {
+        "eyebrow": "Want a closer look?",
+        "title": "Compare all features and limits",
+        "body": "Open the overview and find the differences that matter to you.",
+        "caption": "Plan comparison for {role}"
+      },
+      "school": {
+        "eyebrow": "School licence",
+        "title": "The school has the licence. Learners are included.",
+        "body": "Learners do not need their own paid subscription for schoolwork covered by their school’s licence.",
+        "expand": "How it works for learners",
+        "expanded": "Use the pupil code or school account provided by your school. Access and features follow the school’s agreement. Independent study outside schoolwork has its own plans under Self-study.",
+        "code": "I have a pupil code",
+        "action": "See school licensing",
+        "short": "Does your school have a licence? You do not need your own paid plan for schoolwork that it covers.",
+        "shortAction": "About school licensing"
+      },
+      "support": {
+        "eyebrow": "More ways to understand",
+        "title": "Read. Listen. Try again.",
+        "body": "Learning also means having support along the way.",
+        "expand": "See the possibilities",
+        "expanded": "In lessons, text, tasks and feedback can be played aloud and translated. See the comparison for each plan’s features and limits."
+      },
+      "faq": {
+        "eyebrow": "Good to know",
+        "title": "A few quick answers.",
+        "free": {
+          "question": "Can I start for free?",
+          "answer": "Yes. Free is a free plan with its own usage limits. You can explore the platform before deciding whether you need more capacity."
+        },
+        "role": {
+          "question": "Which role should I choose?",
+          "answer": "Explore teacher plans if you teach, self-study if you want to practise independently, and parent plans for learning at home. The plans cover different ways of using the platform."
+        },
+        "payment": {
+          "question": "Where do I choose a subscription?",
+          "answer": "Sign in or create an account and open Your subscription. You will see the plans available for your account. The current price is shown before you confirm payment."
+        }
+      },
+      "terms": "Terms and contact"
+    }
   }
 }

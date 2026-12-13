@@ -38,22 +38,22 @@
       "library": "Bibliotek",
       "generators": "Generatorer",
       "translateText": "Oversett tekst og oppgaver",
-      "translateTaskText": "Oversett feedback",
+      "translateTaskText": "Oversett tilbakemelding",
       "taskAudio": "Lytt til tekst og oppgaver",
-      "feedbackAudio": "Lytt til feedback",
+      "feedbackAudio": "Lytt til tilbakemelding",
       "createSpaces": "Antall Spaces (klasserom)",
       "digitalBoard": "Digital tavle",
       "studentCount": "Antall studenter",
       "pdfPrints": "PDF-utskrifter",
-      "aiTaskFeedback": "AI feedback oppgave",
-      "aiHelpSubmissions": "AI-hjelp for innleveringer",
-      "premiumGenerator": "Premium generatorer",
-      "aiImageGenerator": "AI bildegenerator",
+      "aiTaskFeedback": "KI-tilbakemeldinger på oppgaver",
+      "aiHelpSubmissions": "KI-støtte for innleveringer",
+      "premiumGenerator": "Premium-generatorer",
+      "aiImageGenerator": "KI-genererte bilder",
       "joinSpaces": "Delta i Spaces",
-      "translateTeacherFeedback": "Oversette feedback fra lærer",
+      "translateTeacherFeedback": "Oversett lærerens tilbakemelding",
       "createChildSpaces": "Lage Spaces til barn",
-      "aiChildFeedbackSupport": "AI-støtte feedback barn",
-      "starFeedback": "Feedback med stjerner"
+      "aiChildFeedbackSupport": "KI-støtte til tilbakemelding",
+      "starFeedback": "Tilbakemelding med stjerner"
     },
     "footer": {
       "note": "Gjeldende pris vises før du bekrefter betalingen.",
@@ -62,6 +62,125 @@
       "contact": "Kontakt"
     },
     "perMonth": "/ mnd",
-    "priceUnavailable": "Se pris ved bestilling"
+    "priceUnavailable": "Se pris ved bestilling",
+    "design": {
+      "hero": {
+        "eyebrow": "Læring for skolen, hjemmet og deg",
+        "body": "Begynn gratis. Velg mer kapasitet når du trenger det, med en plan som passer måten du bruker 321skole på.",
+        "action": "Finn planen din"
+      },
+      "freeNote": {
+        "title": "Plass til å prøve.",
+        "body": "Start med Free. Bli kjent med mulighetene, i ditt eget tempo."
+      },
+      "chooseRole": "Hvem vil du se planer for?",
+      "roles": {
+        "teacher": "Lærer",
+        "student": "Selvstudium",
+        "parent": "Forelder"
+      },
+      "freePeriod": "gratis",
+      "included": "Inkludert",
+      "startFree": "Kom i gang gratis",
+      "planIntro": {
+        "teacher": {
+          "free": "Bli kjent",
+          "basic": "Kom godt i gang",
+          "plus": "Plass til mer",
+          "pro": "For stor aktivitet"
+        },
+        "student": {
+          "free": "Begynn her",
+          "pro": "Mer rom for egenøving"
+        },
+        "parent": {
+          "free": "Prøv sammen",
+          "pro": "Flere læringsstunder"
+        }
+      },
+      "planBody": {
+        "teacher": {
+          "free": "Utforsk verktøyene og prøv dem med en liten gruppe.",
+          "basic": "Mer kapasitet til egne opplegg og arbeid med klassen.",
+          "plus": "God plass til å lage, dele og følge opp flere elever.",
+          "pro": "Større kapasitet når du lager og bruker mye innhold."
+        },
+        "student": {
+          "free": "Bli kjent med innholdet og finn din måte å øve på.",
+          "pro": "Lag flere egne oppgaver og få mer kapasitet til øving og tilbakemelding."
+        },
+        "parent": {
+          "free": "Prøv en læringsstund rundt noe barnet er nysgjerrig på.",
+          "pro": "Mer kapasitet til egne opplegg, barnets interesser og støtte underveis."
+        }
+      },
+      "roleIntro": {
+        "teacher": {
+          "eyebrow": "For deg som underviser",
+          "title": "Mer rom for dine ideer.",
+          "body": "Finn, lag og tilpass opplegg. Bruk dem på papir eller del digitalt med klassen.",
+          "one": "Tilpass språk, nivå og tema",
+          "two": "Samle og del opplegg i Spaces",
+          "three": "Følg svar og gi tilbakemelding"
+        },
+        "student": {
+          "eyebrow": "For deg som studerer selv",
+          "title": "Din nysgjerrighet. Ditt tempo.",
+          "body": "Øv på det du vil forstå bedre, og lag egne oppgaver på ditt nivå.",
+          "one": "Språk, lesing og matematikk",
+          "two": "Egne oppgaver og tilbakemelding",
+          "three": "Lyd og oversettelse i leksjoner"
+        },
+        "parent": {
+          "eyebrow": "For læring hjemme",
+          "title": "Begynn med barnets interesse.",
+          "body": "Lag små opplegg som passer barnets nivå. Lær sammen og følg arbeidet i familierommet.",
+          "one": "Tilpass opplegg til barnet",
+          "two": "Samle innhold i familierom",
+          "three": "Gi støtte og oppmuntring"
+        }
+      },
+      "compare": {
+        "eyebrow": "Vil du se nærmere?",
+        "title": "Sammenlign alle funksjoner og grenser",
+        "body": "Åpne oversikten og finn forskjellene som betyr noe for deg.",
+        "caption": "Sammenligning av planer for {role}"
+      },
+      "school": {
+        "eyebrow": "Skolelisens",
+        "title": "Skolen har lisensen. Elevene er med.",
+        "body": "Elever trenger ikke et eget betalt abonnement for skolearbeidet som er dekket av skolens lisens.",
+        "expand": "Slik fungerer det for eleven",
+        "expanded": "Bruk elevkoden eller skolekontoen fra skolen. Tilgang og funksjoner følger skolens avtale. Selvstudium utenfor skolearbeidet har egne planer, som du finner under Selvstudium.",
+        "code": "Jeg har elevkode",
+        "action": "Se skolelisens",
+        "short": "Har skolen din lisens? Du trenger ikke en egen betalt plan for skolearbeidet som er dekket.",
+        "shortAction": "Les om skolelisens"
+      },
+      "support": {
+        "eyebrow": "Flere veier til forståelse",
+        "title": "Les. Lytt. Prøv igjen.",
+        "body": "Læring handler også om å få støtte på veien.",
+        "expand": "Se mulighetene",
+        "expanded": "I leksjoner kan tekst, oppgaver og tilbakemelding spilles av med lyd og oversettes. Se funksjoner og grenser for den enkelte planen i sammenligningen."
+      },
+      "faq": {
+        "eyebrow": "Greit å vite",
+        "title": "Et par raske svar.",
+        "free": {
+          "question": "Kan jeg begynne gratis?",
+          "answer": "Ja. Free er en gratis plan med egne bruksgrenser. Du kan bli kjent med plattformen før du vurderer om du trenger mer kapasitet."
+        },
+        "role": {
+          "question": "Hvilken rolle skal jeg velge?",
+          "answer": "Se lærerplanene hvis du underviser, selvstudium hvis du vil øve på egen hånd, og foreldreplanene for læring hjemme. Planene gjelder ulike måter å bruke plattformen på."
+        },
+        "payment": {
+          "question": "Hvor velger jeg abonnement?",
+          "answer": "Logg inn eller opprett en konto, og åpne Ditt abonnement. Der ser du planene som gjelder kontoen din. Gjeldende pris vises før du bekrefter betaling."
+        }
+      },
+      "terms": "Vilkår og kontakt"
+    }
   }
 }
