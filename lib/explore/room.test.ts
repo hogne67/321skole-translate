@@ -13,10 +13,10 @@ test("Space drafts may be incomplete; submitted guides need a name and content a
   assert.deepEqual(readRoomGuide(guide, true), guide);
   guide.stops[0].audio = "data:audio/mpeg;base64,SUQz";
   assert.throws(() => readRoomGuide(guide, true), /guide_media/);
-  assert.throws(() => readRoomGuide(guide, true, true), /guide_media/);
+  assert.deepEqual(readRoomGuide(guide, true, "inline"), guide);
   guide.stops[0].audio = "/api/space-files/own-recording";
-  assert.deepEqual(readRoomGuide(guide, true, true), guide);
-  assert.throws(() => readRoomGuide(guide, true), /Invalid guide media/);
+  assert.deepEqual(readRoomGuide(guide, true), guide);
+  assert.throws(() => readRoomGuide(guide, true, "inline"), /Invalid guide media/);
 });
 
 test("only submissions can be shared and sharing must be revoked before returning a guide", () => {

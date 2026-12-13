@@ -11,6 +11,7 @@ import { beginSpaceFileUpload, finishSpaceFileUpload, readSpaceFile, deleteSpace
 import { inventoryLegacyFileReferences, legacyAudioBinding } from "./legacyFileReferences";
 import { fileRange, SPACE_FILE_CHUNK_BYTES, privateSpaceFileId } from "../spaceFiles";
 import { exploreSubmissionId } from "../explore/access.server";
+import { exploreRoomRequest } from "../explore/room.server";
 import { NextRequest } from "next/server";
 import { POST as uploadRoute } from "../../app/api/space-files/route";
 import { GET as readRoute, POST as finishRoute, DELETE as deleteRoute } from "../../app/api/space-files/[id]/route";
@@ -110,6 +111,44 @@ test("Explore attachments follow delivery and room sharing, while attached delet
   await assert.rejects(readSpaceFile("foreign", uploaded.id, null), denied(403));
   await submission.update({ status: "submitted" });
   await assert.rejects(readSpaceFile("otherPupil", uploaded.id, null), denied(403));
+});
+
+
+test("teacher example media is readable by room members only after attachment to its activity", async () => {
+  const activityId = "explore-example";
+  const scope = { spaceId: "room", activityId, segmentId: "stop", purpose: "explore_example_audio" as const };
+  await assert.rejects(beginSpaceFileUpload("pupil", scope, "audio/wav", 3), denied(403));
+  const uploaded = await beginSpaceFileUpload("teacher", scope, "audio/wav", 3);
+  assert.equal((await fetch(uploaded.uploadUrl, { method: "PUT", body: new Uint8Array([1, 2, 3]), headers: { "Content-Type": "audio/wav" } })).status, 200);
+  const { imageUrl } = await finishSpaceFileUpload("teacher", uploaded.id);
+  for (const uid of ["pupil", "teacher"]) await assert.rejects(readSpaceFile(uid, uploaded.id, null), denied(403));
+
+  const example = {
+    version: 1, language: "nb", level: "A2", title: "Example", description: "",
+    stops: [{ id: "stop", title: "First stop", text: "Listen and observe", point: null, image: "", imageAlt: "", audio: imageUrl, clue: "", answer: "" }],
+  };
+  const create = (id: string, guide: unknown, uid = "teacher") => exploreRoomRequest(new Request("http://localhost/api/explore/spaces/room", {
+    method: "POST", headers: { Authorization: `Bearer ${uid}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "create", activityId: id, title: "Example task", instructions: "Use the guide", example: guide }),
+  }), "room");
+
+  assert.equal((await create(activityId, example, "pupil")).status, 403);
+  assert.equal((await create("another-activity", example)).status, 400);
+  assert.equal((await create(activityId, { ...example, stops: [{ ...example.stops[0], id: "another-stop" }] })).status, 400);
+  assert.equal((await create(activityId, example)).status, 201);
+  assert.equal((await create(activityId, example)).status, 409);
+  const activity = db.doc(`spaces/room/exploreActivities/${activityId}`);
+  assert.equal((await activity.get()).get("allowAudio"), false);
+  for (const uid of ["teacher", "pupil", "otherPupil"]) {
+    assert.deepEqual(new Uint8Array(await (await readSpaceFile(uid, uploaded.id, null)).arrayBuffer()), new Uint8Array([1, 2, 3]));
+  }
+  await assert.rejects(readSpaceFile("foreign", uploaded.id, null), denied(403));
+  await assert.rejects(deleteSpaceFile("teacher", uploaded.id), denied(403));
+  await assert.rejects(beginSpaceFileUpload("teacher", scope, "audio/wav", 3), denied(409));
+
+  await activity.update({ example: null });
+  await assert.rejects(readSpaceFile("pupil", uploaded.id, null), denied(403));
+  await deleteSpaceFile("teacher", uploaded.id);
 });
 
 test("range reads stay below function payload limits and validate range bounds", async () => {

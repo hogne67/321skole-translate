@@ -1,6 +1,6 @@
 export const SPACE_FILE_CHUNK_BYTES = 1024 * 1024;
 export const SPACE_FILE_UPLOAD_LIFETIME_MS = 15 * 60 * 1000;
-export type SpaceFilePurpose = "audio_reading" | "podcast" | "writing_image" | "board_image" | "explore_image" | "explore_audio";
+export type SpaceFilePurpose = "audio_reading" | "podcast" | "writing_image" | "board_image" | "explore_image" | "explore_audio" | "explore_example_image" | "explore_example_audio";
 export type SpaceFileScope = { spaceId: string; activityId: string; submissionId?: string; purpose: SpaceFilePurpose; segmentId?: string };
 export type SpaceFileRecord = SpaceFileScope & { ownerUid: string; participantId: string; storagePath: string; uploadPath: string;
   contentType: string; size: number; createdAt: number; status: "pending" | "ready" | "deleted"; generation?: string;

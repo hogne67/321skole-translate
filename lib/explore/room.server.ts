@@ -54,8 +54,8 @@ function text(value: unknown, limit: number) {
   return value.trim();
 }
 
-function guideFrom(value: unknown, complete: boolean, allowPrivateMedia = false) {
-  try { return readRoomGuide(value, complete, allowPrivateMedia); }
+function guideFrom(value: unknown, complete: boolean) {
+  try { return readRoomGuide(value, complete); }
   catch (error) {
     const code = error instanceof Error && ["guide_media", "guide_incomplete"].includes(error.message) ? error.message : "invalid_input";
     return fail(400, code);
@@ -87,24 +87,25 @@ function activityMedia(activity: FirebaseFirestore.DocumentSnapshot): ExploreMed
 }
 
 async function validateMedia(
-  tx: Transaction, db: Firestore, guide: Guide, previous: Guide | undefined,
-  spaceId: string, activity: FirebaseFirestore.DocumentSnapshot, submission: FirebaseFirestore.DocumentSnapshot, uid: string,
+  tx: Transaction, db: Firestore, guide: Guide,
+  target: { spaceId: string; activityId: string; uid: string; submission?: FirebaseFirestore.DocumentSnapshot },
+  allowed: ExploreMediaOptions,
 ) {
+  const { spaceId, activityId, uid, submission } = target;
   const desired = guideMedia(guide);
-  const oldIds = new Set(guideMedia(previous).map(file => file.id));
-  const allowed = activityMedia(activity);
+  const oldIds = new Set(guideMedia(submission?.get("guide")).map(file => file.id));
   if (desired.some(file => !allowed[file.kind]) || new Set(desired.map(file => file.id)).size !== desired.length) {
     fail(400, "guide_media");
   }
   if (desired.length) {
     const records = await tx.getAll(...desired.map(file => db.doc(`privateSpaceFiles/${file.id}`)));
-    const created = submission.createTime;
+    const created = submission?.createTime;
     const stamp = created ? `${created.seconds}:${created.nanoseconds}` : undefined;
     for (const [index, file] of desired.entries()) {
       const record = records[index].data() as SpaceFileRecord | undefined;
       if (!record || record.status !== "ready" || !record.generation || record.ownerUid !== uid
-        || record.spaceId !== spaceId || record.activityId !== activity.id || record.submissionId !== submission.id
-        || record.segmentId !== file.stopId || record.purpose !== `explore_${file.kind}`
+        || record.spaceId !== spaceId || record.activityId !== activityId || record.submissionId !== submission?.id
+        || record.segmentId !== file.stopId || record.purpose !== (submission ? `explore_${file.kind}` : `explore_example_${file.kind}`)
         || (record.submissionCreatedAt !== undefined && record.submissionCreatedAt !== stamp)
         || (!oldIds.has(file.id) && Date.now() - record.createdAt > SPACE_FILE_UPLOAD_LIFETIME_MS)) fail(400, "guide_media");
     }
@@ -167,11 +168,16 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
       const title = text(input.title, 120);
       const instructions = text(input.instructions, 2400);
       const example = input.example == null ? null : guideFrom(input.example, true);
-      const ref = activities.doc();
+      if (activityId !== undefined && !validId(activityId)) fail(400, "invalid_input");
+      const ref = activityId ? activities.doc(activityId) : activities.doc();
       await db.runTransaction(async tx => {
         const room = await requireRoom(db, spaceId, actor, tx);
         if (room.role !== "teacher") fail(403, "forbidden");
         if (room.readOnly) fail(409, "room_closed");
+        if ((await tx.get(ref)).exists) fail(409, "revision_conflict");
+        if (example) {
+          await validateMedia(tx, db, example, { spaceId, activityId: ref.id, uid: actor.uid }, { image: true, audio: true });
+        }
         tx.create(ref, { title, instructions, example, allowImage: input.allowImage === true, allowAudio: input.allowAudio === true, createdAt: FieldValue.serverTimestamp() });
       });
       return reply({ id: ref.id }, 201);
@@ -182,7 +188,7 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
     const submissions = activityRef.collection("submissions");
 
     if (action === "save" || action === "submit") {
-      const guide = guideFrom(input.guide, action === "submit", true);
+      const guide = guideFrom(input.guide, action === "submit");
       const own = submissions.doc(exploreSubmissionId(spaceId, activityId, actor.uid));
       const status = action === "submit" ? "submitted" : "draft";
       const result = await db.runTransaction(async tx => {
@@ -193,7 +199,7 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         if (!activity.exists) fail(404, "not_found");
         if (prior.exists && prior.get("ownerUid") !== actor.uid) fail(403, "forbidden");
         if ((prior.get("revision") ?? 0) !== revision || (prior.exists && prior.get("status") !== "draft")) fail(409, "revision_conflict");
-        const removed = await validateMedia(tx, db, guide, prior.get("guide"), spaceId, activity, prior, actor.uid);
+        const removed = await validateMedia(tx, db, guide, { spaceId, activityId, uid: actor.uid, submission: prior }, activityMedia(activity));
         const next = { guide, status, revision: revision + 1 } satisfies ExploreSubmission;
         tx.set(own, { ...next, ownerUid: actor.uid, displayName: room.displayName, updatedAt: FieldValue.serverTimestamp() });
         return { next, removed };

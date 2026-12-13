@@ -1,7 +1,7 @@
 import { auth } from "@/lib/firebase";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import { uploadPrivateSpaceFile } from "@/lib/spaceFiles.client";
-import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
+import { privateSpaceFileUrlId, type SpaceFileScope } from "@/lib/spaceFiles";
 import type { Guide } from "./guide";
 import { exploreMediaKinds } from "./media";
 
@@ -24,7 +24,7 @@ export async function normalizeExplorePhoto(file: Blob): Promise<Blob> {
 }
 
 export async function withExploreUploads<T>(
-  guide: Guide, scope: { spaceId: string; activityId: string; submissionId: string },
+  guide: Guide, scope: Pick<SpaceFileScope, "spaceId" | "activityId" | "submissionId">,
   persist: (next: Guide) => Promise<T>,
 ) {
   const user = auth.currentUser;
@@ -32,14 +32,17 @@ export async function withExploreUploads<T>(
   const checkSession = () => { if (auth.currentUser !== user) throw new Error("unauthenticated"); };
   const next = { ...guide, stops: guide.stops.map(stop => ({ ...stop })) };
   const uploads: string[] = [];
+  const example = scope.submissionId === undefined;
   try {
     for (const stop of next.stops) {
       for (const kind of exploreMediaKinds) {
         if (!stop[kind].startsWith("data:")) continue;
         try {
-          const blob = await (await fetch(stop[kind])).blob();
+          const source = await (await fetch(stop[kind])).blob();
+          const blob = example && kind === "image" ? await normalizeExplorePhoto(source) : source;
           checkSession();
-          const result = await uploadPrivateSpaceFile({ ...scope, segmentId: stop.id, purpose: `explore_${kind}` }, blob);
+          const purpose = example ? `explore_example_${kind}` as const : `explore_${kind}` as const;
+          const result = await uploadPrivateSpaceFile({ ...scope, segmentId: stop.id, purpose }, blob);
           if (!privateSpaceFileUrlId(result.imageUrl)) throw new Error("Invalid file URL");
           uploads.push(result.imageUrl);
           stop[kind] = result.imageUrl;

@@ -4,9 +4,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { speechHeaders } from "@/lib/audio/headers.client";
-import { decodeGuide, type Guide } from "@/lib/explore/guide";
+import { MAX_GUIDE_FILE, type Guide } from "@/lib/explore/guide";
 import { withExploreUploads } from "@/lib/explore/media.client";
 import { readRoomGuide, type ExploreReviewAction, type ExploreRoom, type ExploreSubmission, type ExploreTask } from "@/lib/explore/room";
 import { useUserProfile } from "@/lib/useUserProfile";
@@ -64,6 +64,8 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [example, setExample] = useState<Guide | null>(null);
+  const [readingExample, setReadingExample] = useState(false);
+  const createId = useRef<string | null>(null);
   const [allowImage, setAllowImage] = useState(false);
   const [allowAudio, setAllowAudio] = useState(false);
   const [showExample, setShowExample] = useState(false);
@@ -96,24 +98,38 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
     event.currentTarget.value = "";
     if (!file) return;
     setMessage("");
+    setExample(null);
+    setReadingExample(true);
     try {
-      if (file.size > 400_000) throw new Error("guide_media");
-      setExample(readRoomGuide(decodeGuide(await file.text()), true));
+      if (file.size > MAX_GUIDE_FILE) {
+        setMessage(copy.fileTooLarge);
+        return;
+      }
+      setExample(readRoomGuide(JSON.parse(await file.text()), true, "inline"));
     } catch (error) {
-      const code = error instanceof Error ? error.message : "";
-      setMessage(code === "guide_media" ? copy.media : code === "guide_incomplete" ? copy.invalidGuide : copy.invalidFile);
+      setMessage(error instanceof Error && error.message === "guide_incomplete" ? copy.invalidGuide : copy.invalidFile);
+    } finally {
+      setReadingExample(false);
     }
   }
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || readingExample) return;
     setBusy(true);
     setMessage("");
+    const id = createId.current ??= crypto.randomUUID();
+    const createTask = (attachedExample: Guide | null) => roomRequest<{ id: string }>(api, undefined, {
+      action: "create", activityId: id, title, instructions, example: attachedExample, allowImage, allowAudio,
+    });
     try {
-      const { id } = await roomRequest<{ id: string }>(api, undefined, { action: "create", title, instructions, example, allowImage, allowAudio });
-      router.push(taskLink(id));
+      const created = example ? await withExploreUploads(example, { spaceId, activityId: id }, createTask) : await createTask(null);
+      router.push(taskLink(created.id));
     } catch (error) {
-      setMessage(localError(error));
+      // A response can be lost after the activity and file references have committed.
+      const exists = await roomRequest<ExploreTask>(`${api}?activity=${id}`).then(() => true, () => false);
+      if (exists) router.push(taskLink(id));
+      else setMessage(localError(error));
     } finally {
       setBusy(false);
     }
@@ -171,15 +187,15 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
       <p className="explore-status explore-no-print" role="status">{message || (!data ? copy.loading : data.readOnly ? copy.closed : "")}</p>
 
       {collection && <div className="explore-space-stack">
-        {teacher && !data?.readOnly && <form className="explore-panel" onSubmit={create}>
+        {teacher && !data?.readOnly && <form className="explore-panel" aria-busy={busy || readingExample} onSubmit={create}>
           <h2>{copy.create}</h2>
-          <label>{copy.title}<input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
-          <label>{copy.instructions}<textarea required rows={4} maxLength={2400} value={instructions} onChange={event => setInstructions(event.target.value)} /></label>
-          <label className="explore-choice"><input type="checkbox" checked={allowImage} onChange={event => setAllowImage(event.target.checked)} />{copy.allowImage}</label>
-          <label className="explore-choice"><input type="checkbox" checked={allowAudio} onChange={event => setAllowAudio(event.target.checked)} />{copy.allowAudio}</label>
-          <label>{copy.attach}<input type="file" accept=".json,application/json" onChange={importExample} /></label>
-          {example && <div className="explore-actions"><span>{example.title}</span><button type="button" onClick={() => setExample(null)}>{copy.remove}</button></div>}
-          <button type="submit" disabled={busy}>{copy.create}</button>
+          <label>{copy.title}<input required disabled={busy} maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
+          <label>{copy.instructions}<textarea required disabled={busy} rows={4} maxLength={2400} value={instructions} onChange={event => setInstructions(event.target.value)} /></label>
+          <label className="explore-choice"><input type="checkbox" disabled={busy} checked={allowImage} onChange={event => setAllowImage(event.target.checked)} />{copy.allowImage}</label>
+          <label className="explore-choice"><input type="checkbox" disabled={busy} checked={allowAudio} onChange={event => setAllowAudio(event.target.checked)} />{copy.allowAudio}</label>
+          <label>{copy.attach}<input type="file" accept=".json,application/json" disabled={busy || readingExample} onChange={importExample} /></label>
+          {example && <div className="explore-actions"><span>{example.title}</span><button type="button" disabled={busy} onClick={() => setExample(null)}>{copy.remove}</button></div>}
+          <button type="submit" disabled={busy || readingExample}>{busy ? copy.assigning : copy.create}</button>
         </form>}
         <section className="explore-panel">
           <h2>{copy.heading}</h2>

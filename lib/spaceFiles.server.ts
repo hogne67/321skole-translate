@@ -22,9 +22,13 @@ function bucket(scope?: SpaceFileScope) {
   return getAdmin().storage.bucket(name);
 }
 function exploreKind(scope: SpaceFileScope) {
-  if (scope.purpose === "explore_image") return "image";
-  if (scope.purpose === "explore_audio") return "audio";
+  if (scope.purpose === "explore_image" || scope.purpose === "explore_example_image") return "image";
+  if (scope.purpose === "explore_audio" || scope.purpose === "explore_example_audio") return "audio";
   return null;
+}
+
+function isExploreExample(scope: SpaceFileScope) {
+  return scope.purpose === "explore_example_image" || scope.purpose === "explore_example_audio";
 }
 
 async function authorizeExploreFile(
@@ -36,6 +40,14 @@ async function authorizeExploreFile(
   if (!role) fail(403, "No Explore access");
   if (writing && exploreReadOnly(access.space!)) fail(409, "room_closed");
   const activity = db.doc(`spaces/${scope.spaceId}/exploreActivities/${scope.activityId}`);
+  if (isExploreExample(scope)) {
+    const task = await (tx ? tx.get(activity) : activity.get());
+    if (writing && role !== "teacher") fail(403, "Teaching access required");
+    if (writing && task.exists) fail(409, "Explore activity already exists");
+    const example = task.get("example") as Guide | undefined;
+    const reference = example?.stops.find(stop => stop.id === scope.segmentId)?.[kind];
+    return { access, own: role === "teacher", submission: task, reference, participantId: access.participantId };
+  }
   const ref = activity.collection("submissions").doc(scope.submissionId!);
   const [task, submission] = await Promise.all([
     tx ? tx.get(activity) : activity.get(),
@@ -61,8 +73,11 @@ function source(record: SpaceFileScope) {
 }
 export async function authorizeSpaceFileScope(uid: string, scope: SpaceFileScope, writing = false, transaction?: Transaction, decoded?: DecodedIdToken) {
   const kind = exploreKind(scope);
-  if (!validSpaceFileId(scope.spaceId) || !validSpaceFileId(scope.activityId) || !["audio_reading", "podcast", "writing_image", "board_image", "explore_image", "explore_audio"].includes(scope.purpose)
-    || (scope.purpose !== "board_image" && !validSpaceFileId(scope.submissionId)) || ((scope.purpose === "podcast" || kind) && !validSpaceFileId(scope.segmentId))) fail(400, "Invalid file scope");
+  const example = isExploreExample(scope);
+  if (!validSpaceFileId(scope.spaceId) || !validSpaceFileId(scope.activityId)
+    || (!kind && !["audio_reading", "podcast", "writing_image", "board_image"].includes(scope.purpose))
+    || (example ? scope.submissionId !== undefined : scope.purpose !== "board_image" && !validSpaceFileId(scope.submissionId))
+    || ((scope.purpose === "podcast" || kind) && !validSpaceFileId(scope.segmentId))) fail(400, "Invalid file scope");
   const { db } = getAdmin();
   const access = await getSpaceAccess(db, scope.spaceId, uid, transaction, decoded);
   if (transaction) assertActiveProfile(access.profile, decoded);
