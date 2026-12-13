@@ -151,20 +151,21 @@
       "classAlt": "En elev med hodetelefoner arbeider med en digital leseoppgave i et klasserom.",
       "classTitle": "Også i klasserommet.",
       "classBody": "Jobb med oppgavene fra læreren.",
-      "classMore": "Har du fått en kode eller skolekonto?",
+      "classMore": "Bruker du skolekonto?",
       "classDetail": "Bruk lenken, koden eller kontoen læreren eller skolen har gitt deg. Skolearbeid følger skolens innlogging og romtilgang.",
-      "codeEntry": "Bruk romkode og elevkode",
+      "codeEntry": "Jeg har elevkode",
       "accountEntry": "Logg inn med konto",
       "mathTitle": "Lær matte på ditt nivå",
       "mathBody": "Få svar med en gang!",
       "mathMore": "Se mulighetene",
       "mathDetail": "På 321skole kan du lage egne oppgaver med våre kraftige mattegeneratorer. Løs dem i ditt tempo og få umiddelbar tilbakemelding.",
       "closingTitle": "Gjør plass til det du vil lære.",
-      "closingBody": "Finn en plan som passer målene dine.",
-      "seePlans": "Se abonnementene",
+      "closingBody": "Utforsk i ditt tempo. Velg en plan når du trenger mer.",
+      "seePlans": "Finn din plan",
       "extrasTitle": "Vil du bruke papir også?",
       "extrasBody": "Mange opplegg kan brukes digitalt og skrives ut. Utskrift er et ekstra valg når det passer, og kan få større plass på Foreldre- og Lærer-sidene.",
-      "paperLink": "Se det originale geometriarket"
+      "paperLink": "Se det originale geometriarket",
+      "exploreStudent": "Utforsk som student"
     }
   }
 }

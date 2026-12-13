@@ -151,20 +151,21 @@
       "classAlt": "Uma aluna com fones de ouvido faz uma atividade de leitura digital em sala de aula.",
       "classTitle": "Na sala de aula também.",
       "classBody": "Faça as atividades do seu professor.",
-      "classMore": "Você recebeu um código ou conta escolar?",
+      "classMore": "Você usa uma conta escolar?",
       "classDetail": "Use o link, código ou conta que o professor ou a escola forneceu. O trabalho escolar segue o acesso e as permissões da escola.",
-      "codeEntry": "Usar códigos da sala e do aluno",
+      "codeEntry": "Tenho um código de aluno",
       "accountEntry": "Entrar com uma conta",
       "mathTitle": "Aprenda matemática no seu nível",
       "mathBody": "Receba respostas na hora!",
       "mathMore": "Explore as possibilidades",
       "mathDetail": "Crie suas próprias atividades com nossos poderosos geradores de matemática. Resolva no seu ritmo e receba feedback imediato.",
       "closingTitle": "Abra espaço para o que quer aprender.",
-      "closingBody": "Encontre um plano para seus objetivos.",
-      "seePlans": "Veja os planos",
+      "closingBody": "Explore no seu ritmo. Escolha um plano quando precisar de mais.",
+      "seePlans": "Encontre seu plano",
       "extrasTitle": "Quer usar papel também?",
       "extrasBody": "Muitas atividades podem ser usadas digitalmente e impressas. A impressão é uma opção extra quando fizer sentido e pode ter mais destaque nas páginas de famílias e professores.",
-      "paperLink": "Veja a folha original de geometria"
+      "paperLink": "Veja a folha original de geometria",
+      "exploreStudent": "Explore como estudante"
     }
   }
 }

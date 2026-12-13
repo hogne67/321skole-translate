@@ -90,10 +90,7 @@ export function ParentsPresentation() { const t = useTranslations("publicPages.p
 <span className="accent">{t("heroAccent")}</span>
 </h1>
 <p className="lead">{t("p_hero_description")}</p>
-<div className="actions">
-<a className="button primary" href={`/${locale}/login?mode=signup&next=${encodeURIComponent(`/${locale}/parent`)}`}>{t("p_hero_start")}</a>
-<a className="button secondary" href={"#modules"}>{t("explore")}</a>
-</div>
+
 </div>
 <div className="parents-photo">
 <Image src="/marketing/20261205/family-learning-v1.webp" alt={t("heroAlt")} width={1536} height={1024} sizes="(max-width: 760px) 100vw, 66vw" priority/>
@@ -118,13 +115,16 @@ export function ParentsPresentation() { const t = useTranslations("publicPages.p
 <p className="eyebrow">{t("createLabel")}</p>
 <h2 id="create-title">{t("createTitle")}</h2>
 <p className="body">{t("createBody")}</p>
-<button type="button" className="button lavender" aria-haspopup="dialog" ref={openerRef} onClick={() => setOpen(true)}>
+<div className="create-actions">
+<a className="button lavender" href={`/${locale}/parent`}>{t("exploreParent")}</a>
+<button type="button" className="create-example" aria-haspopup="dialog" ref={openerRef} onClick={() => setOpen(true)}>
 <span>{t("createAction")}</span>
 <svg className="icon" aria-hidden="true">
 <use href={"#i-arrow"}>
 </use>
 </svg>
 </button>
+</div>
 </div>
 <div className="interest-art" aria-hidden="true">
 <span className="interest-orbit">
@@ -361,8 +361,7 @@ export function ParentsPresentation() { const t = useTranslations("publicPages.p
 <p>{t("p_closing_copy")}</p>
 </div>
 <div className="actions">
-<a className="button primary" href={`/${locale}/login?mode=signup&next=${encodeURIComponent(`/${locale}/parent`)}`}>{t("p_closing_start")}</a>
-<a className="button secondary" href={`/${locale}/pricing`}>{t("p_closing_pricing")}</a>
+<a className="button primary" href={`/${locale}/pricing?role=parent`}>{t("findPlan")}</a>
 </div>
 </section>
 </main>
