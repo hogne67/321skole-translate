@@ -19,7 +19,7 @@
     },
     "account": {
       "title": "Ready to get started?",
-      "body": "Sign in or create an account to create and save your own activities. You will return here after signing in.",
+      "body": "Sign in or create an account to create and save your own activities.",
       "action": "Sign in / create account"
     },
     "teacher": {
