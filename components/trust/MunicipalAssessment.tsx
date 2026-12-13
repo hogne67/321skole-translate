@@ -2,11 +2,23 @@ import Link from "next/link";
 import { municipalAssessmentAreas, municipalAssessmentUi } from "@/lib/trust/municipalAssessment";
 import { TRUST_SOURCES, translated as t } from "@/lib/trust/schoolFacts";
 
-export function MunicipalAssessment({ locale }: { locale: string }) {
+export function MunicipalAssessment({ locale, collapsible = false }: { locale: string; collapsible?: boolean }) {
   const ui = municipalAssessmentUi(locale);
   return (
     <section id="school-assessment" aria-labelledby="school-assessment-title" className="mx-auto max-w-6xl scroll-mt-6 px-6 py-8">
       <h2 id="school-assessment-title" className="text-2xl font-black">{ui.title}</h2>
+      {/* Browsers may restore a native disclosure state before React hydrates. */}
+      {collapsible ? <details suppressHydrationWarning className="mt-4 rounded-xl border border-slate-200 bg-white p-4">
+        <summary className="min-h-11 cursor-pointer rounded-lg py-3 font-bold focus-visible:outline-2 focus-visible:outline-sky-700">{t(locale, ["Åpne funksjoner og vurderingsgrunnlag", "Open features and assessment evidence", "Abra funções e material para avaliação"])}</summary>
+        <AssessmentContent locale={locale} />
+      </details> : <AssessmentContent locale={locale} />}
+    </section>
+  );
+}
+
+function AssessmentContent({ locale }: { locale: string }) {
+  const ui = municipalAssessmentUi(locale);
+  return <>
       <p className="mt-3 max-w-4xl text-sm leading-7 text-slate-700">{ui.lead}</p>
       <div className="mt-5 rounded-2xl border border-sky-100 bg-sky-50 p-5 text-sm leading-7 text-slate-700">
         <p>{ui.status}</p>
@@ -31,6 +43,5 @@ export function MunicipalAssessment({ locale }: { locale: string }) {
       </div>
       <p className="mt-5 max-w-4xl text-sm leading-7 text-slate-700">{ui.changes}</p>
       <a href={TRUST_SOURCES.schoolResponsibility} className="mt-3 inline-flex rounded-lg py-2 text-sm font-semibold text-sky-800 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-sky-700">{t(locale, ["Udir: skoleeiers personvernansvar", "Udir: school-owner privacy responsibilities", "Udir: responsabilidade de privacidade da mantenedora"])}</a>
-    </section>
-  );
+  </>;
 }
