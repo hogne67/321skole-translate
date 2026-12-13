@@ -57,6 +57,10 @@
           "title": "Lag årsplan",
           "description": "Lag årsplaner og periodeplaner med læreplangrunnlag og redigerbare forslag."
         },
+        "explore": {
+          "title": "321explore",
+          "description": "Bygg en tur med poster, kart, lyd og gåter."
+        },
         "podcastWorkshop": {
           "title": "Podcastverksted",
           "description": "Lag muntlige produksjonsoppgaver fra idé og plan til manus, opptak og levering."

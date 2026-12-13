@@ -1,0 +1,300 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useRef, useState, type ChangeEvent } from "react";
+import { useLocale } from "next-intl";
+import { LANGUAGES } from "@/lib/languages";
+import { speechHeaders } from "@/lib/audio/headers.client";
+import {
+  AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOPS,
+  checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide,
+  type Guide, type GuideStop, type Point,
+} from "@/lib/explore/guide";
+import GuideViewer from "./GuideViewer";
+import { exploreCopy, type ExploreCopy } from "./copy";
+import "./explore.css";
+
+const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
+
+function Coordinates({ point, copy, onChange }: {
+  point: Point | null; copy: ExploreCopy; onChange: (point: Point | null) => void;
+}) {
+  const [lat, setLat] = useState(point?.lat.toString() ?? "");
+  const [lng, setLng] = useState(point?.lng.toString() ?? "");
+  const [invalid, setInvalid] = useState(false);
+
+  function setPoint() {
+    const value = lat.trim() && lng.trim()
+      ? checkedPoint(Number(lat.replace(",", ".")), Number(lng.replace(",", "."))) : null;
+    setInvalid(!value);
+    if (value) onChange(value);
+  }
+
+  return (
+    <>
+      <div className="explore-coordinates">
+        <label>{copy.latitude}<input inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} /></label>
+        <label>{copy.longitude}<input inputMode="decimal" value={lng} onChange={(event) => setLng(event.target.value)} /></label>
+      </div>
+      <div className="explore-actions">
+        <button type="button" onClick={setPoint}>{copy.setPoint}</button>
+        {point && <button type="button" onClick={() => onChange(null)}>{copy.clearPoint}</button>}
+      </div>
+      {invalid && <p role="alert">{copy.coordinateError}</p>}
+    </>
+  );
+}
+
+function readMedia(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Invalid file"));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function GuideWorkshop() {
+  const locale = useLocale();
+  const copy = exploreCopy(locale);
+  const [guide, setGuide] = useState(() => emptyGuide(locale === "pt" ? "pt-BR" : locale));
+  const [selected, setSelected] = useState("start");
+  const [editing, setEditing] = useState(true);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [position, setPosition] = useState<Point | null>(null);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const draftGeneration = useRef(0);
+  const stopIndex = Math.max(0, guide.stops.findIndex(({ id }) => id === selected));
+  const stop = guide.stops[stopIndex];
+  const languageOptions = LANGUAGES.some(({ code }) => code === guide.language)
+    ? LANGUAGES : [{ code: guide.language, label: guide.language }, ...LANGUAGES];
+
+  function updateGuide(patch: Partial<Guide>) {
+    setGuide((current) => ({ ...current, ...patch }));
+  }
+
+  function updateStop(id: string, patch: Partial<GuideStop>) {
+    setGuide((current) => ({ ...current, stops: current.stops.map((item) => item.id === id ? { ...item, ...patch } : item) }));
+  }
+
+  const placeStop = useCallback((point: Point | null) => {
+    updateStop(stop.id, { point });
+  }, [stop.id]);
+
+  function addStop() {
+    const next = emptyStop(crypto.randomUUID());
+    setGuide((current) => current.stops.length < MAX_STOPS ? { ...current, stops: [...current.stops, next] } : current);
+    setSelected(next.id);
+  }
+
+  function moveStop(offset: number) {
+    setGuide((current) => {
+      const index = current.stops.findIndex(({ id }) => id === stop.id);
+      const destination = index + offset;
+      if (index < 0 || destination < 0 || destination >= current.stops.length) return current;
+      const stops = current.stops.slice();
+      [stops[index], stops[destination]] = [stops[destination], stops[index]];
+      return { ...current, stops };
+    });
+  }
+
+  function removeStop() {
+    if (guide.stops.length < 2) return;
+    setSelected(guide.stops[stopIndex === 0 ? 1 : stopIndex - 1].id);
+    updateGuide({ stops: guide.stops.filter(({ id }) => id !== stop.id) });
+  }
+
+  async function chooseMedia(event: ChangeEvent<HTMLInputElement>, kind: "image" | "audio") {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    const image = kind === "image";
+    const formats = (image ? IMAGE_TYPES : AUDIO_TYPES).split(",");
+    const currentDraft = draftGeneration.current;
+    try {
+      if (file.size < 1 || file.size > (image ? MAX_IMAGE : MAX_AUDIO) || !formats.includes(file.type)) {
+        throw new Error("Unsupported file");
+      }
+      const source = await readMedia(file);
+      if (currentDraft === draftGeneration.current) updateStop(stop.id, { [kind]: source });
+    } catch {
+      setMessage(copy.fileError);
+    }
+  }
+
+  async function openGuide(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    try {
+      if (file.size > MAX_GUIDE_FILE) throw new Error("Guide is too large");
+      const next = decodeGuide(await file.text());
+      if (JSON.stringify(guide) !== JSON.stringify(emptyGuide(guide.language)) && !window.confirm(copy.replace)) return;
+      draftGeneration.current++;
+      setGuide(next);
+      setSelected(next.stops[0].id);
+      setPosition(null);
+      setMessage(copy.opened);
+    } catch {
+      setMessage(copy.guideError);
+    }
+  }
+
+  function downloadGuide() {
+    try {
+      const url = URL.createObjectURL(new Blob([encodeGuide(guide)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "321explore.json";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setMessage(copy.saved);
+    } catch {
+      setMessage(copy.guideError);
+    }
+  }
+
+  async function suggestStops() {
+    if (!guide.title.trim()) {
+      setMessage(copy.aiTopic);
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    const currentDraft = draftGeneration.current;
+    try {
+      const response = await fetch("/api/explore/draft", {
+        method: "POST",
+        headers: await speechHeaders(),
+        body: JSON.stringify({ topic: guide.title, language: guide.language, level: guide.level }),
+      });
+      if (!response.ok) throw new Error("Draft request failed");
+      const result = await response.json() as { stops: Array<{ title: string; text: string; clue: string }> };
+      if (currentDraft !== draftGeneration.current) return;
+      const stops = result.stops.map(({ title, text, clue }) => ({ ...emptyStop(crypto.randomUUID()), title, text, clue }));
+      setGuide((current) => {
+        if (current.language !== guide.language || current.level !== guide.level || current.title !== guide.title) return current;
+        const blank = current.stops.length === 1
+          && JSON.stringify(current.stops[0]) === JSON.stringify(emptyStop(current.stops[0].id));
+        return { ...current, stops: [...(blank ? [] : current.stops), ...stops].slice(0, MAX_STOPS) };
+      });
+      setMessage(copy.aiDone);
+    } catch {
+      setMessage(copy.aiError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function locate() {
+    if (!navigator.geolocation) {
+      setMessage(copy.locationError);
+      return;
+    }
+    const currentDraft = draftGeneration.current;
+    navigator.geolocation.getCurrentPosition(({ coords }) => {
+      if (currentDraft !== draftGeneration.current) return;
+      const point = checkedPoint(coords.latitude, coords.longitude);
+      if (point) setPosition(point);
+      setMessage(point ? "" : copy.locationError);
+    }, () => setMessage(copy.locationError), { timeout: 10_000, maximumAge: 0 });
+  }
+
+  return (
+    <main className="explore">
+      <header className="explore-header explore-no-print">
+        <div>
+          <h1>321explore</h1>
+          <p>{copy.intro}</p>
+        </div>
+        <div className="explore-actions">
+          <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
+          <button type="button" aria-pressed={!editing} onClick={() => setEditing(false)}>{copy.view}</button>
+        </div>
+      </header>
+      <div className="explore-toolbar explore-no-print">
+        <p>{copy.pilot}</p>
+        <div className="explore-actions">
+          <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" onChange={openGuide} /></label>
+          <button type="button" onClick={downloadGuide}>{copy.save}</button>
+          {!editing && <button type="button" onClick={() => window.print()}>{copy.print}</button>}
+        </div>
+      </div>
+      <p className="explore-status explore-no-print" role="status">{message}</p>
+      {editing ? (
+        <div className="explore-editor explore-no-print">
+          <section className="explore-panel">
+            <h2>{copy.details}</h2>
+            <label>{copy.title}<input disabled={busy} maxLength={120} value={guide.title} onChange={(event) => updateGuide({ title: event.target.value })} /></label>
+            <label>{copy.description}<textarea maxLength={1000} rows={3} value={guide.description} onChange={(event) => updateGuide({ description: event.target.value })} /></label>
+            <div className="explore-coordinates">
+              <label>{copy.language}<select disabled={busy} value={guide.language} onChange={(event) => updateGuide({ language: event.target.value })}>
+                {languageOptions.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+              </select></label>
+              <label>{copy.level}<select disabled={busy} value={guide.level} onChange={(event) => updateGuide({ level: GUIDE_LEVELS[event.target.selectedIndex] })}>
+                {GUIDE_LEVELS.map((level) => <option key={level}>{level}</option>)}
+              </select></label>
+            </div>
+            <button type="button" disabled={busy || guide.stops.length > MAX_STOPS - 3} onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>
+            <h2>{copy.stops}</h2>
+            <ol className="explore-stop-list">
+              {guide.stops.map((item, index) => (
+                <li key={item.id}>
+                  <button type="button" aria-pressed={item.id === stop.id} onClick={() => setSelected(item.id)}>
+                    <span className="explore-number">{index + 1}</span>{item.title.trim() || copy.stop}
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <button type="button" disabled={busy || guide.stops.length >= MAX_STOPS} onClick={addStop}>{copy.add}</button>
+          </section>
+          <section className="explore-panel">
+            <div className="explore-stop-heading">
+              <h2>{copy.stop} {stopIndex + 1}</h2>
+              <div className="explore-actions">
+                <button type="button" disabled={!stopIndex} onClick={() => moveStop(-1)}>{copy.up}</button>
+                <button type="button" disabled={stopIndex === guide.stops.length - 1} onClick={() => moveStop(1)}>{copy.down}</button>
+                <button type="button" disabled={guide.stops.length === 1} onClick={removeStop}>{copy.remove}</button>
+              </div>
+            </div>
+            <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={(event) => updateStop(stop.id, { title: event.target.value })} /></label>
+            <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={(event) => updateStop(stop.id, { text: event.target.value })} /></label>
+            <div className="explore-media">
+              <div>
+                <label>{copy.image}<input type="file" accept={IMAGE_TYPES} onChange={(event) => chooseMedia(event, "image")} /></label>
+                {stop.image && <>
+                  <label>{copy.alt}<input maxLength={250} value={stop.imageAlt} onChange={(event) => updateStop(stop.id, { imageAlt: event.target.value })} /></label>
+                  <button type="button" onClick={() => updateStop(stop.id, { image: "", imageAlt: "" })}>{copy.removeMedia}</button>
+                </>}
+              </div>
+              <div>
+                <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} onChange={(event) => chooseMedia(event, "audio")} /></label>
+                {stop.audio && <>
+                  <audio controls preload="none" src={stop.audio} aria-label={copy.audio} />
+                  <button type="button" onClick={() => updateStop(stop.id, { audio: "" })}>{copy.removeMedia}</button>
+                </>}
+              </div>
+            </div>
+            <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={(event) => updateStop(stop.id, { clue: event.target.value })} /></label>
+            {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={(event) => updateStop(stop.id, { answer: event.target.value })} /></label>}
+            <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
+            <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
+            {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel} idle={copy.place} unavailable={copy.mapError} />}
+          </section>
+        </div>
+      ) : (
+        <>
+          <div className="explore-view-map explore-no-print">
+            <div className="explore-actions">
+              <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
+              {mapOpen && <button type="button" onClick={locate}>{copy.location}</button>}
+            </div>
+            {mapOpen && <GuideMap stops={guide.stops} position={position} label={copy.mapLabel} idle={copy.mapView} unavailable={copy.mapViewError} />}
+          </div>
+          <GuideViewer guide={guide} copy={copy} />
+        </>
+      )}
+    </main>
+  );
+}

@@ -28,6 +28,7 @@
     "firebase-admin": "^13.6.0",
     "fraction.js": "^5.3.4",
     "lucide-react": "^1.14.0",
+    "maplibre-gl": "6.22.0",
     "next": "16.4.6",
     "next-intl": "^4.8.3",
     "oidc-provider": "9.12.2",

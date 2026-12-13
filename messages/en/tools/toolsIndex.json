@@ -53,6 +53,10 @@
           "title": "Create course",
           "description": "Build courses with sessions, resources and a clear structure for participants."
         },
+        "explore": {
+          "title": "321explore",
+          "description": "Build an outdoor guide with stops, a map, audio and clues."
+        },
         "podcastWorkshop": {
           "title": "Podcast workshop",
           "description": "Create oral production tasks from ideas and planning to script, recording, and submission."

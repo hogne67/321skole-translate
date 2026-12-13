@@ -58,10 +58,11 @@ export default function ToolsPage() {
     isAnonymous: isGuestPreview,
     isFeideLinked: user?.providerData.some((provider) => provider.providerId === "oidc.feide"),
   });
+  const roleTools: Tool[] = role === "teacher" ? [{ id: "explore", href: "/321explore" }, ...premiumTools] : premiumTools;
   const visiblePremiumTools =
     !PLANNER_PAUSED && locale === "nb"
-      ? [...premiumTools, { id: "plannerGenerator", href: "/teacher/planner", badge: "PREMIUM" as const }]
-      : premiumTools;
+      ? [...roleTools, { id: "plannerGenerator", href: "/teacher/planner", badge: "PREMIUM" as const }]
+      : roleTools;
 
   function toolHref(href: string) {
     const localizedHref = `/${locale}${href}`;
