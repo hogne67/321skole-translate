@@ -19,7 +19,7 @@ export function TeacherToolsLink({ children, className }: { children: ReactNode;
   }}>{children}</a>;
 }
 
-export function PublicPlatformEntry({ returning, ready, context }: { returning: boolean; ready: boolean; context: "home" | "teacher" }) {
+export function PublicPlatformEntry({ returning, ready, context }: { returning: boolean; ready: boolean; context: "home" | "teacher" | "parent" | "student" }) {
   const locale = useLocale();
   const t = useTranslations("publicSite");
   const [open, setOpen] = useState(false);
@@ -27,8 +27,8 @@ export function PublicPlatformEntry({ returning, ready, context }: { returning: 
   const label = <><span className={styles.shortLabel}>{t("openPlatformShort")}</span><span className={styles.fullLabel}>{t("openPlatform")}</span></>;
   if (!ready) return <button className={styles.trigger} type="button" disabled aria-busy="true" aria-label={t("openPlatform")}>{label}</button>;
   // Keep the existing return resolver for account and anonymous pupil/guest sessions.
-  if (returning || context === "teacher") {
-    return <Link className={styles.trigger} aria-label={t("openPlatform")} href={"/" + locale + (returning ? "/post-login?from=home" : "/teacher")}>{label}</Link>;
+  if (returning || context !== "home") {
+    return <Link className={styles.trigger} aria-label={t("openPlatform")} href={"/" + locale + (returning ? "/post-login?from=home" : "/" + context)}>{label}</Link>;
   }
   const choices = [
     { role: "teacher", Icon: GraduationCap },

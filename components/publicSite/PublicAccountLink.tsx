@@ -17,8 +17,9 @@ export function PublicAccountLink() {
 
   useEffect(() => onAuthStateChanged(auth, user => setAuthState({ signedIn: Boolean(user), ready: true })), []);
 
-  if (path === "/" || path === "/for/teachers") {
-    return <PublicPlatformEntry returning={signedIn} ready={ready} context={path === "/" ? "home" : "teacher"} />;
+  const context = path === "/" ? "home" : path === "/for/teachers" ? "teacher" : path === "/for/parents" ? "parent" : path === "/for/students" ? "student" : null;
+  if (context) {
+    return <PublicPlatformEntry returning={signedIn} ready={ready} context={context} />;
   }
 
   return (

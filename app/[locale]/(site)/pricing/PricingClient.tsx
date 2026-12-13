@@ -9,12 +9,12 @@ import { PricingPresentation, type FeatureRow, type RoleSection, type RoleKey } 
 
 const CHECK = "CHECK";
 
-export default function PricingClient({ pricing }: { pricing: PublicPricing }) {
+export default function PricingClient({ pricing, initialRole = "teacher" }: { pricing: PublicPricing; initialRole?: RoleKey }) {
   const locale = useLocale();
   const router = useRouter();
   const { user } = useUserProfile();
   const isLoggedIn = Boolean(user && !user.isAnonymous);
-  const [selectedRole, setSelectedRole] = useState<RoleKey>("teacher");
+  const [selectedRole, setSelectedRole] = useState<RoleKey>(initialRole);
 
   const commonRows: FeatureRow[] = [
     { labelKey: "features.library", values: { free: CHECK, basic: CHECK, plus: CHECK, pro: CHECK } },

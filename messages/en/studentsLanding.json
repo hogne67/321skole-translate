@@ -151,20 +151,21 @@
       "classAlt": "A pupil with headphones working on a digital reading activity in a classroom.",
       "classTitle": "In the classroom, too.",
       "classBody": "Work on activities from your teacher.",
-      "classMore": "Do you have a code or school account?",
+      "classMore": "Do you use a school account?",
       "classDetail": "Use the link, code or account your teacher or school has given you. Schoolwork follows the school’s sign-in and room access.",
-      "codeEntry": "Use room and pupil codes",
+      "codeEntry": "I have a pupil code",
       "accountEntry": "Log in with an account",
       "mathTitle": "Learn maths at your level",
       "mathBody": "Get answers straight away!",
       "mathMore": "Explore the possibilities",
       "mathDetail": "Create your own activities with our powerful maths generators. Solve them at your own pace and get immediate feedback.",
       "closingTitle": "Make room for what you want to learn.",
-      "closingBody": "Find a plan that fits your goals.",
-      "seePlans": "See subscriptions",
+      "closingBody": "Explore at your own pace. Choose a plan when you need more.",
+      "seePlans": "Find your plan",
       "extrasTitle": "Would you like to use paper too?",
       "extrasBody": "Many activities can be used digitally and printed. Printing is an extra option when it suits you, with more emphasis possible on the Parent and Teacher pages.",
-      "paperLink": "See the original geometry sheet"
+      "paperLink": "See the original geometry sheet",
+      "exploreStudent": "Explore as a student"
     }
   }
 }

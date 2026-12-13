@@ -346,7 +346,9 @@
       "p_goals_reset": "Prøv igjen",
       "demoNote": "Eksempel til inspirasjon. Velg tema og tekstnivå. Egne opplegg lager og tilpasser dere inne i plattformen.",
       "metaTitle": "Små steg. Stor mestring. | 321school",
-      "metaDescription": "Lag egne opplegg rundt det barnet ditt er nysgjerrig på. Velg språk og nivå, og skap gode læringsstunder sammen."
+      "metaDescription": "Lag egne opplegg rundt det barnet ditt er nysgjerrig på. Velg språk og nivå, og skap gode læringsstunder sammen.",
+      "exploreParent": "Utforsk som forelder",
+      "findPlan": "Finn din plan"
     },
     "enquiry": {
       "back": "Tilbake til skolesiden",

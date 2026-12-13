@@ -27,3 +27,6 @@
 
 
 .marketing-parents{font-family:Arial,Helvetica,sans-serif;color:#172639;background:#fbfcfe;line-height:1.65;--ink:#172639;--muted:#52677c;--navy:#17263c;--yellow:#ffdb6b;--lilac:#bca8fa;overflow-x:clip}.marketing-parents h1,.marketing-parents h2,.marketing-parents h3{font-family:Arial,Helvetica,sans-serif}.marketing-parents [id]{scroll-margin-top:105px}.marketing-parents main{padding-top:28px}.marketing-parents .dialog-title{white-space:pre-line}.marketing-parents dialog{position:fixed;margin:auto}.marketing-parents .country-note[hidden]{display:none}
+
+/* Put actions beside the content they lead to. */
+.marketing-parents .create-actions{display:flex;align-items:flex-start;flex-direction:column;gap:14px;margin-top:28px}.marketing-parents .create-actions .button{margin-top:0}.marketing-parents .create-example{display:inline-flex;align-items:center;gap:12px;min-height:44px;padding:8px 0;background:none;border:0;color:#d8e2f0;font-size:14px;font-weight:700;text-align:left;text-decoration:underline;text-underline-offset:4px}.marketing-parents .create-example .icon{width:18px;height:18px}
