@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import { decodeGuide, type Guide } from "@/lib/explore/guide";
+import { withExploreUploads } from "@/lib/explore/media.client";
 import { readRoomGuide, type ExploreReviewAction, type ExploreRoom, type ExploreSubmission, type ExploreTask } from "@/lib/explore/room";
 import { useUserProfile } from "@/lib/useUserProfile";
 import GuideViewer from "./GuideViewer";
@@ -63,6 +64,8 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [example, setExample] = useState<Guide | null>(null);
+  const [allowImage, setAllowImage] = useState(false);
+  const [allowAudio, setAllowAudio] = useState(false);
   const [showExample, setShowExample] = useState(false);
 
   function localError(error: unknown) {
@@ -71,7 +74,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
     if (code === "revision_conflict") return copy.conflict;
     if (code === "room_closed") return copy.closed;
     if (code === "guide_incomplete") return copy.invalidGuide;
-    if (code === "guide_media") return copy.media;
+    if (code === "guide_media" || code === "media_upload") return copy.mediaSaveError;
     return copy.unavailable;
   }
 
@@ -107,7 +110,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
     setBusy(true);
     setMessage("");
     try {
-      const { id } = await roomRequest<{ id: string }>(api, undefined, { action: "create", title, instructions, example });
+      const { id } = await roomRequest<{ id: string }>(api, undefined, { action: "create", title, instructions, example, allowImage, allowAudio });
       router.push(taskLink(id));
     } catch (error) {
       setMessage(localError(error));
@@ -117,10 +120,14 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
   }
 
   async function persist(guide: Guide, action: "save" | "submit") {
-    if (!data || !("activity" in data)) return;
+    if (!data || !("activity" in data) || !data.ownId) throw new Error(copy.noAccess);
     try {
-      const own = await roomRequest<ExploreSubmission>(api, undefined, { action, activityId, revision: data.own?.revision ?? 0, guide });
+      const scope = { spaceId, activityId: data.activity.id, submissionId: data.ownId };
+      const own = await withExploreUploads(guide, scope, uploaded => roomRequest<ExploreSubmission>(api, undefined, {
+        action, activityId: scope.activityId, revision: data.own?.revision ?? 0, guide: uploaded,
+      }));
       setData({ ...data, own });
+      return own.guide;
     } catch (error) {
       throw new Error(localError(error));
     }
@@ -168,6 +175,8 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
           <h2>{copy.create}</h2>
           <label>{copy.title}<input required maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
           <label>{copy.instructions}<textarea required rows={4} maxLength={2400} value={instructions} onChange={event => setInstructions(event.target.value)} /></label>
+          <label className="explore-choice"><input type="checkbox" checked={allowImage} onChange={event => setAllowImage(event.target.checked)} />{copy.allowImage}</label>
+          <label className="explore-choice"><input type="checkbox" checked={allowAudio} onChange={event => setAllowAudio(event.target.checked)} />{copy.allowAudio}</label>
           <label>{copy.attach}<input type="file" accept=".json,application/json" onChange={importExample} /></label>
           {example && <div className="explore-actions"><span>{example.title}</span><button type="button" onClick={() => setExample(null)}>{copy.remove}</button></div>}
           <button type="submit" disabled={busy}>{copy.create}</button>
@@ -203,6 +212,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
         {!teacher && <>
           {!task.readOnly && (!task.own || task.own.status === "draft") && <GuideWorkshop assignment={{
             initial: task.own?.guide,
+            media: task.activity.media,
             hint: copy.instructionsHint,
             saveLabel: copy.save,
             submitLabel: copy.submit,

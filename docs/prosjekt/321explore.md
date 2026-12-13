@@ -16,14 +16,24 @@ Tilbakeføring skjer ved å reversere appcommiten på `codex/321explore-20261213
 
 ## Videre integrering
 
-Koble til privat behandling av bilder og opptak, gjenbrukbar talesyntese og oversettelse under skolens innstillinger. Åpen visning og eventuell bruk fra 321guide.com bygger på godkjente, versjonerte visningskopier og avklares separat.
+Koble til gjenbrukbar talesyntese og oversettelse under skolens innstillinger. Åpen visning og eventuell bruk fra 321guide.com bygger på godkjente, versjonerte visningskopier og avklares separat.
 
 ## Elevverksted i Spaces
 
 Generatorsporet utvidet `2cd852d7` fra verifisert GitHub-master `11f390cb`. Læreren tildeler et turoppdrag fra rommet og kan legge ved en turfil med tekst og kartpunkter som eksempel. Eleven får en privat kladd med samme postredigering og visning, kan gjenåpne den og levere til læreren. Læreren kan åpne guiden, sende den tilbake for ny redigering eller dele den i det aktuelle rommet. Delingen kan trekkes tilbake. Revisjonskontroll avviser samtidige overskrivinger.
 
-Oppdrag og manus ligger under `spaces/{spaceId}/exploreActivities`. Tilgang går gjennom serveren og Spaces sin eksisterende konto-, medlemskaps- og rollekontroll. Den delte visningen inneholder guideinnhold uten registrert elevnavn eller konto-ID. Opptak og bilder avvises i Space-oppdrag inntil beskyttet filflyt er integrert. Den vanlige romslettingen sjekker også Explore-innleveringer. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+Oppdrag og manus ligger under `spaces/{spaceId}/exploreActivities`. Tilgang går gjennom serveren og Spaces sin eksisterende konto-, medlemskaps- og rollekontroll. Den delte visningen inneholder guideinnhold uten registrert elevnavn eller konto-ID. Første utgave av Space-oppdragene tok imot manus og kartpunkter. Den vanlige romslettingen sjekker også Explore-innleveringer. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
 
 I Chrome med syntetiske lærere og elever i to skoler bestod tildeling fra rommet, lærerens eksempelguide, kladd, gjenåpning, levering, deling, tilbakekalling og ny redigering. Verifiserte avslag for gjest, elev som prøver å tildele eller dele, andre rom og skoler, direkte Firestore-lesing, lesing av privat utkast, mediefiler, utdatert revisjon, skriving i lukket rom og romsletting med innlevering. Elevkode fikk tilgang bare med aktivt medlemskap og skolens tillatelse. Firebase-emulatoren brukte prosjektets Firestore-regler. Skrive- og delingsflyten er prøvd med syntetiske data. Rutiner for eksport og sletting av Explore-data per elev må avstemmes før skolebruk med elevdata.
 
 Tilbakeføring skjer ved å reversere appcommiten for Spaces-leveransen. Fjern øvingsdata fra Firebase-emulatoren hvis de skal ryddes bort.
+
+## Bilder og lyd i elevverkstedet
+
+Generatorsporet videreførte `8ab2d29e` fra verifisert master `11f390cb`. Læreren kan tillate bilder og lyd hver for seg når et turoppdrag tildeles. Valgene starter av. Eleven kan bruke egne bilde- og lydfiler eller ta opp opptil ett minutt per post i nettleseren. Bilder som velges i elevbyggeren, omkodes i nettleseren før opplasting. Manus vises i guiden og er tilgjengelig også når media er slått av.
+
+Elevmedier gjenbruker Spaces sin private filflyt. Firestore lagrer filreferanser, og innleveringen kan bare knytte en klar fil til rett elev, rom, oppdrag, post og medietype. Læreren får tilgang etter levering, og andre elever i rommet får tilgang etter deling. Tilbaketrekking stenger nye filforespørsler for medelever. Ved bilde- eller lydbytte håndteres den frakoblede filen med den eksisterende sletteflyten. Lærerens egen turfil støtter fortsatt bilder og lyd, mens lærerens eksempel i Space bruker tekst og kartpunkter.
+
+Chrome med syntetisk mikrofon, øvingsbrukere fra to skoler og lokale Firebase-emulatorer bestod opptak, bilde, lagring, gjenåpning, bildebytte og fysisk sletting av det gamle bildet, lærerens avspilling etter levering og elevens avspilling etter deling. Avslag er verifisert for privat utkast, annet rom og annen skole, direkte Storage-lesing, medier som er slått av, gjenbruk av en annen elevs referanse og nye filkall etter tilbaketrekking. Avvist mikrofon med lokal lydfil som alternativ bestod ved 320 px. TypeScript, ESLint, fire modelltester og alle 19 testene i filregresjonspakken bestod. Skoleoppsettet i en eksisterende KI-bildetest ble supplert med en syntetisk skolepost. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Tilbakeføring skjer ved å reversere appcommiten. Øvingsfiler og referanser kan ryddes i det lokale testmiljøet. Utprøvingen bruker syntetiske data. Tilgangsvalg for skoleeier, oppbevaring, eksport og sletting per elev gjenstår å avstemme før skolebruk med reelle elevdata.

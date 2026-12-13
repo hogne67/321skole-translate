@@ -1,10 +1,12 @@
 import { decodeGuide, type Guide } from "./guide";
+import type { ExploreMediaOptions } from "./media";
 
 export type ExploreActivity = {
   id: string;
   title: string;
   instructions: string;
   example: Guide | null;
+  media: ExploreMediaOptions;
 };
 export type ExploreStatus = "draft" | "submitted" | "shared";
 export type ExploreSubmission = { guide: Guide; status: ExploreStatus; revision: number };
@@ -20,14 +22,15 @@ export type ExploreRoom = {
 export type ExploreTask = Omit<ExploreRoom, "activities"> & {
   activity: ExploreActivity;
   own: ExploreSubmission | null;
+  ownId: string | null;
   visible: ExploreSummary[];
   review: ExploreSubmission | null;
 };
 export type ExploreReviewAction = "return" | "share" | "unshare";
 
-export function readRoomGuide(value: unknown, complete: boolean): Guide {
-  const guide = decodeGuide(JSON.stringify(value));
-  if (guide.stops.some(({ image, imageAlt, audio }) => image || imageAlt || audio)) throw new Error("guide_media");
+export function readRoomGuide(value: unknown, complete: boolean, allowPrivateMedia = false): Guide {
+  const guide = decodeGuide(JSON.stringify(value), allowPrivateMedia);
+  if (!allowPrivateMedia && guide.stops.some(({ image, imageAlt, audio }) => image || imageAlt || audio)) throw new Error("guide_media");
   if (complete && (!guide.title.trim() || guide.stops.some(({ title, text, clue }) => !title.trim() || !(text.trim() || clue.trim())))) {
     throw new Error("guide_incomplete");
   }

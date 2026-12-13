@@ -10,6 +10,7 @@ import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { beginSpaceFileUpload, finishSpaceFileUpload, readSpaceFile, deleteSpaceFile, saveGeneratedSpaceImage, SpaceFileError } from "../spaceFiles.server";
 import { inventoryLegacyFileReferences, legacyAudioBinding } from "./legacyFileReferences";
 import { fileRange, SPACE_FILE_CHUNK_BYTES, privateSpaceFileId } from "../spaceFiles";
+import { exploreSubmissionId } from "../explore/access.server";
 import { NextRequest } from "next/server";
 import { POST as uploadRoute } from "../../app/api/space-files/route";
 import { GET as readRoute, POST as finishRoute, DELETE as deleteRoute } from "../../app/api/space-files/[id]/route";
@@ -28,6 +29,7 @@ before(async () => {
   await env.clearFirestore();
   for (const [uid, profile] of Object.entries({ pupil: { role: "student" }, otherPupil: { role: "student" }, teacher: { role: "teacher" },
     foreign: { role: "teacher", plan: "plus" }, schooladmin: { role: "teacher", schoolId: "A", schoolRole: "school_admin", schoolStatus: "active" } })) await db.doc(`users/${uid}`).set(profile);
+  await db.doc("schools/A").set({ status: "active", aiPolicy: { version: 1, lessonFeedbackDisabled: false, writingDisabled: false } });
   await db.doc("spaces/room").set({ ownerId: "teacher", schoolId: "A" });
   await db.doc("spaces/room/lessons/task").set({ title: "Synthetic" });
   await db.doc("spaces/room/writingActivities/writing").set({ title: "Synthetic" });
@@ -80,6 +82,34 @@ test("teacher access requires the concrete attachment; deleted references cannot
   await db.doc("spaces/room/lessons/task/submissions/room_task_pupil").update({ audioReading: {} });
   await assert.rejects(readSpaceFile("teacher", audioId, null), denied(403));
   await db.doc("spaces/room/lessons/task/submissions/room_task_pupil").update({ audioReading: { storagePath: audioPath } });
+});
+
+
+test("Explore attachments follow delivery and room sharing, while attached deletion is denied", async () => {
+  const activityId = "explore";
+  const submissionId = exploreSubmissionId("room", activityId, "pupil");
+  const activity = db.doc(`spaces/room/exploreActivities/${activityId}`);
+  const submission = activity.collection("submissions").doc(submissionId);
+  await activity.set({ title: "Synthetic tour", allowAudio: true });
+  const scope = { spaceId: "room", activityId, submissionId, segmentId: "stop", purpose: "explore_audio" as const };
+  await assert.rejects(beginSpaceFileUpload("otherPupil", scope, "audio/wav", 3), denied(403));
+  const uploaded = await beginSpaceFileUpload("pupil", scope, "audio/wav", 3);
+  assert.equal((await fetch(uploaded.uploadUrl, { method: "PUT", body: new Uint8Array([1, 2, 3]), headers: { "Content-Type": "audio/wav" } })).status, 200);
+  const { imageUrl } = await finishSpaceFileUpload("pupil", uploaded.id);
+  await assert.rejects(readSpaceFile("pupil", uploaded.id, null), denied(403));
+  await submission.set({ ownerUid: "pupil", status: "draft", guide: { stops: [{ id: "stop", audio: imageUrl }] } });
+  assert.equal((await readSpaceFile("pupil", uploaded.id, null)).status, 200);
+  await assert.rejects(readSpaceFile("teacher", uploaded.id, null), denied(403));
+  await assert.rejects(deleteSpaceFile("pupil", uploaded.id), denied(403));
+
+  await submission.update({ status: "submitted" });
+  assert.equal((await readSpaceFile("teacher", uploaded.id, null)).status, 200);
+  await assert.rejects(readSpaceFile("otherPupil", uploaded.id, null), denied(403));
+  await submission.update({ status: "shared" });
+  assert.equal((await readSpaceFile("otherPupil", uploaded.id, null)).status, 200);
+  await assert.rejects(readSpaceFile("foreign", uploaded.id, null), denied(403));
+  await submission.update({ status: "submitted" });
+  await assert.rejects(readSpaceFile("otherPupil", uploaded.id, null), denied(403));
 });
 
 test("range reads stay below function payload limits and validate range bounds", async () => {

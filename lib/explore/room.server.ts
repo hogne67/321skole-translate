@@ -1,13 +1,15 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
 import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
-import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
-import { isParentSpaceKind } from "@/lib/spaceSharing";
+import { SPACE_FILE_UPLOAD_LIFETIME_MS, type SpaceFileRecord } from "@/lib/spaceFiles";
+import { deleteSpaceFile } from "@/lib/spaceFiles.server";
+import { exploreReadOnly, exploreRoomRole, exploreSubmissionId } from "./access.server";
+import { guideMedia, type ExploreMediaOptions } from "./media";
+import type { Guide } from "./guide";
 import { readRoomGuide, reviewStatus, type ExploreRoom, type ExploreSubmission, type ExploreSummary, type ExploreTask } from "./room";
 
 class ExploreRoomError extends Error {
@@ -52,8 +54,8 @@ function text(value: unknown, limit: number) {
   return value.trim();
 }
 
-function guideFrom(value: unknown, complete: boolean) {
-  try { return readRoomGuide(value, complete); }
+function guideFrom(value: unknown, complete: boolean, allowPrivateMedia = false) {
+  try { return readRoomGuide(value, complete, allowPrivateMedia); }
   catch (error) {
     const code = error instanceof Error && ["guide_media", "guide_incomplete"].includes(error.message) ? error.message : "invalid_input";
     return fail(400, code);
@@ -63,14 +65,15 @@ function guideFrom(value: unknown, complete: boolean) {
 async function requireRoom(db: Firestore, spaceId: string, actor: DecodedIdToken, tx?: Transaction): Promise<Omit<ExploreRoom, "activities"> & { displayName: string }> {
   const access = await getSpaceAccess(db, spaceId, actor.uid, tx, actor);
   const space = access.space;
-  if (!space || isParentSpaceKind(space.kind) || space.deletedAt || (!access.canTeach && !(access.active && access.member?.role === "student"))) {
+  const role = exploreRoomRole(access);
+  if (!space || !role) {
     fail(403, "forbidden");
   }
   const roomTitle = space.name ?? space.title;
   return {
-    role: access.canTeach ? "teacher" : "student",
+    role,
     title: typeof roomTitle === "string" ? roomTitle : "Space",
-    readOnly: isSpaceRoomClosed(space) || isSpaceRoomArchived(space) || space.archived === true || space.status === "archived",
+    readOnly: exploreReadOnly(space),
     displayName: typeof access.member?.displayName === "string" ? access.member.displayName.trim().slice(0, 120) : "",
   };
 }
@@ -79,8 +82,35 @@ function reply(value: unknown, status = 200) {
   return Response.json(value, { status, headers: { "Cache-Control": "private,no-store" } });
 }
 
-function actorSubmissionId(spaceId: string, activityId: string, uid: string) {
-  return createHash("sha256").update(JSON.stringify([spaceId, activityId, uid])).digest("hex");
+function activityMedia(activity: FirebaseFirestore.DocumentSnapshot): ExploreMediaOptions {
+  return { image: activity.get("allowImage") === true, audio: activity.get("allowAudio") === true };
+}
+
+async function validateMedia(
+  tx: Transaction, db: Firestore, guide: Guide, previous: Guide | undefined,
+  spaceId: string, activity: FirebaseFirestore.DocumentSnapshot, submission: FirebaseFirestore.DocumentSnapshot, uid: string,
+) {
+  const desired = guideMedia(guide);
+  const oldIds = new Set(guideMedia(previous).map(file => file.id));
+  const allowed = activityMedia(activity);
+  if (desired.some(file => !allowed[file.kind]) || new Set(desired.map(file => file.id)).size !== desired.length) {
+    fail(400, "guide_media");
+  }
+  if (desired.length) {
+    const records = await tx.getAll(...desired.map(file => db.doc(`privateSpaceFiles/${file.id}`)));
+    const created = submission.createTime;
+    const stamp = created ? `${created.seconds}:${created.nanoseconds}` : undefined;
+    for (const [index, file] of desired.entries()) {
+      const record = records[index].data() as SpaceFileRecord | undefined;
+      if (!record || record.status !== "ready" || !record.generation || record.ownerUid !== uid
+        || record.spaceId !== spaceId || record.activityId !== activity.id || record.submissionId !== submission.id
+        || record.segmentId !== file.stopId || record.purpose !== `explore_${file.kind}`
+        || (record.submissionCreatedAt !== undefined && record.submissionCreatedAt !== stamp)
+        || (!oldIds.has(file.id) && Date.now() - record.createdAt > SPACE_FILE_UPLOAD_LIFETIME_MS)) fail(400, "guide_media");
+    }
+  }
+  for (const file of desired) oldIds.delete(file.id);
+  return [...oldIds];
 }
 
 export async function exploreRoomRequest(req: Request, spaceId: string): Promise<Response> {
@@ -105,7 +135,7 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
       }
       const activityRef = activities.doc(activityId);
       const subs = activityRef.collection("submissions");
-      const ownId = actorSubmissionId(spaceId, activityId, actor.uid);
+      const ownId = exploreSubmissionId(spaceId, activityId, actor.uid);
       const [activity, own, visible, review] = await Promise.all([
         activityRef.get(),
         room.role === "student" ? subs.doc(ownId).get() : null,
@@ -125,8 +155,8 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         ...(room.role === "teacher" && doc.get("displayName") ? { displayName: doc.get("displayName") } : {}),
       })) ?? [];
       return reply({ ...room, activity: {
-        id: activity.id, title: activity.get("title"), instructions: activity.get("instructions"), example: activity.get("example") ?? null,
-      }, own: subId ? null : submission(own), visible: summaries,
+        id: activity.id, title: activity.get("title"), instructions: activity.get("instructions"), example: activity.get("example") ?? null, media: activityMedia(activity),
+      }, own: subId ? null : submission(own), ownId: !subId && role === "student" ? ownId : null, visible: summaries,
         review: review?.exists ? (room.role === "teacher" ? submission(review) : { guide: review.get("guide"), status: "shared", revision: 0 }) : null,
       } satisfies ExploreTask);
     }
@@ -142,7 +172,7 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         const room = await requireRoom(db, spaceId, actor, tx);
         if (room.role !== "teacher") fail(403, "forbidden");
         if (room.readOnly) fail(409, "room_closed");
-        tx.create(ref, { title, instructions, example, createdAt: FieldValue.serverTimestamp() });
+        tx.create(ref, { title, instructions, example, allowImage: input.allowImage === true, allowAudio: input.allowAudio === true, createdAt: FieldValue.serverTimestamp() });
       });
       return reply({ id: ref.id }, 201);
     }
@@ -152,8 +182,8 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
     const submissions = activityRef.collection("submissions");
 
     if (action === "save" || action === "submit") {
-      const guide = guideFrom(input.guide, action === "submit");
-      const own = submissions.doc(actorSubmissionId(spaceId, activityId, actor.uid));
+      const guide = guideFrom(input.guide, action === "submit", true);
+      const own = submissions.doc(exploreSubmissionId(spaceId, activityId, actor.uid));
       const status = action === "submit" ? "submitted" : "draft";
       const result = await db.runTransaction(async tx => {
         const room = await requireRoom(db, spaceId, actor, tx);
@@ -163,11 +193,14 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         if (!activity.exists) fail(404, "not_found");
         if (prior.exists && prior.get("ownerUid") !== actor.uid) fail(403, "forbidden");
         if ((prior.get("revision") ?? 0) !== revision || (prior.exists && prior.get("status") !== "draft")) fail(409, "revision_conflict");
+        const removed = await validateMedia(tx, db, guide, prior.get("guide"), spaceId, activity, prior, actor.uid);
         const next = { guide, status, revision: revision + 1 } satisfies ExploreSubmission;
         tx.set(own, { ...next, ownerUid: actor.uid, displayName: room.displayName, updatedAt: FieldValue.serverTimestamp() });
-        return next;
+        return { next, removed };
       });
-      return reply(result);
+      const cleanup = await Promise.allSettled(result.removed.map(id => deleteSpaceFile(actor.uid, id, actor)));
+      if (cleanup.some(item => item.status === "rejected")) console.warn("Detached Explore media requires cleanup");
+      return reply(result.next);
     }
 
     if ((action !== "return" && action !== "share" && action !== "unshare") || !validId(subId)) fail(400, "invalid_input");

@@ -10,7 +10,11 @@ import {
   checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide,
   type Guide, type GuideStop, type Point,
 } from "@/lib/explore/guide";
+import { normalizeExplorePhoto } from "@/lib/explore/media.client";
+import type { ExploreMediaOptions } from "@/lib/explore/media";
 import GuideViewer from "./GuideViewer";
+import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
+import { ExploreRecorder } from "./ExploreRecorder";
 import { exploreCopy, type ExploreCopy } from "./copy";
 import "./explore.css";
 
@@ -45,7 +49,7 @@ function Coordinates({ point, copy, onChange }: {
   );
 }
 
-function readMedia(file: File): Promise<string> {
+function readMedia(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("Invalid file"));
@@ -56,11 +60,12 @@ function readMedia(file: File): Promise<string> {
 
 type AssignmentMode = {
   initial?: Guide;
+  media: ExploreMediaOptions;
   hint: string;
   saveLabel: string;
   submitLabel: string;
   savedLabel: string;
-  persist: (guide: Guide, action: "save" | "submit") => Promise<void>;
+  persist: (guide: Guide, action: "save" | "submit") => Promise<Guide>;
 };
 
 export default function GuideWorkshop({ assignment }: { assignment?: AssignmentMode }) {
@@ -74,9 +79,13 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
   const [position, setPosition] = useState<Point | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState(false);
+  const [micActive, setMicActive] = useState(false);
   const draftGeneration = useRef(0);
   const stopIndex = Math.max(0, guide.stops.findIndex(({ id }) => id === selected));
   const stop = guide.stops[stopIndex];
+  const showImage = !assignment || assignment.media?.image;
+  const showAudio = !assignment || assignment.media?.audio;
   const languageOptions = LANGUAGES.some(({ code }) => code === guide.language)
     ? LANGUAGES : [{ code: guide.language, label: guide.language }, ...LANGUAGES];
 
@@ -122,14 +131,17 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
     const image = kind === "image";
     const formats = (image ? IMAGE_TYPES : AUDIO_TYPES).split(",");
     const currentDraft = draftGeneration.current;
+    setMediaBusy(true);
     try {
       if (file.size < 1 || file.size > (image ? MAX_IMAGE : MAX_AUDIO) || !formats.includes(file.type)) {
         throw new Error("Unsupported file");
       }
-      const source = await readMedia(file);
+      const source = await readMedia(image && assignment ? await normalizeExplorePhoto(file) : file);
       if (currentDraft === draftGeneration.current) updateStop(stop.id, { [kind]: source });
     } catch {
       setMessage(copy.fileError);
+    } finally {
+      setMediaBusy(false);
     }
   }
 
@@ -170,7 +182,7 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
     setBusy(true);
     setMessage("");
     try {
-      await assignment.persist(guide, action);
+      setGuide(await assignment.persist(guide, action));
       if (action === "save") setMessage(assignment.savedLabel);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : copy.guideError);
@@ -241,8 +253,8 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
         {!assignment && <p>{copy.pilot}</p>}
         <div className="explore-actions">
           {assignment ? <>
-            <button type="button" disabled={busy} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
-            <button type="button" disabled={busy} onClick={() => persistAssignment("submit")}>{assignment.submitLabel}</button>
+            <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
+            <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("submit")}>{assignment.submitLabel}</button>
           </> : <>
             <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" onChange={openGuide} /></label>
             <button type="button" onClick={downloadGuide}>{copy.save}</button>
@@ -289,21 +301,26 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
             </div>
             <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={(event) => updateStop(stop.id, { title: event.target.value })} /></label>
             <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={(event) => updateStop(stop.id, { text: event.target.value })} /></label>
-            {!assignment && <div className="explore-media">
-              <div>
-                <label>{copy.image}<input type="file" accept={IMAGE_TYPES} onChange={(event) => chooseMedia(event, "image")} /></label>
+            {(showImage || showAudio) && <div className="explore-media">
+              {showImage && <div>
+                <label>{copy.image}<input type="file" accept={IMAGE_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "image")} /></label>
                 {stop.image && <>
+                  {assignment && <ExploreImage source={stop.image} alt={stop.imageAlt} />}
                   <label>{copy.alt}<input maxLength={250} value={stop.imageAlt} onChange={(event) => updateStop(stop.id, { imageAlt: event.target.value })} /></label>
                   <button type="button" onClick={() => updateStop(stop.id, { image: "", imageAlt: "" })}>{copy.removeMedia}</button>
                 </>}
-              </div>
-              <div>
-                <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} onChange={(event) => chooseMedia(event, "audio")} /></label>
+              </div>}
+              {showAudio && <div>
+                <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "audio")} /></label>
+                {assignment && <ExploreRecorder key={stop.id} copy={copy} onActive={setMicActive} onRecord={async blob => {
+                  if (blob.size > MAX_AUDIO) throw new Error("Recording too large");
+                  updateStop(stop.id, { audio: await readMedia(blob) });
+                }} />}
                 {stop.audio && <>
-                  <audio controls preload="none" src={stop.audio} aria-label={copy.audio} />
+                  <ExploreAudio source={stop.audio} copy={copy} />
                   <button type="button" onClick={() => updateStop(stop.id, { audio: "" })}>{copy.removeMedia}</button>
                 </>}
-              </div>
+              </div>}
             </div>}
             <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={(event) => updateStop(stop.id, { clue: event.target.value })} /></label>
             {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={(event) => updateStop(stop.id, { answer: event.target.value })} /></label>}

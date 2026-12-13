@@ -1,5 +1,6 @@
 import { type Guide } from "@/lib/explore/guide";
 import type { ExploreCopy } from "./copy";
+import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
 
 export default function GuideViewer({ guide, copy }: { guide: Guide; copy: ExploreCopy }) {
   return (
@@ -15,11 +16,8 @@ export default function GuideViewer({ guide, copy }: { guide: Guide; copy: Explo
             <span className="explore-number" aria-hidden="true">{index + 1}</span>
             <div className="min-w-0">
               <h3>{stop.title.trim() || copy.stop}</h3>
-              {stop.image && (
-
-                <img src={stop.image} alt={stop.imageAlt} loading="lazy" />
-              )}
-              {stop.audio && <audio controls preload="none" src={stop.audio} aria-label={copy.audio} />}
+              {stop.image && <ExploreImage source={stop.image} alt={stop.imageAlt} />}
+              {stop.audio && <ExploreAudio source={stop.audio} copy={copy} />}
               {stop.text && <p className="whitespace-pre-wrap">{stop.text}</p>}
               {stop.clue && (
                 <div className="explore-clue">

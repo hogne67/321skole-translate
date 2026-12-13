@@ -8,16 +8,51 @@ import { assertActiveProfile } from "./security/accountAccess.server";
 import { getAdmin, getAdminApp } from "./firebaseAdmin";
 import { getSpaceAccess, ownsSpaceSubmission } from "./security/spaceAccess.server";
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "./spaceRoomClosure";
+import { exploreReadOnly, exploreRoomRole, exploreSubmissionId } from "./explore/access.server";
+import { AUDIO_TYPES, IMAGE_TYPES, MAX_AUDIO, MAX_IMAGE, type Guide } from "./explore/guide";
 import { fileRange, privateSpaceFileUrl, SPACE_FILE_UPLOAD_LIFETIME_MS, validSpaceFileId, type SpaceFileRecord, type SpaceFileScope } from "./spaceFiles";
 
 export class SpaceFileError extends Error { constructor(public status: number, message: string) { super(message); } }
 function fail(status: number, message: string): never { throw new SpaceFileError(status, message); }
-function bucket() {
+function bucket(scope?: SpaceFileScope) {
   const project = getAdminApp().options.projectId;
   const name = process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "";
   if (!project || ![`${project}.appspot.com`, `${project}.firebasestorage.app`].includes(name)) fail(503, "File storage unavailable");
+  if (scope && exploreKind(scope) && project.startsWith("demo-") && !process.env.FIREBASE_STORAGE_EMULATOR_HOST) fail(503, "File storage unavailable");
   return getAdmin().storage.bucket(name);
 }
+function exploreKind(scope: SpaceFileScope) {
+  if (scope.purpose === "explore_image") return "image";
+  if (scope.purpose === "explore_audio") return "audio";
+  return null;
+}
+
+async function authorizeExploreFile(
+  db: ReturnType<typeof getAdmin>["db"],
+  access: Awaited<ReturnType<typeof getSpaceAccess>>,
+  uid: string, scope: SpaceFileScope, kind: "image" | "audio", writing: boolean, tx?: Transaction,
+) {
+  const role = exploreRoomRole(access);
+  if (!role) fail(403, "No Explore access");
+  if (writing && exploreReadOnly(access.space!)) fail(409, "room_closed");
+  const activity = db.doc(`spaces/${scope.spaceId}/exploreActivities/${scope.activityId}`);
+  const ref = activity.collection("submissions").doc(scope.submissionId!);
+  const [task, submission] = await Promise.all([
+    tx ? tx.get(activity) : activity.get(),
+    tx ? tx.get(ref) : ref.get(),
+  ]);
+  if (!task.exists) fail(404, "Activity not found");
+  if (task.get(kind === "image" ? "allowImage" : "allowAudio") !== true) fail(403, "Media disabled");
+  const status = submission.get("status");
+  const own = role === "student" && scope.submissionId === exploreSubmissionId(scope.spaceId, scope.activityId, uid)
+    && (!submission.exists || submission.get("ownerUid") === uid);
+  if (writing ? !own || (submission.exists && status !== "draft")
+    : !own && status !== "shared" && !(role === "teacher" && status === "submitted")) fail(403, "No Explore submission access");
+  const guide = submission.get("guide") as Guide | undefined;
+  const reference = guide?.stops.find(stop => stop.id === scope.segmentId)?.[kind];
+  return { access, own, submission, reference, participantId: access.participantId };
+}
+
 function source(record: SpaceFileScope) {
   if (record.purpose === "board_image") return { path: `spaces/${record.spaceId}/board/state`, field: new FieldPath("data", "imageUrl") };
   if (record.purpose === "writing_image") return { path: `spaces/${record.spaceId}/writingActivities/${record.activityId}/submissions/${record.submissionId}`, field: new FieldPath("printProfile", "imageUrl") };
@@ -25,12 +60,14 @@ function source(record: SpaceFileScope) {
     field: record.purpose === "podcast" ? new FieldPath("podcastWorkshop", "productionSegments", record.segmentId!, "voice", "storagePath") : new FieldPath("audioReading", "storagePath") };
 }
 export async function authorizeSpaceFileScope(uid: string, scope: SpaceFileScope, writing = false, transaction?: Transaction, decoded?: DecodedIdToken) {
-  if (!validSpaceFileId(scope.spaceId) || !validSpaceFileId(scope.activityId) || !["audio_reading", "podcast", "writing_image", "board_image"].includes(scope.purpose)
-    || (scope.purpose !== "board_image" && !validSpaceFileId(scope.submissionId)) || (scope.purpose === "podcast" && !validSpaceFileId(scope.segmentId))) fail(400, "Invalid file scope");
+  const kind = exploreKind(scope);
+  if (!validSpaceFileId(scope.spaceId) || !validSpaceFileId(scope.activityId) || !["audio_reading", "podcast", "writing_image", "board_image", "explore_image", "explore_audio"].includes(scope.purpose)
+    || (scope.purpose !== "board_image" && !validSpaceFileId(scope.submissionId)) || ((scope.purpose === "podcast" || kind) && !validSpaceFileId(scope.segmentId))) fail(400, "Invalid file scope");
   const { db } = getAdmin();
   const access = await getSpaceAccess(db, scope.spaceId, uid, transaction, decoded);
   if (transaction) assertActiveProfile(access.profile, decoded);
   if (!access.exists || !access.canRead) fail(403, "No Space access");
+  if (kind) return authorizeExploreFile(db, access, uid, scope, kind, writing, transaction);
   if (writing && isSpaceRoomClosed(access.space)) fail(409, "room_closed");
   if (scope.purpose === "board_image") {
     if ((writing && !access.canTeach) || scope.activityId !== "state") fail(403, "Teaching access required");
@@ -63,9 +100,10 @@ async function authorizeFileRecord(uid: string, record: SpaceFileRecord, writing
   return authorization;
 }
 function validateUpload(scope: SpaceFileScope, contentType: string, size: number) {
+  const kind = exploreKind(scope);
   const audio = scope.purpose === "audio_reading" || scope.purpose === "podcast";
-  const allowed = audio ? ["audio/webm", "audio/ogg", "audio/wav", "audio/mp4", "audio/mpeg", "audio/x-m4a"] : ["image/webp", "image/png", "image/jpeg"];
-  if (!allowed.includes(contentType) || !Number.isSafeInteger(size) || size <= 0 || size > (audio ? 25 : 8) * 1024 * 1024) fail(400, "Invalid file type or size");
+  const allowed = kind ? (kind === "audio" ? AUDIO_TYPES : IMAGE_TYPES).split(",") : audio ? ["audio/webm", "audio/ogg", "audio/wav", "audio/mp4", "audio/mpeg", "audio/x-m4a"] : ["image/webp", "image/png", "image/jpeg"];
+  if (!allowed.includes(contentType) || !Number.isSafeInteger(size) || size <= 0 || size > (kind ? (kind === "audio" ? MAX_AUDIO : MAX_IMAGE) : (audio ? 25 : 8) * 1024 * 1024)) fail(400, "Invalid file type or size");
 }
 export async function beginSpaceFileUpload(uid: string, scope: SpaceFileScope, contentType: string, size: number, origin?: string, decoded?: DecodedIdToken) {
   const authorization = await authorizeSpaceFileScope(uid, scope, true, undefined, decoded);
@@ -78,12 +116,16 @@ export async function beginSpaceFileUpload(uid: string, scope: SpaceFileScope, c
     storagePath: `private-space-files/${scope.spaceId}/${id}`, uploadPath: `private-space-uploads/${scope.spaceId}/${id}`, createdAt: Date.now(), status: "pending",
     ...(binding ? { submissionCreatedAt: binding } : {}) };
   // The URI grants a single quarantined write, never a read of teaching data.
-  const [uploadUrl] = await bucket().file(record.uploadPath).createResumableUpload({ origin,
+  const [uploadUrl] = await bucket(scope).file(record.uploadPath).createResumableUpload({ origin,
     preconditionOpts: { ifGenerationMatch: 0 }, metadata: { contentType, contentLength: size, cacheControl: "private,no-store" } });
   const { db } = getAdmin();
   await db.runTransaction(async tx => {
-    const room = await tx.get(db.doc(`spaces/${scope.spaceId}`));
-    if (isSpaceRoomClosed(room.data())) fail(409, "room_closed");
+    if (exploreKind(scope)) {
+      await authorizeFileRecord(uid, record, true, tx, decoded);
+    } else {
+      const room = await tx.get(db.doc(`spaces/${scope.spaceId}`));
+      if (isSpaceRoomClosed(room.data())) fail(409, "room_closed");
+    }
     tx.create(db.doc(`privateSpaceFiles/${id}`), record);
   });
   return { id, uploadUrl, expiresAt: record.createdAt + SPACE_FILE_UPLOAD_LIFETIME_MS };
@@ -151,7 +193,7 @@ export async function finishSpaceFileUpload(uid: string, id: string, checkSessio
   validateRecord(id, record);
   if (record.ownerUid !== uid) fail(403, "Wrong uploader");
   await authorizeFileRecord(uid, record, true, undefined, actor);
-  const storage = bucket();
+  const storage = bucket(record);
   let staging: FileMetadata | undefined;
   let expected = { crc32c: record.crc32c, md5Hash: record.md5Hash, sourceGeneration: record.sourceGeneration, sourceMetageneration: record.sourceMetageneration, generation: record.generation };
   if (record.status !== "ready") {
@@ -224,13 +266,13 @@ export async function readSpaceFile(uid: string, id: string, rangeHeader: string
   const { record } = await recordFor(id);
   if (record.status !== "ready" || !record.generation) fail(404, "File not ready");
   const scope = await authorizeFileRecord(uid, record, false, undefined, decoded);
-  const expected = record.purpose.endsWith("image") ? privateSpaceFileUrl(id) : record.storagePath;
+  const expected = exploreKind(record) || record.purpose.endsWith("image") ? privateSpaceFileUrl(id) : record.storagePath;
   const attached = scope.submission.exists && scope.reference === expected;
-  const ownPreview = record.ownerUid === uid && Date.now() - record.createdAt <= SPACE_FILE_UPLOAD_LIFETIME_MS;
+  const ownPreview = !exploreKind(record) && record.ownerUid === uid && Date.now() - record.createdAt <= SPACE_FILE_UPLOAD_LIFETIME_MS;
   if (!attached && !ownPreview) fail(403, "File is no longer attached to its submission");
   let range;
   try { range = fileRange(rangeHeader, record.size); } catch { return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${record.size}`, "Cache-Control": "private,no-store" } }); }
-  const stream = bucket().file(record.storagePath, { generation: record.generation }).createReadStream({ start: range.start, end: range.end });
+  const stream = bucket(record).file(record.storagePath, { generation: record.generation }).createReadStream({ start: range.start, end: range.end });
   return new Response(Readable.toWeb(stream) as ReadableStream<Uint8Array>, { status: range.partial ? 206 : 200,
     headers: { "Content-Type": record.contentType, "Content-Length": String(range.end - range.start + 1), "Cache-Control": "private,no-store", "X-Content-Type-Options": "nosniff",
       "Accept-Ranges": "bytes", "Content-Disposition": "inline", ...(range.partial ? { "Content-Range": `bytes ${range.start}-${range.end}/${record.size}` } : {}) } });
@@ -243,7 +285,8 @@ export async function deleteSpaceFile(uid: string, id: string, decoded?: Decoded
     const current = sameRecord((await tx.get(ref)).data() as SpaceFileRecord | undefined, record);
     // A revoked uploader may still clean up their unfinished quarantined upload.
     if (!(current.status === "pending" && current.ownerUid === uid)) {
-      const { access } = await authorizeSpaceFileScope(uid, current, false, tx, decoded);
+      const { access, reference } = await authorizeSpaceFileScope(uid, current, false, tx, decoded);
+      if (exploreKind(current) && (current.ownerUid !== uid || reference === privateSpaceFileUrl(id))) fail(403, "Cannot delete attached Explore media");
       if (!access.canTeach && current.ownerUid !== uid) fail(403, "Cannot delete this file");
       if (isSpaceRoomArchived(access.space)) fail(409, "room_archived");
       if (!access.canTeach && isSpaceRoomClosed(access.space)) fail(409, "room_closed");
@@ -251,7 +294,7 @@ export async function deleteSpaceFile(uid: string, id: string, decoded?: Decoded
     tx.update(ref, { status: "deleted" });
     return current;
   });
-  const storage = bucket();
+  const storage = bucket(record);
   const existing = async (path: string, generation?: string) => {
     try { return (await storage.file(path, generation ? { generation } : undefined).getMetadata())[0]; }
     catch (error) { if (Number((error as { code?: unknown }).code) === 404) return undefined; throw error; }

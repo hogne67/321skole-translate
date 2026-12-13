@@ -1,10 +1,12 @@
+import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
+
 export const GUIDE_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export const MAX_STOPS = 20;
 export const MAX_GUIDE_FILE = 24 * 1024 * 1024;
 export const MAX_IMAGE = 4 * 1024 * 1024;
 export const MAX_AUDIO = 8 * 1024 * 1024;
 export const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
-export const AUDIO_TYPES = "audio/mpeg,audio/mp4,audio/wav,audio/ogg,audio/webm";
+export const AUDIO_TYPES = "audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm";
 
 export type Point = { lat: number; lng: number };
 export type GuideStop = {
@@ -50,9 +52,13 @@ function field(value: unknown, max: number) {
   return value;
 }
 
-function media(value: unknown, types: string, maxBytes: number) {
+function media(value: unknown, types: string, maxBytes: number, privateOnly: boolean) {
   const source = field(value, Math.ceil(maxBytes / 3) * 4 + 50);
   if (!source) return "";
+  if (privateOnly) {
+    if (!privateSpaceFileUrlId(source)) throw new Error("guide_media");
+    return source;
+  }
   const match = /^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(source);
   if (!match || !types.split(",").includes(match[1]) || match[2].length % 4) throw new Error("Invalid guide media");
   const padding = match[2].endsWith("==") ? 2 : Number(match[2].endsWith("="));
@@ -60,7 +66,7 @@ function media(value: unknown, types: string, maxBytes: number) {
   return source;
 }
 
-export function decodeGuide(json: string): Guide {
+export function decodeGuide(json: string, privateMediaOnly = false): Guide {
   if (json.length > MAX_GUIDE_FILE) throw new Error("Guide is too large");
   const raw = record(JSON.parse(json));
   const level = GUIDE_LEVELS.find((candidate) => candidate === raw.level);
@@ -84,8 +90,8 @@ export function decodeGuide(json: string): Guide {
     }
     return {
       id, point, title: field(stop.title, 120), text: field(stop.text, 4000),
-      image: media(stop.image, IMAGE_TYPES, MAX_IMAGE), imageAlt: field(stop.imageAlt, 250),
-      audio: media(stop.audio, AUDIO_TYPES, MAX_AUDIO),
+      image: media(stop.image, IMAGE_TYPES, MAX_IMAGE, privateMediaOnly), imageAlt: field(stop.imageAlt, 250),
+      audio: media(stop.audio, AUDIO_TYPES, MAX_AUDIO, privateMediaOnly),
       clue: field(stop.clue, 600), answer: field(stop.answer, 300),
     };
   });
