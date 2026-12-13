@@ -1,0 +1,192 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
+import type { DecodedIdToken } from "firebase-admin/auth";
+import { getAdmin } from "@/lib/firebaseAdmin";
+import { accountErrorStatus } from "@/lib/security/accountAccess.server";
+import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
+import { isSpaceRoomArchived, isSpaceRoomClosed } from "@/lib/spaceRoomClosure";
+import { isParentSpaceKind } from "@/lib/spaceSharing";
+import { readRoomGuide, reviewStatus, type ExploreRoom, type ExploreSubmission, type ExploreSummary, type ExploreTask } from "./room";
+
+class ExploreRoomError extends Error {
+  constructor(readonly status: number, code: string) { super(code); }
+}
+
+function fail(status: number, code: string): never {
+  throw new ExploreRoomError(status, code);
+}
+
+const validId = (value: unknown): value is string => typeof value === "string" && /^[a-zA-Z0-9_-]{1,160}$/.test(value);
+const validRevision = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+function dataRecord(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) fail(400, "invalid_input");
+  return value as Record<string, unknown>;
+}
+
+async function readBody(req: Request) {
+  const reader = req.body?.getReader();
+  if (!reader) fail(400, "invalid_input");
+  const chunks: Buffer[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 400_000) fail(413, "invalid_input");
+      chunks.push(Buffer.from(value));
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+  try { return dataRecord(JSON.parse(Buffer.concat(chunks).toString("utf8"))); }
+  catch { return fail(400, "invalid_input"); }
+}
+
+function text(value: unknown, limit: number) {
+  if (typeof value !== "string" || value.length > limit || !value.trim()) fail(400, "invalid_input");
+  return value.trim();
+}
+
+function guideFrom(value: unknown, complete: boolean) {
+  try { return readRoomGuide(value, complete); }
+  catch (error) {
+    const code = error instanceof Error && ["guide_media", "guide_incomplete"].includes(error.message) ? error.message : "invalid_input";
+    return fail(400, code);
+  }
+}
+
+async function requireRoom(db: Firestore, spaceId: string, actor: DecodedIdToken, tx?: Transaction): Promise<Omit<ExploreRoom, "activities"> & { displayName: string }> {
+  const access = await getSpaceAccess(db, spaceId, actor.uid, tx, actor);
+  const space = access.space;
+  if (!space || isParentSpaceKind(space.kind) || space.deletedAt || (!access.canTeach && !(access.active && access.member?.role === "student"))) {
+    fail(403, "forbidden");
+  }
+  const roomTitle = space.name ?? space.title;
+  return {
+    role: access.canTeach ? "teacher" : "student",
+    title: typeof roomTitle === "string" ? roomTitle : "Space",
+    readOnly: isSpaceRoomClosed(space) || isSpaceRoomArchived(space) || space.archived === true || space.status === "archived",
+    displayName: typeof access.member?.displayName === "string" ? access.member.displayName.trim().slice(0, 120) : "",
+  };
+}
+
+function reply(value: unknown, status = 200) {
+  return Response.json(value, { status, headers: { "Cache-Control": "private,no-store" } });
+}
+
+function actorSubmissionId(spaceId: string, activityId: string, uid: string) {
+  return createHash("sha256").update(JSON.stringify([spaceId, activityId, uid])).digest("hex");
+}
+
+export async function exploreRoomRequest(req: Request, spaceId: string): Promise<Response> {
+  try {
+    if (!validId(spaceId)) fail(400, "invalid_input");
+    const token = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+    if (!token) fail(401, "unauthenticated");
+    const { auth, db } = getAdmin();
+    const actor = await auth.verifyIdToken(token);
+    const activities = db.collection(`spaces/${spaceId}/exploreActivities`);
+
+    if (req.method === "GET") {
+      const url = new URL(req.url);
+      const activityId = url.searchParams.get("activity");
+      const subId = url.searchParams.get("submission");
+      if ((activityId !== null && !validId(activityId)) || (subId !== null && (!activityId || !validId(subId)))) fail(400, "invalid_input");
+      const { role, title, readOnly } = await requireRoom(db, spaceId, actor);
+      const room = { role, title, readOnly };
+      if (!activityId) {
+        const items = await activities.orderBy("createdAt", "desc").select("title").get();
+        return reply({ ...room, activities: items.docs.map(doc => ({ id: doc.id, title: doc.get("title") })) } satisfies ExploreRoom);
+      }
+      const activityRef = activities.doc(activityId);
+      const subs = activityRef.collection("submissions");
+      const ownId = actorSubmissionId(spaceId, activityId, actor.uid);
+      const [activity, own, visible, review] = await Promise.all([
+        activityRef.get(),
+        room.role === "student" ? subs.doc(ownId).get() : null,
+        subId ? null : subs.where("status", "in", room.role === "teacher" ? ["submitted", "shared"] : ["shared"])
+          .select("guide.title", "status", ...(room.role === "teacher" ? ["displayName"] : [])).get(),
+        subId ? subs.doc(subId).get() : null,
+      ]);
+      if (!activity.exists) fail(404, "not_found");
+      if (review && (!review.exists || !["submitted", "shared"].includes(review.get("status"))
+        || (room.role === "student" && review.get("status") !== "shared"))) fail(404, "not_found");
+      if (own?.exists && own.get("ownerUid") !== actor.uid) fail(403, "forbidden");
+      function submission(data: FirebaseFirestore.DocumentSnapshot | null): ExploreSubmission | null {
+        return data?.exists ? { guide: data.get("guide"), status: data.get("status"), revision: data.get("revision") } : null;
+      }
+      const summaries: ExploreSummary[] = visible?.docs.map(doc => ({
+        id: doc.id, title: doc.get("guide.title"), status: doc.get("status"),
+        ...(room.role === "teacher" && doc.get("displayName") ? { displayName: doc.get("displayName") } : {}),
+      })) ?? [];
+      return reply({ ...room, activity: {
+        id: activity.id, title: activity.get("title"), instructions: activity.get("instructions"), example: activity.get("example") ?? null,
+      }, own: subId ? null : submission(own), visible: summaries,
+        review: review?.exists ? (room.role === "teacher" ? submission(review) : { guide: review.get("guide"), status: "shared", revision: 0 }) : null,
+      } satisfies ExploreTask);
+    }
+
+    const input = await readBody(req);
+    const { action, activityId, subId, revision } = input;
+    if (action === "create") {
+      const title = text(input.title, 120);
+      const instructions = text(input.instructions, 2400);
+      const example = input.example == null ? null : guideFrom(input.example, true);
+      const ref = activities.doc();
+      await db.runTransaction(async tx => {
+        const room = await requireRoom(db, spaceId, actor, tx);
+        if (room.role !== "teacher") fail(403, "forbidden");
+        if (room.readOnly) fail(409, "room_closed");
+        tx.create(ref, { title, instructions, example, createdAt: FieldValue.serverTimestamp() });
+      });
+      return reply({ id: ref.id }, 201);
+    }
+
+    if (!validId(activityId) || !validRevision(revision)) fail(400, "invalid_input");
+    const activityRef = activities.doc(activityId);
+    const submissions = activityRef.collection("submissions");
+
+    if (action === "save" || action === "submit") {
+      const guide = guideFrom(input.guide, action === "submit");
+      const own = submissions.doc(actorSubmissionId(spaceId, activityId, actor.uid));
+      const status = action === "submit" ? "submitted" : "draft";
+      const result = await db.runTransaction(async tx => {
+        const room = await requireRoom(db, spaceId, actor, tx);
+        if (room.role !== "student") fail(403, "forbidden");
+        if (room.readOnly) fail(409, "room_closed");
+        const [activity, prior] = await Promise.all([tx.get(activityRef), tx.get(own)]);
+        if (!activity.exists) fail(404, "not_found");
+        if (prior.exists && prior.get("ownerUid") !== actor.uid) fail(403, "forbidden");
+        if ((prior.get("revision") ?? 0) !== revision || (prior.exists && prior.get("status") !== "draft")) fail(409, "revision_conflict");
+        const next = { guide, status, revision: revision + 1 } satisfies ExploreSubmission;
+        tx.set(own, { ...next, ownerUid: actor.uid, displayName: room.displayName, updatedAt: FieldValue.serverTimestamp() });
+        return next;
+      });
+      return reply(result);
+    }
+
+    if ((action !== "return" && action !== "share" && action !== "unshare") || !validId(subId)) fail(400, "invalid_input");
+    const ref = submissions.doc(subId);
+    const result = await db.runTransaction(async tx => {
+      const room = await requireRoom(db, spaceId, actor, tx);
+      if (room.role !== "teacher") fail(403, "forbidden");
+      if (room.readOnly) fail(409, "room_closed");
+      const [activity, prior] = await Promise.all([tx.get(activityRef), tx.get(ref)]);
+      if (!activity.exists || !prior.exists) fail(404, "not_found");
+      const status = reviewStatus(prior.get("status"), action);
+      if (!status || prior.get("revision") !== revision) fail(409, "revision_conflict");
+      tx.update(ref, { status, revision: revision + 1, updatedAt: FieldValue.serverTimestamp() });
+      return { status, revision: revision + 1 };
+    });
+    return reply(result);
+  } catch (error) {
+    if (error instanceof ExploreRoomError) return reply({ error: error.message }, error.status);
+    const status = accountErrorStatus(error);
+    return reply({ error: status ? "forbidden" : "unavailable" }, status ?? 500);
+  }
+}

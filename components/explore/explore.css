@@ -41,6 +41,7 @@
 .explore-toolbar p, .explore-status, .explore-map-message { font-size: .9rem; color: var(--explore-muted); }
 .explore-status:not(:empty) { padding: .5rem 0; }
 .explore-editor {
+  min-width: 0;
   margin-top: .85rem;
   display: grid;
   grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
@@ -129,6 +130,12 @@
 .explore-pin { background: var(--explore-green); color: white; border: 2px solid white; }
 .explore-current-pin { width: 14px; height: 14px; border: 2px solid white; background: #0b58ad; border-radius: 50%; }
 .explore-view-map { display: grid; gap: .65rem; max-width: 48rem; margin: 1rem auto; }
+.explore-space-stack { display: grid; gap: .9rem; margin-top: .85rem; }
+.explore-space-links { display: grid; gap: .5rem; }
+.explore-space-links li { display: grid; gap: .15rem; padding: .65rem 0; border-top: 1px solid var(--explore-border); }
+.explore-space-links a { font-weight: 700; color: var(--explore-green); text-decoration: underline; }
+.explore-space-links small { color: var(--explore-muted); }
+.explore-workshop { min-width: 0; }
 .explore-guide { display: grid; gap: 1rem; max-width: 48rem; margin: 1rem auto; }
 .explore-guide > header { padding: 1.2rem 0; }
 .explore-guide header p:last-child { margin-top: .6rem; }

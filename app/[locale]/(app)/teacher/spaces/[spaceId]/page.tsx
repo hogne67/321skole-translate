@@ -5,6 +5,7 @@ import { getSpaceOwnerUid } from "@/lib/security/spaceOwnership";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
+import { ExploreSpaceLink } from "@/components/explore/ExploreSpaceLink";
 import { Eye } from "lucide-react";
 import AuthGate from "@/components/AuthGate";
 import { useUserProfile } from "@/lib/useUserProfile";
@@ -603,6 +604,7 @@ function Inner({ spaceId, user, profile, loading }: ReturnType<typeof useUserPro
         </div>
       )}
 
+      {canReadTasks && <ExploreSpaceLink locale={locale} spaceId={spaceId} />}
       <section aria-labelledby="space-assignments-heading" className="min-w-0 rounded-2xl border border-solid border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 id="space-assignments-heading" className="m-0 text-lg font-semibold text-slate-950">

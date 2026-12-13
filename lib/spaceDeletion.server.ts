@@ -34,7 +34,7 @@ async function inspectSpace(db: Firestore, tx: Transaction, spaceId: string, uid
 
   // listDocuments also finds legacy assignment parents whose document was removed
   // while their submissions remain. Those answers must still prevent deletion.
-  const parents = (await Promise.all(["lessons", "assignments", "writingActivities", "goals"].map(
+  const parents = (await Promise.all(["lessons", "assignments", "writingActivities", "exploreActivities", "goals"].map(
     collection => room.collection(collection).listDocuments()
   ))).flat();
   for (const parent of parents) {

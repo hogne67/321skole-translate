@@ -54,10 +54,20 @@ function readMedia(file: File): Promise<string> {
   });
 }
 
-export default function GuideWorkshop() {
+type AssignmentMode = {
+  initial?: Guide;
+  hint: string;
+  saveLabel: string;
+  submitLabel: string;
+  savedLabel: string;
+  persist: (guide: Guide, action: "save" | "submit") => Promise<void>;
+};
+
+export default function GuideWorkshop({ assignment }: { assignment?: AssignmentMode }) {
   const locale = useLocale();
   const copy = exploreCopy(locale);
-  const [guide, setGuide] = useState(() => emptyGuide(locale === "pt" ? "pt-BR" : locale));
+  const Container = assignment ? "div" : "main";
+  const [guide, setGuide] = useState(() => assignment?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale));
   const [selected, setSelected] = useState("start");
   const [editing, setEditing] = useState(true);
   const [mapOpen, setMapOpen] = useState(false);
@@ -155,6 +165,20 @@ export default function GuideWorkshop() {
     }
   }
 
+  async function persistAssignment(action: "save" | "submit") {
+    if (!assignment) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      await assignment.persist(guide, action);
+      if (action === "save") setMessage(assignment.savedLabel);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : copy.guideError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function suggestStops() {
     if (!guide.title.trim()) {
       setMessage(copy.aiTopic);
@@ -202,11 +226,11 @@ export default function GuideWorkshop() {
   }
 
   return (
-    <main className="explore">
+    <Container className={assignment ? "explore-workshop" : "explore"}>
       <header className="explore-header explore-no-print">
         <div>
-          <h1>321explore</h1>
-          <p>{copy.intro}</p>
+          {assignment ? <h2 className="text-xl font-bold">{copy.edit}</h2> : <h1>321explore</h1>}
+          <p>{assignment?.hint ?? copy.intro}</p>
         </div>
         <div className="explore-actions">
           <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
@@ -214,16 +238,21 @@ export default function GuideWorkshop() {
         </div>
       </header>
       <div className="explore-toolbar explore-no-print">
-        <p>{copy.pilot}</p>
+        {!assignment && <p>{copy.pilot}</p>}
         <div className="explore-actions">
-          <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" onChange={openGuide} /></label>
-          <button type="button" onClick={downloadGuide}>{copy.save}</button>
-          {!editing && <button type="button" onClick={() => window.print()}>{copy.print}</button>}
+          {assignment ? <>
+            <button type="button" disabled={busy} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
+            <button type="button" disabled={busy} onClick={() => persistAssignment("submit")}>{assignment.submitLabel}</button>
+          </> : <>
+            <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" onChange={openGuide} /></label>
+            <button type="button" onClick={downloadGuide}>{copy.save}</button>
+            {!editing && <button type="button" onClick={() => window.print()}>{copy.print}</button>}
+          </>}
         </div>
       </div>
       <p className="explore-status explore-no-print" role="status">{message}</p>
       {editing ? (
-        <div className="explore-editor explore-no-print">
+        <fieldset className="explore-editor explore-no-print" disabled={Boolean(assignment && busy)}>
           <section className="explore-panel">
             <h2>{copy.details}</h2>
             <label>{copy.title}<input disabled={busy} maxLength={120} value={guide.title} onChange={(event) => updateGuide({ title: event.target.value })} /></label>
@@ -236,7 +265,7 @@ export default function GuideWorkshop() {
                 {GUIDE_LEVELS.map((level) => <option key={level}>{level}</option>)}
               </select></label>
             </div>
-            <button type="button" disabled={busy || guide.stops.length > MAX_STOPS - 3} onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>
+            {!assignment && <button type="button" disabled={busy || guide.stops.length > MAX_STOPS - 3} onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>}
             <h2>{copy.stops}</h2>
             <ol className="explore-stop-list">
               {guide.stops.map((item, index) => (
@@ -260,7 +289,7 @@ export default function GuideWorkshop() {
             </div>
             <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={(event) => updateStop(stop.id, { title: event.target.value })} /></label>
             <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={(event) => updateStop(stop.id, { text: event.target.value })} /></label>
-            <div className="explore-media">
+            {!assignment && <div className="explore-media">
               <div>
                 <label>{copy.image}<input type="file" accept={IMAGE_TYPES} onChange={(event) => chooseMedia(event, "image")} /></label>
                 {stop.image && <>
@@ -275,14 +304,14 @@ export default function GuideWorkshop() {
                   <button type="button" onClick={() => updateStop(stop.id, { audio: "" })}>{copy.removeMedia}</button>
                 </>}
               </div>
-            </div>
+            </div>}
             <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={(event) => updateStop(stop.id, { clue: event.target.value })} /></label>
             {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={(event) => updateStop(stop.id, { answer: event.target.value })} /></label>}
             <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
             <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
             {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel} idle={copy.place} unavailable={copy.mapError} />}
           </section>
-        </div>
+        </fieldset>
       ) : (
         <>
           <div className="explore-view-map explore-no-print">
@@ -295,6 +324,6 @@ export default function GuideWorkshop() {
           <GuideViewer guide={guide} copy={copy} />
         </>
       )}
-    </main>
+    </Container>
   );
 }
