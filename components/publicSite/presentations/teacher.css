@@ -20,3 +20,5 @@
 
 
 .marketing-teacher{font-family:Arial,Helvetica,sans-serif;color:#172639;background:#fbfcfe;line-height:1.65;--ink:#172639;--muted:#52677c;--navy:#17263c;--yellow:#ffdb6b;--lilac:#bca8fa;overflow-x:clip}.marketing-teacher h1,.marketing-teacher h2,.marketing-teacher h3{font-family:Arial,Helvetica,sans-serif}.marketing-teacher [id]{scroll-margin-top:105px}.marketing-teacher main{padding-top:28px}.marketing-teacher .dialog-title{white-space:pre-line}.marketing-teacher dialog{position:fixed;margin:auto}.marketing-teacher .country-note[hidden]{display:none}
+
+.marketing-teacher .generator-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:27px}.marketing-teacher .generator-actions .button{margin-top:0}.marketing-teacher .generator-details{display:inline-flex;align-items:center;min-height:44px;padding:8px 0;border:0;background:transparent;color:#d9caff;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:4px}

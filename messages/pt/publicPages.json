@@ -14,7 +14,7 @@
       "genLabel": "Encontre. Crie. Adapte.",
       "genTitle": "Sua ideia.\nNovas possibilidades.",
       "genBody": "Textos, matemática, quizzes e atividades. Adapte tema, idioma e nível.",
-      "genAction": "Explore as ferramentas",
+      "genAction": "Veja o que você pode criar",
       "idea": "Sua ideia",
       "reading": "Textos de leitura",
       "math": "Matemática",
@@ -72,7 +72,7 @@
       "trustAction": "Abra a Central de confiança",
       "closingTitle": "Um mundo cheio\nde coisas para aprender.",
       "closingBody": "Encontre seu lugar no 321school e dê o próximo passo.",
-      "closingAction": "Veja os preços",
+      "closingAction": "Encontre seu plano",
       "dialogTitle": "Um mundo\nde possibilidades.",
       "close": "Fechar",
       "dialogIntro": "Comece pelo que você quer ensinar, praticar ou explorar. Encontre uma atividade ou crie a sua e adapte antes de usar.",
@@ -150,7 +150,7 @@
       "supportDetail": "Nas lições, texto, atividades e feedback podem ser ouvidos e traduzidos. A correção automática e a avaliação do professor apoiam a continuidade da prática. Como professor, você pode ouvir a leitura gravada pelo estudante, ver suas respostas e avaliar seu trabalho. Com orientações sobre os próximos passos, você ajuda o estudante a melhorar as respostas e tentar novamente.",
       "closingTitle": "Abra espaço para o que\nsó você pode oferecer.",
       "closingBody": "Reúna as ferramentas. Preserve seu jeito de ensinar.",
-      "closingAction": "Veja os planos para professores",
+      "closingAction": "Encontre seu plano",
       "dialogTitle": "Um conjunto de ferramentas.\nMuitas possibilidades.",
       "close": "Fechar",
       "dialogIntro": "Comece pelo que você quer que os alunos aprendam. Escolha uma ferramenta e adapte a sugestão antes de usar.",
@@ -169,7 +169,8 @@
       "dialogNote": "Encontre atividades prontas e um ponto de partida na biblioteca.",
       "library": "Explore a biblioteca",
       "metaTitle": "Seu ensino. Mais possibilidades. | 321school",
-      "metaDescription": "Encontre, crie e adapte atividades para seus alunos. Use no Spaces, em papel – ou juntos na sala de aula."
+      "metaDescription": "Encontre, crie e adapte atividades para seus alunos. Use no Spaces, em papel – ou juntos na sala de aula.",
+      "genMore": "O que posso criar?"
     },
     "school": {
       "heroLabel": "Para escolas, mantenedoras e educação de adultos",

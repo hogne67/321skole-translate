@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { publicPath } from "@/lib/publicSite/navigation";
+import { PublicPlatformEntry } from "./PublicPlatformEntry";
 import { onAuthStateChanged } from "firebase/auth";
 import { useLocale, useTranslations } from "next-intl";
 import { auth } from "@/lib/firebase";
@@ -9,9 +12,14 @@ import { auth } from "@/lib/firebase";
 export function PublicAccountLink() {
   const locale = useLocale();
   const t = useTranslations("publicSite");
-  const [signedIn, setSignedIn] = useState(false);
+  const [{ signedIn, ready }, setAuthState] = useState({ signedIn: false, ready: false });
+  const path = publicPath(usePathname(), locale);
 
-  useEffect(() => onAuthStateChanged(auth, user => setSignedIn(Boolean(user))), []);
+  useEffect(() => onAuthStateChanged(auth, user => setAuthState({ signedIn: Boolean(user), ready: true })), []);
+
+  if (path === "/" || path === "/for/teachers") {
+    return <PublicPlatformEntry returning={signedIn} ready={ready} context={path === "/" ? "home" : "teacher"} />;
+  }
 
   return (
     <Link

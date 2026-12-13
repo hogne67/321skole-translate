@@ -89,15 +89,8 @@ return <div className="marketing-page marketing-home" id="top">
 </h1>
 <p className="lead">{t("heroBody")}</p>
 <p className="hero-tagline">{t("heroTagline")}</p>
-<div className="actions">
-<a className="button primary" href={"#entry"}>{t("entryAction")}</a>
-<a className="button secondary" href={"#modules"}>{t("explore")}</a>
-</div>
-{process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true" ? (
-<Link className="text-link min-h-11 py-3 underline-offset-4" href={studentEntryLinks(locale).code}>
-{landing("ctaStudentCode")}
-</Link>
-) : null}
+
+
 </div>
 <div className="hero-universe">
 <span className="orbit orbit-one" aria-hidden="true">
@@ -190,6 +183,11 @@ return <div className="marketing-page marketing-home" id="top">
 </section>
 </div>
 <section className="role-section" id="entry" aria-labelledby="roles-title">
+{process.env.NEXT_PUBLIC_COMMON_PUPIL_CODE_ENABLED === "true" ? (
+<Link className="text-link min-h-11 py-3 underline-offset-4" href={studentEntryLinks(locale).code}>
+{landing("ctaStudentCode")}
+</Link>
+) : null}
 <p className="eyebrow">{t("rolesLabel")}</p>
 <h2 id="roles-title">{t("rolesTitle")}</h2>
 <div className="entry-grid">
@@ -432,10 +430,7 @@ return <div className="marketing-page marketing-home" id="top">
 <h2 id="closing-title">{t("closingTitle")}</h2>
 <p>{t("closingBody")}</p>
 </div>
-<div className="actions">
-<a className="button primary" href={"#entry"}>{t("entryAction")}</a>
-<a className="button secondary" href={`/${locale}/pricing`}>{t("closingAction")}</a>
-</div>
+<a className="button primary" href={`/${locale}/pricing`}>{t("closingAction")}</a>
 </section>
 </main>
 <MarketingDialog open={open} onClose={() => setOpen(false)} openerRef={openerRef} title={t("dialogTitle")} closeLabel={t("close")}> <div className="dialog-body">

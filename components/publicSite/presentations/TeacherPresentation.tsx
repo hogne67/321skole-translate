@@ -1,6 +1,7 @@
 "use client";
 import type {CSSProperties} from "react";
 import Image from "next/image";
+import { TeacherToolsLink } from "../PublicPlatformEntry";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { MarketingDialog } from "./MarketingDialog";
@@ -75,10 +76,7 @@ export function TeacherPresentation() { const t = useTranslations("publicPages.t
 <span className="accent">{t("heroAccent")}</span>
 </h1>
 <p className="lead">{t("heroBody")}</p>
-<div className="actions">
-<a className="button primary" href={`/${locale}/pricing`}>{t("plans")}</a>
-<a className="button secondary" href={"#modules"}>{t("explore")}</a>
-</div>
+
 </div>
 <div className="hero-art">
 <Image src="/marketing/20261205/teacher-hero-v1.webp" alt={t("heroAlt")} width={1536} height={1024} sizes="(max-width: 760px) 100vw, 66vw" priority/>
@@ -97,13 +95,10 @@ export function TeacherPresentation() { const t = useTranslations("publicPages.t
 <p className="eyebrow">{t("genLabel")}</p>
 <h2 id="gen-title">{t("genTitle")}</h2>
 <p className="body">{t("genBody")}</p>
-<button className="button lavender" type="button" aria-haspopup="dialog" ref={openerRef} onClick={() => setOpen(true)}>
-<span>{t("genAction")}</span>
-<svg className="icon " aria-hidden="true">
-<use href={"#i-arrow"}>
-</use>
-</svg>
-</button>
+<div className="generator-actions">
+<TeacherToolsLink className="button lavender">{t("genAction")}<svg className="icon" aria-hidden="true"><use href="#i-arrow" /></svg></TeacherToolsLink>
+<button className="generator-details" type="button" aria-haspopup="dialog" ref={openerRef} onClick={() => setOpen(true)}>{t("genMore")}</button>
+</div>
 </div>
 <div className="idea-art" aria-hidden="true">
 <div className="idea-center">

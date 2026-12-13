@@ -21,6 +21,26 @@
     "myPage": "My page",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "openPlatformShort": "Open",
+    "entry": {
+      "title": "What would you like to explore?",
+      "body": "Choose a starting point and look around. Sign in when you want to start using it.",
+      "close": "Close",
+      "teacher": {
+        "title": "Teacher",
+        "body": "Tools, teaching and classrooms."
+      },
+      "parent": {
+        "title": "Parent",
+        "body": "Your own activities and learning at home."
+      },
+      "student": {
+        "title": "Learner and student",
+        "body": "School assignments and self-study."
+      },
+      "code": "I have a pupil code",
+      "account": "Already have an account?"
+    }
   }
 }
