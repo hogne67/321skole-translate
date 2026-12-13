@@ -1,3 +1,4 @@
+import guestExperience from "./guestExperience.json";
 import publicPages from "./publicPages.json";
 import en from "../en/index";
 
@@ -109,6 +110,7 @@ const nbMessages = {
   ...parentsLanding,
   ...studentsLanding,
   ...modes,
+  ...guestExperience,
   ...actions,
   ...status,
   ...brandLogo,

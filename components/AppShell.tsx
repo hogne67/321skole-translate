@@ -5,6 +5,7 @@ import React, { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import TopNav from "@/components/TopNav";
+import GuestExperience from "@/components/guest/GuestExperience";
 import { SpacePupilContext, useSpacePupilAccess } from "@/components/SpacePupilMenu";
 import LibraryBar from "@/components/LibraryBar";
 import LibraryContentTabs from "@/components/LibraryContentTabs";
@@ -283,7 +284,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             </section>
           ) : null}
-          {children}
+          <GuestExperience role={guestRole} pathname={pathname || ""}>{children}</GuestExperience>
         </SectionShell>
       )}
 

@@ -1,0 +1,104 @@
+{
+  "guestExperience": {
+    "notice": "Visualização de visitante",
+    "switchView": "Escolha o que explorar",
+    "viewing": {
+      "teacher": "Você está explorando como professor",
+      "parent": "Você está explorando como responsável",
+      "student": "Você está explorando como estudante"
+    },
+    "roles": {
+      "teacher": "Professor",
+      "parent": "Responsável",
+      "student": "Estudante"
+    },
+    "student": {
+      "eyebrow": "Encontre seu caminho",
+      "title": "Como você quer aprender?",
+      "body": "Use o código do professor, entre na sua conta ou comece a estudar por conta própria."
+    },
+    "account": {
+      "title": "Pronto para começar?",
+      "body": "Entre ou crie uma conta para criar e salvar suas próprias atividades. Você voltará aqui depois de entrar.",
+      "action": "Entrar / criar conta"
+    },
+    "teacher": {
+      "eyebrow": "Da ideia à aula",
+      "title": "Veja o que fazer com a sua turma.",
+      "body": "Explore as ferramentas, encontre conteúdos e veja como compartilhar e acompanhar. Entre quando quiser começar a usar.",
+      "cards": {
+        "tools": {
+          "title": "Crie do seu jeito.",
+          "body": "Adapte o texto, o nível e o tema. Crie lições, atividades de matemática, quizzes e muito mais.",
+          "action": "Ver todas as ferramentas"
+        },
+        "spaces": {
+          "title": "Reúna a turma no Spaces.",
+          "body": "Compartilhe atividades, veja as respostas dos alunos e dê orientações para os próximos passos.",
+          "action": "Explorar o Spaces"
+        },
+        "studio": {
+          "title": "Deixe os alunos criarem.",
+          "body": "Das próprias palavras a histórias e podcasts. Explore oficinas de texto, imagem e áudio.",
+          "action": "Explorar o Studio"
+        },
+        "live": {
+          "title": "Envolva toda a turma.",
+          "body": "Quizzes, nuvens de palavras e atividades na tela grande. Todos podem participar pelo próprio dispositivo.",
+          "action": "Explorar o Live"
+        }
+      }
+    },
+    "parent": {
+      "eyebrow": "Aprender no ritmo da criança",
+      "title": "Pequenas atividades. Grandes possibilidades.",
+      "body": "Veja como criar atividades no nível da criança, com temas que despertam a curiosidade.",
+      "cards": {
+        "tools": {
+          "title": "Comece por um interesse.",
+          "body": "Crie textos, perguntas e atividades de matemática sobre o que a criança quer aprender.",
+          "action": "Ver todas as ferramentas"
+        },
+        "spaces": {
+          "title": "Um espaço para aprender juntos.",
+          "body": "Reúna atividades em um espaço da família, acompanhe o trabalho e ofereça apoio.",
+          "action": "Explorar espaços da família"
+        },
+        "content": {
+          "title": "Guarde as boas ideias.",
+          "body": "Veja como reunir atividades criadas ou salvas em Meu conteúdo.",
+          "action": "Veja como funciona"
+        },
+        "library": {
+          "title": "Encontre por onde começar.",
+          "body": "Explore a biblioteca para começar um momento de aprendizagem em casa.",
+          "action": "Explorar a biblioteca"
+        }
+      }
+    },
+    "content": {
+      "eyebrow": "Suas atividades reunidas",
+      "title": "Meu conteúdo",
+      "teacher": "Reúna aqui as atividades que você cria ou encontra na biblioteca. Adapte, imprima ou compartilhe com a turma quando quiser.",
+      "parent": "Reúna aqui atividades no nível e nos interesses da criança. Encontre tudo de novo e use no ritmo da família.",
+      "stepsLabel": "Como usar Meu conteúdo",
+      "steps": {
+        "find": {
+          "title": "Encontre ou crie",
+          "body": "Comece na biblioteca ou crie uma atividade com as ferramentas."
+        },
+        "adapt": {
+          "title": "Adapte e salve",
+          "body": "Ajuste o idioma, o nível e o tema e salve a atividade na sua conta."
+        },
+        "use": {
+          "title": "Coloque em prática",
+          "teacher": "Imprima ou compartilhe no Spaces. Acompanhe as respostas e dê orientações.",
+          "parent": "Façam a atividade juntos, no papel ou em um espaço da família."
+        }
+      },
+      "tools": "Ver as ferramentas",
+      "library": "Explorar a biblioteca"
+    }
+  }
+}

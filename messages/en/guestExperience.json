@@ -1,0 +1,104 @@
+{
+  "guestExperience": {
+    "notice": "Guest view",
+    "switchView": "Choose what to explore",
+    "viewing": {
+      "teacher": "You are exploring as a teacher",
+      "parent": "You are exploring as a parent",
+      "student": "You are exploring as a learner"
+    },
+    "roles": {
+      "teacher": "Teacher",
+      "parent": "Parent",
+      "student": "Learner"
+    },
+    "student": {
+      "eyebrow": "Find your way in",
+      "title": "How would you like to learn?",
+      "body": "Use the code from your teacher, sign in to your account or get started with independent study."
+    },
+    "account": {
+      "title": "Ready to get started?",
+      "body": "Sign in or create an account to create and save your own activities. You will return here after signing in.",
+      "action": "Sign in / create account"
+    },
+    "teacher": {
+      "eyebrow": "From ideas to teaching",
+      "title": "See what you can do with your class.",
+      "body": "Explore the tools, find content and see how to share and follow up. Sign in when you are ready to use them.",
+      "cards": {
+        "tools": {
+          "title": "Make it fit.",
+          "body": "Adapt text, level and topic. Create lessons, maths activities, quizzes and more.",
+          "action": "See all tools"
+        },
+        "spaces": {
+          "title": "Bring your class into Spaces.",
+          "body": "Share activities, see learners’ answers and give feedback on their next steps.",
+          "action": "Explore Spaces"
+        },
+        "studio": {
+          "title": "Let learners create.",
+          "body": "From their own words to stories and podcasts. Explore workshops for text, images and audio.",
+          "action": "Explore Studio"
+        },
+        "live": {
+          "title": "Get the whole class involved.",
+          "body": "Quizzes, word clouds and activities on the big screen. Everyone can join from their own device.",
+          "action": "Explore Live"
+        }
+      }
+    },
+    "parent": {
+      "eyebrow": "Learning that fits your child",
+      "title": "Small activities. Big possibilities.",
+      "body": "See how you can create activities at your child’s level, with topics that spark curiosity.",
+      "cards": {
+        "tools": {
+          "title": "Start with an interest.",
+          "body": "Create texts, questions and maths activities that fit what your child wants to learn.",
+          "action": "See all tools"
+        },
+        "spaces": {
+          "title": "A space for learning together.",
+          "body": "Collect activities in a family space, follow the work and offer support along the way.",
+          "action": "Explore family spaces"
+        },
+        "content": {
+          "title": "Keep those good ideas.",
+          "body": "See how activities you create or save come together in My content.",
+          "action": "See how it works"
+        },
+        "library": {
+          "title": "Find a place to start.",
+          "body": "Explore the library for a starting point for learning at home.",
+          "action": "Explore the library"
+        }
+      }
+    },
+    "content": {
+      "eyebrow": "Your activities, together",
+      "title": "My content",
+      "teacher": "Collect activities you create or find in the library here. Adapt, print or share with your class when you are ready.",
+      "parent": "Collect activities that fit your child’s level and interests here. Find them again and use them at your family’s pace.",
+      "stepsLabel": "How My content works",
+      "steps": {
+        "find": {
+          "title": "Find or create",
+          "body": "Start in the library or create your own activity with the tools."
+        },
+        "adapt": {
+          "title": "Adapt and save",
+          "body": "Adjust the language, level and topic, then save the activity to your account."
+        },
+        "use": {
+          "title": "Put it into practice",
+          "teacher": "Print or share in Spaces. Follow the answers and give feedback.",
+          "parent": "Use the activity together, on paper or in a family space."
+        }
+      },
+      "tools": "See the tools",
+      "library": "Explore the library"
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "guestExperience": {
+    "notice": "Gjestevisning",
+    "switchView": "Velg hva du vil utforske",
+    "viewing": {
+      "teacher": "Du utforsker som lærer",
+      "parent": "Du utforsker som forelder",
+      "student": "Du utforsker som elev eller student"
+    },
+    "roles": {
+      "teacher": "Lærer",
+      "parent": "Forelder",
+      "student": "Elev / student"
+    },
+    "student": {
+      "eyebrow": "Finn din inngang",
+      "title": "Hvordan vil du lære?",
+      "body": "Bruk koden fra læreren, logg inn på kontoen din eller kom i gang med selvstudium."
+    },
+    "account": {
+      "title": "Klar til å ta det i bruk?",
+      "body": "Logg inn eller opprett en konto for å lage og lagre egne opplegg. Du kommer tilbake hit etter innlogging.",
+      "action": "Logg inn / opprett konto"
+    },
+    "teacher": {
+      "eyebrow": "Fra idé til undervisning",
+      "title": "Se hva du kan gjøre med klassen.",
+      "body": "Utforsk verktøyene, finn innhold og se hvordan du kan dele og følge opp. Logg inn når du vil ta det i bruk.",
+      "cards": {
+        "tools": {
+          "title": "Lag noe som passer.",
+          "body": "Tilpass tekst, nivå og tema. Lag leksjoner, matteoppgaver, quizer og mer.",
+          "action": "Se alle verktøy"
+        },
+        "spaces": {
+          "title": "Samle klassen i Spaces.",
+          "body": "Del opplegg, se elevenes svar og gi tilbakemelding på veien videre.",
+          "action": "Utforsk Spaces"
+        },
+        "studio": {
+          "title": "La elevene skape.",
+          "body": "Fra egne ord til fortellinger og podcast. Se verkstedene for tekst, bilde og lyd.",
+          "action": "Utforsk Studio"
+        },
+        "live": {
+          "title": "Få hele klassen med.",
+          "body": "Quiz, ordsky og aktiviteter på storskjermen. Alle kan delta fra sin egen enhet.",
+          "action": "Utforsk Live"
+        }
+      }
+    },
+    "parent": {
+      "eyebrow": "Læring som passer barnet",
+      "title": "Små opplegg. Store muligheter.",
+      "body": "Se hvordan du kan lage egne opplegg på barnets nivå, med temaer som vekker nysgjerrigheten.",
+      "cards": {
+        "tools": {
+          "title": "Begynn med en interesse.",
+          "body": "Lag tekst, spørsmål og matteoppgaver som passer det barnet vil lære mer om.",
+          "action": "Se alle verktøy"
+        },
+        "spaces": {
+          "title": "Et eget sted for læring.",
+          "body": "Samle opplegg i et familierom, følg arbeidet og gi støtte underveis.",
+          "action": "Utforsk familierom"
+        },
+        "content": {
+          "title": "Ta vare på de gode ideene.",
+          "body": "Se hvordan egne og lagrede opplegg kan samles i Mitt innhold.",
+          "action": "Se hvordan det fungerer"
+        },
+        "library": {
+          "title": "Finn noe å begynne med.",
+          "body": "Utforsk innhold fra biblioteket som utgangspunkt for en læringsstund hjemme.",
+          "action": "Utforsk biblioteket"
+        }
+      }
+    },
+    "content": {
+      "eyebrow": "Dine opplegg, samlet",
+      "title": "Mitt innhold",
+      "teacher": "Her samler du opplegg du lager eller henter fra biblioteket. Tilpass, skriv ut eller del med klassen når du er klar.",
+      "parent": "Her samler du opplegg tilpasset barnets nivå og interesser. Finn dem igjen og bruk dem i familiens egen rytme.",
+      "stepsLabel": "Slik bruker du Mitt innhold",
+      "steps": {
+        "find": {
+          "title": "Finn eller lag",
+          "body": "Begynn i biblioteket eller lag et eget opplegg med verktøyene."
+        },
+        "adapt": {
+          "title": "Tilpass og ta vare på",
+          "body": "Juster innholdet til språk, nivå og tema, og lagre det på kontoen din."
+        },
+        "use": {
+          "title": "Ta det i bruk",
+          "teacher": "Skriv ut eller del i Spaces. Følg svarene og gi tilbakemelding.",
+          "parent": "Bruk opplegget sammen, på papir eller i et familierom."
+        }
+      },
+      "tools": "Se verktøyene",
+      "library": "Utforsk biblioteket"
+    }
+  }
+}
