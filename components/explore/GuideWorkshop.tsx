@@ -156,6 +156,7 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
     const formats = (image ? IMAGE_TYPES : AUDIO_TYPES).split(",");
     const currentDraft = draftGeneration.current;
     setMediaBusy(true);
+    setMessage("");
     try {
       if (file.size < 1 || file.size > (image ? MAX_IMAGE : MAX_AUDIO) || !formats.includes(file.type)) {
         throw new Error("Unsupported file");
@@ -361,9 +362,11 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
             <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={(event) => updateStop(stop.id, { text: event.target.value })} /></label>
             {(showImage || showAudio) && <div className="explore-media">
               {showImage && <div>
-                <label>{copy.image}<input type="file" accept={IMAGE_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "image")} /></label>
+                <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
+                  <input type="file" accept={IMAGE_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "image")} />
+                </label>
                 {stop.image && <>
-                  {(assignment || exampleEdit) && <ExploreImage source={stop.image} alt={stop.imageAlt} />}
+                  <ExploreImage source={stop.image} alt={stop.imageAlt} />
                   <label>{copy.alt}<input maxLength={250} value={stop.imageAlt} onChange={(event) => updateStop(stop.id, { imageAlt: event.target.value })} /></label>
                   <button type="button" onClick={() => updateStop(stop.id, { image: "", imageAlt: "" })}>{copy.removeMedia}</button>
                 </>}
