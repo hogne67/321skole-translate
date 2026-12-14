@@ -79,7 +79,11 @@ export default function GuideMap({
     }
     instance.addControl(new NavigationControl({ showCompass: false }));
     if (fullscreenPanel?.current) {
-      const fullscreen = new FullscreenControl({ container: fullscreenPanel.current });
+      const container = fullscreenPanel.current;
+      const fullscreen = new FullscreenControl({
+        container,
+        pseudo: !document.fullscreenEnabled || typeof container.requestFullscreen !== "function",
+      });
       fullscreen.on("fullscreenstart", () => onFullscreen?.(true));
       fullscreen.on("fullscreenend", () => onFullscreen?.(false));
       instance.addControl(fullscreen);
