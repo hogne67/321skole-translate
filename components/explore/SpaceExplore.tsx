@@ -4,13 +4,14 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { speechHeaders } from "@/lib/audio/headers.client";
-import { MAX_GUIDE_FILE, type Guide } from "@/lib/explore/guide";
+import { useEffect, useState } from "react";
+import type { Guide } from "@/lib/explore/guide";
 import { withExploreUploads } from "@/lib/explore/media.client";
-import { readRoomGuide, type ExploreReviewAction, type ExploreRoom, type ExploreSubmission, type ExploreTask } from "@/lib/explore/room";
+import type { ExploreReviewAction, ExploreRoom, ExploreSubmission, ExploreTask } from "@/lib/explore/room";
+import { roomRequest } from "@/lib/explore/room.client";
 import { useUserProfile } from "@/lib/useUserProfile";
 import GuideViewer from "./GuideViewer";
+import ExploreAssignmentForm from "./ExploreAssignmentForm";
 import GuideWorkshop from "./GuideWorkshop";
 import { exploreCopy } from "./copy";
 import { spaceExploreCopy } from "./spaceCopy";
@@ -19,18 +20,6 @@ import "./explore.css";
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
 type Props = { spaceId: string; activityId?: string; subId?: string };
-
-async function roomRequest<T>(url: string, signal?: AbortSignal, body?: Record<string, unknown>): Promise<T> {
-  const response = await fetch(url, {
-    headers: await speechHeaders(),
-    cache: "no-store",
-    signal,
-    ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || "unavailable");
-  return data as T;
-}
 
 function SpaceGuide({ guide }: { guide: Guide }) {
   const copy = exploreCopy(useLocale());
@@ -61,13 +50,6 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
   const [data, setData] = useState<ExploreRoom | ExploreTask | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [title, setTitle] = useState("");
-  const [instructions, setInstructions] = useState("");
-  const [example, setExample] = useState<Guide | null>(null);
-  const [readingExample, setReadingExample] = useState(false);
-  const createId = useRef<string | null>(null);
-  const [allowImage, setAllowImage] = useState(false);
-  const [allowAudio, setAllowAudio] = useState(false);
   const [showExample, setShowExample] = useState(false);
 
   function localError(error: unknown) {
@@ -92,48 +74,6 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
     );
     return () => abort.abort();
   }, [dataApi, copy.noAccess, copy.unavailable]);
-
-  async function importExample(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!file) return;
-    setMessage("");
-    setExample(null);
-    setReadingExample(true);
-    try {
-      if (file.size > MAX_GUIDE_FILE) {
-        setMessage(copy.fileTooLarge);
-        return;
-      }
-      setExample(readRoomGuide(JSON.parse(await file.text()), true, "inline"));
-    } catch (error) {
-      setMessage(error instanceof Error && error.message === "guide_incomplete" ? copy.invalidGuide : copy.invalidFile);
-    } finally {
-      setReadingExample(false);
-    }
-  }
-
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (busy || readingExample) return;
-    setBusy(true);
-    setMessage("");
-    const id = createId.current ??= crypto.randomUUID();
-    const createTask = (attachedExample: Guide | null) => roomRequest<{ id: string }>(api, undefined, {
-      action: "create", activityId: id, title, instructions, example: attachedExample, allowImage, allowAudio,
-    });
-    try {
-      const created = example ? await withExploreUploads(example, { spaceId, activityId: id }, createTask) : await createTask(null);
-      router.push(taskLink(created.id));
-    } catch (error) {
-      // A response can be lost after the activity and file references have committed.
-      const exists = await roomRequest<ExploreTask>(`${api}?activity=${id}`).then(() => true, () => false);
-      if (exists) router.push(taskLink(id));
-      else setMessage(localError(error));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function persist(guide: Guide, action: "save" | "submit") {
     if (!data || !("activity" in data) || !data.ownId) throw new Error(copy.noAccess);
@@ -187,16 +127,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
       <p className="explore-status explore-no-print" role="status">{message || (!data ? copy.loading : data.readOnly ? copy.closed : "")}</p>
 
       {collection && <div className="explore-space-stack">
-        {teacher && !data?.readOnly && <form className="explore-panel" aria-busy={busy || readingExample} onSubmit={create}>
-          <h2>{copy.create}</h2>
-          <label>{copy.title}<input required disabled={busy} maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
-          <label>{copy.instructions}<textarea required disabled={busy} rows={4} maxLength={2400} value={instructions} onChange={event => setInstructions(event.target.value)} /></label>
-          <label className="explore-choice"><input type="checkbox" disabled={busy} checked={allowImage} onChange={event => setAllowImage(event.target.checked)} />{copy.allowImage}</label>
-          <label className="explore-choice"><input type="checkbox" disabled={busy} checked={allowAudio} onChange={event => setAllowAudio(event.target.checked)} />{copy.allowAudio}</label>
-          <label>{copy.attach}<input type="file" accept=".json,application/json" disabled={busy || readingExample} onChange={importExample} /></label>
-          {example && <div className="explore-actions"><span>{example.title}</span><button type="button" disabled={busy} onClick={() => setExample(null)}>{copy.remove}</button></div>}
-          <button type="submit" disabled={busy || readingExample}>{busy ? copy.assigning : copy.create}</button>
-        </form>}
+        {teacher && !data?.readOnly && <ExploreAssignmentForm spaceId={spaceId} onCreated={(_, id) => router.push(taskLink(id))} />}
         <section className="explore-panel">
           <h2>{copy.heading}</h2>
           {collection.length ? <ul className="explore-space-links">

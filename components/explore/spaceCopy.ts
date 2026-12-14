@@ -15,6 +15,10 @@ const nb = {
   draft: "Utkast", submitted: "Levert til lærer", shared: "Delt i rommet",
   share: "Del guiden i rommet", unshare: "Trekk tilbake delingen", return: "Be om ny redigering",
   own: "Din guide", pupil: "Elevguide",
+  useInSpaces: "Bruk i Spaces", chooseRoom: "Velg rom", exampleAttached: "legges ved som lærerens eksempelguide.", unnamedExample: "Tur uten tittel",
+  loadingRooms: "Henter rom …", roomsUnavailable: "Kunne ikke hente rom. Lukk skjemaet og prøv igjen.",
+  noRooms: "Du har ingen åpne rom der du kan tildele turoppdrag.", cancel: "Avbryt",
+  assignmentReady: "Turoppdraget er tildelt i Spaces.", openAssignment: "Åpne oppdraget i ny fane",
 };
 
 type Copy = typeof nb;
@@ -35,6 +39,10 @@ const en: Copy = {
   draft: "Draft", submitted: "Submitted to the teacher", shared: "Shared in the room",
   share: "Share the guide in this room", unshare: "Stop sharing the guide", return: "Return for editing",
   own: "Your guide", pupil: "Student guide",
+  useInSpaces: "Use in Spaces", chooseRoom: "Choose a room", exampleAttached: "will be attached as the teacher example guide.", unnamedExample: "Untitled guide",
+  loadingRooms: "Loading rooms…", roomsUnavailable: "Could not load rooms. Close the form and try again.",
+  noRooms: "You have no open rooms where you can assign a guide activity.", cancel: "Cancel",
+  assignmentReady: "The guide activity is assigned in Spaces.", openAssignment: "Open activity in a new tab",
 };
 const pt: Copy = {
   heading: "Atividades de roteiro", backRoom: "Voltar à sala", backTasks: "Voltar às atividades", backTask: "Voltar à atividade",
@@ -53,6 +61,10 @@ const pt: Copy = {
   draft: "Rascunho", submitted: "Enviado ao professor", shared: "Compartilhado na sala",
   share: "Compartilhar o guia na sala", unshare: "Parar de compartilhar", return: "Devolver para edição",
   own: "Seu guia", pupil: "Guia do aluno",
+  useInSpaces: "Usar no Spaces", chooseRoom: "Escolher sala", exampleAttached: "será anexado como guia de exemplo do professor.", unnamedExample: "Roteiro sem título",
+  loadingRooms: "Carregando salas…", roomsUnavailable: "Não foi possível carregar as salas. Feche o formulário e tente novamente.",
+  noRooms: "Você não tem salas abertas para atribuir uma atividade de roteiro.", cancel: "Cancelar",
+  assignmentReady: "A atividade de roteiro foi atribuída no Spaces.", openAssignment: "Abrir atividade em uma nova aba",
 };
 
 export function spaceExploreCopy(locale: string) {

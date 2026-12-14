@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useRef, useState, type ChangeEvent } from "react";
 import { useLocale } from "next-intl";
 import { LANGUAGES } from "@/lib/languages";
@@ -13,10 +14,12 @@ import {
 import { normalizeExplorePhoto } from "@/lib/explore/media.client";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import GuideViewer from "./GuideViewer";
+import ExploreAssignmentForm from "./ExploreAssignmentForm";
 import GuideLanguages from "./GuideLanguages";
 import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
 import { ExploreRecorder } from "./ExploreRecorder";
 import { exploreCopy, type ExploreCopy } from "./copy";
+import { spaceExploreCopy } from "./spaceCopy";
 import "./explore.css";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
@@ -72,6 +75,7 @@ type AssignmentMode = {
 export default function GuideWorkshop({ assignment }: { assignment?: AssignmentMode }) {
   const locale = useLocale();
   const copy = exploreCopy(locale);
+  const spaceCopy = spaceExploreCopy(locale);
   const Container = assignment ? "div" : "main";
   const [guide, setGuide] = useState(() => assignment?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale));
   const [selected, setSelected] = useState("start");
@@ -83,6 +87,9 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
   const [mediaBusy, setMediaBusy] = useState(false);
   const [languageBusy, setLanguageBusy] = useState(false);
   const [micActive, setMicActive] = useState(false);
+  const [showAssignment, setShowAssignment] = useState(false);
+  const [assignmentLink, setAssignmentLink] = useState("");
+  const assignmentTrigger = useRef<HTMLButtonElement>(null);
   const draftGeneration = useRef(0);
   const stopIndex = Math.max(0, guide.stops.findIndex(({ id }) => id === selected));
   const stop = guide.stops[stopIndex];
@@ -268,11 +275,23 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
           </> : <>
             <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" disabled={languageBusy} onChange={openGuide} /></label>
             <button type="button" disabled={languageBusy} onClick={downloadGuide}>{copy.save}</button>
+            <button type="button" ref={assignmentTrigger} aria-expanded={showAssignment} disabled={busy || mediaBusy || languageBusy}
+              onClick={() => setShowAssignment(true)}>{spaceCopy.useInSpaces}</button>
             {!editing && <button type="button" onClick={() => window.print()}>{copy.print}</button>}
           </>}
         </div>
       </div>
       <p className="explore-status explore-no-print" role="status">{message}</p>
+      {!assignment && showAssignment && <ExploreAssignmentForm guide={guide}
+        onCancel={() => { setShowAssignment(false); assignmentTrigger.current?.focus(); }}
+        onCreated={(spaceId, activityId) => {
+          setAssignmentLink(`/${locale}/321explore/spaces/${encodeURIComponent(spaceId)}?activity=${encodeURIComponent(activityId)}`);
+          setShowAssignment(false);
+        }} />}
+      {assignmentLink && !showAssignment && <div className="explore-actions explore-no-print" role="status">
+        <p>{spaceCopy.assignmentReady}</p>
+        <Link className="explore-file" href={assignmentLink} target="_blank" rel="noopener">{spaceCopy.openAssignment}</Link>
+      </div>}
       {editing ? (
         <fieldset className="explore-editor explore-no-print" disabled={languageBusy || Boolean(assignment && busy)}>
           <section className="explore-panel">

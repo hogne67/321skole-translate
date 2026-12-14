@@ -14,6 +14,7 @@ import { exploreSubmissionId } from "../explore/access.server";
 import { exploreRoomRequest } from "../explore/room.server";
 import { NextRequest } from "next/server";
 import { POST as uploadRoute } from "../../app/api/space-files/route";
+import { GET as discoverExploreRooms } from "../../app/api/explore/spaces/route";
 import { GET as readRoute, POST as finishRoute, DELETE as deleteRoute } from "../../app/api/space-files/[id]/route";
 
 const project = "demo-security-round1";
@@ -35,7 +36,10 @@ before(async () => {
   await db.doc("spaces/room/lessons/task").set({ title: "Synthetic" });
   await db.doc("spaces/room/writingActivities/writing").set({ title: "Synthetic" });
   for (const uid of ["pupil", "otherPupil"]) await db.doc(`spaceMembers/room_${uid}`).set({ spaceId: "room", uid, participantId: uid, role: "student", status: "active" });
-  mock.method(getAuth(app), "verifyIdToken", async (token: string) => { if (token === "invalid") throw new Error("invalid"); return { uid: token }; });
+  mock.method(getAuth(app), "verifyIdToken", async (token: string) => {
+    if (token === "invalid") throw new Error("invalid");
+    return { uid: token, firebase: { sign_in_provider: token === "guestTeacher" ? "anonymous" : "password" } };
+  });
 });
 after(async () => { mock.restoreAll(); await env.cleanup(); await deleteApp(app); });
 const ownScope = { spaceId: "room", activityId: "task", submissionId: "room_task_pupil", purpose: "audio_reading" as const };
@@ -113,6 +117,36 @@ test("Explore attachments follow delivery and room sharing, while attached delet
   await assert.rejects(readSpaceFile("otherPupil", uploaded.id, null), denied(403));
 });
 
+
+test("direct Explore room discovery returns only open rooms the teacher may teach in", async () => {
+  await Promise.all([
+    db.doc("users/guestTeacher").set({ role: "teacher" }),
+    db.doc("spaces/exploreShared").set({ ownerId: "foreign", title: "Shared room" }),
+    db.doc("spaces/exploreObserved").set({ ownerId: "foreign", title: "Observed room" }),
+    db.doc("spaces/exploreClosed").set({ ownerId: "teacher", roomClosed: true }),
+    db.doc("spaces/exploreArchived").set({ ownerId: "teacher", roomArchived: true }),
+    db.doc("spaces/exploreFamily").set({ ownerId: "teacher", kind: "family" }),
+    db.doc("spaces/exploreOtherSchool").set({ ownerId: "foreign", schoolId: "B" }),
+    db.doc("spaceMembers/exploreShared_teacher").set({ uid: "teacher", spaceId: "exploreShared", role: "co_teacher", status: "active" }),
+    db.doc("spaceMembers/exploreObserved_teacher").set({ uid: "teacher", spaceId: "exploreObserved", role: "observer", status: "active" }),
+    db.doc("spaceMembers/exploreOtherSchool_teacher").set({ uid: "teacher", spaceId: "exploreOtherSchool", role: "co_teacher", status: "active" }),
+  ]);
+  const discover = (uid?: string, query = "") => discoverExploreRooms(new Request(`http://localhost/api/explore/spaces${query}`, {
+    headers: uid ? { Authorization: `Bearer ${uid}` } : undefined,
+  }));
+  assert.equal((await discover()).status, 401);
+  assert.equal((await discover("pupil")).status, 403);
+  assert.equal((await discover("guestTeacher")).status, 403);
+  assert.equal((await discover("teacher", "?uid=foreign")).status, 400);
+  const response = await discover("teacher");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "private,no-store");
+  const { spaces } = await response.json();
+  assert.deepEqual(spaces.sort((a: { id: string }, b: { id: string }) => a.id.localeCompare(b.id)), [
+    { id: "exploreShared", title: "Shared room" },
+    { id: "room", title: "room" },
+  ]);
+});
 
 test("teacher example recordings are bound to their activity, stop, language and room", async () => {
   const activityId = "explore-example";

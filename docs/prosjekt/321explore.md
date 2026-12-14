@@ -81,3 +81,11 @@ Generatorsporet videreførte appen fra `8460dd09`. Læreren velger originalsprå
 Chrome-prøven med syntetiske manus og OpenAI bestod opplesing og avspilling av tre redigerte spanske manus. Etter en ny manusendring lagde knappen bare lyd til den aktuelle posten. Opplesing på originalspråket beholdt lærerens opplastede fil, og turfilen inneholdt begge språk. En simulert feil på post to lot læreren fortsette med de to manglende sporene. Ti modelltester, TypeScript og målrettet ESLint bestod.
 
 Tilbakeføring skjer ved å reversere appcommiten. Opprettede lydspor bruker det eksisterende formatet for turoppføringer og turfiler.
+
+## Bruk en guide direkte i Spaces
+
+Generatorsporet videreførte apprevisjon `8e2dbbc5`. Læreren velger **Bruk i Spaces** fra turbyggeren og velger et rom, oppdragstittel og instruksjon. Den ferdige guiden legges ved som lærerens eksempel ved tildeling. Romlisten bruker eksisterende lærerrettigheter, og tildeling og privat filopplasting går gjennom de ordinære kontrollene for rommet. Guider som allerede er lastet ned kan fortsatt legges ved fra romsiden.
+
+Chrome-prøven i den lokale forhåndsvisningen brukte syntetiske lærere og elever. En guide med bilde og lydspor på bokmål og spansk ble tildelt direkte. En elev i rommet spilte av begge språkene, og filkall fra uinnloggede og brukere i andre rom og skoler ble avvist. Romlisten utelot lukkede og arkiverte rom, familierom og rom der læreren manglet tildelingsrett. Ved et simulert brutt svar ble det eksisterende oppdraget hentet opp med lydsporet klart i medlærerrommet. Filvedlegg fra romsiden bestod også. Ti modelltester og 21 fil- og tilgangstester bestod. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Tilbakeføring skjer ved å reversere appcommiten. Tildelte oppdrag bruker det eksisterende formatet for turoppdrag og eksempelguider.

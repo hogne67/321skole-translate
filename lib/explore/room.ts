@@ -1,6 +1,8 @@
 import { decodeGuide, type Guide } from "./guide";
 import type { ExploreMediaOptions } from "./media";
 
+export type ExploreDestination = { id: string; title: string };
+
 export type ExploreActivity = {
   id: string;
   title: string;
