@@ -109,3 +109,15 @@ Serveren krever lærerrett og gjeldende eksempelrevisjon i et åpent rom. Oppdat
 Chrome-prøven i det lokale øvingsrommet bestod avbrutt og bekreftet fjerning, oppfrisking etter brutt svar og avspilling av elevens innleverte lyd i samme oppdrag. De tidligere bilde- og lydadressene for eksempelguiden svarte 404. Filtesten kontrollerte avslag for elev, lærer fra annet rom, lukket rom og utdatert revisjon. Ti modelltester og 23 fil- og tilgangstester bestod.
 
 Tilbakeføring skjer ved å reversere appcommiten. En fjernet eksempelguide kan legges ved på nytt fra turbyggeren eller den originale turfilen.
+
+## Rediger audioguiden fra oppdraget
+
+Generatorsporet videreførte apprevisjon `cab8ec8e`. Læreren åpner **Rediger audioguiden** på oppdragssiden og får den lagrede eksempelguiden inn i turbyggeren. **Lagre i oppdraget** lagrer på samme oppdrag og går tilbake til visningen. Lagringen bruker den opprinnelige eksempelrevisjonen for å avvise overskriving fra en annen økt.
+
+Ved redigering gjenbrukes bare eksisterende private filer som allerede er festet til samme oppdrag, post og språk. Et redigert manus mister den tidligere syntetiske lyden, slik at læreren kan lage lyd fra det nye manuset. Nye filer lastes opp med ordinær autorisasjon og revisjonskontroll. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Én lokal Chrome-prøve dekket kartpunkter, bilde, oversettelse til spansk, opplesing, direkte tildeling, avspilling og elevinnlevering. Læreren åpnet samme oppdrag i turbyggeren, oppdaterte et manus og lydsporet, la til en post og lagret. Uendrede private filer beholdt samme referanser, elevinnleveringen kunne åpnes, og en elev kunne ikke åpne lærerredigeringen. Filtesten bekreftet at medlæreren kunne gjenbruke en eksisterende fil i samme post og at flytting av referansen til en annen post ble avvist. TypeScript, målrettet ESLint, ti modelltester og 23 fil- og tilgangstester bestod.
+
+[Betaprøven](321explore-beta.md) beskriver én gjennomkjøring og inneholder tekst til et betainnlegg. Den lokale forhåndsvisningen er oppdatert. Ingen Vercel-distribusjon for denne 321explore-grenen var registrert ved kontrollen.
+
+Tilbakeføring skjer ved å reversere appcommiten. Den lagrede guiden bruker samme oppdrags- og filformat som den tidligere visningen.

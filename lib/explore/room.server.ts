@@ -95,7 +95,7 @@ async function validateMedia(
   const { spaceId, activityId, uid, submission, example } = target;
   const desired = guideMedia(guide);
   const oldGuide = submission ? submission.get("guide") : example?.activity.get("example");
-  const oldIds = new Set(guideMedia(oldGuide).map(file => file.id));
+  const oldFiles = new Map(guideMedia(oldGuide).map(file => [file.id, file]));
   if (desired.some(file => !allowed[file.kind]) || new Set(desired.map(file => file.id)).size !== desired.length) {
     fail(400, "guide_media");
   }
@@ -105,16 +105,18 @@ async function validateMedia(
     const stamp = created ? `${created.seconds}:${created.nanoseconds}` : undefined;
     for (const [index, file] of desired.entries()) {
       const record = records[index].data() as SpaceFileRecord | undefined;
-      if (!record || record.status !== "ready" || !record.generation || record.ownerUid !== uid
+      const previous = oldFiles.get(file.id);
+      const retainedExample = Boolean(example && previous?.kind === file.kind && previous.segmentId === file.segmentId);
+      if (!record || record.status !== "ready" || !record.generation
         || record.spaceId !== spaceId || record.activityId !== activityId || record.submissionId !== submission?.id
         || record.segmentId !== file.segmentId || record.purpose !== (submission ? `explore_${file.kind}` : `explore_example_${file.kind}`)
-        || record.exampleRevision !== example?.revision
-        || ((example || record.submissionCreatedAt !== undefined) && record.submissionCreatedAt !== stamp)
-        || (!oldIds.has(file.id) && Date.now() - record.createdAt > SPACE_FILE_UPLOAD_LIFETIME_MS)) fail(400, "guide_media");
+        || (!retainedExample && (record.ownerUid !== uid || record.exampleRevision !== example?.revision))
+        || (((example && !retainedExample) || record.submissionCreatedAt !== undefined) && record.submissionCreatedAt !== stamp)
+        || (!previous && Date.now() - record.createdAt > SPACE_FILE_UPLOAD_LIFETIME_MS)) fail(400, "guide_media");
     }
   }
-  for (const file of desired) oldIds.delete(file.id);
-  return [...oldIds];
+  for (const file of desired) oldFiles.delete(file.id);
+  return [...oldFiles.keys()];
 }
 
 export async function exploreRoomRequest(req: Request, spaceId: string): Promise<Response> {

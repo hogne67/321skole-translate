@@ -72,18 +72,26 @@ type AssignmentMode = {
   persist: (guide: Guide, action: "save" | "submit") => Promise<Guide>;
 };
 
-export default function GuideWorkshop({ assignment }: { assignment?: AssignmentMode }) {
+type ExampleEditMode = {
+  initial: Guide;
+  activityTitle: string;
+  backHref: string;
+  persist: (guide: Guide) => Promise<void>;
+};
+
+export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?: AssignmentMode; exampleEdit?: ExampleEditMode }) {
   const locale = useLocale();
   const copy = exploreCopy(locale);
   const spaceCopy = spaceExploreCopy(locale);
   const Container = assignment ? "div" : "main";
-  const [guide, setGuide] = useState(() => assignment?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale));
+  const [guide, setGuide] = useState(() => assignment?.initial ?? exampleEdit?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale));
   const [selected, setSelected] = useState("start");
   const [editing, setEditing] = useState(true);
   const [mapOpen, setMapOpen] = useState(false);
   const [position, setPosition] = useState<Point | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [savingExample, setSavingExample] = useState(false);
   const [mediaBusy, setMediaBusy] = useState(false);
   const [languageBusy, setLanguageBusy] = useState(false);
   const [micActive, setMicActive] = useState(false);
@@ -208,6 +216,19 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
     }
   }
 
+  async function saveExample() {
+    if (!exampleEdit || savingExample || languageBusy || mediaBusy || busy) return;
+    setSavingExample(true);
+    setMessage("");
+    try {
+      await exampleEdit.persist(guide);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : spaceCopy.unavailable);
+    } finally {
+      setSavingExample(false);
+    }
+  }
+
   async function suggestStops() {
     if (!guide.title.trim()) {
       setMessage(copy.aiTopic);
@@ -258,20 +279,25 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
     <Container className={assignment ? "explore-workshop" : "explore"}>
       <header className="explore-header explore-no-print">
         <div>
-          {assignment ? <h2 className="text-xl font-bold">{copy.edit}</h2> : <h1>321explore</h1>}
-          <p>{assignment?.hint ?? copy.intro}</p>
+          {assignment ? <h2 className="text-xl font-bold">{copy.edit}</h2> : <h1>{exampleEdit ? spaceCopy.editExample : "321explore"}</h1>}
+          <p>{exampleEdit?.activityTitle ?? assignment?.hint ?? copy.intro}</p>
         </div>
         <div className="explore-actions">
-          <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
-          <button type="button" aria-pressed={!editing} disabled={languageBusy} onClick={() => setEditing(false)}>{copy.view}</button>
+          <button type="button" disabled={savingExample} aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
+          <button type="button" aria-pressed={!editing} disabled={languageBusy || savingExample} onClick={() => setEditing(false)}>{copy.view}</button>
         </div>
       </header>
       <div className="explore-toolbar explore-no-print">
-        {!assignment && <p>{copy.pilot}</p>}
+        {!assignment && !exampleEdit && <p>{copy.pilot}</p>}
         <div className="explore-actions">
           {assignment ? <>
             <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
             <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("submit")}>{assignment.submitLabel}</button>
+          </> : exampleEdit ? <>
+            {!savingExample && <Link className="explore-file" href={exampleEdit.backHref}>{spaceCopy.backTask}</Link>}
+            <button type="button" disabled={busy || mediaBusy || languageBusy || savingExample} onClick={saveExample}>
+              {savingExample ? spaceCopy.savingExample : spaceCopy.saveExample}
+            </button>
           </> : <>
             <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" disabled={languageBusy} onChange={openGuide} /></label>
             <button type="button" disabled={languageBusy} onClick={downloadGuide}>{copy.save}</button>
@@ -293,7 +319,7 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
         <Link className="explore-file" href={assignmentLink.href} target="_blank" rel="noopener">{spaceCopy.openAssignment}</Link>
       </div>}
       {editing ? (
-        <fieldset className="explore-editor explore-no-print" disabled={languageBusy || Boolean(assignment && busy)}>
+        <fieldset className="explore-editor explore-no-print" disabled={languageBusy || savingExample || Boolean(assignment && busy)}>
           <section className="explore-panel">
             <h2>{copy.details}</h2>
             <label>{copy.title}<input disabled={busy} maxLength={120} value={guide.title} onChange={(event) => updateGuide({ title: event.target.value })} /></label>
@@ -337,7 +363,7 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
               {showImage && <div>
                 <label>{copy.image}<input type="file" accept={IMAGE_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "image")} /></label>
                 {stop.image && <>
-                  {assignment && <ExploreImage source={stop.image} alt={stop.imageAlt} />}
+                  {(assignment || exampleEdit) && <ExploreImage source={stop.image} alt={stop.imageAlt} />}
                   <label>{copy.alt}<input maxLength={250} value={stop.imageAlt} onChange={(event) => updateStop(stop.id, { imageAlt: event.target.value })} /></label>
                   <button type="button" onClick={() => updateStop(stop.id, { image: "", imageAlt: "" })}>{copy.removeMedia}</button>
                 </>}

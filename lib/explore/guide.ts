@@ -56,13 +56,11 @@ function field(value: unknown, max: number) {
   return value;
 }
 
-function media(value: unknown, types: string, maxBytes: number, privateOnly: boolean) {
+function media(value: unknown, types: string, maxBytes: number, mode: boolean | "mixed") {
   const source = field(value, Math.ceil(maxBytes / 3) * 4 + 50);
   if (!source) return "";
-  if (privateOnly) {
-    if (!privateSpaceFileUrlId(source)) throw new Error("guide_media");
-    return source;
-  }
+  if (mode && privateSpaceFileUrlId(source)) return source;
+  if (mode === true) throw new Error("guide_media");
   const match = /^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(source);
   if (!match || !types.split(",").includes(match[1]) || match[2].length % 4) throw new Error("Invalid guide media");
   const padding = match[2].endsWith("==") ? 2 : Number(match[2].endsWith("="));
@@ -70,7 +68,7 @@ function media(value: unknown, types: string, maxBytes: number, privateOnly: boo
   return source;
 }
 
-export function decodeGuide(json: string, privateMediaOnly = false): Guide {
+export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false): Guide {
   if (json.length > MAX_GUIDE_FILE) throw new Error("Guide is too large");
   const raw = record(JSON.parse(json));
   const level = GUIDE_LEVELS.find((candidate) => candidate === raw.level);
@@ -98,7 +96,7 @@ export function decodeGuide(json: string, privateMediaOnly = false): Guide {
       if (!point) throw new Error("Invalid stop coordinates");
     }
     const readAudio = (item: Record<string, unknown>) => {
-      const audio = media(item.audio, AUDIO_TYPES, MAX_AUDIO, privateMediaOnly);
+      const audio = media(item.audio, AUDIO_TYPES, MAX_AUDIO, mediaMode);
       return { audio, ...(audio && item.generatedAudio === true ? { generatedAudio: true as const } : {}) };
     };
     const variants = Object.fromEntries(Object.entries(stop.translations === undefined ? {} : record(stop.translations))
@@ -108,7 +106,7 @@ export function decodeGuide(json: string, privateMediaOnly = false): Guide {
       }));
     return {
       id, point, ...readLocalizedFields(POST_FIELDS, stop),
-      image: media(stop.image, IMAGE_TYPES, MAX_IMAGE, privateMediaOnly), ...readAudio(stop),
+      image: media(stop.image, IMAGE_TYPES, MAX_IMAGE, mediaMode), ...readAudio(stop),
       ...(Object.keys(variants).length ? { translations: variants } : {}),
     };
   });

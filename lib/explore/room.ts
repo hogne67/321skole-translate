@@ -35,8 +35,8 @@ export type ExploreTask = Omit<ExploreRoom, "activities"> & {
 };
 export type ExploreReviewAction = "return" | "share" | "unshare";
 
-export function readRoomGuide(value: unknown, complete: boolean, media: "private" | "inline" = "private"): Guide {
-  const guide = decodeGuide(JSON.stringify(value), media === "private");
+export function readRoomGuide(value: unknown, complete: boolean, media: "private" | "inline" | "mixed" = "private"): Guide {
+  const guide = decodeGuide(JSON.stringify(value), media === "mixed" ? media : media === "private");
   if (complete && (!guide.title.trim() || guide.stops.some(({ title, text, clue }) => !title.trim() || !(text.trim() || clue.trim())))) {
     throw new Error("guide_incomplete");
   }

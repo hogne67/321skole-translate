@@ -256,6 +256,14 @@ test("teachers can replace the example of an existing Explore activity without c
   await assert.rejects(readSpaceFile("otherPupil", replacement.id, null), denied(403));
   await assert.rejects(readSpaceFile("pupil", old.id, null), denied(404));
   assert.equal((await db.doc(`privateSpaceFiles/${old.id}`).get()).get("status"), "deleted");
+
+  const edited = { ...next, title: "Edited example" };
+  const moved = { ...edited, stops: [{ ...edited.stops[0], id: "another-stop" }] };
+  assert.equal((await update("teacher", 2, moved, true)).status, 400);
+  assert.equal((await update("teacher", 2, edited, true)).status, 200);
+  assert.deepEqual((await activity.get()).get("example"), edited);
+  assert.equal((await db.doc(`privateSpaceFiles/${replacement.id}`).get()).get("ownerUid"), "foreign");
+  assert.equal((await readSpaceFile("pupil", replacement.id, null)).status, 200);
 });
 
 test("removing a teacher guide leaves the activity and its pupil recording accessible", async () => {

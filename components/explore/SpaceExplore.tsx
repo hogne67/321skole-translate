@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Guide } from "@/lib/explore/guide";
 import { withExploreUploads } from "@/lib/explore/media.client";
-import type { ExploreReviewAction, ExploreRoom, ExploreSubmission, ExploreTask } from "@/lib/explore/room";
-import { roomRequest } from "@/lib/explore/room.client";
+import { readRoomGuide, type ExploreReviewAction, type ExploreRoom, type ExploreSubmission, type ExploreTask } from "@/lib/explore/room";
+import { attachExploreExample, roomRequest } from "@/lib/explore/room.client";
 import { useUserProfile } from "@/lib/useUserProfile";
 import GuideViewer from "./GuideViewer";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
@@ -19,7 +19,7 @@ import "./explore.css";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
-type Props = { spaceId: string; activityId?: string; subId?: string };
+type Props = { spaceId: string; activityId?: string; subId?: string; editExample?: boolean };
 
 function SpaceGuide({ guide }: { guide: Guide }) {
   const copy = exploreCopy(useLocale());
@@ -36,7 +36,7 @@ function SpaceGuide({ guide }: { guide: Guide }) {
   );
 }
 
-function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
+function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
   const locale = useLocale();
   const copy = spaceExploreCopy(locale);
   const router = useRouter();
@@ -113,10 +113,10 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
   const collection = data && "activities" in data ? data.activities : null;
   const teacher = data?.role === "teacher";
   const roomLink = `/${locale}/${teacher ? "teacher" : "student"}/spaces/${spaceId}`;
-  const canRemoveExample = teacher && !subId && Boolean(task?.activity.example) && !task?.readOnly && task?.exampleRevision !== undefined;
+  const canManageExample = teacher && !subId && Boolean(task?.activity.example) && !task?.readOnly && task?.exampleRevision !== undefined;
 
   async function removeExample() {
-    if (!task || !canRemoveExample || !confirmRemoveExample || busy) return;
+    if (!task || !canManageExample || !confirmRemoveExample || busy) return;
     const writeId = crypto.randomUUID();
     setBusy(true);
     setMessage("");
@@ -142,6 +142,27 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
     }
   }
 
+  if (editExample && task?.activity.example && canManageExample && task.exampleRevision !== undefined) {
+    const revision = task.exampleRevision;
+    return <GuideWorkshop exampleEdit={{
+      initial: task.activity.example,
+      activityTitle: task.activity.title,
+      backHref: taskLink(task.activity.id),
+      persist: async guide => {
+        try {
+          const candidate = readRoomGuide(guide, true, "mixed");
+          await attachExploreExample(spaceId, task.activity.id, candidate, revision, true);
+          router.push(taskLink(task.activity.id));
+        } catch (error) {
+          throw new Error(localError(error));
+        }
+      },
+    }} />;
+  }
+  const editBlocked = editExample && data
+    ? data.readOnly ? copy.closed : !teacher || !task || subId ? copy.noAccess : copy.noExampleToEdit
+    : "";
+
   return (
     <main className="explore">
       <header className="explore-header explore-no-print">
@@ -154,7 +175,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
           {subId ? copy.backTask : task ? copy.backTasks : copy.backRoom}
         </Link>}
       </header>
-      <p className="explore-status explore-no-print" role="status">{message || (!data ? copy.loading : data.readOnly ? copy.closed : "")}</p>
+      <p className="explore-status explore-no-print" role="status">{message || editBlocked || (!data ? copy.loading : data.readOnly ? copy.closed : "")}</p>
 
       {collection && <div className="explore-space-stack">
         {teacher && !data?.readOnly && <ExploreAssignmentForm spaceId={spaceId} onCreated={(_, id) => router.push(taskLink(id))} />}
@@ -185,10 +206,11 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
         {task.activity.example && <section className="explore-panel">
           <div className="explore-actions">
             <button type="button" aria-expanded={showExample} onClick={() => setShowExample(!showExample)}>{showExample ? copy.hideExample : copy.example}</button>
-            {canRemoveExample && <button type="button" aria-expanded={confirmRemoveExample} disabled={busy}
+            {canManageExample && <Link className="explore-file" href={`${taskLink(task.activity.id)}&edit=guide`}>{copy.editExample}</Link>}
+            {canManageExample && <button type="button" aria-expanded={confirmRemoveExample} disabled={busy}
               onClick={() => setConfirmRemoveExample(open => !open)}>{copy.removeExample}</button>}
           </div>
-          {canRemoveExample && confirmRemoveExample && <div role="group" aria-label={copy.removeExample}>
+          {canManageExample && confirmRemoveExample && <div role="group" aria-label={copy.removeExample}>
             <p>{copy.removeExamplePrompt.replace("{title}", () => task.activity.example?.title || copy.unnamedExample)}</p>
             <div className="explore-actions">
               <button type="button" disabled={busy} onClick={removeExample}>{busy ? copy.removingExample : copy.confirmRemoveExample}</button>
@@ -230,5 +252,5 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
 export default function SpaceExplore(props: Props) {
   const { user } = useUserProfile();
   if (!user) return null;
-  return <SpaceExploreRoom key={JSON.stringify([user.uid, props.spaceId, props.activityId, props.subId])} {...props} />;
+  return <SpaceExploreRoom key={JSON.stringify([user.uid, props.spaceId, props.activityId, props.subId, props.editExample])} {...props} />;
 }
