@@ -3,6 +3,9 @@ import { guideLanguage, HEADING_FIELDS, POST_FIELDS, readLocalizedFields, type G
 
 export const GUIDE_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export const MAX_STOPS = 20;
+export const DEFAULT_STOP_RADIUS = 30;
+export const MIN_STOP_RADIUS = 15;
+export const MAX_STOP_RADIUS = 200;
 export const MAX_GUIDE_FILE = 24 * 1024 * 1024;
 export const MAX_IMAGE = 4 * 1024 * 1024;
 export const MAX_AUDIO = 8 * 1024 * 1024;
@@ -15,6 +18,7 @@ export type GuideStop = {
   title: string;
   text: string;
   point: Point | null;
+  radiusMeters?: number;
   image: string;
   imageAlt: string;
   audio: string;
@@ -95,6 +99,9 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
         ? checkedPoint(coords.lat, coords.lng) : null;
       if (!point) throw new Error("Invalid stop coordinates");
     }
+    const radius = stop.radiusMeters;
+    if (radius !== undefined && (typeof radius !== "number" || !Number.isInteger(radius)
+      || radius < MIN_STOP_RADIUS || radius > MAX_STOP_RADIUS)) throw new Error("Invalid stop radius");
     const readAudio = (item: Record<string, unknown>) => {
       const audio = media(item.audio, AUDIO_TYPES, MAX_AUDIO, mediaMode);
       return { audio, ...(audio && item.generatedAudio === true ? { generatedAudio: true as const } : {}) };
@@ -105,7 +112,7 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
         return [code, { ...readLocalizedFields(POST_FIELDS, value), ...readAudio(record(value)) }];
       }));
     return {
-      id, point, ...readLocalizedFields(POST_FIELDS, stop),
+      id, point, ...(radius === undefined ? {} : { radiusMeters: radius }), ...readLocalizedFields(POST_FIELDS, stop),
       image: media(stop.image, IMAGE_TYPES, MAX_IMAGE, mediaMode), ...readAudio(stop),
       ...(Object.keys(variants).length ? { translations: variants } : {}),
     };

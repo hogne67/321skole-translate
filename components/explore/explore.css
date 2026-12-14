@@ -132,8 +132,34 @@
 .explore-map-message { padding: .5rem .65rem; }
 .explore-pin { background: var(--explore-green); color: white; border: 2px solid white; }
 button.explore-pin { cursor: pointer; width: 2rem; height: 2rem; }
-.explore-current-pin { width: 14px; height: 14px; border: 2px solid white; background: #0b58ad; border-radius: 50%; }
-.explore-view-map { display: grid; gap: .65rem; max-width: 48rem; margin: 1rem auto; }
+.explore-current-pin {
+  width: 20px;
+  height: 20px;
+  border: 3px solid white;
+  background: #0b58ad;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #0b58ad;
+}
+.explore-view-map { display: grid; gap: .65rem; min-width: 0; }
+.explore-view-map:fullscreen, .explore-view-map.maplibregl-pseudo-fullscreen {
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  padding: max(.55rem, env(safe-area-inset-top)) max(.65rem, env(safe-area-inset-right))
+    max(.55rem, env(safe-area-inset-bottom)) max(.65rem, env(safe-area-inset-left));
+  overflow: auto;
+  background: #f8fbf7;
+}
+.explore-view-map:fullscreen .explore-map-frame,
+.explore-view-map.maplibregl-pseudo-fullscreen .explore-map-frame {
+  display: flex;
+  flex: 1 0 11rem;
+  flex-direction: column;
+}
+.explore-view-map:fullscreen .explore-map,
+.explore-view-map.maplibregl-pseudo-fullscreen .explore-map { height: auto; flex: 1; }
+.explore-arrival-audio audio { display: block; max-width: 100%; }
+.explore-arrival-audio audio[hidden] { display: none; }
 .explore-space-stack { display: grid; gap: .9rem; margin-top: .85rem; }
 .explore-space-links { display: grid; gap: .5rem; }
 .explore-space-links li { display: grid; gap: .15rem; padding: .65rem 0; border-top: 1px solid var(--explore-border); }

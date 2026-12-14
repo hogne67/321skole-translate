@@ -7,10 +7,11 @@ import { useLocale } from "next-intl";
 import { LANGUAGES } from "@/lib/languages";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import {
-  AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOPS,
+  AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOP_RADIUS, MAX_STOPS, MIN_STOP_RADIUS,
   checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide,
   type Guide, type GuideStop, type Point,
 } from "@/lib/explore/guide";
+import { stopRadius } from "@/lib/explore/arrival";
 import { normalizeExplorePhoto } from "@/lib/explore/media.client";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import GuideViewer from "./GuideViewer";
@@ -88,7 +89,6 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
   const [selected, setSelected] = useState("start");
   const [editing, setEditing] = useState(true);
   const [mapOpen, setMapOpen] = useState(false);
-  const [position, setPosition] = useState<Point | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [savingExample, setSavingExample] = useState(false);
@@ -182,7 +182,6 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
       draftGeneration.current++;
       setGuide(next);
       setSelected(next.stops[0].id);
-      setPosition(null);
       setMessage(copy.opened);
     } catch {
       setMessage(copy.guideError);
@@ -260,20 +259,6 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
     } finally {
       setBusy(false);
     }
-  }
-
-  function locate() {
-    if (!navigator.geolocation) {
-      setMessage(copy.locationError);
-      return;
-    }
-    const currentDraft = draftGeneration.current;
-    navigator.geolocation.getCurrentPosition(({ coords }) => {
-      if (currentDraft !== draftGeneration.current) return;
-      const point = checkedPoint(coords.latitude, coords.longitude);
-      if (point) setPosition(point);
-      setMessage(point ? "" : copy.locationError);
-    }, () => setMessage(copy.locationError), { timeout: 10_000, maximumAge: 0 });
   }
 
   return (
@@ -389,12 +374,17 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
             {!assignment && <GuideLanguages key={JSON.stringify([draftGeneration.current, guide.language])} guide={guide} stop={stop}
               copy={copy} mediaBusy={mediaBusy || busy || micActive} onChange={setGuide} onBusy={setLanguageBusy} />}
             <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
+            {stop.point && <label>{copy.stopRadius} <output>{stopRadius(stop)} m</output>
+              <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={stopRadius(stop)}
+                aria-label={copy.stopRadius} aria-valuetext={String(stopRadius(stop)) + " m"}
+                onChange={event => updateStop(stop.id, { radiusMeters: Number(event.target.value) })} />
+            </label>}
             <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
-            {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel} idle={copy.place} unavailable={copy.mapError} />}
+            {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel} idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
           </section>
         </fieldset>
       ) : (
-        <GuideViewer guide={guide} copy={copy} onLocate={locate} position={position} />
+        <GuideViewer guide={guide} copy={copy} />
       )}
     </Container>
   );
