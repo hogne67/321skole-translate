@@ -16,6 +16,12 @@ Hvis flerspråklig lyd inngår i prøven, velg **Oversett hele turen**, rediger 
 
 321explore er tilgjengelig som **Beta** for lærere på 321school.com. Bruk gjennomkjøringen over som én samlet prøve i et øvingsrom. [Åpne turbyggeren](https://321school.com/nb/321explore)
 
+## Uteprøve
+
+Velg en post i turbyggeren og juster **Radius for ankomst** etter at kartpunktet er plassert. Den fargede sirkelen viser området på kartet. Poster uten en lagret radius bruker 30 meter.
+
+Åpne guiden i Spaces og velg **Åpne kart**. Åpne det store kartet med fullskjermikonet. Velg **Vis min posisjon** for å se hvor du er, og **Spill av ved ankomst** for å starte lyd når du går inn i sonen. **Sentrer på meg** tar kartet tilbake til den blå posisjonsmarkøren. Bruk kartnålen eller postlisten hvis posisjonen er for unøyaktig til automatisk avspilling. Når nettleseren ber om et trykk før lyd, kan du starte den fra spilleren.
+
 ## Kort tekst til et betainnlegg
 
 Vi prøver 321explore i én kort tur. Lag to kartposter med bilde og lyd, og del guiden i Spaces. La en øvingselev spille fra en kartnål og levere en egen post. Godkjenn delingen som lærer, og spill av elevens guide fra kartet. Si gjerne fra hvor du måtte stoppe opp, og hva du forventet å finne der.
