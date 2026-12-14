@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { speechHeaders } from "@/lib/audio/headers.client";
-import type { Guide, GuideStop } from "@/lib/explore/guide";
+import { MAX_GUIDE_FILE, type Guide, type GuideStop } from "@/lib/explore/guide";
 import { guideLanguage, headingText, HEADING_FIELDS, postText, POST_FIELDS, type GuideHeading, type LocalizedPost, type PostText } from "@/lib/explore/localization";
 import { applyGuideTranslation, hasText, pendingGuideTranslations } from "@/lib/explore/translation";
+import { applyNarration, pendingNarrations, type NarrationJob } from "@/lib/explore/narration";
 import { LANGUAGES } from "@/lib/languages";
 import { ExploreAudio } from "./ExploreStopMedia";
 import type { ExploreCopy } from "./copy";
@@ -14,15 +15,19 @@ export default function GuideLanguages({ guide, stop, copy, mediaBusy, onChange,
   onChange: Dispatch<SetStateAction<Guide>>; onBusy: (busy: boolean) => void;
 }) {
   const [target, setTarget] = useState(guide.language === "en" ? "nb" : "en");
-  const [pending, setPending] = useState<"translate" | "translate_guide" | "speech" | null>(null);
+  const [pending, setPending] = useState<"translate" | "translate_guide" | "speech" | "speech_guide" | null>(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
-  const bulkRequest = useRef<AbortController | null>(null);
-  useEffect(() => () => bulkRequest.current?.abort(), []);
+  const activeRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => activeRequest.current?.abort(), []);
   const heading = guide.translations?.[target];
   const variant = stop.translations?.[target];
-  const batches = pendingGuideTranslations(guide, target);
-  const visibleStatus = status === copy.guideTranslated && batches.length ? "" : status;
+  const translatedLanguage = target !== guide.language;
+  const batches = translatedLanguage ? pendingGuideTranslations(guide, target) : [];
+  const jobs = pendingNarrations(guide, target);
+  const hasNewWork = (status === copy.guideTranslated && batches.length) || (status === copy.guideNarrated && jobs.length);
+  const visibleStatus = hasNewWork ? "" : status;
+  const makingAudio = pending === "speech" || pending === "speech_guide";
 
   function writeStop(update: (item: GuideStop) => GuideStop) {
     onChange(current => ({ ...current, stops: current.stops.map(item => item.id === stop.id ? update(item) : item) }));
@@ -51,15 +56,14 @@ export default function GuideLanguages({ guide, stop, copy, mediaBusy, onChange,
     });
   }
 
-  async function requestLanguage(action: "translate" | "speech", language: string, text?: string) {
+  async function translateStop() {
     onBusy(true);
-    setPending(action);
+    setPending("translate");
     setError("");
     setStatus("");
     try {
-      const body = action === "translate"
-        ? { action, language, sourceLanguage: guide.language, heading: heading ? { title: "", description: "" } : headingText(guide), stop: postText(stop) }
-        : { action, language, text };
+      const body = { action: "translate", language: target, sourceLanguage: guide.language,
+        heading: heading ? { title: "", description: "" } : headingText(guide), stop: postText(stop) };
       const response = await fetch("/api/explore/language", {
         method: "POST", headers: await speechHeaders(), body: JSON.stringify(body),
       });
@@ -67,14 +71,8 @@ export default function GuideLanguages({ guide, stop, copy, mediaBusy, onChange,
         setError(response.status === 429 ? copy.languageQuota : copy.languageError);
         return;
       }
-      if (action === "translate") {
-        const result: { heading: GuideHeading; stop: PostText } = await response.json();
-        onChange(current => applyGuideTranslation(current, language, [stop.id], { heading: result.heading, stops: [result.stop] }));
-      } else {
-        const { audio }: { audio: string } = await response.json();
-        if (language === guide.language) writeStop(item => ({ ...item, audio, generatedAudio: true }));
-        else if (variant) writeVariant({ ...variant, audio, generatedAudio: true });
-      }
+      const result: { heading: GuideHeading; stop: PostText } = await response.json();
+      onChange(current => applyGuideTranslation(current, target, [stop.id], { heading: result.heading, stops: [result.stop] }));
     } catch {
       setError(copy.languageError);
     } finally {
@@ -83,9 +81,54 @@ export default function GuideLanguages({ guide, stop, copy, mediaBusy, onChange,
     }
   }
 
+  async function generateAudio(language: string, queue: NarrationJob[], bulk = false) {
+    if (!queue.length || activeRequest.current) return;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    onBusy(true);
+    setPending(bulk ? "speech_guide" : "speech");
+    setError("");
+    setStatus("");
+    let complete = 0;
+    let draft = guide;
+    try {
+      const headers = await speechHeaders();
+      for (const job of queue) {
+        if (bulk) setStatus(`${complete} / ${queue.length}`);
+        const response = await fetch("/api/explore/language", {
+          method: "POST", headers, signal: controller.signal,
+          body: JSON.stringify({ action: "speech", language, text: job.text }),
+        });
+        if (!response.ok) {
+          setError(response.status === 429 ? copy.languageQuota : copy.languageError);
+          return;
+        }
+        const { audio } = await response.json();
+        controller.signal.throwIfAborted();
+        if (typeof audio !== "string" || !audio.startsWith("data:audio/mpeg;base64,")) throw new Error("Invalid narration");
+        const next = applyNarration(draft, language, job, audio);
+        if (new TextEncoder().encode(JSON.stringify(next)).byteLength > MAX_GUIDE_FILE) {
+          setError(copy.guideAudioTooLarge);
+          return;
+        }
+        draft = next;
+        onChange(current => applyNarration(current, language, job, audio));
+        complete++;
+      }
+      if (bulk) setStatus(copy.guideNarrated);
+    } catch {
+      if (!controller.signal.aborted) setError(copy.languageError);
+    } finally {
+      if (bulk && complete < queue.length) setStatus(complete ? copy.guideNarrationPartial : "");
+      activeRequest.current = null;
+      onBusy(false);
+      setPending(null);
+    }
+  }
+
   async function translateGuide() {
     const controller = new AbortController();
-    bulkRequest.current = controller;
+    activeRequest.current = controller;
     onBusy(true);
     setPending("translate_guide");
     setError("");
@@ -118,7 +161,7 @@ export default function GuideLanguages({ guide, stop, copy, mediaBusy, onChange,
     } catch {
       if (!controller.signal.aborted) setError(copy.languageError);
     } finally {
-      bulkRequest.current = null;
+      activeRequest.current = null;
       if (translatedBatches < batches.length) setStatus(translatedBatches ? copy.guideTranslationPartial : "");
       onBusy(false);
       setPending(null);
@@ -128,7 +171,7 @@ export default function GuideLanguages({ guide, stop, copy, mediaBusy, onChange,
   function narration(language: string, item: LocalizedPost) {
     return (
       <button type="button" disabled={mediaBusy || !item.text.trim() || Boolean(item.audio) || !guideLanguage(language)}
-        onClick={() => requestLanguage("speech", language, item.text)}>
+        onClick={() => generateAudio(language, [{ stopId: stop.id, text: item.text }])}>
         {language === guide.language ? copy.narrateOriginal : copy.narrate}
       </button>
     );
@@ -141,16 +184,21 @@ export default function GuideLanguages({ guide, stop, copy, mediaBusy, onChange,
       <div className="explore-actions">{narration(guide.language, stop)}</div>
       <label>{copy.targetLanguage}
         <select value={target} onChange={event => { setTarget(event.target.value); setError(""); setStatus(""); }}>
+          <option value={guide.language}>{guideLanguage(guide.language)?.label ?? guide.language} · {copy.originalPost}</option>
           {LANGUAGES.filter(language => language.code !== guide.language).map(({ code, label }) => (
             <option key={code} value={code}>{label}{stop.translations?.[code] ? " ✓" : ""}</option>
           ))}
         </select>
       </label>
       <div className="explore-actions">
-        <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !batches.length}
-          onClick={translateGuide}>{heading ? copy.translateRemaining : copy.translateGuide}</button>
-        {!variant && <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !hasText(postText(stop))}
-          onClick={() => requestLanguage("translate", target)}>{copy.translatePost}</button>}
+        {translatedLanguage && <>
+          <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !batches.length}
+            onClick={translateGuide}>{heading ? copy.translateRemaining : copy.translateGuide}</button>
+          {!variant && <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !hasText(postText(stop))}
+            onClick={translateStop}>{copy.translatePost}</button>}
+        </>}
+        <button type="button" disabled={mediaBusy || !guideLanguage(target) || !jobs.length}
+          onClick={() => generateAudio(target, jobs, true)}>{copy.narrateGuide}</button>
       </div>
       {heading && (
         <div className="explore-language-form" role="group" aria-label={guideLanguage(target)?.label}>
@@ -180,7 +228,7 @@ export default function GuideLanguages({ guide, stop, copy, mediaBusy, onChange,
         </div>
       )}
       <p role="status" hidden={!pending && !visibleStatus}>
-        {pending === "speech" ? copy.narrationBusy : pending ? copy.translationBusy : ""}
+        {makingAudio ? copy.narrationBusy : pending ? copy.translationBusy : ""}
         {pending && visibleStatus ? " " : ""}{visibleStatus}
       </p>
       {error && <p role="alert">{error}</p>}

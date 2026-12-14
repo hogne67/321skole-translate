@@ -24,7 +24,7 @@ const en = {
   pilot: "Save your work as a guide file. Use practice content for this pilot.",
   mapLabel: "Map with numbered stops",
   languageTools: "Languages and narration", languageHelp: "Review the translation before generating audio. Use practice text without personal data.",
-  targetLanguage: "Translate to", translatePost: "Translate this stop", translatedTitle: "Translated guide title",
+  targetLanguage: "Language for translation and audio", translatePost: "Translate this stop", translatedTitle: "Translated guide title",
   translatedIntro: "Translated introduction", translatedStop: "Translated stop title", translatedScript: "Translated script",
   narrateOriginal: "Generate audio from the original script", narrate: "Generate audio from translated script",
   removeTranslation: "Remove this stop's translation", guideLanguage: "Guide language", originalPost: "Original language",
@@ -32,6 +32,9 @@ const en = {
   translateGuide: "Translate the whole guide", translateRemaining: "Translate the rest of the guide",
   guideTranslated: "Guide translated. Review the scripts before generating audio.",
   guideTranslationPartial: "Some translations were saved. You can translate the rest of the guide.",
+  narrateGuide: "Generate audio for all stops", guideNarrated: "The audio tracks are ready.",
+  guideNarrationPartial: "Some tracks are ready. You can generate audio for the remaining stops.",
+  guideAudioTooLarge: "The guide file is too large for additional audio tracks.",
   languageError: "The language tool is unavailable. Check your access and try again.", languageQuota: "The usage limit has been reached. Try again later.",
 };
 
@@ -63,7 +66,7 @@ const nb: ExploreCopy = {
   pilot: "Lagre arbeidet som en turfil. Bruk øvingsinnhold i denne piloten.",
   mapLabel: "Kart med nummererte poster",
   languageTools: "Språk og opplesing", languageHelp: "Se over oversettelsen før du lager lyd. Bruk øvingstekst uten personopplysninger.",
-  targetLanguage: "Oversett til", translatePost: "Oversett denne posten", translatedTitle: "Oversatt tittel på turen",
+  targetLanguage: "Språk for oversettelse og lyd", translatePost: "Oversett denne posten", translatedTitle: "Oversatt tittel på turen",
   translatedIntro: "Oversatt innledning", translatedStop: "Oversatt tittel på posten", translatedScript: "Oversatt lydmanus",
   narrateOriginal: "Lag lyd fra originalmanus", narrate: "Lag lyd fra oversatt manus",
   removeTranslation: "Fjern oversettelsen for posten", guideLanguage: "Språk i guiden", originalPost: "Originalspråk",
@@ -71,6 +74,9 @@ const nb: ExploreCopy = {
   translateGuide: "Oversett hele turen", translateRemaining: "Oversett resten av turen",
   guideTranslated: "Turen er oversatt. Se over manusene før du lager lyd.",
   guideTranslationPartial: "Noen oversettelser er lagt til. Du kan oversette resten av turen.",
+  narrateGuide: "Lag lyd for alle poster", guideNarrated: "Lydsporene er klare.",
+  guideNarrationPartial: "Noen lydspor er klare. Du kan lage lyd for postene som gjenstår.",
+  guideAudioTooLarge: "Turfilen er for stor til flere lydspor.",
   languageError: "Språkverktøyet er utilgjengelig. Sjekk tilgangen og prøv igjen.", languageQuota: "Bruksgrensen er nådd. Prøv igjen senere.",
 };
 
@@ -100,7 +106,7 @@ const pt: ExploreCopy = {
   pilot: "Salve seu trabalho em um arquivo. Use conteúdo de teste neste piloto.",
   mapLabel: "Mapa com pontos numerados",
   languageTools: "Idiomas e narração", languageHelp: "Revise a tradução antes de gerar o áudio. Use textos de teste sem dados pessoais.",
-  targetLanguage: "Traduzir para", translatePost: "Traduzir este ponto", translatedTitle: "Título traduzido do roteiro",
+  targetLanguage: "Idioma da tradução e do áudio", translatePost: "Traduzir este ponto", translatedTitle: "Título traduzido do roteiro",
   translatedIntro: "Introdução traduzida", translatedStop: "Título traduzido do ponto", translatedScript: "Roteiro de áudio traduzido",
   narrateOriginal: "Gerar áudio do roteiro original", narrate: "Gerar áudio do roteiro traduzido",
   removeTranslation: "Remover a tradução deste ponto", guideLanguage: "Idioma do guia", originalPost: "Idioma original",
@@ -108,6 +114,9 @@ const pt: ExploreCopy = {
   translateGuide: "Traduzir todo o roteiro", translateRemaining: "Traduzir o restante do roteiro",
   guideTranslated: "Roteiro traduzido. Revise os textos antes de gerar o áudio.",
   guideTranslationPartial: "Algumas traduções foram adicionadas. Você pode traduzir o restante do roteiro.",
+  narrateGuide: "Gerar áudio para todos os pontos", guideNarrated: "As faixas de áudio estão prontas.",
+  guideNarrationPartial: "Algumas faixas estão prontas. Você pode gerar o áudio dos pontos restantes.",
+  guideAudioTooLarge: "O arquivo do roteiro está grande demais para outras faixas de áudio.",
   languageError: "A ferramenta de idioma está indisponível. Verifique o acesso e tente novamente.", languageQuota: "O limite de uso foi atingido. Tente novamente mais tarde.",
 };
 

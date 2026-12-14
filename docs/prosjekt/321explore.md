@@ -73,3 +73,11 @@ Lengre turer oversettes i grupper under eksisterende tilgangskontroll og KI-kvot
 Chrome-prøven med øvingslærer og OpenAI bestod heloversettelse av tre poster til spansk, redigering før lydgenerering, avspilling og eksport. En prøve av resten av turen på fransk beholdt et håndredigert manus og lydsporet. Et simulert leverandøravbrudd på post seks lot læreren fortsette med den ene manglende posten. Uinnlogget bruker, øvingselev og ugyldige forespørsler ble avvist. Åtte modelltester bestod.
 
 Tilbakeføring skjer ved å reversere appcommiten. Turfiler med flerspråklige manus og lydspor kan åpnes i forrige flerspråklige versjon.
+
+## Lag lyd for alle poster
+
+Generatorsporet videreførte appen fra `8460dd09`. Læreren velger originalspråket eller en oversettelse under Språk og opplesing. Et klikk lager ett lydspor per utfylt manus som mangler lyd på det valgte språket. Manusene kan redigeres før generering. Ferdige spor legges til fortløpende, og et nytt forsøk kan fortsette med de manglende sporene. Knappen gjenbruker lærerens eksisterende lydtilgang, lydkvote og turfilgrense. Forhåndsvisningen bygger på Firestore-regelkilde `e01955a6` og Storage-regelkilde `21498da8`.
+
+Chrome-prøven med syntetiske manus og OpenAI bestod opplesing og avspilling av tre redigerte spanske manus. Etter en ny manusendring lagde knappen bare lyd til den aktuelle posten. Opplesing på originalspråket beholdt lærerens opplastede fil, og turfilen inneholdt begge språk. En simulert feil på post to lot læreren fortsette med de to manglende sporene. Ti modelltester, TypeScript og målrettet ESLint bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. Opprettede lydspor bruker det eksisterende formatet for turoppføringer og turfiler.
