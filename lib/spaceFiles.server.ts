@@ -44,7 +44,12 @@ async function authorizeExploreFile(
   if (isExploreExample(scope)) {
     const task = await (tx ? tx.get(activity) : activity.get());
     if (writing && role !== "teacher") fail(403, "Teaching access required");
-    if (writing && task.exists) fail(409, "Explore activity already exists");
+    if (writing) {
+      if (scope.exampleRevision === undefined && task.exists) fail(409, "Explore activity already exists");
+      if (scope.exampleRevision !== undefined && (!task.exists || (task.get("exampleRevision") ?? 0) !== scope.exampleRevision)) {
+        fail(409, "Explore example changed");
+      }
+    }
     const example = task.get("example") as Guide | undefined;
     const reference = exploreMediaReference(example, scope.segmentId!, kind);
     return { access, own: role === "teacher", submission: task, reference, participantId: access.participantId };
@@ -78,7 +83,8 @@ export async function authorizeSpaceFileScope(uid: string, scope: SpaceFileScope
   if (!validSpaceFileId(scope.spaceId) || !validSpaceFileId(scope.activityId)
     || (!kind && !["audio_reading", "podcast", "writing_image", "board_image"].includes(scope.purpose))
     || (example ? scope.submissionId !== undefined : scope.purpose !== "board_image" && !validSpaceFileId(scope.submissionId))
-    || ((scope.purpose === "podcast" || kind) && !validSpaceFileId(scope.segmentId))) fail(400, "Invalid file scope");
+    || ((scope.purpose === "podcast" || kind) && !validSpaceFileId(scope.segmentId))
+    || (scope.exampleRevision !== undefined && (!example || !Number.isSafeInteger(scope.exampleRevision) || scope.exampleRevision < 0))) fail(400, "Invalid file scope");
   const { db } = getAdmin();
   const access = await getSpaceAccess(db, scope.spaceId, uid, transaction, decoded);
   if (transaction) assertActiveProfile(access.profile, decoded);
@@ -189,7 +195,7 @@ function validateRecord(id: string, record: SpaceFileRecord) {
 }
 function sameRecord(current: SpaceFileRecord | undefined, original: SpaceFileRecord) {
   if (!current || current.status === "deleted") fail(410, "File deleted");
-  for (const key of ["spaceId", "activityId", "submissionId", "purpose", "segmentId", "ownerUid", "participantId", "storagePath", "uploadPath", "contentType", "size", "createdAt", "submissionCreatedAt"] as const) {
+  for (const key of ["spaceId", "activityId", "submissionId", "purpose", "segmentId", "ownerUid", "participantId", "storagePath", "uploadPath", "contentType", "size", "createdAt", "submissionCreatedAt", "exampleRevision"] as const) {
     if (current[key] !== original[key]) fail(409, "File record changed");
   }
   if (!["pending", "ready"].includes(current.status)) fail(409, "Invalid file state");
@@ -293,20 +299,35 @@ export async function readSpaceFile(uid: string, id: string, rangeHeader: string
     headers: { "Content-Type": record.contentType, "Content-Length": String(range.end - range.start + 1), "Cache-Control": "private,no-store", "X-Content-Type-Options": "nosniff",
       "Accept-Ranges": "bytes", "Content-Disposition": "inline", ...(range.partial ? { "Content-Range": `bytes ${range.start}-${range.end}/${record.size}` } : {}) } });
 }
-export async function deleteSpaceFile(uid: string, id: string, decoded?: DecodedIdToken) {
+export function deleteSpaceFile(uid: string, id: string, decoded?: DecodedIdToken) {
+  return removeSpaceFile(id, async (current, tx) => {
+    // A revoked uploader may still clean up their unfinished quarantined upload.
+    if (current.status === "pending" && current.ownerUid === uid) return;
+    const { access, reference } = await authorizeSpaceFileScope(uid, current, false, tx, decoded);
+    if (exploreKind(current) && (current.ownerUid !== uid || reference === privateSpaceFileUrl(id))) fail(403, "Cannot delete attached Explore media");
+    if (!access.canTeach && current.ownerUid !== uid) fail(403, "Cannot delete this file");
+    if (isSpaceRoomArchived(access.space)) fail(409, "room_archived");
+    if (!access.canTeach && isSpaceRoomClosed(access.space)) fail(409, "room_closed");
+  });
+}
+
+export function removeReplacedExploreExample(actor: DecodedIdToken, id: string, spaceId: string, activityId: string) {
+  return removeSpaceFile(id, async (current, tx) => {
+    if (!isExploreExample(current) || current.spaceId !== spaceId || current.activityId !== activityId) {
+      fail(403, "Wrong Explore example scope");
+    }
+    const { access, reference, submission } = await authorizeSpaceFileScope(actor.uid, current, false, tx, actor);
+    if (!access.canTeach || !submission.exists || reference === privateSpaceFileUrl(id)) fail(403, "Cannot delete attached Explore media");
+  });
+}
+
+async function removeSpaceFile(id: string, authorize: (record: SpaceFileRecord, tx: Transaction) => Promise<void>) {
   const { ref, record } = await recordFor(id);
   validateRecord(id, record);
   // Mark denied before touching storage; failed cleanup must not restore reads.
   const deleted = await getAdmin().db.runTransaction(async tx => {
     const current = sameRecord((await tx.get(ref)).data() as SpaceFileRecord | undefined, record);
-    // A revoked uploader may still clean up their unfinished quarantined upload.
-    if (!(current.status === "pending" && current.ownerUid === uid)) {
-      const { access, reference } = await authorizeSpaceFileScope(uid, current, false, tx, decoded);
-      if (exploreKind(current) && (current.ownerUid !== uid || reference === privateSpaceFileUrl(id))) fail(403, "Cannot delete attached Explore media");
-      if (!access.canTeach && current.ownerUid !== uid) fail(403, "Cannot delete this file");
-      if (isSpaceRoomArchived(access.space)) fail(409, "room_archived");
-      if (!access.canTeach && isSpaceRoomClosed(access.space)) fail(409, "room_closed");
-    }
+    await authorize(current, tx);
     tx.update(ref, { status: "deleted" });
     return current;
   });

@@ -202,6 +202,62 @@ test("teacher example recordings are bound to their activity, stop, language and
   await deleteSpaceFile("teacher", translated.id);
 });
 
+test("teachers can replace the example of an existing Explore activity without changing student work", async () => {
+  const spaceId = "replace-example-room", activityId = "tour";
+  await Promise.all([
+    db.doc(`spaces/${spaceId}`).set({ ownerId: "teacher", title: "Example replacement room" }),
+    db.doc(`spaceMembers/${spaceId}_pupil`).set({ spaceId, uid: "pupil", role: "student", status: "active" }),
+    db.doc(`spaceMembers/${spaceId}_foreign`).set({ spaceId, uid: "foreign", role: "co_teacher", status: "active" }),
+  ]);
+  const activity = db.doc(`spaces/${spaceId}/exploreActivities/${activityId}`);
+  const studentWork = activity.collection("submissions").doc("existing");
+  const base = { activityId, title: "Existing task", instructions: "Read the example", allowAudio: false, allowImage: true };
+  await activity.set({ ...base, example: null });
+  await studentWork.set({ revision: 3, status: "submitted" });
+  const fileScope = { spaceId, activityId, segmentId: "stop", purpose: "explore_example_audio" as const };
+  const update = (uid: string, revision: number, example: unknown, replace = false) =>
+    exploreRoomRequest(new Request(`http://localhost/api/explore/spaces/${spaceId}`, {
+      method: "POST", headers: { Authorization: `Bearer ${uid}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "set_example", activityId, revision, replace, example, writeId: `example-${revision}` }),
+    }), spaceId);
+
+  async function recording(uid: string, exampleRevision: number) {
+    const { id, uploadUrl } = await beginSpaceFileUpload(uid, { ...fileScope, exampleRevision }, "audio/wav", 3);
+    const response = await fetch(uploadUrl, { method: "PUT", body: new Uint8Array([4, 5, 6]), headers: { "Content-Type": "audio/wav" } });
+    assert.equal(response.status, 200);
+    const { imageUrl } = await finishSpaceFileUpload(uid, id);
+    return { id, imageUrl };
+  }
+
+  const guide = (title: string, audio: string) => ({
+    version: 1, language: "nb", level: "A2", title, description: "",
+    stops: [{ id: "stop", title: "Post", text: "Lytt", point: null, image: "", imageAlt: "", audio, clue: "", answer: "" }],
+  });
+
+  await assert.rejects(beginSpaceFileUpload("pupil", { ...fileScope, exampleRevision: 0 }, "audio/wav", 3), denied(403));
+  await assert.rejects(beginSpaceFileUpload("teacher", { ...fileScope, exampleRevision: 1 }, "audio/wav", 3), denied(409));
+  const old = await recording("teacher", 0);
+  await assert.rejects(readSpaceFile("pupil", old.id, null), denied(403));
+  assert.equal((await update("pupil", 0, guide("First", old.imageUrl))).status, 403);
+  assert.equal((await update("teacher", 0, guide("First", old.imageUrl))).status, 200);
+
+  const replacement = await recording("foreign", 1);
+  const next = guide("Updated example", replacement.imageUrl);
+  assert.equal((await update("foreign", 0, next, true)).status, 409);
+  assert.equal((await update("foreign", 1, next)).status, 409);
+  assert.equal((await update("teacher", 1, next, true)).status, 400);
+  assert.equal((await update("foreign", 1, next, true)).status, 200);
+  const saved = (await activity.get()).data();
+  assert.equal(saved?.example.title, "Updated example");
+  assert.equal(saved?.exampleRevision, 2);
+  assert.deepEqual(Object.fromEntries(Object.keys(base).map(key => [key, saved?.[key]])), base);
+  assert.deepEqual((await studentWork.get()).data(), { revision: 3, status: "submitted" });
+  assert.equal((await readSpaceFile("pupil", replacement.id, null)).status, 200);
+  await assert.rejects(readSpaceFile("otherPupil", replacement.id, null), denied(403));
+  await assert.rejects(readSpaceFile("pupil", old.id, null), denied(404));
+  assert.equal((await db.doc(`privateSpaceFiles/${old.id}`).get()).get("status"), "deleted");
+});
+
 test("range reads stay below function payload limits and validate range bounds", async () => {
   assert.deepEqual(fileRange(null, SPACE_FILE_CHUNK_BYTES + 1), { start: 0, end: SPACE_FILE_CHUNK_BYTES - 1, partial: true });
   assert.throws(() => fileRange("bytes=0-1,3-4", 5));

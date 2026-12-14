@@ -88,7 +88,7 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
   const [languageBusy, setLanguageBusy] = useState(false);
   const [micActive, setMicActive] = useState(false);
   const [showAssignment, setShowAssignment] = useState(false);
-  const [assignmentLink, setAssignmentLink] = useState("");
+  const [assignmentLink, setAssignmentLink] = useState<{ href: string; existing: boolean } | null>(null);
   const assignmentTrigger = useRef<HTMLButtonElement>(null);
   const draftGeneration = useRef(0);
   const stopIndex = Math.max(0, guide.stops.findIndex(({ id }) => id === selected));
@@ -284,13 +284,13 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
       <p className="explore-status explore-no-print" role="status">{message}</p>
       {!assignment && showAssignment && <ExploreAssignmentForm guide={guide}
         onCancel={() => { setShowAssignment(false); assignmentTrigger.current?.focus(); }}
-        onCreated={(spaceId, activityId) => {
-          setAssignmentLink(`/${locale}/321explore/spaces/${encodeURIComponent(spaceId)}?activity=${encodeURIComponent(activityId)}`);
+        onCreated={(spaceId, activityId, existing = false) => {
+          setAssignmentLink({ href: `/${locale}/321explore/spaces/${encodeURIComponent(spaceId)}?activity=${encodeURIComponent(activityId)}`, existing });
           setShowAssignment(false);
         }} />}
       {assignmentLink && !showAssignment && <div className="explore-actions explore-no-print" role="status">
-        <p>{spaceCopy.assignmentReady}</p>
-        <Link className="explore-file" href={assignmentLink} target="_blank" rel="noopener">{spaceCopy.openAssignment}</Link>
+        <p>{assignmentLink.existing ? spaceCopy.exampleReady : spaceCopy.assignmentReady}</p>
+        <Link className="explore-file" href={assignmentLink.href} target="_blank" rel="noopener">{spaceCopy.openAssignment}</Link>
       </div>}
       {editing ? (
         <fieldset className="explore-editor explore-no-print" disabled={languageBusy || Boolean(assignment && busy)}>

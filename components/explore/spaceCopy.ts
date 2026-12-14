@@ -19,6 +19,11 @@ const nb = {
   loadingRooms: "Henter rom …", roomsUnavailable: "Kunne ikke hente rom. Lukk skjemaet og prøv igjen.",
   noRooms: "Du har ingen åpne rom der du kan tildele turoppdrag.", cancel: "Avbryt",
   assignmentReady: "Turoppdraget er tildelt i Spaces.", openAssignment: "Åpne oppdraget i ny fane",
+  assignmentType: "Type turoppdrag", newAssignment: "Nytt turoppdrag", existingAssignment: "Eksisterende turoppdrag",
+  chooseAssignment: "Velg turoppdrag", attachExisting: "Legg ved audioguiden", attachingExample: "Legger ved audioguiden …",
+  currentExample: "Eksempelguide i oppdraget", confirmReplaceExample: "Erstatt den eksisterende eksempelguiden",
+  exampleConflict: "Eksempelguiden er endret. Velg oppdraget på nytt for å se den siste versjonen.",
+  exampleReady: "Audioguiden er lagt ved i Spaces.",
 };
 
 type Copy = typeof nb;
@@ -43,6 +48,11 @@ const en: Copy = {
   loadingRooms: "Loading rooms…", roomsUnavailable: "Could not load rooms. Close the form and try again.",
   noRooms: "You have no open rooms where you can assign a guide activity.", cancel: "Cancel",
   assignmentReady: "The guide activity is assigned in Spaces.", openAssignment: "Open activity in a new tab",
+  assignmentType: "Guide activity type", newAssignment: "New guide activity", existingAssignment: "Existing guide activity",
+  chooseAssignment: "Choose a guide activity", attachExisting: "Attach the audio guide", attachingExample: "Attaching the audio guide…",
+  currentExample: "Current example guide", confirmReplaceExample: "Replace the current example guide",
+  exampleConflict: "The example guide changed. Select the activity again to see the latest version.",
+  exampleReady: "The audio guide is attached in Spaces.",
 };
 const pt: Copy = {
   heading: "Atividades de roteiro", backRoom: "Voltar à sala", backTasks: "Voltar às atividades", backTask: "Voltar à atividade",
@@ -65,6 +75,11 @@ const pt: Copy = {
   loadingRooms: "Carregando salas…", roomsUnavailable: "Não foi possível carregar as salas. Feche o formulário e tente novamente.",
   noRooms: "Você não tem salas abertas para atribuir uma atividade de roteiro.", cancel: "Cancelar",
   assignmentReady: "A atividade de roteiro foi atribuída no Spaces.", openAssignment: "Abrir atividade em uma nova aba",
+  assignmentType: "Tipo de atividade", newAssignment: "Nova atividade de roteiro", existingAssignment: "Atividade de roteiro existente",
+  chooseAssignment: "Escolher atividade de roteiro", attachExisting: "Anexar o audioguia", attachingExample: "Anexando o audioguia…",
+  currentExample: "Guia de exemplo atual", confirmReplaceExample: "Substituir o guia de exemplo atual",
+  exampleConflict: "O guia de exemplo foi alterado. Selecione a atividade novamente para ver a versão mais recente.",
+  exampleReady: "O audioguia foi anexado no Spaces.",
 };
 
 export function spaceExploreCopy(locale: string) {

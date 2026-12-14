@@ -4,6 +4,27 @@ import type { Guide } from "./guide";
 import { withExploreUploads } from "./media.client";
 import type { ExploreTask } from "./room";
 
+export async function attachExploreExample(spaceId: string, activityId: string, example: Guide, revision: number, replace: boolean) {
+  const api = `/api/explore/spaces/${encodeURIComponent(spaceId)}`;
+  const user = auth.currentUser;
+  if (!user) throw new Error("unauthenticated");
+  const writeId = crypto.randomUUID();
+  try {
+    return await withExploreUploads(example, { spaceId, activityId, exampleRevision: revision }, guide =>
+      roomRequest<{ id: string }>(api, undefined, { action: "set_example", activityId, example: guide, revision, replace, writeId }));
+  } catch (error) {
+    if (auth.currentUser === user) {
+      const current = await roomRequest<ExploreTask>(`${api}?activity=${encodeURIComponent(activityId)}`).catch(() => null);
+      if (current?.role === "teacher" && auth.currentUser === user) {
+        if (current.exampleWriteId === writeId) return { id: activityId };
+        if (current.readOnly) throw new Error("room_closed");
+        if (current.exampleRevision !== revision) throw new Error("revision_conflict");
+      }
+    }
+    throw error;
+  }
+}
+
 export async function roomRequest<T>(url: string, signal?: AbortSignal, body?: Record<string, unknown>): Promise<T> {
   const response = await fetch(url, {
     headers: await speechHeaders(),

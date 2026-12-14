@@ -24,7 +24,7 @@ export async function normalizeExplorePhoto(file: Blob): Promise<Blob> {
 }
 
 export async function withExploreUploads<T>(
-  guide: Guide, scope: Pick<SpaceFileScope, "spaceId" | "activityId" | "submissionId">,
+  guide: Guide, scope: Pick<SpaceFileScope, "spaceId" | "activityId" | "submissionId" | "exampleRevision">,
   persist: (next: Guide) => Promise<T>,
 ) {
   const user = auth.currentUser;

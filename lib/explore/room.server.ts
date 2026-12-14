@@ -6,7 +6,7 @@ import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { SPACE_FILE_UPLOAD_LIFETIME_MS, type SpaceFileRecord } from "@/lib/spaceFiles";
-import { deleteSpaceFile } from "@/lib/spaceFiles.server";
+import { deleteSpaceFile, removeReplacedExploreExample } from "@/lib/spaceFiles.server";
 import { exploreReadOnly, exploreRoomRole, exploreSubmissionId } from "./access.server";
 import { guideMedia, type ExploreMediaOptions } from "./media";
 import type { Guide } from "./guide";
@@ -88,25 +88,28 @@ function activityMedia(activity: FirebaseFirestore.DocumentSnapshot): ExploreMed
 
 async function validateMedia(
   tx: Transaction, db: Firestore, guide: Guide,
-  target: { spaceId: string; activityId: string; uid: string; submission?: FirebaseFirestore.DocumentSnapshot },
+  target: { spaceId: string; activityId: string; uid: string; submission?: FirebaseFirestore.DocumentSnapshot;
+    example?: { revision: number; activity: FirebaseFirestore.DocumentSnapshot } },
   allowed: ExploreMediaOptions,
 ) {
-  const { spaceId, activityId, uid, submission } = target;
+  const { spaceId, activityId, uid, submission, example } = target;
   const desired = guideMedia(guide);
-  const oldIds = new Set(guideMedia(submission?.get("guide")).map(file => file.id));
+  const oldGuide = submission ? submission.get("guide") : example?.activity.get("example");
+  const oldIds = new Set(guideMedia(oldGuide).map(file => file.id));
   if (desired.some(file => !allowed[file.kind]) || new Set(desired.map(file => file.id)).size !== desired.length) {
     fail(400, "guide_media");
   }
   if (desired.length) {
     const records = await tx.getAll(...desired.map(file => db.doc(`privateSpaceFiles/${file.id}`)));
-    const created = submission?.createTime;
+    const created = (submission ?? example?.activity)?.createTime;
     const stamp = created ? `${created.seconds}:${created.nanoseconds}` : undefined;
     for (const [index, file] of desired.entries()) {
       const record = records[index].data() as SpaceFileRecord | undefined;
       if (!record || record.status !== "ready" || !record.generation || record.ownerUid !== uid
         || record.spaceId !== spaceId || record.activityId !== activityId || record.submissionId !== submission?.id
         || record.segmentId !== file.segmentId || record.purpose !== (submission ? `explore_${file.kind}` : `explore_example_${file.kind}`)
-        || (record.submissionCreatedAt !== undefined && record.submissionCreatedAt !== stamp)
+        || record.exampleRevision !== example?.revision
+        || ((example || record.submissionCreatedAt !== undefined) && record.submissionCreatedAt !== stamp)
         || (!oldIds.has(file.id) && Date.now() - record.createdAt > SPACE_FILE_UPLOAD_LIFETIME_MS)) fail(400, "guide_media");
     }
   }
@@ -131,8 +134,12 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
       const { role, title, readOnly } = await requireRoom(db, spaceId, actor);
       const room = { role, title, readOnly };
       if (!activityId) {
-        const items = await activities.orderBy("createdAt", "desc").select("title").get();
-        return reply({ ...room, activities: items.docs.map(doc => ({ id: doc.id, title: doc.get("title") })) } satisfies ExploreRoom);
+        const fields = role === "teacher" ? ["title", "example.title", "exampleRevision"] : ["title"];
+        const items = await activities.orderBy("createdAt", "desc").select(...fields).get();
+        return reply({ ...room, activities: items.docs.map(doc => ({
+          id: doc.id, title: doc.get("title"),
+          ...(role === "teacher" ? { example: { title: doc.get("example.title") ?? null, revision: doc.get("exampleRevision") ?? 0 } } : {}),
+        })) } satisfies ExploreRoom);
       }
       const activityRef = activities.doc(activityId);
       const subs = activityRef.collection("submissions");
@@ -155,7 +162,9 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         id: doc.id, title: doc.get("guide.title"), status: doc.get("status"),
         ...(room.role === "teacher" && doc.get("displayName") ? { displayName: doc.get("displayName") } : {}),
       })) ?? [];
-      return reply({ ...room, activity: {
+      const exampleWriteId = role === "teacher" ? activity.get("exampleWriteId") as string | undefined : undefined;
+      return reply({ ...room, ...(role === "teacher" ? { exampleRevision: activity.get("exampleRevision") ?? 0 } : {}),
+        ...(exampleWriteId ? { exampleWriteId } : {}), activity: {
         id: activity.id, title: activity.get("title"), instructions: activity.get("instructions"), example: activity.get("example") ?? null, media: activityMedia(activity),
       }, own: subId ? null : submission(own), ownId: !subId && role === "student" ? ownId : null, visible: summaries,
         review: review?.exists ? (room.role === "teacher" ? submission(review) : { guide: review.get("guide"), status: "shared", revision: 0 }) : null,
@@ -181,6 +190,30 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         tx.create(ref, { title, instructions, example, allowImage: input.allowImage === true, allowAudio: input.allowAudio === true, createdAt: FieldValue.serverTimestamp() });
       });
       return reply({ id: ref.id }, 201);
+    }
+
+    if (action === "set_example") {
+      const { writeId, replace } = input;
+      if (!validId(activityId) || !validRevision(revision) || !validId(writeId)) fail(400, "invalid_input");
+      const guide = guideFrom(input.example, true);
+      const ref = activities.doc(activityId);
+      const removed = await db.runTransaction(async tx => {
+        const room = await requireRoom(db, spaceId, actor, tx);
+        if (room.role !== "teacher") fail(403, "forbidden");
+        if (room.readOnly) fail(409, "room_closed");
+        const activity = await tx.get(ref);
+        if (!activity.exists) fail(404, "not_found");
+        if ((activity.get("exampleRevision") ?? 0) !== revision || (activity.get("example") && replace !== true)) {
+          fail(409, "revision_conflict");
+        }
+        const previous = await validateMedia(tx, db, guide,
+          { spaceId, activityId, uid: actor.uid, example: { revision, activity } }, { image: true, audio: true });
+        tx.update(ref, { example: guide, exampleRevision: revision + 1, exampleWriteId: writeId });
+        return previous;
+      });
+      const cleanup = await Promise.allSettled(removed.map(id => removeReplacedExploreExample(actor, id, spaceId, activityId)));
+      if (cleanup.some(item => item.status === "rejected")) console.warn("Replaced Explore example media requires cleanup");
+      return reply({ id: activityId });
     }
 
     if (!validId(activityId) || !validRevision(revision)) fail(400, "invalid_input");

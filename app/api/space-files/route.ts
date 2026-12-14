@@ -12,7 +12,8 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const scope: SpaceFileScope = { spaceId: body.spaceId, activityId: body.activityId, purpose: body.purpose,
-      ...(body.submissionId ? { submissionId: body.submissionId } : {}), ...(body.segmentId ? { segmentId: body.segmentId } : {}) };
+      ...(body.submissionId ? { submissionId: body.submissionId } : {}), ...(body.segmentId ? { segmentId: body.segmentId } : {}),
+      ...(body.exampleRevision !== undefined ? { exampleRevision: body.exampleRevision } : {}) };
     return Response.json(await beginSpaceFileUpload(decoded.uid, scope, body.contentType, body.size, req.headers.get("origin") || undefined, decoded), { headers: { "Cache-Control": "private,no-store" } });
   } catch (error) {
     console.error("space_file_upload_failed", { code: error instanceof SpaceFileError ? error.status : (accountErrorStatus(error) ?? 500) });

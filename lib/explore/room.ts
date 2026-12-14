@@ -19,9 +19,14 @@ export type ExploreRoom = {
   role: "teacher" | "student";
   title: string;
   readOnly: boolean;
-  activities: Pick<ExploreActivity, "id" | "title">[];
+  activities: ExploreActivityChoice[];
+};
+export type ExploreActivityChoice = Pick<ExploreActivity, "id" | "title"> & {
+  example?: { title: string | null; revision: number };
 };
 export type ExploreTask = Omit<ExploreRoom, "activities"> & {
+  exampleWriteId?: string;
+  exampleRevision?: number;
   activity: ExploreActivity;
   own: ExploreSubmission | null;
   ownId: string | null;

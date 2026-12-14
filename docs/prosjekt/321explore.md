@@ -89,3 +89,13 @@ Generatorsporet videreførte apprevisjon `8e2dbbc5`. Læreren velger **Bruk i Sp
 Chrome-prøven i den lokale forhåndsvisningen brukte syntetiske lærere og elever. En guide med bilde og lydspor på bokmål og spansk ble tildelt direkte. En elev i rommet spilte av begge språkene, og filkall fra uinnloggede og brukere i andre rom og skoler ble avvist. Romlisten utelot lukkede og arkiverte rom, familierom og rom der læreren manglet tildelingsrett. Ved et simulert brutt svar ble det eksisterende oppdraget hentet opp med lydsporet klart i medlærerrommet. Filvedlegg fra romsiden bestod også. Ti modelltester og 21 fil- og tilgangstester bestod. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
 
 Tilbakeføring skjer ved å reversere appcommiten. Tildelte oppdrag bruker det eksisterende formatet for turoppdrag og eksempelguider.
+
+## Legg audioguiden ved et eksisterende turoppdrag
+
+Generatorsporet videreførte apprevisjon `c31d78e9`. Læreren velger rom og **Eksisterende turoppdrag** under **Bruk i Spaces**. Lagringen oppdaterer lærerens eksempelguide på oppdraget. En eksisterende guide vises med tittel og krever bekreftelse før erstatning. Appen sperrer en oppdatering hvis en annen økt har endret guiden siden oppdraget ble valgt.
+
+Private mediefiler lastes opp til oppdraget med samme lærerrettighet og bindes til oppdragets opprettelse og versjon. Ved erstatning stenges de tidligere filadressene når guiden byttes, og frakoblede filer ryddes opp. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+I lokal Chrome ble et eksisterende øvingsoppdrag oppdatert med bilde og lyd på bokmål og spansk. Avspilling som elev, eksplisitt bekreftelse og gjenoppretting av lagring etter et brutt svar bestod. Filtesten verifiserte også erstatning av en medlærer, avvisning av eldre versjon og at elevinnleveringen og de øvrige oppdragsfeltene ble bevart. Ti modelltester, 22 fil- og tilgangstester, TypeScript og målrettet ESLint bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. Eksempelguiden som er lagt inn kan vises i den tidligere appversjonen. Ved behov for en tidligere guide kan den legges ved på nytt fra den originale turfilen.
