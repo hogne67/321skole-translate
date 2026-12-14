@@ -99,6 +99,7 @@ test("answers prevent deletion even when membership or assignment parent documen
   const cases = [
     ["lesson", (id: string) => `spaces/${id}/lessons/missing-parent/submissions/pupil`],
     ["writing", (id: string) => `spaces/${id}/writingActivities/missing-parent/submissions/pupil`],
+    ["explore", (id: string) => `spaces/${id}/exploreActivities/missing-parent/submissions/pupil`],
     ["legacy", (id: string) => `spaces/${id}/assignments/missing-parent/submissions/pupil`],
     ["index", (id: string) => `spaceSubmissions/${id}`],
     ["global", (id: string) => `submissions/${id}`],

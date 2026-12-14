@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { emptyGuide, emptyStop, type GuideStop } from "./guide";
+import { postText } from "./localization";
+import { applyGuideTranslation, MAX_TRANSLATION_CHARS, MAX_TRANSLATION_STOPS, pendingGuideTranslations, textLength } from "./translation";
+
+test("bulk translation batches a full guide in order, omits empty stops and sends heading fields once", () => {
+  const guide = emptyGuide("nb");
+  guide.title = "Byvandring";
+  guide.description = "Lytt og se.";
+  guide.stops = Array.from({ length: 19 }, (_, index) => ({
+    ...emptyStop(`stop-${index}`), text: index < 13 ? "Lytt til elva." : "界".repeat(4000),
+  }));
+  guide.stops.splice(1, 0, emptyStop("blank"));
+  const batches = pendingGuideTranslations(guide, "en");
+  assert.ok(batches.length > 1);
+  assert.deepEqual(batches[0].heading, { title: guide.title, description: guide.description });
+  for (const [index, batch] of batches.entries()) {
+    assert.ok(batch.stops.length <= MAX_TRANSLATION_STOPS);
+    assert.ok(textLength(batch.heading) + batch.stops.reduce((sum, stop) => sum + textLength(stop.text), 0) <= MAX_TRANSLATION_CHARS);
+    if (index > 0) assert.deepEqual(batch.heading, { title: "", description: "" });
+  }
+  assert.deepEqual(batches.flatMap(batch => batch.stops.map(stop => stop.id)),
+    guide.stops.filter(stop => stop.id !== "blank").map(stop => stop.id));
+});
+
+test("bulk translation resumes only missing text and preserves edited posts and audio", () => {
+  const guide = emptyGuide("nb");
+  guide.title = "Byvandring";
+  guide.description = "Slik går turen.";
+  guide.translations = { en: { title: "My edited tour title", description: "" } };
+  const edited = { ...postText(emptyStop("details")), text: "My edited script", audio: "data:audio/mpeg;base64,SUQz", generatedAudio: true as const };
+  const existing: GuideStop = { ...emptyStop("edited"), text: "Lytt til elva", translations: { en: edited } };
+  const untouched = { ...emptyStop("untouched"), text: "Se på brua", point: { lat: 62.47, lng: 6.16 } };
+  guide.stops = [existing, untouched];
+  const [batch] = pendingGuideTranslations(guide, "en");
+  assert.deepEqual(batch.heading, { title: "", description: "Slik går turen." });
+  assert.deepEqual(batch.stops.map(stop => stop.id), ["untouched"]);
+  const translated = applyGuideTranslation(guide, "en", ["untouched"], {
+    heading: { title: "", description: "How the walk goes." },
+    stops: [{ ...postText(untouched), text: "Look at the bridge." }],
+  });
+  assert.deepEqual(translated.translations?.en, { title: "My edited tour title", description: "How the walk goes." });
+  assert.equal(translated.stops[0], existing);
+  assert.equal(translated.stops[1].translations?.en.audio, "");
+  assert.equal(translated.stops[1].translations?.en.text, "Look at the bridge.");
+  assert.equal(translated.stops[1].point, untouched.point);
+  assert.deepEqual(pendingGuideTranslations(translated, "en"), []);
+});
+
+test("bulk translation can send a heading without exporting an empty stop", () => {
+  const guide = emptyGuide("nb");
+  assert.deepEqual(pendingGuideTranslations(guide, "fr"), []);
+  guide.title = "Spor i sanden";
+  assert.deepEqual(pendingGuideTranslations(guide, "fr"), [{ heading: { title: "Spor i sanden", description: "" }, stops: [] }]);
+});

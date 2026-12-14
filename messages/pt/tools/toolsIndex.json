@@ -53,6 +53,10 @@
           "title": "Criar curso",
           "description": "Crie cursos com sessões, recursos e uma estrutura clara para participantes."
         },
+        "explore": {
+          "title": "321explore",
+          "description": "Crie um roteiro ao ar livre com mapa, áudio e pistas."
+        },
         "podcastWorkshop": {
           "title": "Oficina de podcast",
           "description": "Crie tarefas de produção oral desde ideias e planejamento até roteiro, gravação e entrega."

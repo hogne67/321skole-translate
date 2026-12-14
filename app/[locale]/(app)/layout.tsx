@@ -8,6 +8,8 @@ import { usePathname } from "next/navigation";
 function isAnonymousAllowedPath(pathname: string | null): boolean {
   if (!pathname) return false;
 
+  if (/^\/(nb|en|pt)\/321explore\/spaces\/[a-zA-Z0-9_-]{1,160}\/?$/.test(pathname)) return true;
+
   return (
     pathname === "/nb/321lessons" ||
     pathname === "/en/321lessons" ||

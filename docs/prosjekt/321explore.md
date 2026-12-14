@@ -1,0 +1,133 @@
+# 321explore
+
+Generatorsporet har ansvar for lærerens turbygger. Hovedagenten samordner elevaktiviteten med Spaces, lyd og sikkerhet før integrering. Første leveranse tar utgangspunkt i verifisert GitHub-master `11f390cb`. Regelkildene ved dette grunnlaget er Firestore `e01955a6` og Storage `21498da8`.
+
+## Første leveranse
+
+Læreren åpner 321explore fra Verktøy, redigerer poster, plasserer kartnåler og kan legge inn tekst, bilde, lyd og gåter. Det er en felles modell for bygger og guidevisning. Turfilen har formatversjon 1 og kan åpnes igjen med mediene. Visningen har postliste og utskrift. Kartet hentes fra Kartverket ved aktiv åpning. Enhetens posisjon vises bare på enheten ved forespørsel. Piloten bruker øvingsinnhold. En nedlastet turfil kan leses av alle som får filen.
+
+KI tar imot turtittel, språk og nivå fra verifiserte lærerkontoer og reserverer plass i den eksisterende tekstkvoten før kall til leverandøren. KI foreslår redigerbare poster. Læreren plasserer poster og kontrollerer sted og tekst. Turens redigeringsdata og medier ligger i nettleseren eller i den nedlastede turfilen. Kontodata og eksisterende kvotetelling brukes på serveren.
+
+## Kontroll og retur
+
+TypeScript, målrettet ESLint og to tester for turformatet bestod. Chrome med syntetisk lærer, elev og KI-respons dekket verktøykatalog, KI-forslag, redigering, rekkefølge, kartklikk, avvist GPS, lokal turfil med bilde og lyd, gjenåpning, utskriftsvisning og 320 px bredde. Uinnlogget forespørsel, elev fra en annen syntetisk skole og ugyldig språk ga henholdsvis 401, 403 og 400 før KI-kall. Nettleserprøven brukte lokale testfliser. En separat forespørsel til Kartverket svarte med PNG og CORS-header. Feltprøve og produksjonsbygg gjenstår.
+
+Tilbakeføring skjer ved å reversere appcommiten på `codex/321explore-20261213`. Ingen Firebase-regelutrulling eller datamigrering inngår.
+
+## Videre integrering
+
+Avklar styring av talesyntese og oversettelse under skolens innstillinger. Åpen visning og eventuell bruk fra 321guide.com bygger på godkjente, versjonerte visningskopier og avklares separat.
+
+## Elevverksted i Spaces
+
+Generatorsporet utvidet `2cd852d7` fra verifisert GitHub-master `11f390cb`. Læreren tildeler et turoppdrag fra rommet og kan legge ved en turfil med tekst og kartpunkter som eksempel. Eleven får en privat kladd med samme postredigering og visning, kan gjenåpne den og levere til læreren. Læreren kan åpne guiden, sende den tilbake for ny redigering eller dele den i det aktuelle rommet. Delingen kan trekkes tilbake. Revisjonskontroll avviser samtidige overskrivinger.
+
+Oppdrag og manus ligger under `spaces/{spaceId}/exploreActivities`. Tilgang går gjennom serveren og Spaces sin eksisterende konto-, medlemskaps- og rollekontroll. Den delte visningen inneholder guideinnhold uten registrert elevnavn eller konto-ID. Første utgave av Space-oppdragene tok imot manus og kartpunkter. Den vanlige romslettingen sjekker også Explore-innleveringer. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+I Chrome med syntetiske lærere og elever i to skoler bestod tildeling fra rommet, lærerens eksempelguide, kladd, gjenåpning, levering, deling, tilbakekalling og ny redigering. Verifiserte avslag for gjest, elev som prøver å tildele eller dele, andre rom og skoler, direkte Firestore-lesing, lesing av privat utkast, mediefiler, utdatert revisjon, skriving i lukket rom og romsletting med innlevering. Elevkode fikk tilgang bare med aktivt medlemskap og skolens tillatelse. Firebase-emulatoren brukte prosjektets Firestore-regler. Skrive- og delingsflyten er prøvd med syntetiske data. Rutiner for eksport og sletting av Explore-data per elev må avstemmes før skolebruk med elevdata.
+
+Tilbakeføring skjer ved å reversere appcommiten for Spaces-leveransen. Fjern øvingsdata fra Firebase-emulatoren hvis de skal ryddes bort.
+
+## Bilder og lyd i elevverkstedet
+
+Generatorsporet videreførte `8ab2d29e` fra verifisert master `11f390cb`. Læreren kan tillate bilder og lyd hver for seg når et turoppdrag tildeles. Valgene starter av. Eleven kan bruke egne bilde- og lydfiler eller ta opp opptil ett minutt per post i nettleseren. Bilder som velges i elevbyggeren, omkodes i nettleseren før opplasting. Manus vises i guiden og er tilgjengelig også når media er slått av.
+
+Elevmedier gjenbruker Spaces sin private filflyt. Firestore lagrer filreferanser, og innleveringen kan bare knytte en klar fil til rett elev, rom, oppdrag, post og medietype. Læreren får tilgang etter levering, og andre elever i rommet får tilgang etter deling. Tilbaketrekking stenger nye filforespørsler for medelever. Ved bilde- eller lydbytte håndteres den frakoblede filen med den eksisterende sletteflyten. På dette trinnet brukte lærerens Space-eksempel tekst og kartpunkter.
+
+Chrome med syntetisk mikrofon, øvingsbrukere fra to skoler og lokale Firebase-emulatorer bestod opptak, bilde, lagring, gjenåpning, bildebytte og fysisk sletting av det gamle bildet, lærerens avspilling etter levering og elevens avspilling etter deling. Avslag er verifisert for privat utkast, annet rom og annen skole, direkte Storage-lesing, medier som er slått av, gjenbruk av en annen elevs referanse og nye filkall etter tilbaketrekking. Avvist mikrofon med lokal lydfil som alternativ bestod ved 320 px. TypeScript, ESLint, fire modelltester og alle 19 testene i filregresjonspakken bestod. Skoleoppsettet i en eksisterende KI-bildetest ble supplert med en syntetisk skolepost. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Tilbakeføring skjer ved å reversere appcommiten. Øvingsfiler og referanser kan ryddes i det lokale testmiljøet. Utprøvingen bruker syntetiske data. Tilgangsvalg for skoleeier, oppbevaring, eksport og sletting per elev gjenstår å avstemme før skolebruk med reelle elevdata.
+
+## Medier i lærerens eksempelguide
+
+Generatorsporet videreførte `eae0de9b` fra verifisert master `11f390cb`. Læreren kan laste ned en turfil fra turbyggeren og legge den ved ved tildeling i Space. Turfilen kan inneholde manus, bilder og lyd. Lærerens eksempel er tilgjengelig for autoriserte brukere av oppdraget. Valg for mediebruk i elevinnleveringer styres per oppdrag og gjelder uavhengig av eksemplet.
+
+Valgt bilde omkodes i nettleseren ved opplasting. Filene lagres med egne private formål og knyttes til lærer, rom, oppdrag, post og medietype. Ufestede filer er utilgjengelige for lesing. Tildelingen validerer alle filreferanser i samme transaksjon som oppretter oppdraget. Etter tildeling kan medlemmene åpne eksempelbildet og spille av lyd i den ordinære guidevisningen. Firestore- og Storage-regelkildene er `e01955a6` og `21498da8`.
+
+Chrome-prøven med syntetiske brukere i to skoler bestod fra lærerbygger og turfileksport til tildeling, lesbart eksempelbilde, spillbart eksempelopptak, elevens egen lydinnlevering, lærerens avspilling og deling. Nye filkall fra gjest og brukere i andre rom og skoler ble avvist. Alle 20 filregresjonstester og fire modelltester bestod. Under første prøve kolliderte to lokale Storage-emulatorer om den midlertidige filkatalogen. Test og forhåndsvisning fikk hver sin katalog. De to berørte filene i den tidligere syntetiske demoen ble gjenskapt og åpnet på samme guidelenke.
+
+Tilbakeføring skjer ved å reversere appcommiten. Mediereferansene i nye oppdrag krever denne appversjonen for avspilling. Øvingsoppdrag og -filer kan ryddes i det lokale testmiljøet. Før bruk med reelle elevdata gjelder de samme avklaringene om oppbevaring og sletting som for elevmedier.
+
+## Flerspråklige audioguider
+
+Generatorsporet videreførte apprevisjon `aeedef4f` med verifisert master `11f390cb` som grunnlag. Læreren kan oversette en post og redigere oversettelsen av turtittel, innledning, posttekst, bildetekst og gåte. Læreren kan lage MP3-opplesing av hvert manus. Redigering av et manus fjerner den tilhørende syntetiske lyden, slik at den kan lages på nytt fra riktig tekst. Guidevisningen lar leseren bytte språk, merker syntetisk tale og viser originalposten med språkmerke der en oversettelse mangler. Språkversjonene deler kartpunkter og bilder.
+
+En verifisert lærerkonto kan be eksplisitt om oversettelse eller opplesing. Oversettelsen sender tekstfeltene til den eksisterende KI-leverandøren med `store: false`. Opplesing gjenbruker talesyntesen og lydkvotene. Bilder, koordinater og elevarbeid fra elevbyggeren inngår ikke i disse kallene. Turfilen kan tas med mellom nettleser og Spaces. I Spaces holder lydsporene samme private rom- og oppdragstilgang som annen lyd i lærerens eksempel. Hvert spor er knyttet til både post og språk. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Chrome-prøven med syntetiske kontoer bestod oversettelse, lyd på bokmål og engelsk, lyd etter manusendring, bytte av språk, gjenåpning av turfil, tildeling i Spaces og avspilling av begge språk hos eleven på mobilbredde. Filkall fra gjest og brukere i andre rom og skoler ble avvist. Eleven fikk avslag på å generere lyd. Fem modelltester, ESLint og 20 filtester bestod. Filtesten avviste også en tildeling der originalspor og oversatt spor var byttet om. Den første lokale forhåndsvisningen brukte en simulert oversettelsesleverandør og lokale Windows-stemmer.
+
+Tilbakeføring skjer ved å reversere appcommiten for flerspråklige guider. Behold turfilen ved behov for senere gjenåpning med alle språk. Beskyttede språkspor krever appversjonen som binder spor til språk. Produksjonssetting og avklaring av medlemskap, skoleinnstillinger og oppbevaring ligger i de eksisterende prosjektsakene.
+
+## Lokal forhåndsvisning med OpenAI
+
+Generatorsporet koblet den lokale forhåndsvisningen av apprevisjon `edcd6d5d` til prosjektets OpenAI-oppsett 14. desember 2026. En øvingslærer oversatte et syntetisk manus fra bokmål til fransk og spansk i Chrome. Talesyntesen genererte tre ulike MP3-spor, og alle spilte av i guiden etter språkbytte. Kall fra gjest og øvingselev svarte henholdsvis 401 og 403. Innlogging, oppdrag og filer ble prøvd mot lokale Firebase-emulatorer, med Firestore-regelkilde `e01955a6` og Storage-regelkilde `21498da8` som revisjonsgrunnlag for appen. Teksten som læreren velger å oversette eller lese opp sendes til OpenAI. Produksjonssetting og bruk av elevdata står igjen til egen avklaring.
+
+For å gå tilbake til simulert KI startes bare den lokale appserveren med den tidligere demooppstarten. Bruk de samme emulatorene for å beholde øvingsrommet.
+
+## Oversett hele turen
+
+Generatorsporet videreførte appen fra `65c67864`. Læreren velger ett målspråk og kan oversette turtittel, innledning og utfylte poster i én handling. Språkversjonene bruker samme turfilformat. For delvis oversatte turer kan læreren fylle inn resten. Oversatte manus og lydspor fra tidligere arbeid beholdes. Nye manus kan redigeres og brukes til opplesing på vanlig måte.
+
+Lengre turer oversettes i grupper under eksisterende tilgangskontroll og KI-kvote. Fullførte grupper blir tilgjengelige i kladden, og ny kjøring etter en feil kan oversette de manglende postene. KI-kallene inneholder tekstfeltene for målspråket. Firestore-regelkilde `e01955a6` og Storage-regelkilde `21498da8` er grunnlaget for forhåndsvisningen.
+
+Chrome-prøven med øvingslærer og OpenAI bestod heloversettelse av tre poster til spansk, redigering før lydgenerering, avspilling og eksport. En prøve av resten av turen på fransk beholdt et håndredigert manus og lydsporet. Et simulert leverandøravbrudd på post seks lot læreren fortsette med den ene manglende posten. Uinnlogget bruker, øvingselev og ugyldige forespørsler ble avvist. Åtte modelltester bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. Turfiler med flerspråklige manus og lydspor kan åpnes i forrige flerspråklige versjon.
+
+## Lag lyd for alle poster
+
+Generatorsporet videreførte appen fra `8460dd09`. Læreren velger originalspråket eller en oversettelse under Språk og opplesing. Et klikk lager ett lydspor per utfylt manus som mangler lyd på det valgte språket. Manusene kan redigeres før generering. Ferdige spor legges til fortløpende, og et nytt forsøk kan fortsette med de manglende sporene. Knappen gjenbruker lærerens eksisterende lydtilgang, lydkvote og turfilgrense. Forhåndsvisningen bygger på Firestore-regelkilde `e01955a6` og Storage-regelkilde `21498da8`.
+
+Chrome-prøven med syntetiske manus og OpenAI bestod opplesing og avspilling av tre redigerte spanske manus. Etter en ny manusendring lagde knappen bare lyd til den aktuelle posten. Opplesing på originalspråket beholdt lærerens opplastede fil, og turfilen inneholdt begge språk. En simulert feil på post to lot læreren fortsette med de to manglende sporene. Ti modelltester, TypeScript og målrettet ESLint bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. Opprettede lydspor bruker det eksisterende formatet for turoppføringer og turfiler.
+
+## Bruk en guide direkte i Spaces
+
+Generatorsporet videreførte apprevisjon `8e2dbbc5`. Læreren velger **Bruk i Spaces** fra turbyggeren og velger et rom, oppdragstittel og instruksjon. Den ferdige guiden legges ved som lærerens eksempel ved tildeling. Romlisten bruker eksisterende lærerrettigheter, og tildeling og privat filopplasting går gjennom de ordinære kontrollene for rommet. Guider som allerede er lastet ned kan fortsatt legges ved fra romsiden.
+
+Chrome-prøven i den lokale forhåndsvisningen brukte syntetiske lærere og elever. En guide med bilde og lydspor på bokmål og spansk ble tildelt direkte. En elev i rommet spilte av begge språkene, og filkall fra uinnloggede og brukere i andre rom og skoler ble avvist. Romlisten utelot lukkede og arkiverte rom, familierom og rom der læreren manglet tildelingsrett. Ved et simulert brutt svar ble det eksisterende oppdraget hentet opp med lydsporet klart i medlærerrommet. Filvedlegg fra romsiden bestod også. Ti modelltester og 21 fil- og tilgangstester bestod. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Tilbakeføring skjer ved å reversere appcommiten. Tildelte oppdrag bruker det eksisterende formatet for turoppdrag og eksempelguider.
+
+## Legg audioguiden ved et eksisterende turoppdrag
+
+Generatorsporet videreførte apprevisjon `c31d78e9`. Læreren velger rom og **Eksisterende turoppdrag** under **Bruk i Spaces**. Lagringen oppdaterer lærerens eksempelguide på oppdraget. En eksisterende guide vises med tittel og krever bekreftelse før erstatning. Appen sperrer en oppdatering hvis en annen økt har endret guiden siden oppdraget ble valgt.
+
+Private mediefiler lastes opp til oppdraget med samme lærerrettighet og bindes til oppdragets opprettelse og versjon. Ved erstatning stenges de tidligere filadressene når guiden byttes, og frakoblede filer ryddes opp. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+I lokal Chrome ble et eksisterende øvingsoppdrag oppdatert med bilde og lyd på bokmål og spansk. Avspilling som elev, eksplisitt bekreftelse og gjenoppretting av lagring etter et brutt svar bestod. Filtesten verifiserte også erstatning av en medlærer, avvisning av eldre versjon og at elevinnleveringen og de øvrige oppdragsfeltene ble bevart. Ti modelltester, 22 fil- og tilgangstester, TypeScript og målrettet ESLint bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. Eksempelguiden som er lagt inn kan vises i den tidligere appversjonen. Ved behov for en tidligere guide kan den legges ved på nytt fra den originale turfilen.
+
+## Fjern audioguiden fra et turoppdrag
+
+Generatorsporet videreførte apprevisjon `f55a5d24`. Læreren kan velge **Fjern audioguiden** inne i oppdraget og bekrefte fjerning av den navngitte eksempelguiden. Handlingen avgrenser oppdateringen til eksempelguiden og revisjonen dens. Oppdraget, innstillingene, elevinnleveringene og elevmediene bevares.
+
+Serveren krever lærerrett og gjeldende eksempelrevisjon i et åpent rom. Oppdateringen fjerner koblingen til de private lærerfilene før oppryddingen. Elevens egne filer blir fortsatt kontrollert mot elevinnleveringen. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Chrome-prøven i det lokale øvingsrommet bestod avbrutt og bekreftet fjerning, oppfrisking etter brutt svar og avspilling av elevens innleverte lyd i samme oppdrag. De tidligere bilde- og lydadressene for eksempelguiden svarte 404. Filtesten kontrollerte avslag for elev, lærer fra annet rom, lukket rom og utdatert revisjon. Ti modelltester og 23 fil- og tilgangstester bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. En fjernet eksempelguide kan legges ved på nytt fra turbyggeren eller den originale turfilen.
+
+## Rediger audioguiden fra oppdraget
+
+Generatorsporet videreførte apprevisjon `cab8ec8e`. Læreren åpner **Rediger audioguiden** på oppdragssiden og får den lagrede eksempelguiden inn i turbyggeren. **Lagre i oppdraget** lagrer på samme oppdrag og går tilbake til visningen. Lagringen bruker den opprinnelige eksempelrevisjonen for å avvise overskriving fra en annen økt.
+
+Ved redigering gjenbrukes bare eksisterende private filer som allerede er festet til samme oppdrag, post og språk. Et redigert manus mister den tidligere syntetiske lyden, slik at læreren kan lage lyd fra det nye manuset. Nye filer lastes opp med ordinær autorisasjon og revisjonskontroll. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Én lokal Chrome-prøve dekket kartpunkter, bilde, oversettelse til spansk, opplesing, direkte tildeling, avspilling og elevinnlevering. Læreren åpnet samme oppdrag i turbyggeren, oppdaterte et manus og lydsporet, la til en post og lagret. Uendrede private filer beholdt samme referanser, elevinnleveringen kunne åpnes, og en elev kunne ikke åpne lærerredigeringen. Filtesten bekreftet at medlæreren kunne gjenbruke en eksisterende fil i samme post og at flytting av referansen til en annen post ble avvist. TypeScript, målrettet ESLint, ti modelltester og 23 fil- og tilgangstester bestod.
+
+[Betaprøven](321explore-beta.md) beskriver én gjennomkjøring og inneholder tekst til et betainnlegg. Den lokale forhåndsvisningen er oppdatert. Ingen Vercel-distribusjon for denne 321explore-grenen var registrert ved kontrollen.
+
+Tilbakeføring skjer ved å reversere appcommiten. Den lagrede guiden bruker samme oppdrags- og filformat som den tidligere visningen.
+
+## Læreropptak, kartavspilling og elevfremdrift
+
+Generatorsporet videreførte apprevisjon `96948e23`. Læreren kan ta opp opptil ett minutt per post i både turbyggeren og redigeringen fra Spaces. Opptaket blir postens originale lydspor og følger de samme mediegrensene som en lydfil. En kartnål åpner posten og spiller av lydsporet for språket i guiden når posten har lyd. Elever kan fortsatt bruke postlisten.
+
+Læreren ser **Startet** etter første lagring av et elevutkast. Serveren sender status og lagret visningsnavn til læreren. Selve utkastet med tittel, tekst, kartpunkter og medier forblir privat fram til levering. Etter levering kan læreren åpne guiden og godkjenne deling i rommet. Elevvisningen viser bare delte guider fra andre elever. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Den samlede Chrome-prøven i lokal Firebase brukte syntetiske kontoer og mikrofonsignal. Læreren plasserte poster og brukte opptak, bilde og lydfil i et oppdrag. Eleven spilte begge poster fra kartet, lagret en egen post og leverte den. Læreren så statusene og godkjente deling. Elevguiden kunne spilles fra kartet. En kontroll på mobilbredde med Kartverkets kartfliser bekreftet også avspilling med Enter. Ti modelltester, 23 fil- og tilgangstester, TypeScript og målrettet ESLint bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. Lyd og elevarbeid lagres i det eksisterende formatet. Åpning i plattformen avventer den manuelle [betaprøven](321explore-beta.md).

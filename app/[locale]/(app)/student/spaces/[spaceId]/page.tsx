@@ -1,6 +1,8 @@
 // app/(app)/student/spaces/[spaceId]/page.tsx
 "use client";
 
+import { ExploreSpaceLink } from "@/components/explore/ExploreSpaceLink";
+
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ChevronDown, MessageSquare } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -1012,6 +1014,7 @@ export default function StudentSpaceDetailPage() {
         </p>
       ) : null}
 
+      {currentParticipantId && <ExploreSpaceLink locale={locale} spaceId={spaceId} />}
       <section aria-labelledby="room-tasks-heading" className="space-y-3">
         <h2 id="room-tasks-heading" className="m-0 text-xl font-semibold text-slate-950">{t(roomArchived ? "history.title" : "all.title")}</h2>
         {taskError || (roomArchived && historyTasks.length === 0 && !currentParticipantId && subsErr) ? (
