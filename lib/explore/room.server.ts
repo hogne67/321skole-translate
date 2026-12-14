@@ -146,12 +146,13 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
       const activityRef = activities.doc(activityId);
       const subs = activityRef.collection("submissions");
       const ownId = exploreSubmissionId(spaceId, activityId, actor.uid);
-      const [activity, own, visible, review] = await Promise.all([
+      const [activity, own, visible, review, drafts] = await Promise.all([
         activityRef.get(),
         room.role === "student" ? subs.doc(ownId).get() : null,
         subId ? null : subs.where("status", "in", room.role === "teacher" ? ["submitted", "shared"] : ["shared"])
           .select("guide.title", "status", ...(room.role === "teacher" ? ["displayName"] : [])).get(),
         subId ? subs.doc(subId).get() : null,
+        !subId && role === "teacher" ? subs.where("status", "==", "draft").select("displayName").get() : null,
       ]);
       if (!activity.exists) fail(404, "not_found");
       if (review && (!review.exists || !["submitted", "shared"].includes(review.get("status"))
@@ -164,6 +165,11 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         id: doc.id, title: doc.get("guide.title"), status: doc.get("status"),
         ...(room.role === "teacher" && doc.get("displayName") ? { displayName: doc.get("displayName") } : {}),
       })) ?? [];
+      const visibleIds = new Set(summaries.map(item => item.id));
+      for (const doc of drafts?.docs ?? []) {
+        if (visibleIds.has(doc.id)) continue;
+        summaries.push({ id: doc.id, status: "draft", displayName: doc.get("displayName") });
+      }
       const exampleWriteId = role === "teacher" ? activity.get("exampleWriteId") as string | undefined : undefined;
       return reply({ ...room, ...(role === "teacher" ? { exampleRevision: activity.get("exampleRevision") ?? 0 } : {}),
         ...(exampleWriteId ? { exampleWriteId } : {}), activity: {

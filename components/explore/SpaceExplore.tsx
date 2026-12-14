@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -17,23 +16,11 @@ import { exploreCopy } from "./copy";
 import { spaceExploreCopy } from "./spaceCopy";
 import "./explore.css";
 
-const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
-
 type Props = { spaceId: string; activityId?: string; subId?: string; editExample?: boolean };
 
 function SpaceGuide({ guide }: { guide: Guide }) {
   const copy = exploreCopy(useLocale());
-  const [showMap, setShowMap] = useState(false);
-  const mapped = guide.stops.some(stop => stop.point);
-  return (
-    <>
-      {mapped && <div className="explore-view-map explore-no-print">
-        <button type="button" aria-expanded={showMap} onClick={() => setShowMap(!showMap)}>{showMap ? copy.hideMap : copy.showMap}</button>
-        {showMap && <GuideMap stops={guide.stops} label={copy.mapLabel} idle={copy.mapView} unavailable={copy.mapViewError} />}
-      </div>}
-      <GuideViewer guide={guide} copy={copy} />
-    </>
-  );
+  return <GuideViewer guide={guide} copy={copy} />;
 }
 
 function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
@@ -236,13 +223,19 @@ function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
           </section>}
         </>}
         <section className="explore-panel">
-          <h2>{teacher ? copy.submissions : copy.sharedGuides}</h2>
+          <h2>{teacher ? copy.progress : copy.sharedGuides}</h2>
           {task.visible.length ? <ul className="explore-space-links">
             {task.visible.map(item => <li key={item.id}>
-              <Link href={`${taskLink(task.activity.id)}&submission=${item.id}`}>{item.title}</Link>
-              {teacher && <small>{[item.displayName, copy[item.status]].filter(Boolean).join(" · ")}</small>}
+              {item.status === "draft" ? (
+                <span>{[item.displayName, copy.started].filter(Boolean).join(" · ")}</span>
+              ) : (
+                <>
+                  <Link href={`${taskLink(task.activity.id)}&submission=${item.id}`}>{item.title}</Link>
+                  {teacher && <small>{[item.displayName, copy[item.status]].filter(Boolean).join(" · ")}</small>}
+                </>
+              )}
             </li>)}
-          </ul> : <p>{teacher ? copy.noneSubmitted : copy.noneShared}</p>}
+          </ul> : <p>{teacher ? copy.noneStarted : copy.noneShared}</p>}
         </section>
       </div>}
     </main>

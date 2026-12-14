@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { AUDIO_TYPES } from "@/lib/explore/guide";
 import type { ExploreCopy } from "./copy";
 
-export function ExploreRecorder({ copy, onRecord, onActive }: {
+export function ExploreRecorder({ copy, onRecord, onActive, disabled }: {
   copy: ExploreCopy;
+  disabled?: boolean;
   onRecord: (audio: Blob) => Promise<void>;
   onActive: (active: boolean) => void;
 }) {
-  const [state, setState] = useState<"idle" | "starting" | "recording">("idle");
+  const [state, setState] = useState<"idle" | "starting" | "recording" | "saving">("idle");
   const [error, setError] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -61,6 +62,7 @@ export function ExploreRecorder({ copy, onRecord, onActive }: {
         if (attempt !== generation.current) return;
         recorder.current = null;
         stream.current = null;
+        setState("saving");
         const type = (next.mimeType || chunks[0]?.type || "").split(";")[0];
         try {
           if (!chunks.length || !AUDIO_TYPES.split(",").includes(type)) throw new Error("Unsupported recording");
@@ -93,7 +95,7 @@ export function ExploreRecorder({ copy, onRecord, onActive }: {
   return <div className="explore-actions">
     {state === "recording"
       ? <button type="button" onClick={() => { if (recorder.current?.state === "recording") recorder.current.stop(); }}>{copy.stopRecording}</button>
-      : <button type="button" disabled={state === "starting"} onClick={start}>{copy.record}</button>}
+      : <button type="button" disabled={disabled || state !== "idle"} onClick={start}>{copy.record}</button>}
     {error && <small role="status">{copy.recordError}</small>}
   </div>;
 }

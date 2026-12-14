@@ -12,9 +12,9 @@ export type ExploreActivity = {
 };
 export type ExploreStatus = "draft" | "submitted" | "shared";
 export type ExploreSubmission = { guide: Guide; status: ExploreStatus; revision: number };
-export type ExploreSummary = {
-  id: string; title: string; status: Exclude<ExploreStatus, "draft">; displayName?: string;
-};
+export type ExploreSummary = { id: string; displayName?: string } & (
+  { status: "draft" } | { status: Exclude<ExploreStatus, "draft">; title: string }
+);
 export type ExploreRoom = {
   role: "teacher" | "student";
   title: string;

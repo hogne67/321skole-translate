@@ -83,7 +83,7 @@
 .explore-panel .explore-choice { display: flex; align-items: center; gap: .5rem; }
 .explore-panel .explore-choice input { width: auto; }
 .explore-media img { max-width: 100%; max-height: 10rem; object-fit: contain; object-position: left; }
-.explore button:not(.maplibregl-ctrl button), .explore-file {
+.explore button:not(.maplibregl-ctrl button, .explore-pin), .explore-file {
   border: 1px solid #99b0a2;
   border-radius: .55rem;
   background: #f8fbf7;
@@ -131,6 +131,7 @@
 .explore-map { height: clamp(15rem, 45vw, 24rem); background: #e5eee6; }
 .explore-map-message { padding: .5rem .65rem; }
 .explore-pin { background: var(--explore-green); color: white; border: 2px solid white; }
+button.explore-pin { cursor: pointer; width: 2rem; height: 2rem; }
 .explore-current-pin { width: 14px; height: 14px; border: 2px solid white; background: #0b58ad; border-radius: 50%; }
 .explore-view-map { display: grid; gap: .65rem; max-width: 48rem; margin: 1rem auto; }
 .explore-space-stack { display: grid; gap: .9rem; margin-top: .85rem; }

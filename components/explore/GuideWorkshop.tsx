@@ -217,7 +217,7 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
   }
 
   async function saveExample() {
-    if (!exampleEdit || savingExample || languageBusy || mediaBusy || busy) return;
+    if (!exampleEdit || savingExample || languageBusy || mediaBusy || busy || micActive) return;
     setSavingExample(true);
     setMessage("");
     try {
@@ -284,7 +284,7 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
         </div>
         <div className="explore-actions">
           <button type="button" disabled={savingExample} aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
-          <button type="button" aria-pressed={!editing} disabled={languageBusy || savingExample} onClick={() => setEditing(false)}>{copy.view}</button>
+          <button type="button" aria-pressed={!editing} disabled={languageBusy || savingExample || micActive || mediaBusy} onClick={() => setEditing(false)}>{copy.view}</button>
         </div>
       </header>
       <div className="explore-toolbar explore-no-print">
@@ -294,14 +294,14 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
             <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
             <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("submit")}>{assignment.submitLabel}</button>
           </> : exampleEdit ? <>
-            {!savingExample && <Link className="explore-file" href={exampleEdit.backHref}>{spaceCopy.backTask}</Link>}
-            <button type="button" disabled={busy || mediaBusy || languageBusy || savingExample} onClick={saveExample}>
+            {!savingExample && !micActive && <Link className="explore-file" href={exampleEdit.backHref}>{spaceCopy.backTask}</Link>}
+            <button type="button" disabled={busy || mediaBusy || languageBusy || savingExample || micActive} onClick={saveExample}>
               {savingExample ? spaceCopy.savingExample : spaceCopy.saveExample}
             </button>
           </> : <>
-            <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" disabled={languageBusy} onChange={openGuide} /></label>
-            <button type="button" disabled={languageBusy} onClick={downloadGuide}>{copy.save}</button>
-            <button type="button" ref={assignmentTrigger} aria-expanded={showAssignment} disabled={busy || mediaBusy || languageBusy}
+            <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" disabled={languageBusy || micActive} onChange={openGuide} /></label>
+            <button type="button" disabled={languageBusy || mediaBusy || micActive} onClick={downloadGuide}>{copy.save}</button>
+            <button type="button" ref={assignmentTrigger} aria-expanded={showAssignment} disabled={busy || mediaBusy || languageBusy || micActive}
               onClick={() => setShowAssignment(true)}>{spaceCopy.useInSpaces}</button>
             {!editing && <button type="button" onClick={() => window.print()}>{copy.print}</button>}
           </>}
@@ -335,26 +335,26 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
                 {GUIDE_LEVELS.map((level) => <option key={level}>{level}</option>)}
               </select></label>
             </div>
-            {!assignment && <button type="button" disabled={busy || guide.stops.length > MAX_STOPS - 3} onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>}
+            {!assignment && <button type="button" disabled={busy || micActive || guide.stops.length > MAX_STOPS - 3} onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>}
             <h2>{copy.stops}</h2>
             <ol className="explore-stop-list">
               {guide.stops.map((item, index) => (
                 <li key={item.id}>
-                  <button type="button" aria-pressed={item.id === stop.id} onClick={() => setSelected(item.id)}>
+                  <button type="button" aria-pressed={item.id === stop.id} disabled={micActive} onClick={() => setSelected(item.id)}>
                     <span className="explore-number">{index + 1}</span>{item.title.trim() || copy.stop}
                   </button>
                 </li>
               ))}
             </ol>
-            <button type="button" disabled={busy || guide.stops.length >= MAX_STOPS} onClick={addStop}>{copy.add}</button>
+            <button type="button" disabled={busy || micActive || guide.stops.length >= MAX_STOPS} onClick={addStop}>{copy.add}</button>
           </section>
           <section className="explore-panel">
             <div className="explore-stop-heading">
               <h2>{copy.stop} {stopIndex + 1}</h2>
               <div className="explore-actions">
-                <button type="button" disabled={!stopIndex} onClick={() => moveStop(-1)}>{copy.up}</button>
-                <button type="button" disabled={stopIndex === guide.stops.length - 1} onClick={() => moveStop(1)}>{copy.down}</button>
-                <button type="button" disabled={guide.stops.length === 1} onClick={removeStop}>{copy.remove}</button>
+                <button type="button" disabled={micActive || !stopIndex} onClick={() => moveStop(-1)}>{copy.up}</button>
+                <button type="button" disabled={micActive || stopIndex === guide.stops.length - 1} onClick={() => moveStop(1)}>{copy.down}</button>
+                <button type="button" disabled={micActive || guide.stops.length === 1} onClick={removeStop}>{copy.remove}</button>
               </div>
             </div>
             <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={(event) => updateStop(stop.id, { title: event.target.value })} /></label>
@@ -370,36 +370,28 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
               </div>}
               {showAudio && <div>
                 <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "audio")} /></label>
-                {assignment && <ExploreRecorder key={stop.id} copy={copy} onActive={setMicActive} onRecord={async blob => {
-                  if (blob.size > MAX_AUDIO) throw new Error("Recording too large");
-                  updateStop(stop.id, { audio: await readMedia(blob) });
-                }} />}
+                <ExploreRecorder key={stop.id} copy={copy} disabled={busy || mediaBusy || showAssignment}
+                  onActive={setMicActive} onRecord={async blob => {
+                    if (blob.size > MAX_AUDIO) throw new Error("Recording too large");
+                    updateStop(stop.id, { audio: await readMedia(blob), generatedAudio: undefined });
+                  }} />
                 {stop.audio && <>
                   <ExploreAudio source={stop.audio} copy={copy} />
-                  <button type="button" onClick={() => updateStop(stop.id, { audio: "", generatedAudio: undefined })}>{copy.removeMedia}</button>
+                  <button type="button" disabled={micActive} onClick={() => updateStop(stop.id, { audio: "", generatedAudio: undefined })}>{copy.removeMedia}</button>
                 </>}
               </div>}
             </div>}
             <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={(event) => updateStop(stop.id, { clue: event.target.value })} /></label>
             {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={(event) => updateStop(stop.id, { answer: event.target.value })} /></label>}
             {!assignment && <GuideLanguages key={JSON.stringify([draftGeneration.current, guide.language])} guide={guide} stop={stop}
-              copy={copy} mediaBusy={mediaBusy || busy} onChange={setGuide} onBusy={setLanguageBusy} />}
+              copy={copy} mediaBusy={mediaBusy || busy || micActive} onChange={setGuide} onBusy={setLanguageBusy} />}
             <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
             <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
             {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel} idle={copy.place} unavailable={copy.mapError} />}
           </section>
         </fieldset>
       ) : (
-        <>
-          <div className="explore-view-map explore-no-print">
-            <div className="explore-actions">
-              <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
-              {mapOpen && <button type="button" onClick={locate}>{copy.location}</button>}
-            </div>
-            {mapOpen && <GuideMap stops={guide.stops} position={position} label={copy.mapLabel} idle={copy.mapView} unavailable={copy.mapViewError} />}
-          </div>
-          <GuideViewer guide={guide} copy={copy} />
-        </>
+        <GuideViewer guide={guide} copy={copy} onLocate={locate} position={position} />
       )}
     </Container>
   );

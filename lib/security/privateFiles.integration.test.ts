@@ -96,21 +96,39 @@ test("Explore attachments follow delivery and room sharing, while attached delet
   const activity = db.doc(`spaces/room/exploreActivities/${activityId}`);
   const submission = activity.collection("submissions").doc(submissionId);
   await activity.set({ title: "Synthetic tour", allowAudio: true });
+  const taskUrl = `http://localhost/api/explore/spaces/room?activity=${activityId}`;
+  const readTask = (uid: string, query = "") => exploreRoomRequest(new Request(taskUrl + query, {
+    headers: { Authorization: `Bearer ${uid}` },
+  }), "room");
   const scope = { spaceId: "room", activityId, submissionId, segmentId: "stop", purpose: "explore_audio" as const };
   await assert.rejects(beginSpaceFileUpload("otherPupil", scope, "audio/wav", 3), denied(403));
   const uploaded = await beginSpaceFileUpload("pupil", scope, "audio/wav", 3);
   assert.equal((await fetch(uploaded.uploadUrl, { method: "PUT", body: new Uint8Array([1, 2, 3]), headers: { "Content-Type": "audio/wav" } })).status, 200);
   const { imageUrl } = await finishSpaceFileUpload("pupil", uploaded.id);
   await assert.rejects(readSpaceFile("pupil", uploaded.id, null), denied(403));
-  await submission.set({ ownerUid: "pupil", status: "draft", guide: { stops: [{ id: "stop", audio: imageUrl }] } });
+  await submission.set({ ownerUid: "pupil", displayName: "Øvingselev", status: "draft",
+    guide: { title: "Private draft title", stops: [{ id: "stop", audio: imageUrl }] } });
+  const teacherTask = await readTask("teacher");
+  assert.equal(teacherTask.status, 200);
+  assert.deepEqual((await teacherTask.json()).visible, [{ id: submissionId, displayName: "Øvingselev", status: "draft" }]);
+  assert.equal((await readTask("teacher", `&submission=${submissionId}`)).status, 404);
+  assert.equal((await readTask("foreign")).status, 403);
+  assert.deepEqual((await (await readTask("otherPupil")).json()).visible, []);
   assert.equal((await readSpaceFile("pupil", uploaded.id, null)).status, 200);
   await assert.rejects(readSpaceFile("teacher", uploaded.id, null), denied(403));
   await assert.rejects(deleteSpaceFile("pupil", uploaded.id), denied(403));
 
   await submission.update({ status: "submitted" });
+  assert.deepEqual((await (await readTask("teacher")).json()).visible, [
+    { id: submissionId, title: "Private draft title", displayName: "Øvingselev", status: "submitted" },
+  ]);
+  assert.deepEqual((await (await readTask("otherPupil")).json()).visible, []);
   assert.equal((await readSpaceFile("teacher", uploaded.id, null)).status, 200);
   await assert.rejects(readSpaceFile("otherPupil", uploaded.id, null), denied(403));
   await submission.update({ status: "shared" });
+  assert.deepEqual((await (await readTask("otherPupil")).json()).visible, [
+    { id: submissionId, title: "Private draft title", status: "shared" },
+  ]);
   assert.equal((await readSpaceFile("otherPupil", uploaded.id, null)).status, 200);
   await assert.rejects(readSpaceFile("foreign", uploaded.id, null), denied(403));
   await submission.update({ status: "submitted" });

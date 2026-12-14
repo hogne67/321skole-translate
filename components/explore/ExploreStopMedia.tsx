@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
@@ -12,7 +12,17 @@ export function ExploreImage({ source, alt }: { source: string; alt: string }) {
   return <ProtectedSpaceImage src={source} alt={alt} loading="lazy" />;
 }
 
-function PrivateExploreAudio({ source, copy }: { source: string; copy: ExploreCopy }) {
+export type ExploreAudioControls = { play: () => void; pause: () => void };
+
+type AudioProps = {
+  source: string;
+  copy: ExploreCopy;
+  ref?: Ref<ExploreAudioControls>;
+  onPlay?: () => void;
+};
+
+function PrivateExploreAudio({ source, copy, ref, onPlay }: AudioProps) {
+  const audio = useRef<HTMLAudioElement>(null);
   const [objectUrl, setObjectUrl] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
   const resource = useRef<{ abort: AbortController; url?: string } | null>(null);
@@ -34,6 +44,7 @@ function PrivateExploreAudio({ source, copy }: { source: string; copy: ExploreCo
   }, []);
 
   async function open() {
+    if (resource.current) return;
     const user = auth.currentUser;
     const current: { abort: AbortController; url?: string } = { abort: new AbortController() };
     resource.current = current;
@@ -45,20 +56,47 @@ function PrivateExploreAudio({ source, copy }: { source: string; copy: ExploreCo
       setObjectUrl(current.url);
       setState("idle");
     } catch {
-      if (!current.abort.signal.aborted) setState("error");
+      if (!current.abort.signal.aborted) {
+        resource.current = null;
+        setState("error");
+      }
     }
   }
 
+  useImperativeHandle(ref, () => ({
+    play() {
+      if (audio.current) void audio.current.play().catch(() => {});
+      else void open();
+    },
+    pause() {
+      audio.current?.pause();
+      if (!audio.current && resource.current) {
+        resource.current.abort.abort();
+        if (resource.current.url) URL.revokeObjectURL(resource.current.url);
+        resource.current = null;
+        setObjectUrl("");
+        setState("idle");
+      }
+    },
+  }));
+
   return objectUrl
-    ? <audio controls autoPlay preload="none" src={objectUrl} aria-label={copy.audio} />
+    ? <audio ref={audio} controls autoPlay preload="none" src={objectUrl} onPlay={onPlay} aria-label={copy.audio} />
     : <div className="explore-actions">
       <button type="button" disabled={state === "loading"} onClick={open}>{state === "loading" ? copy.loadingAudio : copy.playAudio}</button>
       {state === "error" && <small role="status">{copy.audioError}</small>}
     </div>;
 }
 
-export function ExploreAudio({ source, copy }: { source: string; copy: ExploreCopy }) {
-  return privateSpaceFileUrlId(source)
-    ? <PrivateExploreAudio key={source} source={source} copy={copy} />
-    : <audio controls preload="none" src={source} aria-label={copy.audio} />;
+export function ExploreAudio({ source, copy, ref, onPlay }: AudioProps) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const privateSource = Boolean(privateSpaceFileUrlId(source));
+  useImperativeHandle(privateSource ? undefined : ref, () => ({
+    play() { void audio.current?.play().catch(() => {}); },
+    pause() { audio.current?.pause(); },
+  }));
+
+  return privateSource
+    ? <PrivateExploreAudio key={source} source={source} copy={copy} ref={ref} onPlay={onPlay} />
+    : <audio ref={audio} controls preload="none" src={source} onPlay={onPlay} aria-label={copy.audio} />;
 }

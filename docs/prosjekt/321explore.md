@@ -121,3 +121,13 @@ Ved redigering gjenbrukes bare eksisterende private filer som allerede er festet
 [Betaprøven](321explore-beta.md) beskriver én gjennomkjøring og inneholder tekst til et betainnlegg. Den lokale forhåndsvisningen er oppdatert. Ingen Vercel-distribusjon for denne 321explore-grenen var registrert ved kontrollen.
 
 Tilbakeføring skjer ved å reversere appcommiten. Den lagrede guiden bruker samme oppdrags- og filformat som den tidligere visningen.
+
+## Læreropptak, kartavspilling og elevfremdrift
+
+Generatorsporet videreførte apprevisjon `96948e23`. Læreren kan ta opp opptil ett minutt per post i både turbyggeren og redigeringen fra Spaces. Opptaket blir postens originale lydspor og følger de samme mediegrensene som en lydfil. En kartnål åpner posten og spiller av lydsporet for språket i guiden når posten har lyd. Elever kan fortsatt bruke postlisten.
+
+Læreren ser **Startet** etter første lagring av et elevutkast. Serveren sender status og lagret visningsnavn til læreren. Selve utkastet med tittel, tekst, kartpunkter og medier forblir privat fram til levering. Etter levering kan læreren åpne guiden og godkjenne deling i rommet. Elevvisningen viser bare delte guider fra andre elever. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Den samlede Chrome-prøven i lokal Firebase brukte syntetiske kontoer og mikrofonsignal. Læreren plasserte poster og brukte opptak, bilde og lydfil i et oppdrag. Eleven spilte begge poster fra kartet, lagret en egen post og leverte den. Læreren så statusene og godkjente deling. Elevguiden kunne spilles fra kartet. En kontroll på mobilbredde med Kartverkets kartfliser bekreftet også avspilling med Enter. Ti modelltester, 23 fil- og tilgangstester, TypeScript og målrettet ESLint bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. Lyd og elevarbeid lagres i det eksisterende formatet. Åpning i plattformen avventer den manuelle [betaprøven](321explore-beta.md).

@@ -1,20 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl } from "maplibre-gl";
+import { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { checkedPoint, type GuideStop, type Point } from "@/lib/explore/guide";
 
 type Props = {
   stops: GuideStop[];
   onPick?: (point: Point) => void;
+  onStop?: (id: string) => void;
+  stopLabel?: (stop: GuideStop, number: number) => string;
   idle: string;
   unavailable: string;
   label: string;
   position?: Point | null;
 };
 
-export default function GuideMap({ stops, onPick, idle, unavailable, label, position }: Props) {
+export default function GuideMap({ stops, onPick, onStop, stopLabel, idle, unavailable, label, position }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const fitted = useRef(false);
@@ -27,6 +29,8 @@ export default function GuideMap({ stops, onPick, idle, unavailable, label, posi
     if (!container.current) return;
     let instance: MapLibreMap;
     try {
+      // Resolve the worker through the app bundler so it is served alongside the map.
+      setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).href);
       instance = new MapLibreMap({
         container: container.current,
         center: [10.75, 59.91],
@@ -72,13 +76,22 @@ export default function GuideMap({ stops, onPick, idle, unavailable, label, posi
     const instance = map.current;
     if (!instance) return;
     const bounds = new LngLatBounds();
-    const markers = stops.flatMap(({ point }, index) => {
+    const markers = stops.flatMap((stop, index) => {
+      const { point } = stop;
       if (!point) return [];
       const coordinates: [number, number] = [point.lng, point.lat];
       bounds.extend(coordinates);
-      const element = document.createElement("span");
+      const element = document.createElement(onStop ? "button" : "span");
       element.className = "explore-pin";
       element.textContent = String(index + 1);
+      if (element instanceof HTMLButtonElement && onStop && stopLabel) {
+        element.type = "button";
+        element.setAttribute("aria-label", stopLabel(stop, index + 1));
+        element.addEventListener("click", event => {
+          event.stopPropagation();
+          onStop(stop.id);
+        });
+      }
       return [new Marker({ element }).setLngLat(coordinates).addTo(instance)];
     });
     if (!fitted.current && !bounds.isEmpty()) {
@@ -86,7 +99,7 @@ export default function GuideMap({ stops, onPick, idle, unavailable, label, posi
       fitted.current = true;
     }
     return () => { markers.forEach((marker) => marker.remove()); };
-  }, [stops]);
+  }, [stops, onStop, stopLabel]);
 
   useEffect(() => {
     if (!position || !map.current) return;
