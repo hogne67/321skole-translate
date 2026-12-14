@@ -14,7 +14,7 @@ Hvis flerspråklig lyd inngår i prøven, velg **Oversett hele turen**, rediger 
 
 ## Punkt for nettbeta
 
-Bruk gjennomkjøringen over som én samlet akseptanseprøve. Når den er godkjent, kan 321explore åpnes som **Beta** blant de øvrige generatorene.
+321explore er tilgjengelig som **Beta** for lærere på 321school.com. Bruk gjennomkjøringen over som én samlet prøve i et øvingsrom. [Åpne turbyggeren](https://321school.com/nb/321explore)
 
 ## Kort tekst til et betainnlegg
 
