@@ -24,6 +24,8 @@ const nb = {
   currentExample: "Eksempelguide i oppdraget", confirmReplaceExample: "Erstatt den eksisterende eksempelguiden",
   exampleConflict: "Eksempelguiden er endret. Velg oppdraget på nytt for å se den siste versjonen.",
   exampleReady: "Audioguiden er lagt ved i Spaces.",
+  removeExample: "Fjern audioguiden", removeExamplePrompt: "Vil du fjerne «{title}» som eksempelguide for dette oppdraget?",
+  confirmRemoveExample: "Bekreft fjerning", removingExample: "Fjerner audioguiden …", exampleRemoved: "Audioguiden er fjernet fra oppdraget.",
 };
 
 type Copy = typeof nb;
@@ -53,6 +55,8 @@ const en: Copy = {
   currentExample: "Current example guide", confirmReplaceExample: "Replace the current example guide",
   exampleConflict: "The example guide changed. Select the activity again to see the latest version.",
   exampleReady: "The audio guide is attached in Spaces.",
+  removeExample: "Remove audio guide", removeExamplePrompt: "Remove “{title}” as the example guide for this activity?",
+  confirmRemoveExample: "Confirm removal", removingExample: "Removing the audio guide…", exampleRemoved: "The audio guide was removed from the activity.",
 };
 const pt: Copy = {
   heading: "Atividades de roteiro", backRoom: "Voltar à sala", backTasks: "Voltar às atividades", backTask: "Voltar à atividade",
@@ -80,6 +84,8 @@ const pt: Copy = {
   currentExample: "Guia de exemplo atual", confirmReplaceExample: "Substituir o guia de exemplo atual",
   exampleConflict: "O guia de exemplo foi alterado. Selecione a atividade novamente para ver a versão mais recente.",
   exampleReady: "O audioguia foi anexado no Spaces.",
+  removeExample: "Remover audioguia", removeExamplePrompt: "Remover “{title}” como guia de exemplo desta atividade?",
+  confirmRemoveExample: "Confirmar remoção", removingExample: "Removendo o audioguia…", exampleRemoved: "O audioguia foi removido da atividade.",
 };
 
 export function spaceExploreCopy(locale: string) {

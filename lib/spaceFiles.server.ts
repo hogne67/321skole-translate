@@ -311,7 +311,7 @@ export function deleteSpaceFile(uid: string, id: string, decoded?: DecodedIdToke
   });
 }
 
-export function removeReplacedExploreExample(actor: DecodedIdToken, id: string, spaceId: string, activityId: string) {
+export function removeDetachedExploreExample(actor: DecodedIdToken, id: string, spaceId: string, activityId: string) {
   return removeSpaceFile(id, async (current, tx) => {
     if (!isExploreExample(current) || current.spaceId !== spaceId || current.activityId !== activityId) {
       fail(403, "Wrong Explore example scope");

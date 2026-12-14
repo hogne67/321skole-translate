@@ -51,6 +51,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [showExample, setShowExample] = useState(false);
+  const [confirmRemoveExample, setConfirmRemoveExample] = useState(false);
 
   function localError(error: unknown) {
     const code = error instanceof Error ? error.message : "";
@@ -112,6 +113,35 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
   const collection = data && "activities" in data ? data.activities : null;
   const teacher = data?.role === "teacher";
   const roomLink = `/${locale}/${teacher ? "teacher" : "student"}/spaces/${spaceId}`;
+  const canRemoveExample = teacher && !subId && Boolean(task?.activity.example) && !task?.readOnly && task?.exampleRevision !== undefined;
+
+  async function removeExample() {
+    if (!task || !canRemoveExample || !confirmRemoveExample || busy) return;
+    const writeId = crypto.randomUUID();
+    setBusy(true);
+    setMessage("");
+    try {
+      const { revision } = await roomRequest<{ revision: number }>(api, undefined, {
+        action: "remove_example", activityId: task.activity.id, revision: task.exampleRevision, writeId,
+      });
+      setData({ ...task, activity: { ...task.activity, example: null }, exampleRevision: revision, exampleWriteId: writeId });
+      setShowExample(false);
+      setMessage(copy.exampleRemoved);
+    } catch (error) {
+      const current = await roomRequest<ExploreTask>(dataApi).catch(() => null);
+      if (current) setData(current);
+      if (current?.activity.example === null) {
+        setShowExample(false);
+        setMessage(copy.exampleRemoved);
+      } else {
+        setMessage(localError(error));
+      }
+    } finally {
+      setConfirmRemoveExample(false);
+      setBusy(false);
+    }
+  }
+
   return (
     <main className="explore">
       <header className="explore-header explore-no-print">
@@ -153,7 +183,18 @@ function SpaceExploreRoom({ spaceId, activityId, subId }: Props) {
 
       {task && !subId && <div className="explore-space-stack">
         {task.activity.example && <section className="explore-panel">
-          <button type="button" aria-expanded={showExample} onClick={() => setShowExample(!showExample)}>{showExample ? copy.hideExample : copy.example}</button>
+          <div className="explore-actions">
+            <button type="button" aria-expanded={showExample} onClick={() => setShowExample(!showExample)}>{showExample ? copy.hideExample : copy.example}</button>
+            {canRemoveExample && <button type="button" aria-expanded={confirmRemoveExample} disabled={busy}
+              onClick={() => setConfirmRemoveExample(open => !open)}>{copy.removeExample}</button>}
+          </div>
+          {canRemoveExample && confirmRemoveExample && <div role="group" aria-label={copy.removeExample}>
+            <p>{copy.removeExamplePrompt.replace("{title}", () => task.activity.example?.title || copy.unnamedExample)}</p>
+            <div className="explore-actions">
+              <button type="button" disabled={busy} onClick={removeExample}>{busy ? copy.removingExample : copy.confirmRemoveExample}</button>
+              <button type="button" disabled={busy} onClick={() => setConfirmRemoveExample(false)}>{copy.cancel}</button>
+            </div>
+          </div>}
           {showExample && <SpaceGuide guide={task.activity.example} />}
         </section>}
         {!teacher && <>

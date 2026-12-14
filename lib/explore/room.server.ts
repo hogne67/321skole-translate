@@ -6,7 +6,7 @@ import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { getSpaceAccess } from "@/lib/security/spaceAccess.server";
 import { SPACE_FILE_UPLOAD_LIFETIME_MS, type SpaceFileRecord } from "@/lib/spaceFiles";
-import { deleteSpaceFile, removeReplacedExploreExample } from "@/lib/spaceFiles.server";
+import { deleteSpaceFile, removeDetachedExploreExample } from "@/lib/spaceFiles.server";
 import { exploreReadOnly, exploreRoomRole, exploreSubmissionId } from "./access.server";
 import { guideMedia, type ExploreMediaOptions } from "./media";
 import type { Guide } from "./guide";
@@ -192,28 +192,33 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
       return reply({ id: ref.id }, 201);
     }
 
-    if (action === "set_example") {
+    if (action === "set_example" || action === "remove_example") {
       const { writeId, replace } = input;
       if (!validId(activityId) || !validRevision(revision) || !validId(writeId)) fail(400, "invalid_input");
-      const guide = guideFrom(input.example, true);
+      const guide = action === "set_example" ? guideFrom(input.example, true) : null;
       const ref = activities.doc(activityId);
-      const removed = await db.runTransaction(async tx => {
+      const result = await db.runTransaction(async tx => {
         const room = await requireRoom(db, spaceId, actor, tx);
         if (room.role !== "teacher") fail(403, "forbidden");
         if (room.readOnly) fail(409, "room_closed");
         const activity = await tx.get(ref);
         if (!activity.exists) fail(404, "not_found");
-        if ((activity.get("exampleRevision") ?? 0) !== revision || (activity.get("example") && replace !== true)) {
+        const current = activity.get("example") as Guide | null | undefined;
+        if ((activity.get("exampleRevision") ?? 0) !== revision || (guide && current && replace !== true)) {
           fail(409, "revision_conflict");
         }
-        const previous = await validateMedia(tx, db, guide,
-          { spaceId, activityId, uid: actor.uid, example: { revision, activity } }, { image: true, audio: true });
-        tx.update(ref, { example: guide, exampleRevision: revision + 1, exampleWriteId: writeId });
-        return previous;
+        if (!guide && !current) return { removed: [], revision };
+        const removed = guide
+          ? await validateMedia(tx, db, guide,
+            { spaceId, activityId, uid: actor.uid, example: { revision, activity } }, { image: true, audio: true })
+          : guideMedia(current ?? undefined).map(file => file.id);
+        const nextRevision = revision + 1;
+        tx.update(ref, { example: guide, exampleRevision: nextRevision, exampleWriteId: writeId });
+        return { removed, revision: nextRevision };
       });
-      const cleanup = await Promise.allSettled(removed.map(id => removeReplacedExploreExample(actor, id, spaceId, activityId)));
-      if (cleanup.some(item => item.status === "rejected")) console.warn("Replaced Explore example media requires cleanup");
-      return reply({ id: activityId });
+      const cleanup = await Promise.allSettled(result.removed.map(id => removeDetachedExploreExample(actor, id, spaceId, activityId)));
+      if (cleanup.some(item => item.status === "rejected")) console.warn("Detached Explore example media requires cleanup");
+      return reply({ id: activityId, revision: result.revision });
     }
 
     if (!validId(activityId) || !validRevision(revision)) fail(400, "invalid_input");

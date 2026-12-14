@@ -99,3 +99,13 @@ Private mediefiler lastes opp til oppdraget med samme lærerrettighet og bindes 
 I lokal Chrome ble et eksisterende øvingsoppdrag oppdatert med bilde og lyd på bokmål og spansk. Avspilling som elev, eksplisitt bekreftelse og gjenoppretting av lagring etter et brutt svar bestod. Filtesten verifiserte også erstatning av en medlærer, avvisning av eldre versjon og at elevinnleveringen og de øvrige oppdragsfeltene ble bevart. Ti modelltester, 22 fil- og tilgangstester, TypeScript og målrettet ESLint bestod.
 
 Tilbakeføring skjer ved å reversere appcommiten. Eksempelguiden som er lagt inn kan vises i den tidligere appversjonen. Ved behov for en tidligere guide kan den legges ved på nytt fra den originale turfilen.
+
+## Fjern audioguiden fra et turoppdrag
+
+Generatorsporet videreførte apprevisjon `f55a5d24`. Læreren kan velge **Fjern audioguiden** inne i oppdraget og bekrefte fjerning av den navngitte eksempelguiden. Handlingen avgrenser oppdateringen til eksempelguiden og revisjonen dens. Oppdraget, innstillingene, elevinnleveringene og elevmediene bevares.
+
+Serveren krever lærerrett og gjeldende eksempelrevisjon i et åpent rom. Oppdateringen fjerner koblingen til de private lærerfilene før oppryddingen. Elevens egne filer blir fortsatt kontrollert mot elevinnleveringen. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Chrome-prøven i det lokale øvingsrommet bestod avbrutt og bekreftet fjerning, oppfrisking etter brutt svar og avspilling av elevens innleverte lyd i samme oppdrag. De tidligere bilde- og lydadressene for eksempelguiden svarte 404. Filtesten kontrollerte avslag for elev, lærer fra annet rom, lukket rom og utdatert revisjon. Ti modelltester og 23 fil- og tilgangstester bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. En fjernet eksempelguide kan legges ved på nytt fra turbyggeren eller den originale turfilen.
