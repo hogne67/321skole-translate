@@ -23,6 +23,13 @@ const en = {
   saved: "Guide downloaded.", opened: "Guide opened.", replace: "Open the file and replace this draft?",
   pilot: "Save your work as a guide file. Use practice content for this pilot.",
   mapLabel: "Map with numbered stops",
+  languageTools: "Languages and narration", languageHelp: "Review the translation before generating audio. Use practice text without personal data.",
+  targetLanguage: "Translate to", translatePost: "Translate this stop", translatedTitle: "Translated guide title",
+  translatedIntro: "Translated introduction", translatedStop: "Translated stop title", translatedScript: "Translated script",
+  narrateOriginal: "Generate audio from the original script", narrate: "Generate audio from translated script",
+  removeTranslation: "Remove this stop's translation", guideLanguage: "Guide language", originalPost: "Original language",
+  generatedVoice: "AI-generated voice", narrationBusy: "Generating audio…", translationBusy: "Translating…",
+  languageError: "The language tool is unavailable. Check your access and try again.", languageQuota: "The usage limit has been reached. Try again later.",
 };
 
 export type ExploreCopy = typeof en;
@@ -52,6 +59,13 @@ const nb: ExploreCopy = {
   saved: "Turfil lastet ned.", opened: "Turfil åpnet.", replace: "Åpne filen og erstatte dette utkastet?",
   pilot: "Lagre arbeidet som en turfil. Bruk øvingsinnhold i denne piloten.",
   mapLabel: "Kart med nummererte poster",
+  languageTools: "Språk og opplesing", languageHelp: "Se over oversettelsen før du lager lyd. Bruk øvingstekst uten personopplysninger.",
+  targetLanguage: "Oversett til", translatePost: "Oversett denne posten", translatedTitle: "Oversatt tittel på turen",
+  translatedIntro: "Oversatt innledning", translatedStop: "Oversatt tittel på posten", translatedScript: "Oversatt lydmanus",
+  narrateOriginal: "Lag lyd fra originalmanus", narrate: "Lag lyd fra oversatt manus",
+  removeTranslation: "Fjern oversettelsen for posten", guideLanguage: "Språk i guiden", originalPost: "Originalspråk",
+  generatedVoice: "KI-generert stemme", narrationBusy: "Lager lyd …", translationBusy: "Oversetter …",
+  languageError: "Språkverktøyet er utilgjengelig. Sjekk tilgangen og prøv igjen.", languageQuota: "Bruksgrensen er nådd. Prøv igjen senere.",
 };
 
 const pt: ExploreCopy = {
@@ -79,6 +93,13 @@ const pt: ExploreCopy = {
   saved: "Roteiro baixado.", opened: "Roteiro aberto.", replace: "Abrir o arquivo e substituir este rascunho?",
   pilot: "Salve seu trabalho em um arquivo. Use conteúdo de teste neste piloto.",
   mapLabel: "Mapa com pontos numerados",
+  languageTools: "Idiomas e narração", languageHelp: "Revise a tradução antes de gerar o áudio. Use textos de teste sem dados pessoais.",
+  targetLanguage: "Traduzir para", translatePost: "Traduzir este ponto", translatedTitle: "Título traduzido do roteiro",
+  translatedIntro: "Introdução traduzida", translatedStop: "Título traduzido do ponto", translatedScript: "Roteiro de áudio traduzido",
+  narrateOriginal: "Gerar áudio do roteiro original", narrate: "Gerar áudio do roteiro traduzido",
+  removeTranslation: "Remover a tradução deste ponto", guideLanguage: "Idioma do guia", originalPost: "Idioma original",
+  generatedVoice: "Voz gerada por IA", narrationBusy: "Gerando áudio…", translationBusy: "Traduzindo…",
+  languageError: "A ferramenta de idioma está indisponível. Verifique o acesso e tente novamente.", languageQuota: "O limite de uso foi atingido. Tente novamente mais tarde.",
 };
 
 export function exploreCopy(locale: string): ExploreCopy {

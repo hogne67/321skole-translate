@@ -16,7 +16,7 @@ Tilbakeføring skjer ved å reversere appcommiten på `codex/321explore-20261213
 
 ## Videre integrering
 
-Koble til gjenbrukbar talesyntese og oversettelse under skolens innstillinger. Åpen visning og eventuell bruk fra 321guide.com bygger på godkjente, versjonerte visningskopier og avklares separat.
+Avklar styring av talesyntese og oversettelse under skolens innstillinger. Åpen visning og eventuell bruk fra 321guide.com bygger på godkjente, versjonerte visningskopier og avklares separat.
 
 ## Elevverksted i Spaces
 
@@ -47,3 +47,13 @@ Valgt bilde omkodes i nettleseren ved opplasting. Filene lagres med egne private
 Chrome-prøven med syntetiske brukere i to skoler bestod fra lærerbygger og turfileksport til tildeling, lesbart eksempelbilde, spillbart eksempelopptak, elevens egen lydinnlevering, lærerens avspilling og deling. Nye filkall fra gjest og brukere i andre rom og skoler ble avvist. Alle 20 filregresjonstester og fire modelltester bestod. Under første prøve kolliderte to lokale Storage-emulatorer om den midlertidige filkatalogen. Test og forhåndsvisning fikk hver sin katalog. De to berørte filene i den tidligere syntetiske demoen ble gjenskapt og åpnet på samme guidelenke.
 
 Tilbakeføring skjer ved å reversere appcommiten. Mediereferansene i nye oppdrag krever denne appversjonen for avspilling. Øvingsoppdrag og -filer kan ryddes i det lokale testmiljøet. Før bruk med reelle elevdata gjelder de samme avklaringene om oppbevaring og sletting som for elevmedier.
+
+## Flerspråklige audioguider
+
+Generatorsporet videreførte apprevisjon `aeedef4f` med verifisert master `11f390cb` som grunnlag. Læreren kan oversette en post og redigere oversettelsen av turtittel, innledning, posttekst, bildetekst og gåte. Læreren kan lage MP3-opplesing av hvert manus. Redigering av et manus fjerner den tilhørende syntetiske lyden, slik at den kan lages på nytt fra riktig tekst. Guidevisningen lar leseren bytte språk, merker syntetisk tale og viser originalposten med språkmerke der en oversettelse mangler. Språkversjonene deler kartpunkter og bilder.
+
+En verifisert lærerkonto kan be eksplisitt om oversettelse eller opplesing. Oversettelsen sender tekstfeltene til den eksisterende KI-leverandøren med `store: false`. Opplesing gjenbruker talesyntesen og lydkvotene. Bilder, koordinater og elevarbeid fra elevbyggeren inngår ikke i disse kallene. Turfilen kan tas med mellom nettleser og Spaces. I Spaces holder lydsporene samme private rom- og oppdragstilgang som annen lyd i lærerens eksempel. Hvert spor er knyttet til både post og språk. Regelkildene er Firestore `e01955a6` og Storage `21498da8`.
+
+Chrome-prøven med syntetiske kontoer bestod oversettelse, lyd på bokmål og engelsk, lyd etter manusendring, bytte av språk, gjenåpning av turfil, tildeling i Spaces og avspilling av begge språk hos eleven på mobilbredde. Filkall fra gjest og brukere i andre rom og skoler ble avvist. Eleven fikk avslag på å generere lyd. Fem modelltester, ESLint og 20 filtester bestod. Filtesten avviste også en tildeling der originalspor og oversatt spor var byttet om. Den lokale forhåndsvisningen brukte en simulert oversettelsesleverandør og lokale Windows-stemmer. Produksjonsleverandøren står igjen å verifisere.
+
+Tilbakeføring skjer ved å reversere appcommiten for flerspråklige guider. Behold turfilen ved behov for senere gjenåpning med alle språk. Beskyttede språkspor krever appversjonen som binder spor til språk. Produksjonssetting og avklaring av medlemskap, skoleinnstillinger og oppbevaring ligger i de eksisterende prosjektsakene.

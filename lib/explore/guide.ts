@@ -1,4 +1,5 @@
 import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
+import { guideLanguage, HEADING_FIELDS, POST_FIELDS, readLocalizedFields, type GuideHeading, type LocalizedPost } from "./localization";
 
 export const GUIDE_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export const MAX_STOPS = 20;
@@ -19,6 +20,8 @@ export type GuideStop = {
   audio: string;
   clue: string;
   answer: string;
+  generatedAudio?: true;
+  translations?: Record<string, LocalizedPost>;
 };
 export type Guide = {
   version: 1;
@@ -27,6 +30,7 @@ export type Guide = {
   language: string;
   level: (typeof GUIDE_LEVELS)[number];
   stops: GuideStop[];
+  translations?: Record<string, GuideHeading>;
 };
 
 export function emptyStop(id: string): GuideStop {
@@ -75,6 +79,11 @@ export function decodeGuide(json: string, privateMediaOnly = false): Guide {
     || !Array.isArray(raw.stops) || raw.stops.length < 1 || raw.stops.length > MAX_STOPS) {
     throw new Error("Unsupported guide");
   }
+  const translations = Object.fromEntries(Object.entries(raw.translations === undefined ? {} : record(raw.translations))
+    .map(([code, value]) => {
+      if (code === language || !guideLanguage(code)) throw new Error("Invalid translation language");
+      return [code, readLocalizedFields(HEADING_FIELDS, value)];
+    }));
   const seen = new Set<string>();
   const stops = raw.stops.map((input: unknown): GuideStop => {
     const stop = record(input);
@@ -88,14 +97,25 @@ export function decodeGuide(json: string, privateMediaOnly = false): Guide {
         ? checkedPoint(coords.lat, coords.lng) : null;
       if (!point) throw new Error("Invalid stop coordinates");
     }
+    const readAudio = (item: Record<string, unknown>) => {
+      const audio = media(item.audio, AUDIO_TYPES, MAX_AUDIO, privateMediaOnly);
+      return { audio, ...(audio && item.generatedAudio === true ? { generatedAudio: true as const } : {}) };
+    };
+    const variants = Object.fromEntries(Object.entries(stop.translations === undefined ? {} : record(stop.translations))
+      .map(([code, value]) => {
+        if (!Object.hasOwn(translations, code)) throw new Error("Missing guide translation");
+        return [code, { ...readLocalizedFields(POST_FIELDS, value), ...readAudio(record(value)) }];
+      }));
     return {
-      id, point, title: field(stop.title, 120), text: field(stop.text, 4000),
-      image: media(stop.image, IMAGE_TYPES, MAX_IMAGE, privateMediaOnly), imageAlt: field(stop.imageAlt, 250),
-      audio: media(stop.audio, AUDIO_TYPES, MAX_AUDIO, privateMediaOnly),
-      clue: field(stop.clue, 600), answer: field(stop.answer, 300),
+      id, point, ...readLocalizedFields(POST_FIELDS, stop),
+      image: media(stop.image, IMAGE_TYPES, MAX_IMAGE, privateMediaOnly), ...readAudio(stop),
+      ...(Object.keys(variants).length ? { translations: variants } : {}),
     };
   });
-  return { version: 1, title: field(raw.title, 120), description: field(raw.description, 1000), language, level, stops };
+  return {
+    version: 1, ...readLocalizedFields(HEADING_FIELDS, raw), language, level, stops,
+    ...(Object.keys(translations).length ? { translations } : {}),
+  };
 }
 
 export function encodeGuide(guide: Guide) {

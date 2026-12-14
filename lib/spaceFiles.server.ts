@@ -10,6 +10,7 @@ import { getSpaceAccess, ownsSpaceSubmission } from "./security/spaceAccess.serv
 import { isSpaceRoomArchived, isSpaceRoomClosed } from "./spaceRoomClosure";
 import { exploreReadOnly, exploreRoomRole, exploreSubmissionId } from "./explore/access.server";
 import { AUDIO_TYPES, IMAGE_TYPES, MAX_AUDIO, MAX_IMAGE, type Guide } from "./explore/guide";
+import { exploreMediaReference } from "./explore/media";
 import { fileRange, privateSpaceFileUrl, SPACE_FILE_UPLOAD_LIFETIME_MS, validSpaceFileId, type SpaceFileRecord, type SpaceFileScope } from "./spaceFiles";
 
 export class SpaceFileError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -45,7 +46,7 @@ async function authorizeExploreFile(
     if (writing && role !== "teacher") fail(403, "Teaching access required");
     if (writing && task.exists) fail(409, "Explore activity already exists");
     const example = task.get("example") as Guide | undefined;
-    const reference = example?.stops.find(stop => stop.id === scope.segmentId)?.[kind];
+    const reference = exploreMediaReference(example, scope.segmentId!, kind);
     return { access, own: role === "teacher", submission: task, reference, participantId: access.participantId };
   }
   const ref = activity.collection("submissions").doc(scope.submissionId!);
@@ -61,7 +62,7 @@ async function authorizeExploreFile(
   if (writing ? !own || (submission.exists && status !== "draft")
     : !own && status !== "shared" && !(role === "teacher" && status === "submitted")) fail(403, "No Explore submission access");
   const guide = submission.get("guide") as Guide | undefined;
-  const reference = guide?.stops.find(stop => stop.id === scope.segmentId)?.[kind];
+  const reference = exploreMediaReference(guide, scope.segmentId!, kind);
   return { access, own, submission, reference, participantId: access.participantId };
 }
 

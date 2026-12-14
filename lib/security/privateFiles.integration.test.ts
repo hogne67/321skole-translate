@@ -114,18 +114,28 @@ test("Explore attachments follow delivery and room sharing, while attached delet
 });
 
 
-test("teacher example media is readable by room members only after attachment to its activity", async () => {
+test("teacher example recordings are bound to their activity, stop, language and room", async () => {
   const activityId = "explore-example";
   const scope = { spaceId: "room", activityId, segmentId: "stop", purpose: "explore_example_audio" as const };
   await assert.rejects(beginSpaceFileUpload("pupil", scope, "audio/wav", 3), denied(403));
   const uploaded = await beginSpaceFileUpload("teacher", scope, "audio/wav", 3);
   assert.equal((await fetch(uploaded.uploadUrl, { method: "PUT", body: new Uint8Array([1, 2, 3]), headers: { "Content-Type": "audio/wav" } })).status, 200);
   const { imageUrl } = await finishSpaceFileUpload("teacher", uploaded.id);
-  for (const uid of ["pupil", "teacher"]) await assert.rejects(readSpaceFile(uid, uploaded.id, null), denied(403));
+  const translated = await beginSpaceFileUpload("teacher", { ...scope, segmentId: "stop_en" }, "audio/wav", 3);
+  assert.equal((await fetch(translated.uploadUrl, { method: "PUT", body: new Uint8Array([4, 5, 6]), headers: { "Content-Type": "audio/wav" } })).status, 200);
+  const { imageUrl: englishAudio } = await finishSpaceFileUpload("teacher", translated.id);
+  for (const uid of ["pupil", "teacher"]) {
+    await assert.rejects(readSpaceFile(uid, uploaded.id, null), denied(403));
+    await assert.rejects(readSpaceFile(uid, translated.id, null), denied(403));
+  }
 
   const example = {
     version: 1, language: "nb", level: "A2", title: "Example", description: "",
-    stops: [{ id: "stop", title: "First stop", text: "Listen and observe", point: null, image: "", imageAlt: "", audio: imageUrl, clue: "", answer: "" }],
+    translations: { en: { title: "Example in English", description: "" } },
+    stops: [{
+      id: "stop", title: "Første post", text: "Lytt og se", point: null, image: "", imageAlt: "", audio: imageUrl, clue: "", answer: "",
+      translations: { en: { title: "First stop", text: "Listen and observe", imageAlt: "", audio: englishAudio, clue: "", answer: "" } },
+    }],
   };
   const create = (id: string, guide: unknown, uid = "teacher") => exploreRoomRequest(new Request("http://localhost/api/explore/spaces/room", {
     method: "POST", headers: { Authorization: `Bearer ${uid}`, "Content-Type": "application/json" },
@@ -135,20 +145,27 @@ test("teacher example media is readable by room members only after attachment to
   assert.equal((await create(activityId, example, "pupil")).status, 403);
   assert.equal((await create("another-activity", example)).status, 400);
   assert.equal((await create(activityId, { ...example, stops: [{ ...example.stops[0], id: "another-stop" }] })).status, 400);
+  const stop = example.stops[0];
+  const swapped = { ...stop, audio: englishAudio, translations: { en: { ...stop.translations.en, audio: imageUrl } } };
+  assert.equal((await create(activityId, { ...example, stops: [swapped] })).status, 400);
   assert.equal((await create(activityId, example)).status, 201);
   assert.equal((await create(activityId, example)).status, 409);
   const activity = db.doc(`spaces/room/exploreActivities/${activityId}`);
   assert.equal((await activity.get()).get("allowAudio"), false);
   for (const uid of ["teacher", "pupil", "otherPupil"]) {
     assert.deepEqual(new Uint8Array(await (await readSpaceFile(uid, uploaded.id, null)).arrayBuffer()), new Uint8Array([1, 2, 3]));
+    assert.deepEqual(new Uint8Array(await (await readSpaceFile(uid, translated.id, null)).arrayBuffer()), new Uint8Array([4, 5, 6]));
   }
   await assert.rejects(readSpaceFile("foreign", uploaded.id, null), denied(403));
+  await assert.rejects(readSpaceFile("foreign", translated.id, null), denied(403));
   await assert.rejects(deleteSpaceFile("teacher", uploaded.id), denied(403));
   await assert.rejects(beginSpaceFileUpload("teacher", scope, "audio/wav", 3), denied(409));
 
   await activity.update({ example: null });
   await assert.rejects(readSpaceFile("pupil", uploaded.id, null), denied(403));
+  await assert.rejects(readSpaceFile("pupil", translated.id, null), denied(403));
   await deleteSpaceFile("teacher", uploaded.id);
+  await deleteSpaceFile("teacher", translated.id);
 });
 
 test("range reads stay below function payload limits and validate range bounds", async () => {

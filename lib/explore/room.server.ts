@@ -105,7 +105,7 @@ async function validateMedia(
       const record = records[index].data() as SpaceFileRecord | undefined;
       if (!record || record.status !== "ready" || !record.generation || record.ownerUid !== uid
         || record.spaceId !== spaceId || record.activityId !== activityId || record.submissionId !== submission?.id
-        || record.segmentId !== file.stopId || record.purpose !== (submission ? `explore_${file.kind}` : `explore_example_${file.kind}`)
+        || record.segmentId !== file.segmentId || record.purpose !== (submission ? `explore_${file.kind}` : `explore_example_${file.kind}`)
         || (record.submissionCreatedAt !== undefined && record.submissionCreatedAt !== stamp)
         || (!oldIds.has(file.id) && Date.now() - record.createdAt > SPACE_FILE_UPLOAD_LIFETIME_MS)) fail(400, "guide_media");
     }
