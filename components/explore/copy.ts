@@ -29,6 +29,9 @@ const en = {
   narrateOriginal: "Generate audio from the original script", narrate: "Generate audio from translated script",
   removeTranslation: "Remove this stop's translation", guideLanguage: "Guide language", originalPost: "Original language",
   generatedVoice: "AI-generated voice", narrationBusy: "Generating audio…", translationBusy: "Translating…",
+  translateGuide: "Translate the whole guide", translateRemaining: "Translate the rest of the guide",
+  guideTranslated: "Guide translated. Review the scripts before generating audio.",
+  guideTranslationPartial: "Some translations were saved. You can translate the rest of the guide.",
   languageError: "The language tool is unavailable. Check your access and try again.", languageQuota: "The usage limit has been reached. Try again later.",
 };
 
@@ -65,6 +68,9 @@ const nb: ExploreCopy = {
   narrateOriginal: "Lag lyd fra originalmanus", narrate: "Lag lyd fra oversatt manus",
   removeTranslation: "Fjern oversettelsen for posten", guideLanguage: "Språk i guiden", originalPost: "Originalspråk",
   generatedVoice: "KI-generert stemme", narrationBusy: "Lager lyd …", translationBusy: "Oversetter …",
+  translateGuide: "Oversett hele turen", translateRemaining: "Oversett resten av turen",
+  guideTranslated: "Turen er oversatt. Se over manusene før du lager lyd.",
+  guideTranslationPartial: "Noen oversettelser er lagt til. Du kan oversette resten av turen.",
   languageError: "Språkverktøyet er utilgjengelig. Sjekk tilgangen og prøv igjen.", languageQuota: "Bruksgrensen er nådd. Prøv igjen senere.",
 };
 
@@ -99,6 +105,9 @@ const pt: ExploreCopy = {
   narrateOriginal: "Gerar áudio do roteiro original", narrate: "Gerar áudio do roteiro traduzido",
   removeTranslation: "Remover a tradução deste ponto", guideLanguage: "Idioma do guia", originalPost: "Idioma original",
   generatedVoice: "Voz gerada por IA", narrationBusy: "Gerando áudio…", translationBusy: "Traduzindo…",
+  translateGuide: "Traduzir todo o roteiro", translateRemaining: "Traduzir o restante do roteiro",
+  guideTranslated: "Roteiro traduzido. Revise os textos antes de gerar o áudio.",
+  guideTranslationPartial: "Algumas traduções foram adicionadas. Você pode traduzir o restante do roteiro.",
   languageError: "A ferramenta de idioma está indisponível. Verifique o acesso e tente novamente.", languageQuota: "O limite de uso foi atingido. Tente novamente mais tarde.",
 };
 

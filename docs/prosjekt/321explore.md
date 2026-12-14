@@ -63,3 +63,13 @@ Tilbakeføring skjer ved å reversere appcommiten for flerspråklige guider. Beh
 Generatorsporet koblet den lokale forhåndsvisningen av apprevisjon `edcd6d5d` til prosjektets OpenAI-oppsett 14. desember 2026. En øvingslærer oversatte et syntetisk manus fra bokmål til fransk og spansk i Chrome. Talesyntesen genererte tre ulike MP3-spor, og alle spilte av i guiden etter språkbytte. Kall fra gjest og øvingselev svarte henholdsvis 401 og 403. Innlogging, oppdrag og filer ble prøvd mot lokale Firebase-emulatorer, med Firestore-regelkilde `e01955a6` og Storage-regelkilde `21498da8` som revisjonsgrunnlag for appen. Teksten som læreren velger å oversette eller lese opp sendes til OpenAI. Produksjonssetting og bruk av elevdata står igjen til egen avklaring.
 
 For å gå tilbake til simulert KI startes bare den lokale appserveren med den tidligere demooppstarten. Bruk de samme emulatorene for å beholde øvingsrommet.
+
+## Oversett hele turen
+
+Generatorsporet videreførte appen fra `65c67864`. Læreren velger ett målspråk og kan oversette turtittel, innledning og utfylte poster i én handling. Språkversjonene bruker samme turfilformat. For delvis oversatte turer kan læreren fylle inn resten. Oversatte manus og lydspor fra tidligere arbeid beholdes. Nye manus kan redigeres og brukes til opplesing på vanlig måte.
+
+Lengre turer oversettes i grupper under eksisterende tilgangskontroll og KI-kvote. Fullførte grupper blir tilgjengelige i kladden, og ny kjøring etter en feil kan oversette de manglende postene. KI-kallene inneholder tekstfeltene for målspråket. Firestore-regelkilde `e01955a6` og Storage-regelkilde `21498da8` er grunnlaget for forhåndsvisningen.
+
+Chrome-prøven med øvingslærer og OpenAI bestod heloversettelse av tre poster til spansk, redigering før lydgenerering, avspilling og eksport. En prøve av resten av turen på fransk beholdt et håndredigert manus og lydsporet. Et simulert leverandøravbrudd på post seks lot læreren fortsette med den ene manglende posten. Uinnlogget bruker, øvingselev og ugyldige forespørsler ble avvist. Åtte modelltester bestod.
+
+Tilbakeføring skjer ved å reversere appcommiten. Turfiler med flerspråklige manus og lydspor kan åpnes i forrige flerspråklige versjon.

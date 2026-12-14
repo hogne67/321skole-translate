@@ -338,7 +338,7 @@ export default function GuideWorkshop({ assignment }: { assignment?: AssignmentM
             <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={(event) => updateStop(stop.id, { clue: event.target.value })} /></label>
             {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={(event) => updateStop(stop.id, { answer: event.target.value })} /></label>}
             {!assignment && <GuideLanguages key={JSON.stringify([draftGeneration.current, guide.language])} guide={guide} stop={stop}
-              copy={copy} mediaBusy={mediaBusy} onChange={setGuide} onBusy={setLanguageBusy} />}
+              copy={copy} mediaBusy={mediaBusy || busy} onChange={setGuide} onBusy={setLanguageBusy} />}
             <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
             <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
             {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel} idle={copy.place} unavailable={copy.mapError} />}

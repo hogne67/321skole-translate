@@ -52,9 +52,9 @@ export async function assertPersonalSpeechAccess(account: SpeechIdentity) {
   if (isSpaceOnlyStudent({...profile,studentAccessMode:mode})) throw new SpeechError(403,"Åpne oppgaven fra ditt Space for å bruke lyd.");
   if (needsEmailVerification(account.decoded)) throw new SpeechError(403,"Bekreft e-postadressen din for å bruke lyd her.");
 }
-export async function speechBody(req: Request): Promise<Record<string, unknown>> {
+export async function speechBody(req: Request, maxLength = 16_000): Promise<Record<string, unknown>> {
   const raw = await req.text();
-  if (raw.length > 16_000) throw new SpeechError(413, "Teksten er for lang for opplesing.");
+  if (raw.length > maxLength) throw new SpeechError(413, "Teksten er for lang for opplesing.");
   try { const data: unknown = JSON.parse(raw); if (data && typeof data === "object" && !Array.isArray(data)) return data as Record<string, unknown>; } catch { /* Invalid input below. */ }
   throw new SpeechError(400, "Ugyldig lydforespørsel.");
 }
