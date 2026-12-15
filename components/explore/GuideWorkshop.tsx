@@ -17,6 +17,7 @@ import { listLocalDrafts, openLocalDraft, saveLocalDraft, type LocalExploreDraft
 import { normalizeExplorePhoto } from "@/lib/explore/media.client";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import GuideViewer from "./GuideViewer";
+import { GuideStopCard } from "./GuideStopCard";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
 import GuideLanguages from "./GuideLanguages";
 import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
@@ -127,6 +128,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [scope, setScope] = useState<"route" | "post">("route");
   const [routeTab, setRouteTab] = useState<"about" | "stops" | "languages">("about");
   const [postTab, setPostTab] = useState<"script" | "images" | "map">("script");
+  const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState<string[]>([]);
   const [languageToAdd, setLanguageToAdd] = useState("");
   const [postLanguage, setPostLanguage] = useState("");
@@ -154,7 +156,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     .filter(code => code !== guide.language);
   const target = translationLanguages.includes(postLanguage) ? postLanguage : guide.language;
   const original = target === guide.language;
-  const selectedAudio = (original ? stop : stop.translations?.[target])?.audio ?? "";
+  const selectedContent = original ? stop : stop.translations?.[target];
+  const selectedAudio = selectedContent?.audio ?? "";
   const toolbarBusy = busy || mediaBusy || micActive || languageBusy || draftBusy || savingExample;
   const dirty = Boolean(draftOwner && (savedSnapshot.guide !== guide || savedSnapshot.languages !== plannedLanguages));
 
@@ -205,6 +208,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setRouteTab("about");
     setPostTab("script");
     setEditing(true);
+    setPreviewingStop(false);
     setMapOpen(false);
     setDrafts(null);
     setAssignmentLink(null);
@@ -265,6 +269,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     const next = emptyStop(crypto.randomUUID());
     setGuide((current) => current.stops.length < MAX_STOPS ? { ...current, stops: [...current.stops, next] } : current);
     setSelected(next.id);
+    setPreviewingStop(false);
     setScope("post");
     setPostTab("script");
   }
@@ -282,6 +287,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
 
   function openStop(stopId: string) {
     setSelected(stopId);
+    setPreviewingStop(false);
     setScope("post");
   }
 
@@ -506,6 +512,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   </>;
 
   const stopOverview = <>
+    {languagePicker(copy.overviewLanguage)}
     <div className="explore-actions">
       <button type="button" disabled={toolbarBusy || guide.stops.length > MAX_STOPS - 3}
         onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>
@@ -513,10 +520,14 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     <ol className="explore-stop-overview">
       {guide.stops.map((item, index) => {
         const title = item.title.trim() || copy.stop + " " + (index + 1);
+        const content = original ? item : item.translations?.[target];
         const media = [
           [copy.positionTab, Boolean(item.point)],
           [copy.mediaImage, Boolean(item.image)],
-          [copy.audio, Boolean(item.audio || Object.values(item.translations ?? {}).some(translation => translation.audio))],
+        ] as const;
+        const languageStatus = [
+          [copy.scriptStatus, Boolean(content?.text.trim())],
+          [copy.audio, Boolean(content?.audio)],
         ] as const;
         return <li key={item.id} aria-label={title}>
           <button type="button" className="explore-stop-link" disabled={toolbarBusy} onClick={() => openStop(item.id)}>
@@ -526,6 +537,15 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
             {media.map(([label, ready]) => <li key={label} data-ready={ready}>
               <span aria-hidden="true">{ready ? "✓" : "–"}</span>
               <span className="sr-only">{ready ? copy.ready : copy.missing} </span>{label}
+            </li>)}
+            {languageStatus.map(([label, ready]) => <li key={label} data-ready={ready}>
+              <button type="button" className="explore-status-link" disabled={toolbarBusy} onClick={() => {
+                openStop(item.id);
+                setPostTab("script");
+              }}>
+                {ready ? <><span aria-hidden="true">✓ </span><span className="sr-only">{copy.ready} </span>{label}</>
+                  : copy.missing + " " + label.toLocaleLowerCase(locale)}
+              </button>
             </li>)}
           </ul>
           {stopActions(item, index)}
@@ -543,6 +563,24 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={event => updateStop(stop.id, { clue: event.target.value })} /></label>
     {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={event => updateStop(stop.id, { answer: event.target.value })} /></label>}
   </>;
+
+  function writeClue(patch: Partial<Pick<GuideStop, "clue" | "answer">>) {
+    if (original) updateStop(stop.id, patch);
+    else setGuide(current => updatePostTranslation(current, stop.id, target, patch));
+  }
+
+  const clueSection = <details className="explore-translation-details" key={[stop.id, target].join(":")}>
+    <summary>{copy.clueOptional}</summary>
+    <div className="explore-language-form">
+      <p>{copy.clueHelp}</p>
+      <label>{copy.clue}<textarea dir="auto" rows={2} maxLength={POST_FIELDS.clue} value={selectedContent?.clue ?? ""}
+        onChange={event => writeClue({ clue: event.target.value })} /></label>
+      {(selectedContent?.clue || selectedContent?.answer) && <label>{copy.answer}
+        <input dir="auto" maxLength={POST_FIELDS.answer} value={selectedContent?.answer ?? ""}
+          onChange={event => writeClue({ answer: event.target.value })} />
+      </label>}
+    </div>
+  </details>;
 
   const images = showImage && <div className="explore-stop-media">
     <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
@@ -563,7 +601,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
 
   const audio = showAudio && <div className="explore-stop-media">
     <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={event => chooseMedia(event, "audio")} /></label>
-    <ExploreRecorder key={[stop.id, target].join(":")} copy={copy} disabled={busy || mediaBusy || showAssignment}
+    <ExploreRecorder key={[stop.id, target].join(":")} copy={copy} maxMinutes={assignment ? 1 : 5}
+      disabled={busy || mediaBusy || showAssignment}
       onActive={setMicActive} onRecord={async blob => {
         if (blob.size > MAX_AUDIO) throw new Error("Recording too large");
         writeAudio(await readMedia(blob));
@@ -595,11 +634,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
         </div>
         <div className="explore-actions">
           <button type="button" disabled={toolbarBusy} aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
-          <button type="button" aria-pressed={!editing} disabled={toolbarBusy} onClick={() => setEditing(false)}>{copy.view}</button>
+          <button type="button" aria-pressed={!editing} disabled={toolbarBusy} onClick={() => { setPreviewingStop(false); setEditing(false); }}>{copy.view}</button>
         </div>
       </header>
       <div className="explore-toolbar explore-no-print">
-        {draftOwner && <p>{dirty ? copy.unsavedChanges : copy.localDrafts}</p>}
         <div className="explore-actions">
           {assignment ? <>
             <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
@@ -611,7 +649,12 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
             </button>
           </> : <>
             {draftOwner && <>
-              <button type="button" disabled={toolbarBusy} onClick={persistLocalDraft}>{copy.saveDraft}</button>
+              <div className="explore-actions explore-draft-save">
+                <button type="button" disabled={toolbarBusy} onClick={persistLocalDraft}>{copy.saveDraft}</button>
+                <span className="explore-status" role="status">{dirty ? copy.unsavedChanges : draft
+                  ? copy.savedAt.replace("{time}", new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(draft.updatedAt))
+                  : copy.localDrafts}</span>
+              </div>
               <button type="button" disabled={toolbarBusy} aria-expanded={Boolean(drafts)} onClick={toggleDrafts}>{drafts ? copy.closeDrafts : copy.openDraft}</button>
               <button type="button" disabled={toolbarBusy} onClick={() => {
                 if (dirty && !window.confirm(copy.unsavedDraft)) return;
@@ -672,7 +715,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
           </> : <>
             <nav className="explore-panel explore-route-rail" aria-label={copy.routeOverview}>
               <button type="button" className="explore-route-button" aria-pressed={scope === "route"}
-                disabled={toolbarBusy} onClick={() => setScope("route")}>{copy.routeOverview}</button>
+                disabled={toolbarBusy} onClick={() => { setPreviewingStop(false); setScope("route"); }}>{copy.routeOverview}</button>
               <h2>{copy.stops}</h2>
               {stopNavigation}
             </nav>
@@ -684,8 +727,19 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                 {routeTab === "about" ? guideDetails : routeTab === "stops" ? stopOverview : routeLanguages}
               </EditorTabs>
             </section> : <section className="explore-panel explore-work-area">
-              <h2>{stop.title.trim() || copy.stop + " " + (stopIndex + 1)}</h2>
-              <EditorTabs label={copy.stopTabs}
+              <div className="explore-stop-heading">
+                <h2>{stop.title.trim() || copy.stop + " " + (stopIndex + 1)}</h2>
+                <button type="button" aria-expanded={previewingStop} disabled={toolbarBusy}
+                  onClick={() => setPreviewingStop(value => !value)}>
+                  {previewingStop ? copy.backToStop : copy.tryStop}
+                </button>
+              </div>
+              {previewingStop ? <section className="explore-single-stop" aria-label={copy.tryStop}>
+                <ol className="explore-guide-stops" start={stopIndex + 1}>
+                  <GuideStopCard stop={stop} number={stopIndex + 1} language={target}
+                    originalLanguage={guide.language} copy={copy} />
+                </ol>
+              </section> : <EditorTabs label={copy.stopTabs}
                 tabs={{ script: copy.scriptTab, images: copy.imagesTab, map: copy.positionTab }}
                 active={postTab} onChange={setPostTab} disabled={toolbarBusy}>
                 {postTab === "script" ? <>
@@ -693,9 +747,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                   {original && originalScript}
                   {languageTools("post")}
                   {audio}
-                  {original && originalClue}
+                  {clueSection}
                 </> : postTab === "images" ? images : map}
-              </EditorTabs>
+              </EditorTabs>}
             </section>}
           </>}
         </fieldset>

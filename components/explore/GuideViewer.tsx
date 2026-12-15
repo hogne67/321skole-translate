@@ -6,7 +6,8 @@ import { checkedPoint, type Guide, type GuideStop } from "@/lib/explore/guide";
 import { nearestEnteredStop, type GuidePosition } from "@/lib/explore/arrival";
 import { guideLanguage } from "@/lib/explore/localization";
 import type { ExploreCopy } from "./copy";
-import { ExploreAudio, ExploreImage, type ExploreAudioControls } from "./ExploreStopMedia";
+import type { ExploreAudioControls } from "./ExploreStopMedia";
+import { GuideStopCard } from "./GuideStopCard";
 import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
@@ -190,40 +191,20 @@ export default function GuideViewer({ guide, copy }: { guide: Guide; copy: Explo
         </>}
       </div>}
       <ol className="explore-guide-stops">
-        {guide.stops.map((stop, index) => {
-          const localized = stop.translations?.[language];
-          const content = localized ?? stop;
-          return (
-            <li key={stop.id} className="explore-stop-card" tabIndex={-1} ref={node => {
-              if (node) cards.current.set(stop.id, node);
-              else cards.current.delete(stop.id);
-            }}>
-              <span className="explore-number" aria-hidden="true">{index + 1}</span>
-              <div className="min-w-0" lang={localized ? language : guide.language} dir="auto">
-                <h3>{content.title.trim() || copy.stop}</h3>
-                {translation && !localized && <p className="explore-eyebrow">{copy.originalPost} · {guideLanguage(guide.language)?.label ?? guide.language}</p>}
-                {stop.image && <ExploreImage source={stop.image} alt={content.imageAlt} />}
-                {content.audio && <ExploreAudio key={language} source={content.audio} copy={copy}
-                  onPlay={() => {
-                    arrivalPlayer.current?.pause();
-                    pauseOtherStops(stop.id);
-                  }} ref={player => {
-                    if (player) players.current.set(stop.id, player);
-                    else players.current.delete(stop.id);
-                  }} />}
-                {content.generatedAudio && <p className="explore-eyebrow">{copy.generatedVoice}</p>}
-                {content.text && <p className="whitespace-pre-wrap">{content.text}</p>}
-                {content.clue && (
-                  <div className="explore-clue">
-                    <h4>{copy.clue}</h4>
-                    <p>{content.clue}</p>
-                    {content.answer && <details><summary>{copy.answer}</summary><p>{content.answer}</p></details>}
-                  </div>
-                )}
-              </div>
-            </li>
-          );
-        })}
+        {guide.stops.map((stop, index) => <GuideStopCard key={stop.id} stop={stop} number={index + 1}
+          language={language} originalLanguage={guide.language} copy={copy}
+          cardRef={node => {
+            if (node) cards.current.set(stop.id, node);
+            else cards.current.delete(stop.id);
+          }}
+          audioRef={player => {
+            if (player) players.current.set(stop.id, player);
+            else players.current.delete(stop.id);
+          }}
+          onPlay={() => {
+            arrivalPlayer.current?.pause();
+            pauseOtherStops(stop.id);
+          }} />)}
       </ol>
     </article>
   );

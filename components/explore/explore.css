@@ -75,6 +75,14 @@
 .explore-stop-readiness { display: flex; flex-wrap: wrap; gap: .35rem .75rem; margin: 0; padding: 0; list-style: none; }
 .explore-stop-readiness li { display: flex; align-items: baseline; gap: .3rem; font-size: .85rem; color: var(--explore-muted); }
 .explore-stop-readiness li[data-ready="true"] { color: var(--explore-green); font-weight: 650; }
+.explore .explore-stop-readiness .explore-status-link {
+  padding: .2rem .45rem;
+  color: var(--explore-green);
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+.explore-draft-save .explore-status { padding: 0; }
+.explore-single-stop h3 { font-size: 1.25rem; font-weight: 750; }
 .explore-tabs {
   display: flex;
   flex-wrap: wrap;

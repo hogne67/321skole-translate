@@ -188,10 +188,6 @@ export default function GuideLanguages({ guide, stop, target, scope, copy, media
             <label>{copy.translatedScript}<textarea dir="auto" rows={4} value={variant.text} maxLength={POST_FIELDS.text}
               onChange={event => writeVariant({ text: event.target.value,
                 ...(variant.generatedAudio ? { audio: "", generatedAudio: undefined } : {}) })} /></label>
-            {(stop.clue || variant.clue) && <label>{copy.clue}<textarea dir="auto" rows={2} value={variant.clue} maxLength={POST_FIELDS.clue}
-              onChange={event => writeVariant({ clue: event.target.value })} /></label>}
-            {(stop.answer || variant.answer) && <label>{copy.answer}<input dir="auto" value={variant.answer} maxLength={POST_FIELDS.answer}
-              onChange={event => writeVariant({ answer: event.target.value })} /></label>}
             {storedVariant && <div className="explore-actions">
               <button type="button" disabled={mediaBusy} onClick={removeVariant}>{copy.removeTranslation}</button>
             </div>}

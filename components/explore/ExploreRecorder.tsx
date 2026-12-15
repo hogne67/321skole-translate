@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { AUDIO_TYPES } from "@/lib/explore/guide";
 import type { ExploreCopy } from "./copy";
 
-export function ExploreRecorder({ copy, onRecord, onActive, disabled }: {
+export function ExploreRecorder({ copy, onRecord, onActive, disabled, maxMinutes = 1 }: {
   copy: ExploreCopy;
   disabled?: boolean;
+  maxMinutes?: number;
   onRecord: (audio: Blob) => Promise<void>;
   onActive: (active: boolean) => void;
 }) {
   const [state, setState] = useState<"idle" | "starting" | "recording" | "saving">("idle");
   const [error, setError] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const startedAt = useRef(0);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -23,6 +26,14 @@ export function ExploreRecorder({ copy, onRecord, onActive, disabled }: {
     stream.current?.getTracks().forEach(track => track.stop());
     onActive(false);
   }, [onActive]);
+
+  useEffect(() => {
+    if (state !== "recording") return;
+    const counter = window.setInterval(() => {
+      setElapsed(Math.min(maxMinutes * 60, Math.floor((performance.now() - startedAt.current) / 1000)));
+    }, 1000);
+    return () => window.clearInterval(counter);
+  }, [state, maxMinutes]);
 
   async function start() {
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
@@ -78,8 +89,10 @@ export function ExploreRecorder({ copy, onRecord, onActive, disabled }: {
       };
       recorder.current = next;
       next.start();
+      startedAt.current = performance.now();
+      setElapsed(0);
       setState("recording");
-      timer.current = window.setTimeout(() => { if (next.state === "recording") next.stop(); }, 60_000);
+      timer.current = window.setTimeout(() => { if (next.state === "recording") next.stop(); }, maxMinutes * 60_000);
     } catch {
       input?.getTracks().forEach(track => track.stop());
       if (attempt === generation.current) {
@@ -92,10 +105,14 @@ export function ExploreRecorder({ copy, onRecord, onActive, disabled }: {
     }
   }
 
+  const recordLabel = copy.record.replace("{minutes}", String(maxMinutes));
+  const seconds = String(elapsed % 60).padStart(2, "0");
+
   return <div className="explore-actions">
+    {state === "recording" && <span role="timer" aria-label={copy.recordingTime}>{Math.floor(elapsed / 60)}:{seconds} / {maxMinutes}:00</span>}
     {state === "recording"
       ? <button type="button" onClick={() => { if (recorder.current?.state === "recording") recorder.current.stop(); }}>{copy.stopRecording}</button>
-      : <button type="button" disabled={disabled || state !== "idle"} onClick={start}>{copy.record}</button>}
+      : <button type="button" disabled={disabled || state !== "idle"} onClick={start}>{recordLabel}</button>}
     {error && <small role="status">{copy.recordError}</small>}
   </div>;
 }
