@@ -22,7 +22,6 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const [searchCenter, setSearchCenter] = useState<{ point: Point; zoom: number } | null>(null);
-  const [satellite, setSatellite] = useState(false);
   const [draft, setDraft] = useState<PolygonDraft | null>(null);
   const [invalid, setInvalid] = useState(false);
   const radius = stopRadius(stop);
@@ -51,7 +50,6 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
   return <div className="explore-view-map" ref={panel}>
     <div className="explore-map-tools">
       <MapPlaceSearch copy={copy} onSelect={(point, zoom) => setSearchCenter({ point, zoom })} />
-      <button type="button" aria-pressed={satellite} onClick={() => setSatellite(value => !value)}>{copy.satellite}</button>
     </div>
     {stop.point && <div className="explore-map-zone">
       {vertices ? <>
@@ -81,9 +79,9 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
       </>}
     </div>}
     <GuideMap stops={stops} onPick={pick} label={copy.mapLabel} highlighted={stop.id} mapCopy={copy}
-      idle={vertices ? undefined : satellite ? copy.placeOnSatellite : copy.place}
+      idle={vertices ? undefined : copy.place}
       unavailable={copy.mapError} fullscreenPanel={panel}
-      searchCenter={searchCenter} satellite={satellite} polygonDraft={vertices}
+      searchCenter={searchCenter} polygonDraft={vertices}
       polygonFinish={vertices && vertices.length >= 3 ? { point: vertices[0], onClose: finishPolygon } : undefined}
       radiusEditor={circle ? { point: circle, meters: radius, label: copy.dragRadius, onChange: changeRadius } : undefined} />
   </div>;

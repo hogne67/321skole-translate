@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { FullscreenControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
+import { FullscreenControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { checkedPoint, MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type Point } from "@/lib/explore/guide";
 import { arrivalRing, distanceMeters, radiusRing } from "@/lib/explore/arrival";
 import { polygonRing } from "@/lib/explore/arrivalPolygon";
 import type { ExploreCopy } from "./copy";
-
-const SATELLITE_ZOOM = 14;
+import { exploreMapStyle, mapChoices, SATELLITE_ZOOM, STREET_ZOOM, WORLD_STYLE_URL, type MapChoice } from "./exploreMapStyle";
 
 type Props = {
   stops: GuideStop[];
@@ -22,18 +21,18 @@ type Props = {
   highlighted?: string;
   centerRequest?: number;
   searchCenter?: { point: Point; zoom: number } | null;
-  satellite?: boolean;
   polygonDraft?: Point[] | null;
   polygonFinish?: { point: Point; onClose: () => void };
   radiusEditor?: { point: Point; meters: number; label: string; onChange: (meters: number) => void };
   fullscreenPanel?: RefObject<HTMLDivElement | null>;
   onFullscreen?: (active: boolean) => void;
-  mapCopy: Pick<ExploreCopy, "expandMap" | "exitMap" | "yourLocation" | "firstPolygonCorner" | "satelliteDetail" | "satelliteOverview">;
+  mapCopy: Pick<ExploreCopy, "expandMap" | "exitMap" | "yourLocation" | "firstPolygonCorner"
+    | "satellite" | "worldMap" | "norwayMap" | "mapLayers" | "loadingWorldMap" | "satelliteDetail" | "satelliteError" | "retryMap">;
 };
 
 export default function GuideMap({
   stops, onPick, onStop, stopLabel, idle, unavailable, label, position, highlighted,
-  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, satellite = false, polygonDraft, polygonFinish, radiusEditor,
+  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -42,7 +41,10 @@ export default function GuideMap({
   const lastCenterRequest = useRef(0);
   const pick = useRef(onPick);
   const [failed, setFailed] = useState(false);
-  const [beyondSatelliteZoom, setBeyondSatelliteZoom] = useState(false);
+  const [choice, setChoice] = useState<MapChoice>("world");
+  const [worldStyle, setWorldStyle] = useState<StyleSpecification>();
+  const [worldFailed, setWorldFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const finishPolygon = useRef(polygonFinish?.onClose);
   useEffect(() => { finishPolygon.current = polygonFinish?.onClose; }, [polygonFinish]);
   const radiusMarker = useRef<Marker | null>(null);
@@ -62,46 +64,10 @@ export default function GuideMap({
         container: container.current,
         center: [10.75, 59.91],
         zoom: 5,
-        maxZoom: 19,
+        maxZoom: STREET_ZOOM,
         attributionControl: { compact: false },
         locale: { "FullscreenControl.Enter": mapCopy.expandMap, "FullscreenControl.Exit": mapCopy.exitMap },
-        style: {
-          version: 8,
-          sources: {
-            "arrival-areas": { type: "geojson", data: { type: "FeatureCollection", features: [] } },
-            "polygon-draft": { type: "geojson", data: { type: "FeatureCollection", features: [] } },
-            satellite: {
-              type: "raster",
-              tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
-              tileSize: 256,
-              maxzoom: SATELLITE_ZOOM,
-              attribution: '<a href="https://cloudless.eox.at/" rel="noopener noreferrer">EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)</a>',
-            },
-            kartverket: {
-              type: "raster",
-              tiles: ["https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png"],
-              tileSize: 256,
-              maxzoom: 19,
-              attribution: '<a href="https://www.kartverket.no/" rel="noopener noreferrer">© Kartverket</a>',
-            },
-          },
-          layers: [
-            { id: "topo", type: "raster", source: "kartverket" },
-            { id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } },
-            { id: "arrival-fill", type: "fill", source: "arrival-areas", paint: {
-              "fill-color": ["case", ["get", "highlighted"], "#147a55", "#245a74"], "fill-opacity": 0.24,
-            } },
-            { id: "arrival-border", type: "line", source: "arrival-areas", paint: {
-              "line-color": ["case", ["get", "highlighted"], "#147a55", "#245a74"], "line-width": 2,
-            } },
-            { id: "draft-line", type: "line", source: "polygon-draft", filter: ["==", "edge", "drawn"],
-              paint: { "line-color": "#197950", "line-width": 3 } },
-            { id: "draft-close", type: "line", source: "polygon-draft", filter: ["==", "edge", "closing"],
-              paint: { "line-color": "#197950", "line-width": 3, "line-dasharray": [2, 2] } },
-            { id: "draft-corners", type: "circle", source: "polygon-draft", filter: ["==", "$type", "Point"],
-              paint: { "circle-color": "#197950", "circle-radius": 5, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } },
-          ],
-        },
+        style: exploreMapStyle("world"),
       });
     } catch {
       const deferred = window.setTimeout(() => setFailed(true), 0);
@@ -121,9 +87,9 @@ export default function GuideMap({
     map.current = instance;
     fitted.current = false;
     instance.on("error", () => setFailed(true));
-    instance.on("zoom", () => setBeyondSatelliteZoom(instance.getZoom() > SATELLITE_ZOOM + 0.01));
-    instance.on("sourcedata", (event) => {
-      if ((event.sourceId === "kartverket" || event.sourceId === "satellite") && event.sourceDataType === "content") setFailed(false);
+    instance.on("sourcedata", event => {
+      if (event.tile && event.sourceDataType === "content"
+        && event.sourceId !== "arrival-areas" && event.sourceId !== "polygon-draft") setFailed(false);
     });
     instance.on("click", ({ lngLat, originalEvent }) => {
       if (originalEvent.defaultPrevented) return;
@@ -200,19 +166,46 @@ export default function GuideMap({
   }, [stops, highlighted, polygonDraft]);
 
   useEffect(() => {
-    const instance = map.current;
-    if (!instance) return;
-    const switchLayer = () => {
-      instance.setLayoutProperty("satellite", "visibility", satellite && !beyondSatelliteZoom ? "visible" : "none");
+    if (choice !== "world" || worldStyle) return;
+    const controller = new AbortController();
+    let cancelled = false;
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    async function loadWorldStyle() {
+      try {
+        const response = await fetch(WORLD_STYLE_URL, {
+          signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
+        });
+        if (!response.ok) throw new Error("World map unavailable");
+        const style: StyleSpecification = await response.json();
+        if (style.version !== 8 || !style.sources || !Array.isArray(style.layers)) throw new Error("World map style unavailable");
+        if (!cancelled) setWorldStyle(style);
+      } catch {
+        if (!cancelled) setWorldFailed(true);
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    }
+    void loadWorldStyle();
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
     };
-    if (instance.getLayer("topo")) switchLayer();
-    instance.on("style.load", switchLayer);
-    return () => { instance.off("style.load", switchLayer); };
-  }, [satellite, beyondSatelliteZoom]);
+  }, [choice, worldStyle, attempt]);
 
   useEffect(() => {
-    if (searchCenter) map.current?.jumpTo({
-      center: [searchCenter.point.lng, searchCenter.point.lat], zoom: searchCenter.zoom,
+    const instance = map.current;
+    if (!instance) return;
+    const maximum = choice === "satellite" ? SATELLITE_ZOOM : STREET_ZOOM;
+    if (instance.getZoom() > maximum) instance.jumpTo({ zoom: maximum });
+    instance.setMaxZoom(maximum);
+    instance.setStyle(exploreMapStyle(choice, worldStyle), { diff: false });
+  }, [choice, worldStyle, attempt]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (searchCenter && instance) instance.jumpTo({
+      center: [searchCenter.point.lng, searchCenter.point.lat], zoom: Math.min(searchCenter.zoom, instance.getMaxZoom()),
     });
   }, [searchCenter]);
 
@@ -294,19 +287,36 @@ export default function GuideMap({
     }
     if (firstFix || lastCenterRequest.current !== centerRequest) {
       lastCenterRequest.current = centerRequest;
-      instance.jumpTo({ center: coordinates, zoom: Math.max(instance.getZoom(), 15) });
+      instance.jumpTo({ center: coordinates, zoom: Math.min(instance.getMaxZoom(), Math.max(instance.getZoom(), 15)) });
     }
   }, [position, centerRequest, mapCopy.yourLocation]);
 
+  const mapUnavailable = failed || (choice === "world" && worldFailed);
+  const labels = { world: mapCopy.worldMap, norway: mapCopy.norwayMap, satellite: mapCopy.satellite };
+  let message = idle;
+  if (mapUnavailable) message = choice === "satellite" ? mapCopy.satelliteError : unavailable;
+  else if (choice === "world" && !worldStyle) message = mapCopy.loadingWorldMap;
+  else if (choice === "satellite") message = mapCopy.satelliteDetail;
+
+  function changeMap(next: MapChoice) {
+    setFailed(false);
+    setWorldFailed(false);
+    if (next === choice) setAttempt(current => current + 1);
+    else setChoice(next);
+  }
+
   return (
     <div className="explore-map-frame">
+      <div className="explore-map-layers explore-actions" role="group" aria-label={mapCopy.mapLayers}>
+        {mapChoices.map(mode => <button type="button" key={mode} aria-pressed={choice === mode}
+          onClick={() => { if (choice !== mode || mapUnavailable) changeMap(mode); }}>{labels[mode]}</button>)}
+      </div>
       <div ref={container} className="explore-map" role="region" aria-label={label} />
-      {satellite && beyondSatelliteZoom ? <div className="explore-map-message">
-        <span role="status">{mapCopy.satelliteDetail}</span>
-        <button className="explore-map-overview" type="button" onClick={() => map.current?.jumpTo({ zoom: SATELLITE_ZOOM })}>
-          {mapCopy.satelliteOverview}
-        </button>
-      </div> : (failed || idle) && <p className="explore-map-message" role="status">{failed ? unavailable : idle}</p>}
+      {message && <div className="explore-map-message">
+        <span role="status">{message}</span>
+        {mapUnavailable && <button className="explore-map-overview" type="button"
+          onClick={() => changeMap(choice)}>{mapCopy.retryMap}</button>}
+      </div>}
     </div>
   );
 }
