@@ -1,15 +1,15 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { stopRadius } from "@/lib/explore/arrival";
 import { MAX_ZONE_CORNERS, validArrivalPolygon } from "@/lib/explore/arrivalPolygon";
-import { checkedPoint, MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type Point } from "@/lib/explore/guide";
+import { MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type Point } from "@/lib/explore/guide";
+import MapPlaceSearch from "./MapPlaceSearch";
 import type { ExploreCopy } from "./copy";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
-type Place = { point: Point; name: string; context: string };
 type PolygonDraft = { anchor: Point; corners: Point[] };
 
 export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadius, changePolygon }: {
@@ -21,12 +21,7 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
   changePolygon: (polygon: Point[] | undefined) => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const pendingSearch = useRef<AbortController | null>(null);
-  const [query, setQuery] = useState("");
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [searchStatus, setSearchStatus] = useState("");
-  const [searching, setSearching] = useState(false);
-  const [searchCenter, setSearchCenter] = useState<Point | null>(null);
+  const [searchCenter, setSearchCenter] = useState<{ point: Point; zoom: number } | null>(null);
   const [satellite, setSatellite] = useState(false);
   const [draft, setDraft] = useState<PolygonDraft | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -34,61 +29,12 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
   const vertices = draft && draft.anchor === stop.point ? draft.corners : null;
   const circle = stop.arrivalPolygon || vertices ? null : stop.point;
 
-  useEffect(() => () => {
-    const controller = pendingSearch.current;
-    pendingSearch.current = null;
-    controller?.abort();
-  }, []);
-
-  async function search(event: FormEvent) {
-    event.preventDefault();
-    const term = query.trim();
-    if (!term || searching) return;
-    setSearching(true);
-    setPlaces([]);
-    setSearchStatus("");
-    const controller = new AbortController();
-    pendingSearch.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), 10000);
-    try {
-      const params = new URLSearchParams({ sok: term, treffPerSide: "8", side: "1" });
-      const response = await fetch("https://ws.geonorge.no/stedsnavn/v1/navn?" + params, {
-        signal: controller.signal, referrerPolicy: "no-referrer", credentials: "omit",
-      });
-      if (!response.ok) throw new Error("Place lookup unavailable");
-      const data: { navn?: Array<{
-        skrivemåte?: string;
-        navneobjekttype?: string;
-        kommuner?: Array<{ kommunenavn?: string }>;
-        representasjonspunkt?: { nord?: number; øst?: number };
-      }> } = await response.json();
-      if (controller.signal.aborted) return;
-      const results = (data.navn ?? []).flatMap(match => {
-        const { nord, øst } = match.representasjonspunkt ?? {};
-        const point = typeof nord === "number" && typeof øst === "number" ? checkedPoint(nord, øst) : null;
-        const municipality = match.kommuner?.[0]?.kommunenavn;
-        const context = [match.navneobjekttype, municipality !== match.skrivemåte && municipality].filter(Boolean).join(" · ");
-        return point && match.skrivemåte ? [{ point, name: match.skrivemåte, context }] : [];
-      });
-      setPlaces(results);
-      if (!results.length) setSearchStatus(copy.noPlaces);
-    } catch {
-      if (pendingSearch.current === controller) setSearchStatus(copy.placeSearchError);
-    } finally {
-      window.clearTimeout(timeout);
-      if (pendingSearch.current === controller) {
-        pendingSearch.current = null;
-        setSearching(false);
-      }
-    }
-  }
-
   function pick(point: Point) {
     if (!vertices || !draft) {
       placeStop(point);
       return;
     }
-    if (vertices.length >= MAX_ZONE_CORNERS) return;
+    if (vertices.length >= MAX_ZONE_CORNERS || vertices.some(vertex => vertex.lat === point.lat && vertex.lng === point.lng)) return;
     setDraft({ ...draft, corners: [...vertices, point] });
     setInvalid(false);
   }
@@ -104,23 +50,7 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
 
   return <div className="explore-view-map" ref={panel}>
     <div className="explore-map-tools">
-      <div className="explore-map-search">
-        <form className="explore-actions" onSubmit={search}>
-          <label>{copy.placeSearch}<input type="search" maxLength={100} value={query}
-            onChange={event => setQuery(event.target.value)} /></label>
-          <button type="submit" disabled={searching || !query.trim()}>{searching ? copy.searchingPlaces : copy.searchPlaces}</button>
-        </form>
-        {searchStatus && <p role="status">{searchStatus}</p>}
-        {places.length > 0 && <ul className="explore-place-results" aria-label={copy.placeResults}>
-          {places.map(({ point, name, context }, index) => <li key={index}>
-            <button type="button" onClick={() => {
-              setSearchCenter({ ...point });
-              setQuery(name);
-              setPlaces([]);
-            }}>{name}{context && " · " + context}</button>
-          </li>)}
-        </ul>}
-      </div>
+      <MapPlaceSearch copy={copy} onSelect={(point, zoom) => setSearchCenter({ point, zoom })} />
       <button type="button" aria-pressed={satellite} onClick={() => setSatellite(value => !value)}>{copy.satellite}</button>
     </div>
     {stop.point && <div className="explore-map-zone">
@@ -134,7 +64,7 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
           <button type="button" onClick={() => { setDraft(null); setInvalid(false); }}>{copy.cancelPolygon}</button>
         </div>
         <p role="status">{vertices.length + " / " + MAX_ZONE_CORNERS + " " + copy.polygonCorners}</p>
-        {invalid && <p role="alert">{copy.invalidPolygon}</p>}
+        {invalid ? <p role="alert">{copy.invalidPolygon}</p> : <p>{copy.polygonHint}</p>}
       </> : <>
         {circle && <label>{copy.stopRadius} <output>{radius} m</output>
           <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={radius}
@@ -151,9 +81,10 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
       </>}
     </div>}
     <GuideMap stops={stops} onPick={pick} label={copy.mapLabel} highlighted={stop.id} mapCopy={copy}
-      idle={vertices ? copy.polygonHint : satellite ? copy.placeOnSatellite : copy.place}
+      idle={vertices ? undefined : satellite ? copy.placeOnSatellite : copy.place}
       unavailable={copy.mapError} fullscreenPanel={panel}
       searchCenter={searchCenter} satellite={satellite} polygonDraft={vertices}
+      polygonFinish={vertices && vertices.length >= 3 ? { point: vertices[0], onClose: finishPolygon } : undefined}
       radiusEditor={circle ? { point: circle, meters: radius, label: copy.dragRadius, onChange: changeRadius } : undefined} />
   </div>;
 }

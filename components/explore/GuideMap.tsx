@@ -8,29 +8,32 @@ import { arrivalRing, distanceMeters, radiusRing } from "@/lib/explore/arrival";
 import { polygonRing } from "@/lib/explore/arrivalPolygon";
 import type { ExploreCopy } from "./copy";
 
+const SATELLITE_ZOOM = 14;
+
 type Props = {
   stops: GuideStop[];
   onPick?: (point: Point) => void;
   onStop?: (id: string) => void;
   stopLabel?: (stop: GuideStop, number: number) => string;
-  idle: string;
+  idle?: string;
   unavailable: string;
   label: string;
   position?: Point | null;
   highlighted?: string;
   centerRequest?: number;
-  searchCenter?: Point | null;
+  searchCenter?: { point: Point; zoom: number } | null;
   satellite?: boolean;
   polygonDraft?: Point[] | null;
+  polygonFinish?: { point: Point; onClose: () => void };
   radiusEditor?: { point: Point; meters: number; label: string; onChange: (meters: number) => void };
   fullscreenPanel?: RefObject<HTMLDivElement | null>;
   onFullscreen?: (active: boolean) => void;
-  mapCopy: Pick<ExploreCopy, "expandMap" | "exitMap" | "yourLocation">;
+  mapCopy: Pick<ExploreCopy, "expandMap" | "exitMap" | "yourLocation" | "firstPolygonCorner" | "satelliteDetail" | "satelliteOverview">;
 };
 
 export default function GuideMap({
   stops, onPick, onStop, stopLabel, idle, unavailable, label, position, highlighted,
-  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, satellite = false, polygonDraft, radiusEditor,
+  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, satellite = false, polygonDraft, polygonFinish, radiusEditor,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -39,6 +42,9 @@ export default function GuideMap({
   const lastCenterRequest = useRef(0);
   const pick = useRef(onPick);
   const [failed, setFailed] = useState(false);
+  const [beyondSatelliteZoom, setBeyondSatelliteZoom] = useState(false);
+  const finishPolygon = useRef(polygonFinish?.onClose);
+  useEffect(() => { finishPolygon.current = polygonFinish?.onClose; }, [polygonFinish]);
   const radiusMarker = useRef<Marker | null>(null);
   const draggingRadius = useRef(false);
   const radiusState = useRef(radiusEditor);
@@ -68,7 +74,7 @@ export default function GuideMap({
               type: "raster",
               tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
               tileSize: 256,
-              maxzoom: 14,
+              maxzoom: SATELLITE_ZOOM,
               attribution: '<a href="https://cloudless.eox.at/" rel="noopener noreferrer">EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)</a>',
             },
             kartverket: {
@@ -88,8 +94,10 @@ export default function GuideMap({
             { id: "arrival-border", type: "line", source: "arrival-areas", paint: {
               "line-color": ["case", ["get", "highlighted"], "#147a55", "#245a74"], "line-width": 2,
             } },
-            { id: "draft-line", type: "line", source: "polygon-draft", filter: ["==", "$type", "LineString"],
+            { id: "draft-line", type: "line", source: "polygon-draft", filter: ["==", "edge", "drawn"],
               paint: { "line-color": "#197950", "line-width": 3 } },
+            { id: "draft-close", type: "line", source: "polygon-draft", filter: ["==", "edge", "closing"],
+              paint: { "line-color": "#197950", "line-width": 3, "line-dasharray": [2, 2] } },
             { id: "draft-corners", type: "circle", source: "polygon-draft", filter: ["==", "$type", "Point"],
               paint: { "circle-color": "#197950", "circle-radius": 5, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } },
           ],
@@ -113,10 +121,12 @@ export default function GuideMap({
     map.current = instance;
     fitted.current = false;
     instance.on("error", () => setFailed(true));
+    instance.on("zoom", () => setBeyondSatelliteZoom(instance.getZoom() > SATELLITE_ZOOM + 0.01));
     instance.on("sourcedata", (event) => {
       if ((event.sourceId === "kartverket" || event.sourceId === "satellite") && event.sourceDataType === "content") setFailed(false);
     });
-    instance.on("click", ({ lngLat }) => {
+    instance.on("click", ({ lngLat, originalEvent }) => {
+      if (originalEvent.defaultPrevented) return;
       const point = checkedPoint(lngLat.lat, lngLat.wrap().lng);
       if (point) pick.current?.(point);
     });
@@ -173,11 +183,15 @@ export default function GuideMap({
         geometry: { type: "Point" as const, coordinates },
         properties: {},
       }));
+      const lines = corners.length > 1 ? [{
+        type: "Feature" as const, geometry: { type: "LineString" as const, coordinates: corners }, properties: { edge: "drawn" },
+      }] : [];
+      if (corners.length >= 3) lines.push({
+        type: "Feature", geometry: { type: "LineString", coordinates: [corners[corners.length - 1], corners[0]] },
+        properties: { edge: "closing" },
+      });
       instance.getSource<GeoJSONSource>("polygon-draft")?.setData({
-        type: "FeatureCollection",
-        features: corners.length > 1 ? [...draftFeatures, {
-          type: "Feature", geometry: { type: "LineString", coordinates: corners }, properties: {},
-        }] : draftFeatures,
+        type: "FeatureCollection", features: [...draftFeatures, ...lines],
       });
     };
     drawAreas();
@@ -189,17 +203,37 @@ export default function GuideMap({
     const instance = map.current;
     if (!instance) return;
     const switchLayer = () => {
-      instance.setLayoutProperty("topo", "visibility", satellite ? "none" : "visible");
-      instance.setLayoutProperty("satellite", "visibility", satellite ? "visible" : "none");
+      instance.setLayoutProperty("satellite", "visibility", satellite && !beyondSatelliteZoom ? "visible" : "none");
     };
     if (instance.getLayer("topo")) switchLayer();
     instance.on("style.load", switchLayer);
     return () => { instance.off("style.load", switchLayer); };
-  }, [satellite]);
+  }, [satellite, beyondSatelliteZoom]);
 
   useEffect(() => {
-    if (searchCenter) map.current?.jumpTo({ center: [searchCenter.lng, searchCenter.lat], zoom: 15 });
+    if (searchCenter) map.current?.jumpTo({
+      center: [searchCenter.point.lng, searchCenter.point.lat], zoom: searchCenter.zoom,
+    });
   }, [searchCenter]);
+
+  const firstCorner = polygonFinish?.point;
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !firstCorner) return;
+    const element = document.createElement("button");
+    element.type = "button";
+    element.className = "explore-zone-first";
+    element.textContent = "1";
+    element.title = mapCopy.firstPolygonCorner;
+    element.setAttribute("aria-label", mapCopy.firstPolygonCorner);
+    element.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      finishPolygon.current?.();
+    });
+    const marker = new Marker({ element }).setLngLat([firstCorner.lng, firstCorner.lat]).addTo(instance);
+    return () => { marker.remove(); };
+  }, [firstCorner, mapCopy.firstPolygonCorner]);
 
   const radiusLabel = radiusEditor?.label;
   const radiusPoint = radiusEditor?.point;
@@ -267,7 +301,12 @@ export default function GuideMap({
   return (
     <div className="explore-map-frame">
       <div ref={container} className="explore-map" role="region" aria-label={label} />
-      <p className="explore-map-message" role="status">{failed ? unavailable : idle}</p>
+      {satellite && beyondSatelliteZoom ? <div className="explore-map-message">
+        <span role="status">{mapCopy.satelliteDetail}</span>
+        <button className="explore-map-overview" type="button" onClick={() => map.current?.jumpTo({ zoom: SATELLITE_ZOOM })}>
+          {mapCopy.satelliteOverview}
+        </button>
+      </div> : (failed || idle) && <p className="explore-map-message" role="status">{failed ? unavailable : idle}</p>}
     </div>
   );
 }

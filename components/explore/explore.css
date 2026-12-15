@@ -200,7 +200,24 @@
   border: 1px solid var(--explore-border);
   border-radius: .55rem;
 }
-.explore-place-results button { width: 100%; text-align: start; }
+.explore-map-search > small { display: block; margin-top: .25rem; color: var(--explore-muted); }
+.explore-place-results [role="option"] { display: grid; padding: .45rem .6rem; border-radius: .35rem; cursor: pointer; }
+.explore-place-results [role="option"]:hover, .explore-place-results [aria-selected="true"] { background: #e5eee6; }
+.explore-place-results small { color: var(--explore-muted); }
+.explore button.explore-zone-first {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: var(--explore-green);
+  color: white;
+  box-shadow: 0 0 0 2px var(--explore-green);
+  font-size: .75rem;
+}
+.explore-map-message .explore-map-overview { margin-inline-start: .5rem; }
 .explore-map-zone { display: grid; gap: .45rem; }
 .explore-map-zone label { max-width: 26rem; }
 .explore-radius-handle {
