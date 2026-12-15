@@ -16,6 +16,12 @@ Hvis flerspråklig lyd inngår i prøven, velg **Oversett hele turen**, rediger 
 
 321explore er tilgjengelig som **Beta** for lærere på 321school.com. Bruk gjennomkjøringen over som én samlet prøve i et øvingsrom. [Åpne turbyggeren](https://321school.com/nb/321explore)
 
+## Lærerens utkast
+
+Velg **Åpne turfil** for å ta inn en eksisterende guide. Under **Om guiden** styrer du originalspråk, nivå og oversettelsesspråk. Under **Poster** velger du posten og språket før du redigerer manus eller legger til lyd.
+
+Velg **Lagre utkast**, lukk turbyggeren, og velg **Åpne utkast** neste gang. Utkastene vises for samme lærerkonto i nettleseren der de ble lagret. Bruk **Vis guide** for å prøve avspilling og **Bruk i Spaces** for å dele den gjenåpnede guiden.
+
 ## Uteprøve
 
 Velg en post i turbyggeren og juster **Radius for ankomst** etter at kartpunktet er plassert. Den fargede sirkelen viser området på kartet. Poster uten en lagret radius bruker 30 meter.
