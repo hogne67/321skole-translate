@@ -217,7 +217,7 @@
   box-shadow: 0 0 0 2px var(--explore-green);
   font-size: .75rem;
 }
-.explore-map-message .explore-map-overview { margin-inline-start: .5rem; }
+.explore-map-message .explore-map-retry { margin-inline-start: .5rem; }
 .explore-map-zone { display: grid; gap: .45rem; }
 .explore-map-zone label { max-width: 26rem; }
 .explore-radius-handle {
@@ -232,7 +232,6 @@
 .explore-map-frame { min-width: 0; overflow: hidden; border: 1px solid var(--explore-border); border-radius: .8rem; }
 .explore-map { height: clamp(15rem, 45vw, 24rem); background: #e5eee6; }
 .explore-map-message { padding: .5rem .65rem; }
-.explore-map-layers { padding: .45rem .55rem; }
 .explore-pin { background: var(--explore-green); color: white; border: 2px solid white; }
 button.explore-pin { cursor: pointer; width: 2rem; height: 2rem; }
 .explore-current-pin {
