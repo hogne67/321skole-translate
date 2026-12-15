@@ -243,3 +243,13 @@ Generatorsporet videreførte den lokale ettkartsløsningen `69b9bacb` fra verifi
 Når læreren tegner et polygon på en post uten nål, blir første hjørne postens posisjon. Et polygon på en allerede plassert post bruker den lagrede nålen. Sone, radius og posisjon lagres i dagens Explore-format. Chrome-prøven med syntetiske kontoer i 1280 og 390 piksler bekreftet feltplassering, formknapper under fullskjerm, radius med mus og tastatur, polygon med og uten nål, eksport og kartet i elevvisningen. TypeScript, målrettet ESLint og 14 modelltester bestod.
 
 Forhåndsvisningen ligger på `127.0.0.1:3194` med lokal Firebase. Regelkildene er Firestore `20c45115` og Storage `21498da8`. Tilbakeføring kan gjøres ved å reversere `2cb742eb`.
+
+## Bilder på lærerposter
+
+Generatorsporet videreførte lokal revisjon `fc00205f` fra verifisert GitHub-master `11f390cb`. Apprevisjon `dacf926d` gir lærerens Bilder-fane miniatyrer, teller og opptil fem bilder per post. Læreren kan velge flere filer i samme opplasting, beskrive hvert bilde og bytte eller fjerne enkeltbilder. Nye JPEG-, PNG- og WebP-filer på opptil 4 MB komprimeres lokalt i nettleseren til WebP med maks 1600 piksler langs lengste side. Utkast, turfiler og lærerens eksempelguide i Spaces beholder bildene i rekkefølge. Guidevisningen viser foreløpig det første tilgjengelige bildet. Gallerivisning for deltakere kan bygges videre på de lagrede bildene.
+
+Nye galleribilder i Spaces har én privat filreferanse per bilde, knyttet til posten og oppdraget. Eldre turfiler beholder det opprinnelige bildet og den eksisterende språkstøtten for beskrivelsen. Tilleggsbilder har én beskrivelse per bilde. Elevbyggeren har fortsatt ett bilde per post når læreren har tillatt opplasting.
+
+Lokal Chrome-prøve med syntetisk lærer og elev bekreftet fem miniatyrer, avvisning av et sjette bilde og avvisning av GIF. Bytte, komprimering, turfil, gjenåpnet utkast og mobilvisning bestod. Alle fem filer kunne leses av eleven i rommet. Gjester og en elev i et annet rom fikk avslag. Læreren fjernet første bilde i det samme oppdraget. Filen ble utilgjengelig, de øvrige bildene ble bevart og neste bilde ble vist på mobil. TypeScript, målrettet ESLint og 15 modelltester bestod.
+
+Forhåndsvisningen ligger på `127.0.0.1:3195` med lokal Firebase. Regelkildene i apprevisjonen er Firestore `20c45115` og Storage `21498da8`. Prøven brukte det eksisterende emulatormiljøet med en eldre Firestore-regelfil (`498f994e` før normalisering av linjeskift). Filtilgangen i Explore ble prøvd gjennom det ordinære serverendepunktet. Tilbakeføring kan gjøres ved å reversere `dacf926d`. Behold original turfil hvis guiden åpnes og lagres i en eldre bygger som bare leser ett bilde per post.
