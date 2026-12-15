@@ -26,7 +26,8 @@ export function pendingGuideTranslations(guide: Guide, language: string) {
   let batch: Batch = { heading, stops: [] };
   let chars = textLength(heading);
   for (const stop of guide.stops) {
-    if (stop.translations?.[language]) continue;
+    const variant = stop.translations?.[language];
+    if (variant && hasText(postText(variant))) continue;
     const text = postText(stop);
     if (!hasText(text)) continue;
     const size = textLength(text);
@@ -57,8 +58,9 @@ export function applyGuideTranslation(guide: Guide, language: string, stopIds: s
     },
     stops: guide.stops.map(stop => {
       const translated = stopsById.get(stop.id);
-      if (stop.translations?.[language] || !translated) return stop;
-      return { ...stop, translations: { ...stop.translations, [language]: { ...translated, audio: "" } } };
+      const variant = stop.translations?.[language];
+      if (!translated || (variant && hasText(postText(variant)))) return stop;
+      return { ...stop, translations: { ...stop.translations, [language]: { ...translated, audio: variant?.audio ?? "" } } };
     }),
   };
 }

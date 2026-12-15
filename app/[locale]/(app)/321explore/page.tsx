@@ -21,5 +21,5 @@ export default function ExplorePage() {
       </main>
     );
   }
-  return <GuideWorkshop key={user.uid} />;
+  return <GuideWorkshop key={user.uid} draftOwner={user.uid} />;
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyGuide, emptyStop, type GuideStop } from "./guide";
-import { postText } from "./localization";
+import { postText, updatePostTranslation } from "./localization";
 import { applyGuideTranslation, MAX_TRANSLATION_CHARS, MAX_TRANSLATION_STOPS, pendingGuideTranslations, textLength } from "./translation";
 
 test("bulk translation batches a full guide in order, omits empty stops and sends heading fields once", () => {
@@ -46,6 +46,22 @@ test("bulk translation resumes only missing text and preserves edited posts and 
   assert.equal(translated.stops[1].translations?.en.text, "Look at the bridge.");
   assert.equal(translated.stops[1].point, untouched.point);
   assert.deepEqual(pendingGuideTranslations(translated, "en"), []);
+});
+
+test("a manually uploaded translation track survives generating the script later", () => {
+  const guide = emptyGuide("nb");
+  const stop = guide.stops[0];
+  stop.title = "Brua";
+  stop.text = "Se på brua.";
+  const audio = "data:audio/wav;base64,UklG";
+  const withRecording = updatePostTranslation(guide, stop.id, "en", { audio });
+  assert.deepEqual(pendingGuideTranslations(withRecording, "en")[0].stops.map(item => item.id), [stop.id]);
+  const translated = applyGuideTranslation(withRecording, "en", [stop.id], {
+    heading: { title: "", description: "" },
+    stops: [{ ...postText(stop), title: "The bridge", text: "Look at the bridge." }],
+  });
+  assert.equal(translated.stops[0].translations?.en.audio, audio);
+  assert.equal(translated.stops[0].translations?.en.text, "Look at the bridge.");
 });
 
 test("bulk translation can send a heading without exporting an empty stop", () => {

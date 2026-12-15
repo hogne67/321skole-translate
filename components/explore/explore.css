@@ -48,6 +48,29 @@
   align-items: start;
   gap: .9rem;
 }
+.explore-editor-about { grid-template-columns: minmax(0, 1fr); max-width: 48rem; }
+.explore-tabs {
+  display: flex;
+  gap: .5rem;
+  margin-top: .85rem;
+  border-bottom: 1px solid var(--explore-border);
+  padding-bottom: .5rem;
+}
+.explore .explore-tabs [aria-selected="true"] {
+  background: var(--explore-green);
+  color: white;
+  border-color: var(--explore-green);
+}
+.explore-translation-details {
+  border: 1px solid var(--explore-border);
+  border-radius: .65rem;
+  padding: .55rem .75rem;
+}
+.explore-translation-details summary { cursor: pointer; font-weight: 650; }
+.explore-translation-details .explore-language-form { margin-top: .7rem; }
+.explore-drafts { margin-top: .75rem; }
+.explore-drafts button { justify-self: start; }
+.explore-drafts time { color: var(--explore-muted); font-size: .85rem; }
 .explore-panel {
   display: grid;
   align-content: start;

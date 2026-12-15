@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { useLocale } from "next-intl";
 import { LANGUAGES } from "@/lib/languages";
 import { speechHeaders } from "@/lib/audio/headers.client";
@@ -12,6 +12,8 @@ import {
   type Guide, type GuideStop, type Point,
 } from "@/lib/explore/guide";
 import { stopRadius } from "@/lib/explore/arrival";
+import { guideLanguage, HEADING_FIELDS, updatePostTranslation, type GuideHeading } from "@/lib/explore/localization";
+import { listLocalDrafts, openLocalDraft, saveLocalDraft, type LocalExploreDraft } from "@/lib/explore/localDrafts.client";
 import { normalizeExplorePhoto } from "@/lib/explore/media.client";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import GuideViewer from "./GuideViewer";
@@ -80,13 +82,24 @@ type ExampleEditMode = {
   persist: (guide: Guide) => Promise<void>;
 };
 
-export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?: AssignmentMode; exampleEdit?: ExampleEditMode }) {
+export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
+  assignment?: AssignmentMode; exampleEdit?: ExampleEditMode; draftOwner?: string;
+}) {
   const locale = useLocale();
   const copy = exploreCopy(locale);
   const spaceCopy = spaceExploreCopy(locale);
   const Container = assignment ? "div" : "main";
   const [guide, setGuide] = useState(() => assignment?.initial ?? exampleEdit?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale));
   const [selected, setSelected] = useState("start");
+  const [tab, setTab] = useState<"guide" | "posts">("guide");
+  const [plannedLanguages, setPlannedLanguages] = useState<string[]>([]);
+  const [languageToAdd, setLanguageToAdd] = useState("");
+  const [postLanguage, setPostLanguage] = useState("");
+  const [draft, setDraft] = useState<LocalExploreDraft | null>(null);
+  const [drafts, setDrafts] = useState<LocalExploreDraft[] | null>(null);
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [savedSnapshot, setSavedSnapshot] = useState(() => ({ guide, languages: plannedLanguages }));
+  const tabId = useId();
   const [editing, setEditing] = useState(true);
   const [mapOpen, setMapOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -103,6 +116,20 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
   const stop = guide.stops[stopIndex];
   const showImage = !assignment || assignment.media?.image;
   const showAudio = !assignment || assignment.media?.audio;
+  const translationLanguages = [...new Set([...plannedLanguages, ...Object.keys(guide.translations ?? {})])]
+    .filter(code => code !== guide.language);
+  const target = translationLanguages.includes(postLanguage) ? postLanguage : guide.language;
+  const original = target === guide.language;
+  const selectedAudio = (original ? stop : stop.translations?.[target])?.audio ?? "";
+  const toolbarBusy = busy || mediaBusy || micActive || languageBusy || draftBusy || savingExample;
+  const dirty = Boolean(draftOwner && (savedSnapshot.guide !== guide || savedSnapshot.languages !== plannedLanguages));
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const languageOptions = LANGUAGES.some(({ code }) => code === guide.language)
     ? LANGUAGES : [{ code: guide.language, label: guide.language }, ...LANGUAGES];
 
@@ -116,6 +143,82 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
       const clearAudio = item.generatedAudio && patch.text !== undefined && patch.text !== item.text;
       return { ...item, ...(clearAudio ? { audio: "", generatedAudio: undefined } : {}), ...patch };
     }) }));
+  }
+
+  function updateTranslatedHeading(language: string, patch: Partial<GuideHeading>) {
+    setGuide(current => ({ ...current, translations: {
+      ...current.translations,
+      [language]: { ...(current.translations?.[language] ?? { title: "", description: "" }), ...patch },
+    } }));
+  }
+
+  function writeAudio(audio: string) {
+    const patch = { audio, generatedAudio: undefined };
+    if (original) updateStop(stop.id, patch);
+    else setGuide(current => updatePostTranslation(current, stop.id, target, patch));
+  }
+
+  function replaceWorkingGuide(next: Guide, languages: string[] = [], openedDraft: LocalExploreDraft | null = null) {
+    draftGeneration.current++;
+    setGuide(next);
+    setPlannedLanguages(languages);
+    setLanguageToAdd("");
+    setPostLanguage("");
+    setDraft(openedDraft);
+    setSavedSnapshot({ guide: next, languages });
+    setSelected(next.stops[0].id);
+    setTab("guide");
+    setEditing(true);
+    setMapOpen(false);
+    setDrafts(null);
+    setAssignmentLink(null);
+  }
+
+  async function persistLocalDraft() {
+    if (!draftOwner || toolbarBusy) return;
+    setDraftBusy(true);
+    setMessage("");
+    try {
+      setDraft(await saveLocalDraft(draftOwner, guide, plannedLanguages, draft));
+      setSavedSnapshot({ guide, languages: plannedLanguages });
+      setDrafts(null);
+      setMessage(copy.draftSaved);
+    } catch (error) {
+      setMessage(error instanceof Error && error.message === "draft_conflict" ? copy.draftConflict : copy.draftError);
+    } finally {
+      setDraftBusy(false);
+    }
+  }
+
+  async function toggleDrafts() {
+    if (!draftOwner || toolbarBusy) return;
+    if (drafts) {
+      setDrafts(null);
+      return;
+    }
+    setDraftBusy(true);
+    setMessage("");
+    try {
+      setDrafts(await listLocalDrafts(draftOwner));
+    } catch {
+      setMessage(copy.draftError);
+    } finally {
+      setDraftBusy(false);
+    }
+  }
+
+  async function restoreDraft(id: string) {
+    if (!draftOwner || toolbarBusy || (dirty && !window.confirm(copy.unsavedDraft))) return;
+    setDraftBusy(true);
+    try {
+      const opened = await openLocalDraft(draftOwner, id);
+      replaceWorkingGuide(opened.guide, opened.languages, opened.draft);
+      setMessage(copy.draftOpened);
+    } catch {
+      setMessage(copy.draftError);
+    } finally {
+      setDraftBusy(false);
+    }
   }
 
   const placeStop = useCallback((point: Point | null) => {
@@ -162,8 +265,10 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
         throw new Error("Unsupported file");
       }
       const source = await readMedia(image && assignment ? await normalizeExplorePhoto(file) : file);
-      if (currentDraft === draftGeneration.current) updateStop(stop.id, kind === "audio"
-        ? { audio: source, generatedAudio: undefined } : { image: source });
+      if (currentDraft === draftGeneration.current) {
+        if (image) updateStop(stop.id, { image: source });
+        else writeAudio(source);
+      }
     } catch {
       setMessage(copy.fileError);
     } finally {
@@ -174,17 +279,18 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
   async function openGuide(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
-    if (!file) return;
+    if (!file || toolbarBusy) return;
+    setDraftBusy(true);
     try {
       if (file.size > MAX_GUIDE_FILE) throw new Error("Guide is too large");
       const next = decodeGuide(await file.text());
-      if (JSON.stringify(guide) !== JSON.stringify(emptyGuide(guide.language)) && !window.confirm(copy.replace)) return;
-      draftGeneration.current++;
-      setGuide(next);
-      setSelected(next.stops[0].id);
+      if (dirty && !window.confirm(copy.replace)) return;
+      replaceWorkingGuide(next);
       setMessage(copy.opened);
     } catch {
       setMessage(copy.guideError);
+    } finally {
+      setDraftBusy(false);
     }
   }
 
@@ -269,12 +375,12 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
           <p>{exampleEdit?.activityTitle ?? assignment?.hint ?? copy.intro}</p>
         </div>
         <div className="explore-actions">
-          <button type="button" disabled={savingExample} aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
-          <button type="button" aria-pressed={!editing} disabled={languageBusy || savingExample || micActive || mediaBusy} onClick={() => setEditing(false)}>{copy.view}</button>
+          <button type="button" disabled={toolbarBusy} aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
+          <button type="button" aria-pressed={!editing} disabled={toolbarBusy} onClick={() => setEditing(false)}>{copy.view}</button>
         </div>
       </header>
       <div className="explore-toolbar explore-no-print">
-        {!assignment && !exampleEdit && <p>{copy.pilot}</p>}
+        {draftOwner && <p>{dirty ? copy.unsavedChanges : copy.localDrafts}</p>}
         <div className="explore-actions">
           {assignment ? <>
             <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
@@ -285,15 +391,36 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
               {savingExample ? spaceCopy.savingExample : spaceCopy.saveExample}
             </button>
           </> : <>
-            <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" disabled={languageBusy || micActive} onChange={openGuide} /></label>
-            <button type="button" disabled={languageBusy || mediaBusy || micActive} onClick={downloadGuide}>{copy.save}</button>
-            <button type="button" ref={assignmentTrigger} aria-expanded={showAssignment} disabled={busy || mediaBusy || languageBusy || micActive}
+            {draftOwner && <>
+              <button type="button" disabled={toolbarBusy} onClick={persistLocalDraft}>{copy.saveDraft}</button>
+              <button type="button" disabled={toolbarBusy} aria-expanded={Boolean(drafts)} onClick={toggleDrafts}>{drafts ? copy.closeDrafts : copy.openDraft}</button>
+              <button type="button" disabled={toolbarBusy} onClick={() => {
+                if (dirty && !window.confirm(copy.unsavedDraft)) return;
+                replaceWorkingGuide(emptyGuide(locale === "pt" ? "pt-BR" : locale));
+                setMessage("");
+              }}>{copy.newDraft}</button>
+            </>}
+            <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" disabled={toolbarBusy} onChange={openGuide} /></label>
+            <button type="button" disabled={toolbarBusy} onClick={downloadGuide}>{copy.save}</button>
+            <button type="button" ref={assignmentTrigger} aria-expanded={showAssignment} disabled={toolbarBusy}
               onClick={() => setShowAssignment(true)}>{spaceCopy.useInSpaces}</button>
             {!editing && <button type="button" onClick={() => window.print()}>{copy.print}</button>}
           </>}
         </div>
       </div>
       <p className="explore-status explore-no-print" role="status">{message}</p>
+      {drafts && <section className="explore-panel explore-drafts explore-no-print" aria-label={copy.openDraft}>
+        {drafts.length ? <ul className="explore-space-links">
+          {drafts.map(item => <li key={item.id}>
+            <button type="button" disabled={toolbarBusy} onClick={() => restoreDraft(item.id)}>
+              {item.title || copy.untitled}
+            </button>
+            <time dateTime={new Date(item.updatedAt).toISOString()}>
+              {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(item.updatedAt)}
+            </time>
+          </li>)}
+        </ul> : <p>{copy.emptyDrafts}</p>}
+      </section>}
       {!assignment && showAssignment && <ExploreAssignmentForm guide={guide}
         onCancel={() => { setShowAssignment(false); assignmentTrigger.current?.focus(); }}
         onCreated={(spaceId, activityId, existing = false) => {
@@ -305,13 +432,34 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
         <Link className="explore-file" href={assignmentLink.href} target="_blank" rel="noopener">{spaceCopy.openAssignment}</Link>
       </div>}
       {editing ? (
-        <fieldset className="explore-editor explore-no-print" disabled={languageBusy || savingExample || Boolean(assignment && busy)}>
+        <>
+        {!assignment && <div className="explore-tabs explore-no-print" role="tablist" aria-label={copy.workshopTabs}
+          onKeyDown={event => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || toolbarBusy) return;
+            event.preventDefault();
+            const next = event.key === "Home" ? "guide" : event.key === "End" || tab === "guide" ? "posts" : "guide";
+            setTab(next);
+            document.getElementById(`${tabId}-tab-${next}`)?.focus();
+          }}>
+          {(["guide", "posts"] as const).map(item => (
+            <button key={item} type="button" role="tab" id={`${tabId}-tab-${item}`}
+              aria-controls={`${tabId}-panel`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
+              disabled={toolbarBusy} onClick={() => setTab(item)}>
+              {item === "guide" ? copy.guideTab : copy.postsTab}
+            </button>
+          ))}
+        </div>}
+        <div role={assignment ? undefined : "tabpanel"} id={assignment ? undefined : `${tabId}-panel`}
+          aria-labelledby={assignment ? undefined : `${tabId}-tab-${tab}`}>
+        <fieldset className={`explore-editor explore-no-print${!assignment && tab === "guide" ? " explore-editor-about" : ""}`}
+          disabled={languageBusy || savingExample || draftBusy || Boolean(assignment && busy)}>
           <section className="explore-panel">
-            <h2>{copy.details}</h2>
+            {(assignment || tab === "guide") && <>
+            <h2>{assignment ? copy.details : copy.guideTab}</h2>
             <label>{copy.title}<input disabled={busy} maxLength={120} value={guide.title} onChange={(event) => updateGuide({ title: event.target.value })} /></label>
             <label>{copy.description}<textarea maxLength={1000} rows={3} value={guide.description} onChange={(event) => updateGuide({ description: event.target.value })} /></label>
             <div className="explore-coordinates">
-              <label>{copy.language}<select disabled={busy || Boolean(Object.keys(guide.translations ?? {}).length)} value={guide.language} onChange={(event) => updateGuide({
+              <label>{assignment ? copy.language : copy.originalLanguage}<select disabled={busy || Boolean(Object.keys(guide.translations ?? {}).length)} value={guide.language} onChange={(event) => updateGuide({
                 language: event.target.value,
                 stops: guide.stops.map(item => item.generatedAudio ? { ...item, audio: "", generatedAudio: undefined } : item),
               })}>
@@ -321,20 +469,55 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
                 {GUIDE_LEVELS.map((level) => <option key={level}>{level}</option>)}
               </select></label>
             </div>
-            {!assignment && <button type="button" disabled={busy || micActive || guide.stops.length > MAX_STOPS - 3} onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>}
+            {!assignment && <>
+              <label>{copy.guideTranslations}
+                <select value={languageToAdd} onChange={event => setLanguageToAdd(event.target.value)}>
+                  <option value="">{copy.addLanguage}</option>
+                  {LANGUAGES.filter(({ code }) => code !== guide.language && !translationLanguages.includes(code)).map(({ code, label }) =>
+                    <option key={code} value={code}>{label}</option>)}
+                </select>
+              </label>
+              <div className="explore-actions">
+                <button type="button" disabled={toolbarBusy || !languageToAdd || languageToAdd === guide.language
+                  || translationLanguages.includes(languageToAdd)} onClick={() => {
+                  setPlannedLanguages(current => [...current, languageToAdd]);
+                  setLanguageToAdd("");
+                }}>{copy.addLanguage}</button>
+              </div>
+              {translationLanguages.map(code => <details className="explore-translation-details" key={code}>
+                <summary>{guideLanguage(code)?.label ?? code}</summary>
+                <div className="explore-language-form">
+                  <label>{copy.translatedTitle}
+                    <input dir="auto" maxLength={HEADING_FIELDS.title} value={guide.translations?.[code]?.title ?? ""}
+                      onChange={event => updateTranslatedHeading(code, { title: event.target.value })} />
+                  </label>
+                  <label>{copy.translatedIntro}
+                    <textarea dir="auto" rows={2} maxLength={HEADING_FIELDS.description} value={guide.translations?.[code]?.description ?? ""}
+                      onChange={event => updateTranslatedHeading(code, { description: event.target.value })} />
+                  </label>
+                  {!guide.translations?.[code] && <button type="button" onClick={() => {
+                    setPlannedLanguages(current => current.filter(language => language !== code));
+                  }}>{copy.removeLanguage}</button>}
+                </div>
+              </details>)}
+              <button type="button" disabled={toolbarBusy || guide.stops.length > MAX_STOPS - 3} onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>
+            </>}
+            </>}
+            {(assignment || tab === "posts") && <>
             <h2>{copy.stops}</h2>
             <ol className="explore-stop-list">
               {guide.stops.map((item, index) => (
                 <li key={item.id}>
-                  <button type="button" aria-pressed={item.id === stop.id} disabled={micActive} onClick={() => setSelected(item.id)}>
+                  <button type="button" aria-pressed={item.id === stop.id} disabled={micActive || mediaBusy} onClick={() => setSelected(item.id)}>
                     <span className="explore-number">{index + 1}</span>{item.title.trim() || copy.stop}
                   </button>
                 </li>
               ))}
             </ol>
-            <button type="button" disabled={busy || micActive || guide.stops.length >= MAX_STOPS} onClick={addStop}>{copy.add}</button>
+            <button type="button" disabled={toolbarBusy || guide.stops.length >= MAX_STOPS} onClick={addStop}>{copy.add}</button>
+            </>}
           </section>
-          <section className="explore-panel">
+          {(assignment || tab === "posts") && <section className="explore-panel">
             <div className="explore-stop-heading">
               <h2>{copy.stop} {stopIndex + 1}</h2>
               <div className="explore-actions">
@@ -343,8 +526,18 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
                 <button type="button" disabled={micActive || guide.stops.length === 1} onClick={removeStop}>{copy.remove}</button>
               </div>
             </div>
-            <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={(event) => updateStop(stop.id, { title: event.target.value })} /></label>
-            <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={(event) => updateStop(stop.id, { text: event.target.value })} /></label>
+            {!assignment && <label>{copy.targetLanguage}
+              <select value={target} disabled={micActive || mediaBusy} onChange={event => setPostLanguage(event.target.value)}>
+                <option value={guide.language}>{guideLanguage(guide.language)?.label ?? guide.language} · {copy.originalPost}</option>
+                {translationLanguages.map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
+              </select>
+            </label>}
+            {original && <>
+              <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={(event) => updateStop(stop.id, { title: event.target.value })} /></label>
+              <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={(event) => updateStop(stop.id, { text: event.target.value })} /></label>
+            </>}
+            {!assignment && <GuideLanguages key={JSON.stringify([stop.id, target])} guide={guide} stop={stop} target={target}
+              copy={copy} mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} />}
             {(showImage || showAudio) && <div className="explore-media">
               {showImage && <div>
                 <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
@@ -352,27 +545,27 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
                 </label>
                 {stop.image && <>
                   <ExploreImage source={stop.image} alt={stop.imageAlt} />
-                  <label>{copy.alt}<input maxLength={250} value={stop.imageAlt} onChange={(event) => updateStop(stop.id, { imageAlt: event.target.value })} /></label>
+                  {original && <label>{copy.alt}<input maxLength={250} value={stop.imageAlt} onChange={(event) => updateStop(stop.id, { imageAlt: event.target.value })} /></label>}
                   <button type="button" onClick={() => updateStop(stop.id, { image: "", imageAlt: "" })}>{copy.removeMedia}</button>
                 </>}
               </div>}
               {showAudio && <div>
                 <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "audio")} /></label>
-                <ExploreRecorder key={stop.id} copy={copy} disabled={busy || mediaBusy || showAssignment}
+                <ExploreRecorder key={JSON.stringify([stop.id, target])} copy={copy} disabled={busy || mediaBusy || showAssignment}
                   onActive={setMicActive} onRecord={async blob => {
                     if (blob.size > MAX_AUDIO) throw new Error("Recording too large");
-                    updateStop(stop.id, { audio: await readMedia(blob), generatedAudio: undefined });
+                    writeAudio(await readMedia(blob));
                   }} />
-                {stop.audio && <>
-                  <ExploreAudio source={stop.audio} copy={copy} />
-                  <button type="button" disabled={micActive} onClick={() => updateStop(stop.id, { audio: "", generatedAudio: undefined })}>{copy.removeMedia}</button>
+                {selectedAudio && <>
+                  <ExploreAudio key={target} source={selectedAudio} copy={copy} />
+                  <button type="button" disabled={micActive || mediaBusy} onClick={() => writeAudio("")}>{copy.removeMedia}</button>
                 </>}
               </div>}
             </div>}
-            <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={(event) => updateStop(stop.id, { clue: event.target.value })} /></label>
-            {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={(event) => updateStop(stop.id, { answer: event.target.value })} /></label>}
-            {!assignment && <GuideLanguages key={JSON.stringify([draftGeneration.current, guide.language])} guide={guide} stop={stop}
-              copy={copy} mediaBusy={mediaBusy || busy || micActive} onChange={setGuide} onBusy={setLanguageBusy} />}
+            {original && <>
+              <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={(event) => updateStop(stop.id, { clue: event.target.value })} /></label>
+              {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={(event) => updateStop(stop.id, { answer: event.target.value })} /></label>}
+            </>}
             <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
             {stop.point && <label>{copy.stopRadius} <output>{stopRadius(stop)} m</output>
               <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={stopRadius(stop)}
@@ -381,8 +574,10 @@ export default function GuideWorkshop({ assignment, exampleEdit }: { assignment?
             </label>}
             <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
             {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel} idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
-          </section>
+          </section>}
         </fieldset>
+        </div>
+        </>
       ) : (
         <GuideViewer guide={guide} copy={copy} />
       )}

@@ -1,4 +1,5 @@
 import { LANGUAGES } from "@/lib/languages";
+import type { Guide } from "./guide";
 
 export const HEADING_FIELDS = { title: 120, description: 1000 };
 export const POST_FIELDS = { title: 120, text: 4000, imageAlt: 250, clue: 600, answer: 300 };
@@ -6,6 +7,24 @@ export const POST_FIELDS = { title: 120, text: 4000, imageAlt: 250, clue: 600, a
 export type GuideHeading = Record<keyof typeof HEADING_FIELDS, string>;
 export type PostText = Record<keyof typeof POST_FIELDS, string>;
 export type LocalizedPost = PostText & { audio: string; generatedAudio?: true };
+
+export const EMPTY_POST_TRANSLATION: LocalizedPost = {
+  title: "", text: "", imageAlt: "", clue: "", answer: "", audio: "",
+};
+
+export function updatePostTranslation(guide: Guide, stopId: string, language: string, patch: Partial<LocalizedPost>): Guide {
+  return {
+    ...guide,
+    translations: { ...guide.translations, [language]: guide.translations?.[language] ?? { title: "", description: "" } },
+    stops: guide.stops.map(stop => stop.id === stopId ? {
+      ...stop,
+      translations: {
+        ...stop.translations,
+        [language]: { ...(stop.translations?.[language] ?? EMPTY_POST_TRANSLATION), ...patch },
+      },
+    } : stop),
+  };
+}
 
 export function guideLanguage(code: unknown) {
   return LANGUAGES.find(item => item.code === code);
