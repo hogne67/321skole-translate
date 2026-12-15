@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { FullscreenControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { checkedPoint, type GuideStop, type Point } from "@/lib/explore/guide";
-import { radiusRing, stopRadius } from "@/lib/explore/arrival";
+import { checkedPoint, MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type Point } from "@/lib/explore/guide";
+import { arrivalRing, distanceMeters, radiusRing } from "@/lib/explore/arrival";
+import { polygonRing } from "@/lib/explore/arrivalPolygon";
 import type { ExploreCopy } from "./copy";
 
 type Props = {
@@ -18,6 +19,10 @@ type Props = {
   position?: Point | null;
   highlighted?: string;
   centerRequest?: number;
+  searchCenter?: Point | null;
+  satellite?: boolean;
+  polygonDraft?: Point[] | null;
+  radiusEditor?: { point: Point; meters: number; label: string; onChange: (meters: number) => void };
   fullscreenPanel?: RefObject<HTMLDivElement | null>;
   onFullscreen?: (active: boolean) => void;
   mapCopy: Pick<ExploreCopy, "expandMap" | "exitMap" | "yourLocation">;
@@ -25,7 +30,7 @@ type Props = {
 
 export default function GuideMap({
   stops, onPick, onStop, stopLabel, idle, unavailable, label, position, highlighted,
-  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0,
+  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, satellite = false, polygonDraft, radiusEditor,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -34,6 +39,10 @@ export default function GuideMap({
   const lastCenterRequest = useRef(0);
   const pick = useRef(onPick);
   const [failed, setFailed] = useState(false);
+  const radiusMarker = useRef<Marker | null>(null);
+  const draggingRadius = useRef(false);
+  const radiusState = useRef(radiusEditor);
+  useEffect(() => { radiusState.current = radiusEditor; }, [radiusEditor]);
 
   useEffect(() => { pick.current = onPick; }, [onPick]);
 
@@ -54,6 +63,14 @@ export default function GuideMap({
           version: 8,
           sources: {
             "arrival-areas": { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+            "polygon-draft": { type: "geojson", data: { type: "FeatureCollection", features: [] } },
+            satellite: {
+              type: "raster",
+              tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
+              tileSize: 256,
+              maxzoom: 14,
+              attribution: '<a href="https://cloudless.eox.at/" rel="noopener noreferrer">EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)</a>',
+            },
             kartverket: {
               type: "raster",
               tiles: ["https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png"],
@@ -64,12 +81,17 @@ export default function GuideMap({
           },
           layers: [
             { id: "topo", type: "raster", source: "kartverket" },
+            { id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } },
             { id: "arrival-fill", type: "fill", source: "arrival-areas", paint: {
               "fill-color": ["case", ["get", "highlighted"], "#147a55", "#245a74"], "fill-opacity": 0.24,
             } },
             { id: "arrival-border", type: "line", source: "arrival-areas", paint: {
               "line-color": ["case", ["get", "highlighted"], "#147a55", "#245a74"], "line-width": 2,
             } },
+            { id: "draft-line", type: "line", source: "polygon-draft", filter: ["==", "$type", "LineString"],
+              paint: { "line-color": "#197950", "line-width": 3 } },
+            { id: "draft-corners", type: "circle", source: "polygon-draft", filter: ["==", "$type", "Point"],
+              paint: { "circle-color": "#197950", "circle-radius": 5, "circle-stroke-color": "#fff", "circle-stroke-width": 2 } },
           ],
         },
       });
@@ -92,7 +114,7 @@ export default function GuideMap({
     fitted.current = false;
     instance.on("error", () => setFailed(true));
     instance.on("sourcedata", (event) => {
-      if (event.sourceId === "kartverket" && event.sourceDataType === "content") setFailed(false);
+      if ((event.sourceId === "kartverket" || event.sourceId === "satellite") && event.sourceDataType === "content") setFailed(false);
     });
     instance.on("click", ({ lngLat }) => {
       const point = checkedPoint(lngLat.lat, lngLat.wrap().lng);
@@ -113,7 +135,8 @@ export default function GuideMap({
       const { point } = stop;
       if (!point) return [];
       const coordinates: [number, number] = [point.lng, point.lat];
-      for (const [lng, lat] of radiusRing(point, stopRadius(stop))) bounds.extend([lng, lat]);
+      bounds.extend(coordinates);
+      for (const [lng, lat] of arrivalRing(stop)) bounds.extend([lng, lat]);
       const element = document.createElement(onStop ? "button" : "span");
       element.className = "explore-pin";
       element.textContent = String(index + 1);
@@ -137,18 +160,85 @@ export default function GuideMap({
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
-    const drawAreas = () => instance.getSource<GeoJSONSource>("arrival-areas")?.setData({
-      type: "FeatureCollection",
-      features: stops.flatMap(stop => stop.point ? [{
-        type: "Feature",
-        geometry: { type: "Polygon", coordinates: [radiusRing(stop.point, stopRadius(stop))] },
+    const drawAreas = () => {
+      const features = stops.flatMap(stop => stop.point && !(polygonDraft && stop.id === highlighted) ? [{
+        type: "Feature" as const,
+        geometry: { type: "Polygon" as const, coordinates: [arrivalRing(stop)] },
         properties: { highlighted: stop.id === highlighted },
-      }] : []),
-    });
+      }] : []);
+      instance.getSource<GeoJSONSource>("arrival-areas")?.setData({ type: "FeatureCollection", features });
+      const corners = polygonDraft?.length ? polygonRing(polygonDraft).slice(0, -1) : [];
+      const draftFeatures = corners.map(coordinates => ({
+        type: "Feature" as const,
+        geometry: { type: "Point" as const, coordinates },
+        properties: {},
+      }));
+      instance.getSource<GeoJSONSource>("polygon-draft")?.setData({
+        type: "FeatureCollection",
+        features: corners.length > 1 ? [...draftFeatures, {
+          type: "Feature", geometry: { type: "LineString", coordinates: corners }, properties: {},
+        }] : draftFeatures,
+      });
+    };
     drawAreas();
     instance.on("style.load", drawAreas);
     return () => { instance.off("style.load", drawAreas); };
-  }, [stops, highlighted]);
+  }, [stops, highlighted, polygonDraft]);
+
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) return;
+    const switchLayer = () => {
+      instance.setLayoutProperty("topo", "visibility", satellite ? "none" : "visible");
+      instance.setLayoutProperty("satellite", "visibility", satellite ? "visible" : "none");
+    };
+    if (instance.getLayer("topo")) switchLayer();
+    instance.on("style.load", switchLayer);
+    return () => { instance.off("style.load", switchLayer); };
+  }, [satellite]);
+
+  useEffect(() => {
+    if (searchCenter) map.current?.jumpTo({ center: [searchCenter.lng, searchCenter.lat], zoom: 15 });
+  }, [searchCenter]);
+
+  const radiusLabel = radiusEditor?.label;
+  const radiusPoint = radiusEditor?.point;
+  useEffect(() => {
+    const instance = map.current;
+    const editor = radiusState.current;
+    if (!instance || !radiusPoint || !radiusLabel || !editor) return;
+    const element = document.createElement("span");
+    element.className = "explore-radius-handle";
+    element.title = radiusLabel;
+    element.setAttribute("role", "img");
+    element.setAttribute("aria-label", radiusLabel);
+    element.addEventListener("click", event => event.stopPropagation());
+    const [lng, lat] = radiusRing(radiusPoint, editor.meters)[12];
+    const marker = new Marker({ element, draggable: true }).setLngLat([lng, lat]).addTo(instance);
+    radiusMarker.current = marker;
+    const updateRadius = () => {
+      const edge = marker.getLngLat().wrap();
+      const meters = Math.round(distanceMeters(radiusPoint, { lat: edge.lat, lng: edge.lng }));
+      const clamped = Math.max(MIN_STOP_RADIUS, Math.min(MAX_STOP_RADIUS, meters));
+      if (radiusState.current?.meters !== clamped) radiusState.current?.onChange(clamped);
+      return clamped;
+    };
+    marker.on("dragstart", () => { draggingRadius.current = true; });
+    marker.on("drag", updateRadius);
+    marker.on("dragend", () => {
+      draggingRadius.current = false;
+      const [nextLng, nextLat] = radiusRing(radiusPoint, updateRadius())[12];
+      marker.setLngLat([nextLng, nextLat]);
+    });
+    return () => { draggingRadius.current = false; radiusMarker.current = null; marker.remove(); };
+  }, [radiusPoint, radiusLabel]);
+
+  const radiusMeters = radiusEditor?.meters;
+  useEffect(() => {
+    if (!radiusPoint || radiusMeters === undefined || draggingRadius.current) return;
+    const [lng, lat] = radiusRing(radiusPoint, radiusMeters)[12];
+    radiusMarker.current?.setLngLat([lng, lat]);
+  }, [radiusPoint, radiusMeters]);
 
   useEffect(() => {
     const instance = map.current;

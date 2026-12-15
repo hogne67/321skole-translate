@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide } from "./guide";
-import { distanceMeters, nearestEnteredStop, radiusRing, stopRadius } from "./arrival";
+import { arrivalRing, distanceMeters, nearestEnteredStop, radiusRing, stopRadius } from "./arrival";
 import { exploreMediaReference, guideMedia } from "./media";
 
 test("teacher and viewer can reopen ordered posts with optional coordinates and challenges", () => {
@@ -37,6 +37,32 @@ test("arrival uses the radius in meters, GPS accuracy and the closest overlappin
   const ring = radiusRing(point, 75);
   assert.deepEqual(ring[0], ring.at(-1));
   for (const [lng, lat] of ring) assert.ok(Math.abs(distanceMeters(point, { lat, lng }) - 75) < 0.01);
+});
+
+test("polygon zones round trip in tour files and Spaces and require a valid boundary", () => {
+  const guide = emptyGuide("nb");
+  const stop = guide.stops[0];
+  stop.point = { lat: 62.47, lng: 6.16 };
+  const sw = { lat: 62.469, lng: 6.159 };
+  const nw = { lat: 62.471, lng: 6.159 };
+  const ne = { lat: 62.471, lng: 6.161 };
+  const se = { lat: 62.469, lng: 6.161 };
+  const valid = [sw, nw, ne, se];
+  stop.arrivalPolygon = valid;
+
+  assert.deepEqual(decodeGuide(encodeGuide(guide)), guide);
+  assert.deepEqual(decodeGuide(JSON.stringify(guide), true), guide);
+  assert.deepEqual(arrivalRing(stop)[0], arrivalRing(stop).at(-1));
+  assert.equal(nearestEnteredStop([stop], { lat: 62.4705, lng: 6.16, accuracy: 7 })?.id, stop.id);
+  assert.equal(nearestEnteredStop([stop], { lat: 62.4705, lng: 6.16, accuracy: 100 }), null);
+  assert.equal(nearestEnteredStop([stop], { lat: 62.47, lng: 6.1611, accuracy: 1 }), null);
+  assert.equal(nearestEnteredStop([stop], { lat: 62.47, lng: -173.84, accuracy: 1 }), null);
+
+  for (const arrivalPolygon of [[sw, ne], [sw, ne, se, nw], [sw, nw, nw, se], [...valid, { lat: 86, lng: 6.16 }],
+    [sw, { lat: 62.47, lng: 6.159 }, nw]]) {
+    assert.throws(() => encodeGuide({ ...guide, stops: [{ ...stop, arrivalPolygon }] }), /polygon/i);
+  }
+  assert.throws(() => encodeGuide({ ...guide, stops: [{ ...stop, point: null }] }), /polygon/i);
 });
 
 test("translations round trip with separate audio and reject invalid language references", () => {

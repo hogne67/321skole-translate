@@ -22,6 +22,7 @@ import ExploreAssignmentForm from "./ExploreAssignmentForm";
 import GuideLanguages from "./GuideLanguages";
 import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
 import { ExploreRecorder } from "./ExploreRecorder";
+import StopMapEditor from "./StopMapEditor";
 import { exploreCopy, type ExploreCopy } from "./copy";
 import { spaceExploreCopy } from "./spaceCopy";
 import "./explore.css";
@@ -262,7 +263,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   }
 
   const placeStop = useCallback((point: Point | null) => {
-    updateStop(stop.id, { point });
+    updateStop(stop.id, point ? { point } : { point, arrivalPolygon: undefined });
   }, [stop.id]);
 
   function addStop() {
@@ -586,6 +587,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
       <input type="file" accept={IMAGE_TYPES} disabled={mediaBusy || micActive} onChange={event => chooseMedia(event, "image")} />
     </label>
+    <small>{copy.imageFormats}</small>
     {stop.image && <>
       <ExploreImage source={stop.image} alt={stop.imageAlt} />
       {!assignment && translationLanguages.length > 0 && languagePicker(copy.imageLanguage)}
@@ -601,6 +603,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
 
   const audio = showAudio && <div className="explore-stop-media">
     <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={event => chooseMedia(event, "audio")} /></label>
+    <small>{copy.audioFormats}</small>
     <ExploreRecorder key={[stop.id, target].join(":")} copy={copy} maxMinutes={assignment ? 1 : 5}
       disabled={busy || mediaBusy || showAssignment}
       onActive={setMicActive} onRecord={async blob => {
@@ -615,14 +618,18 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
 
   const map = <>
     <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
-    {stop.point && <label>{copy.stopRadius} <output>{stopRadius(stop)} m</output>
-      <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={stopRadius(stop)}
-        aria-label={copy.stopRadius} aria-valuetext={String(stopRadius(stop)) + " m"}
-        onChange={event => updateStop(stop.id, { radiusMeters: Number(event.target.value) })} />
-    </label>}
-    {assignment && <button type="button" onClick={() => setMapOpen(open => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>}
-    {(!assignment || mapOpen) && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel}
-      idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
+    {assignment ? <>
+      {stop.point && !stop.arrivalPolygon && <label>{copy.stopRadius} <output>{stopRadius(stop)} m</output>
+        <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={stopRadius(stop)}
+          aria-label={copy.stopRadius} aria-valuetext={String(stopRadius(stop)) + " m"}
+          onChange={event => updateStop(stop.id, { radiusMeters: Number(event.target.value) })} />
+      </label>}
+      <button type="button" onClick={() => setMapOpen(open => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
+      {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel}
+        idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
+    </> : <StopMapEditor key={stop.id} stop={stop} stops={guide.stops} copy={copy} placeStop={placeStop}
+      changeRadius={radiusMeters => updateStop(stop.id, { radiusMeters })}
+      changePolygon={arrivalPolygon => updateStop(stop.id, { arrivalPolygon })} />}
   </>;
 
   return (
@@ -726,7 +733,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                 active={routeTab} onChange={setRouteTab} disabled={toolbarBusy}>
                 {routeTab === "about" ? guideDetails : routeTab === "stops" ? stopOverview : routeLanguages}
               </EditorTabs>
-            </section> : <section className="explore-panel explore-work-area">
+            </section> : <section className="explore-panel explore-work-area explore-post-work-area">
               <div className="explore-stop-heading">
                 <h2>{stop.title.trim() || copy.stop + " " + (stopIndex + 1)}</h2>
                 <button type="button" aria-expanded={previewingStop} disabled={toolbarBusy}

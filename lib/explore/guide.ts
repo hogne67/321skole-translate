@@ -1,4 +1,5 @@
 import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
+import { MAX_ZONE_CORNERS, validArrivalPolygon } from "./arrivalPolygon";
 import { guideLanguage, HEADING_FIELDS, POST_FIELDS, readLocalizedFields, type GuideHeading, type LocalizedPost } from "./localization";
 
 export const GUIDE_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
@@ -19,6 +20,7 @@ export type GuideStop = {
   text: string;
   point: Point | null;
   radiusMeters?: number;
+  arrivalPolygon?: Point[];
   image: string;
   imageAlt: string;
   audio: string;
@@ -102,6 +104,20 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
     const radius = stop.radiusMeters;
     if (radius !== undefined && (typeof radius !== "number" || !Number.isInteger(radius)
       || radius < MIN_STOP_RADIUS || radius > MAX_STOP_RADIUS)) throw new Error("Invalid stop radius");
+    let arrivalPolygon: Point[] | undefined;
+    if (stop.arrivalPolygon !== undefined) {
+      if (!point || !Array.isArray(stop.arrivalPolygon) || stop.arrivalPolygon.length > MAX_ZONE_CORNERS) {
+        throw new Error("Invalid arrival polygon");
+      }
+      arrivalPolygon = stop.arrivalPolygon.map(vertex => {
+        const value = record(vertex);
+        const checked = typeof value.lat === "number" && typeof value.lng === "number"
+          ? checkedPoint(value.lat, value.lng) : null;
+        if (!checked) throw new Error("Invalid polygon coordinates");
+        return checked;
+      });
+      if (!validArrivalPolygon(arrivalPolygon)) throw new Error("Invalid arrival polygon");
+    }
     const readAudio = (item: Record<string, unknown>) => {
       const audio = media(item.audio, AUDIO_TYPES, MAX_AUDIO, mediaMode);
       return { audio, ...(audio && item.generatedAudio === true ? { generatedAudio: true as const } : {}) };
@@ -112,7 +128,8 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
         return [code, { ...readLocalizedFields(POST_FIELDS, value), ...readAudio(record(value)) }];
       }));
     return {
-      id, point, ...(radius === undefined ? {} : { radiusMeters: radius }), ...readLocalizedFields(POST_FIELDS, stop),
+      id, point, ...(radius === undefined ? {} : { radiusMeters: radius }), ...(arrivalPolygon ? { arrivalPolygon } : {}),
+      ...readLocalizedFields(POST_FIELDS, stop),
       image: media(stop.image, IMAGE_TYPES, MAX_IMAGE, mediaMode), ...readAudio(stop),
       ...(Object.keys(variants).length ? { translations: variants } : {}),
     };

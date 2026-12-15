@@ -1,4 +1,5 @@
 import { DEFAULT_STOP_RADIUS, type GuideStop, type Point } from "./guide";
+import { polygonIncludesPosition, polygonRing } from "./arrivalPolygon";
 
 const METERS_PER_RADIAN = 6_371_008.8;
 const RADIANS_PER_DEGREE = Math.PI / 180;
@@ -22,14 +23,21 @@ export function nearestEnteredStop(stops: GuideStop[], position: GuidePosition) 
   let nearest: GuideStop | null = null;
   let nearestDistance = Infinity;
   for (const stop of stops) {
-    if (!stop.point || position.accuracy > stopRadius(stop)) continue;
+    if (!stop.point) continue;
     const distance = distanceMeters(stop.point, position);
-    if (distance <= stopRadius(stop) && distance < nearestDistance) {
+    const entered = stop.arrivalPolygon ? polygonIncludesPosition(stop.arrivalPolygon, position, position.accuracy)
+      : distance <= stopRadius(stop) && position.accuracy <= stopRadius(stop);
+    if (entered && distance < nearestDistance) {
       nearest = stop;
       nearestDistance = distance;
     }
   }
   return nearest;
+}
+
+export function arrivalRing(stop: GuideStop) {
+  if (!stop.point) return [];
+  return stop.arrivalPolygon ? polygonRing(stop.arrivalPolygon) : radiusRing(stop.point, stopRadius(stop));
 }
 
 export function radiusRing(center: Point, meters: number) {
