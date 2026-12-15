@@ -4,13 +4,14 @@ import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { stopRadius } from "@/lib/explore/arrival";
 import { MAX_ZONE_CORNERS, validArrivalPolygon } from "@/lib/explore/arrivalPolygon";
-import { MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type Point } from "@/lib/explore/guide";
+import type { GuideStop, Point } from "@/lib/explore/guide";
+import MapCoordinates from "./MapCoordinates";
 import MapPlaceSearch from "./MapPlaceSearch";
 import type { ExploreCopy } from "./copy";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
-type PolygonDraft = { anchor: Point; corners: Point[] };
+type PolygonDraft = { anchor: Point | null; corners: Point[] };
 
 export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadius, changePolygon }: {
   stop: GuideStop;
@@ -47,42 +48,45 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
     setDraft(null);
   }
 
+  function drawCircle() {
+    setDraft(null);
+    setInvalid(false);
+    if (stop.arrivalPolygon) changePolygon(undefined);
+  }
+
+  function drawPolygon() {
+    if (vertices) return;
+    setDraft({ anchor: stop.point, corners: [] });
+    setInvalid(false);
+  }
+
   return <div className="explore-view-map" ref={panel}>
     <div className="explore-map-tools">
+      <MapCoordinates key={JSON.stringify(stop.point)} compact point={stop.point} copy={copy} onChange={point => {
+        if (!point) return;
+        placeStop(point);
+        setSearchCenter({ point, zoom: 16 });
+      }} />
       <MapPlaceSearch copy={copy} onSelect={(point, zoom) => setSearchCenter({ point, zoom })} />
     </div>
-    {stop.point && <div className="explore-map-zone">
-      {vertices ? <>
-        <div className="explore-actions">
-          <button type="button" disabled={vertices.length < 3} onClick={finishPolygon}>{copy.finishPolygon}</button>
-          <button type="button" disabled={!vertices.length} onClick={() => {
-            if (draft) setDraft({ ...draft, corners: vertices.slice(0, -1) });
-            setInvalid(false);
-          }}>{copy.undoCorner}</button>
-          <button type="button" onClick={() => { setDraft(null); setInvalid(false); }}>{copy.cancelPolygon}</button>
-        </div>
-        <p role="status">{vertices.length + " / " + MAX_ZONE_CORNERS + " " + copy.polygonCorners}</p>
-        {invalid ? <p role="alert">{copy.invalidPolygon}</p> : <p>{copy.polygonHint}</p>}
-      </> : <>
-        {circle && <label>{copy.stopRadius} <output>{radius} m</output>
-          <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={radius}
-            aria-label={copy.stopRadius} aria-valuetext={String(radius) + " m"}
-            onChange={event => changeRadius(Number(event.target.value))} />
-        </label>}
-        <div className="explore-actions">
-          <button type="button" onClick={() => {
-            if (stop.point) setDraft({ anchor: stop.point, corners: [] });
-            setInvalid(false);
-          }}>{stop.arrivalPolygon ? copy.redrawPolygon : copy.drawPolygon}</button>
-          {stop.arrivalPolygon && <button type="button" onClick={() => changePolygon(undefined)}>{copy.useCircle}</button>}
-        </div>
-      </>}
-    </div>}
     <GuideMap stops={stops} onPick={pick} label={copy.mapLabel} highlighted={stop.id} mapCopy={copy}
-      idle={vertices ? undefined : copy.place}
+      idle={vertices ? undefined : circle ? copy.dragRadius : copy.place}
       unavailable={copy.mapError} fullscreenPanel={panel}
       searchCenter={searchCenter} polygonDraft={vertices}
       polygonFinish={vertices && vertices.length >= 3 ? { point: vertices[0], onClose: finishPolygon } : undefined}
-      radiusEditor={circle ? { point: circle, meters: radius, label: copy.dragRadius, onChange: changeRadius } : undefined} />
+      drawControls={{ shape: vertices || stop.arrivalPolygon ? "polygon" : "circle", onCircle: drawCircle, onPolygon: drawPolygon }}
+      radiusEditor={circle ? { point: circle, meters: radius, label: copy.stopRadius, hint: copy.dragRadius, onChange: changeRadius } : undefined} />
+    {vertices && <div className="explore-map-zone">
+      <div className="explore-actions">
+        <button type="button" disabled={vertices.length < 3} onClick={finishPolygon}>{copy.finishPolygon}</button>
+        <button type="button" disabled={!vertices.length} onClick={() => {
+          if (draft) setDraft({ ...draft, corners: vertices.slice(0, -1) });
+          setInvalid(false);
+        }}>{copy.undoCorner}</button>
+        <button type="button" onClick={() => { setDraft(null); setInvalid(false); }}>{copy.cancelPolygon}</button>
+      </div>
+      <p role="status">{vertices.length + " / " + MAX_ZONE_CORNERS + " " + copy.polygonCorners}</p>
+      {invalid ? <p role="alert">{copy.invalidPolygon}</p> : <p>{copy.polygonHint}</p>}
+    </div>}
   </div>;
 }

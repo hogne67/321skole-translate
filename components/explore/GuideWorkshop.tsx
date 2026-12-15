@@ -8,7 +8,7 @@ import { LANGUAGES } from "@/lib/languages";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import {
   AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOP_RADIUS, MAX_STOPS, MIN_STOP_RADIUS,
-  checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide,
+  decodeGuide, emptyGuide, emptyStop, encodeGuide,
   type Guide, type GuideStop, type Point,
 } from "@/lib/explore/guide";
 import { stopRadius } from "@/lib/explore/arrival";
@@ -23,7 +23,8 @@ import GuideLanguages from "./GuideLanguages";
 import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
 import { ExploreRecorder } from "./ExploreRecorder";
 import StopMapEditor from "./StopMapEditor";
-import { exploreCopy, type ExploreCopy } from "./copy";
+import MapCoordinates from "./MapCoordinates";
+import { exploreCopy } from "./copy";
 import { spaceExploreCopy } from "./spaceCopy";
 import "./explore.css";
 
@@ -60,35 +61,6 @@ function EditorTabs<T extends string>({ label, tabs, active, disabled, onChange,
       {children}
     </div>
   </>;
-}
-
-function Coordinates({ point, copy, onChange }: {
-  point: Point | null; copy: ExploreCopy; onChange: (point: Point | null) => void;
-}) {
-  const [lat, setLat] = useState(point?.lat.toString() ?? "");
-  const [lng, setLng] = useState(point?.lng.toString() ?? "");
-  const [invalid, setInvalid] = useState(false);
-
-  function setPoint() {
-    const value = lat.trim() && lng.trim()
-      ? checkedPoint(Number(lat.replace(",", ".")), Number(lng.replace(",", "."))) : null;
-    setInvalid(!value);
-    if (value) onChange(value);
-  }
-
-  return (
-    <>
-      <div className="explore-coordinates">
-        <label>{copy.latitude}<input inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} /></label>
-        <label>{copy.longitude}<input inputMode="decimal" value={lng} onChange={(event) => setLng(event.target.value)} /></label>
-      </div>
-      <div className="explore-actions">
-        <button type="button" onClick={setPoint}>{copy.setPoint}</button>
-        {point && <button type="button" onClick={() => onChange(null)}>{copy.clearPoint}</button>}
-      </div>
-      {invalid && <p role="alert">{copy.coordinateError}</p>}
-    </>
-  );
 }
 
 function readMedia(file: Blob): Promise<string> {
@@ -617,8 +589,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   </div>;
 
   const map = <>
-    <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
     {assignment ? <>
+      <MapCoordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
       {stop.point && !stop.arrivalPolygon && <label>{copy.stopRadius} <output>{stopRadius(stop)} m</output>
         <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={stopRadius(stop)}
           aria-label={copy.stopRadius} aria-valuetext={String(stopRadius(stop)) + " m"}
@@ -629,7 +601,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
         idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
     </> : <StopMapEditor key={stop.id} stop={stop} stops={guide.stops} copy={copy} placeStop={placeStop}
       changeRadius={radiusMeters => updateStop(stop.id, { radiusMeters })}
-      changePolygon={arrivalPolygon => updateStop(stop.id, { arrivalPolygon })} />}
+      changePolygon={arrivalPolygon => updateStop(stop.id, { arrivalPolygon, point: stop.point ?? arrivalPolygon?.[0] ?? null })} />}
   </>;
 
   return (

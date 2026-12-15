@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { Circle, Pentagon } from "lucide-react";
 import { FullscreenControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { checkedPoint, MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type Point } from "@/lib/explore/guide";
@@ -25,16 +27,17 @@ type Props = {
   searchCenter?: { point: Point; zoom: number } | null;
   polygonDraft?: Point[] | null;
   polygonFinish?: { point: Point; onClose: () => void };
-  radiusEditor?: { point: Point; meters: number; label: string; onChange: (meters: number) => void };
+  radiusEditor?: { point: Point; meters: number; label: string; hint: string; onChange: (meters: number) => void };
+  drawControls?: { shape: "circle" | "polygon"; onCircle: () => void; onPolygon: () => void };
   fullscreenPanel?: RefObject<HTMLDivElement | null>;
   onFullscreen?: (active: boolean) => void;
   mapCopy: Pick<ExploreCopy, "expandMap" | "exitMap" | "yourLocation" | "firstPolygonCorner"
-    | "loadingWorldMap" | "retryMap">;
+    | "loadingWorldMap" | "retryMap" | "drawCircle" | "drawPolygon" | "zoneTools">;
 };
 
 export default function GuideMap({
   stops, onPick, onStop, stopLabel, idle, unavailable, label, position, highlighted,
-  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor,
+  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor, drawControls,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
@@ -44,6 +47,8 @@ export default function GuideMap({
   const pick = useRef(onPick);
   const [status, setStatus] = useState<MapStatus>("loading");
   const [attempt, setAttempt] = useState(0);
+  const [drawContainer, setDrawContainer] = useState<HTMLDivElement | null>(null);
+  const showDrawControls = Boolean(drawControls);
   const finishPolygon = useRef(polygonFinish?.onClose);
   useEffect(() => { finishPolygon.current = polygonFinish?.onClose; }, [polygonFinish]);
   const radiusMarker = useRef<Marker | null>(null);
@@ -83,6 +88,17 @@ export default function GuideMap({
       fullscreen.on("fullscreenend", () => onFullscreen?.(false));
       instance.addControl(fullscreen);
     }
+    if (showDrawControls) {
+      const controls = document.createElement("div");
+      controls.className = "maplibregl-ctrl maplibregl-ctrl-group explore-draw-controls";
+      instance.addControl({
+        onAdd() {
+          setDrawContainer(controls);
+          return controls;
+        },
+        onRemove() { controls.remove(); },
+      }, "top-right");
+    }
     map.current = instance;
     fitted.current = false;
     instance.on("error", () => setStatus("unavailable"));
@@ -100,7 +116,7 @@ export default function GuideMap({
       map.current = null;
       instance.remove();
     };
-  }, [fullscreenPanel, mapCopy.expandMap, mapCopy.exitMap, onFullscreen]);
+  }, [fullscreenPanel, mapCopy.expandMap, mapCopy.exitMap, onFullscreen, showDrawControls]);
 
   useEffect(() => {
     const instance = map.current;
@@ -231,10 +247,30 @@ export default function GuideMap({
     if (!instance || !radiusPoint || !radiusLabel || !editor) return;
     const element = document.createElement("span");
     element.className = "explore-radius-handle";
-    element.title = radiusLabel;
-    element.setAttribute("role", "img");
+    element.tabIndex = 0;
+    element.setAttribute("role", "slider");
     element.setAttribute("aria-label", radiusLabel);
+    element.setAttribute("aria-valuemin", String(MIN_STOP_RADIUS));
+    element.setAttribute("aria-valuemax", String(MAX_STOP_RADIUS));
     element.addEventListener("click", event => event.stopPropagation());
+    element.addEventListener("keydown", event => {
+      const current = radiusState.current;
+      if (!current) return;
+      let meters: number;
+      switch (event.key) {
+        case "ArrowRight":
+        case "ArrowUp": meters = current.meters + 5; break;
+        case "ArrowLeft":
+        case "ArrowDown": meters = current.meters - 5; break;
+        case "Home": meters = MIN_STOP_RADIUS; break;
+        case "End": meters = MAX_STOP_RADIUS; break;
+        default: return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      const radius = Math.max(MIN_STOP_RADIUS, Math.min(MAX_STOP_RADIUS, meters));
+      if (radius !== current.meters) current.onChange(radius);
+    });
     const [lng, lat] = radiusRing(radiusPoint, editor.meters)[12];
     const marker = new Marker({ element, draggable: true }).setLngLat([lng, lat]).addTo(instance);
     radiusMarker.current = marker;
@@ -256,11 +292,20 @@ export default function GuideMap({
   }, [radiusPoint, radiusLabel]);
 
   const radiusMeters = radiusEditor?.meters;
+  const radiusHint = radiusEditor?.hint;
   useEffect(() => {
-    if (!radiusPoint || radiusMeters === undefined || draggingRadius.current) return;
-    const [lng, lat] = radiusRing(radiusPoint, radiusMeters)[12];
-    radiusMarker.current?.setLngLat([lng, lat]);
-  }, [radiusPoint, radiusMeters]);
+    const marker = radiusMarker.current;
+    if (!marker || !radiusPoint || radiusMeters === undefined) return;
+    const handle = marker.getElement();
+    const value = radiusMeters + " m";
+    handle.setAttribute("aria-valuenow", String(radiusMeters));
+    handle.setAttribute("aria-valuetext", value);
+    handle.title = radiusHint ? radiusHint + " (" + value + ")" : value;
+    if (!draggingRadius.current) {
+      const [lng, lat] = radiusRing(radiusPoint, radiusMeters)[12];
+      marker.setLngLat([lng, lat]);
+    }
+  }, [radiusPoint, radiusMeters, radiusHint]);
 
   useEffect(() => {
     const instance = map.current;
@@ -292,6 +337,16 @@ export default function GuideMap({
   return (
     <div className="explore-map-frame">
       <div ref={container} className="explore-map" role="region" aria-label={label} />
+      {drawControls && drawContainer && createPortal(<div role="group" aria-label={mapCopy.zoneTools}>
+        <button type="button" aria-label={mapCopy.drawCircle} title={mapCopy.drawCircle}
+          aria-pressed={drawControls.shape === "circle"} onClick={drawControls.onCircle}>
+          <Circle size={17} aria-hidden="true" />
+        </button>
+        <button type="button" aria-label={mapCopy.drawPolygon} title={mapCopy.drawPolygon}
+          aria-pressed={drawControls.shape === "polygon"} onClick={drawControls.onPolygon}>
+          <Pentagon size={17} aria-hidden="true" />
+        </button>
+      </div>, drawContainer)}
       {message && <div className="explore-map-message">
         <span role="status">{message}</span>
         {status === "unavailable" && <button className="explore-map-retry" type="button" onClick={() => {
