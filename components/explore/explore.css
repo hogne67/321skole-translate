@@ -48,11 +48,37 @@
   align-items: start;
   gap: .9rem;
 }
-.explore-editor-about { grid-template-columns: minmax(0, 1fr); max-width: 48rem; }
+.explore-teacher-editor { grid-template-columns: minmax(0, 15.5rem) minmax(0, 1fr); }
+.explore-route-rail { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; }
+.explore-route-rail h2 { font-size: .95rem; }
+.explore-route-rail .explore-route-button { text-align: start; }
+.explore-route-rail .explore-stop-list,
+.explore-stop-overview { margin: 0; padding: 0; list-style: none; }
+.explore-work-area { gap: .65rem; }
+.explore-tab-panel, .explore-stop-media { display: grid; gap: .8rem; min-width: 0; }
+.explore-teacher-editor .explore-stop-media img {
+  width: auto;
+  max-width: 100%;
+  max-height: 18rem;
+  object-fit: contain;
+  object-position: left;
+}
+.explore-stop-overview { display: grid; gap: .65rem; }
+.explore-stop-overview > li {
+  display: grid;
+  gap: .5rem;
+  border: 1px solid var(--explore-border);
+  border-radius: .65rem;
+  padding: .65rem;
+}
+.explore-stop-link { display: flex; align-items: center; gap: .45rem; justify-self: start; }
+.explore-stop-readiness { display: flex; flex-wrap: wrap; gap: .35rem .75rem; margin: 0; padding: 0; list-style: none; }
+.explore-stop-readiness li { display: flex; align-items: baseline; gap: .3rem; font-size: .85rem; color: var(--explore-muted); }
+.explore-stop-readiness li[data-ready="true"] { color: var(--explore-green); font-weight: 650; }
 .explore-tabs {
   display: flex;
-  gap: .5rem;
-  margin-top: .85rem;
+  flex-wrap: wrap;
+  gap: .45rem;
   border-bottom: 1px solid var(--explore-border);
   padding-bottom: .5rem;
 }
@@ -224,6 +250,10 @@ button.explore-pin { cursor: pointer; width: 2rem; height: 2rem; }
 .explore-clue details { margin-top: .5rem; }
 @media (max-width: 760px) {
   .explore-editor { grid-template-columns: minmax(0, 1fr); }
+  .explore-route-rail { position: static; max-height: none; }
+  .explore-route-rail .explore-stop-list { display: flex; overflow-x: auto; padding-bottom: .3rem; }
+  .explore-route-rail .explore-stop-list li { flex: 0 0 auto; }
+  .explore-route-rail .explore-stop-list button { max-width: 14rem; }
 }
 @media (max-width: 420px) {
   .explore-media { grid-template-columns: minmax(0, 1fr); }

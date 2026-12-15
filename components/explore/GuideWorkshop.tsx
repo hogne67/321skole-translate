@@ -12,7 +12,7 @@ import {
   type Guide, type GuideStop, type Point,
 } from "@/lib/explore/guide";
 import { stopRadius } from "@/lib/explore/arrival";
-import { guideLanguage, HEADING_FIELDS, updatePostTranslation, type GuideHeading } from "@/lib/explore/localization";
+import { guideLanguage, HEADING_FIELDS, POST_FIELDS, updatePostTranslation, type GuideHeading } from "@/lib/explore/localization";
 import { listLocalDrafts, openLocalDraft, saveLocalDraft, type LocalExploreDraft } from "@/lib/explore/localDrafts.client";
 import { normalizeExplorePhoto } from "@/lib/explore/media.client";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
@@ -26,6 +26,39 @@ import { spaceExploreCopy } from "./spaceCopy";
 import "./explore.css";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
+
+function EditorTabs<T extends string>({ label, tabs, active, disabled, onChange, children }: {
+  label: string;
+  tabs: Record<T, string>;
+  active: T;
+  disabled: boolean;
+  onChange: (tab: T) => void;
+  children: React.ReactNode;
+}) {
+  const id = useId();
+  const names = Object.keys(tabs) as T[];
+  return <>
+    <div className="explore-tabs" role="tablist" aria-label={label} onKeyDown={event => {
+      const { key } = event;
+      if (disabled || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+      event.preventDefault();
+      const direction = key === "ArrowLeft" ? -1 : 1;
+      const index = key === "Home" ? 0 : key === "End" ? names.length - 1
+        : (names.indexOf(active) + direction + names.length) % names.length;
+      onChange(names[index]);
+      document.getElementById(id + "-tab-" + names[index])?.focus();
+    }}>
+      {names.map(name => <button key={name} type="button" role="tab" id={id + "-tab-" + name}
+        aria-selected={name === active} aria-controls={id + "-panel"} tabIndex={name === active ? 0 : -1}
+        disabled={disabled} onClick={() => onChange(name)}>
+        {tabs[name]}
+      </button>)}
+    </div>
+    <div className="explore-tab-panel" id={id + "-panel"} role="tabpanel" aria-labelledby={id + "-tab-" + active}>
+      {children}
+    </div>
+  </>;
+}
 
 function Coordinates({ point, copy, onChange }: {
   point: Point | null; copy: ExploreCopy; onChange: (point: Point | null) => void;
@@ -91,7 +124,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const Container = assignment ? "div" : "main";
   const [guide, setGuide] = useState(() => assignment?.initial ?? exampleEdit?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale));
   const [selected, setSelected] = useState("start");
-  const [tab, setTab] = useState<"guide" | "posts">("guide");
+  const [scope, setScope] = useState<"route" | "post">("route");
+  const [routeTab, setRouteTab] = useState<"about" | "stops" | "languages">("about");
+  const [postTab, setPostTab] = useState<"script" | "images" | "map">("script");
   const [plannedLanguages, setPlannedLanguages] = useState<string[]>([]);
   const [languageToAdd, setLanguageToAdd] = useState("");
   const [postLanguage, setPostLanguage] = useState("");
@@ -99,7 +134,6 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [drafts, setDrafts] = useState<LocalExploreDraft[] | null>(null);
   const [draftBusy, setDraftBusy] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState(() => ({ guide, languages: plannedLanguages }));
-  const tabId = useId();
   const [editing, setEditing] = useState(true);
   const [mapOpen, setMapOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -167,7 +201,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setDraft(openedDraft);
     setSavedSnapshot({ guide: next, languages });
     setSelected(next.stops[0].id);
-    setTab("guide");
+    setScope("route");
+    setRouteTab("about");
+    setPostTab("script");
     setEditing(true);
     setMapOpen(false);
     setDrafts(null);
@@ -229,11 +265,13 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     const next = emptyStop(crypto.randomUUID());
     setGuide((current) => current.stops.length < MAX_STOPS ? { ...current, stops: [...current.stops, next] } : current);
     setSelected(next.id);
+    setScope("post");
+    setPostTab("script");
   }
 
-  function moveStop(offset: number) {
+  function moveStop(stopId: string, offset: number) {
     setGuide((current) => {
-      const index = current.stops.findIndex(({ id }) => id === stop.id);
+      const index = current.stops.findIndex(({ id }) => id === stopId);
       const destination = index + offset;
       if (index < 0 || destination < 0 || destination >= current.stops.length) return current;
       const stops = current.stops.slice();
@@ -242,12 +280,19 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     });
   }
 
-  function removeStop() {
-    if (guide.stops.length < 2) return;
-    setSelected(guide.stops[stopIndex === 0 ? 1 : stopIndex - 1].id);
-    const stops = guide.stops.filter(({ id }) => id !== stop.id);
+  function openStop(stopId: string) {
+    setSelected(stopId);
+    setScope("post");
+  }
+
+  function removeStop(stopId: string) {
+    const index = guide.stops.findIndex(({ id }) => id === stopId);
+    if (index < 0 || guide.stops.length < 2 || (!assignment && !window.confirm(copy.confirmRemoveStop))) return;
+    if (stopId === stop.id) setSelected(guide.stops[index === 0 ? 1 : index - 1].id);
+    const stops = guide.stops.filter(({ id }) => id !== stopId);
     const translations = Object.fromEntries(Object.entries(guide.translations ?? {})
-      .filter(([language]) => stops.some(item => item.translations?.[language])));
+      .filter(([language, heading]) => heading.title.trim() || heading.description.trim()
+        || stops.some(item => item.translations?.[language])));
     updateGuide({ stops, translations: Object.keys(translations).length ? translations : undefined });
   }
 
@@ -367,6 +412,180 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     }
   }
 
+
+  const originalLanguage = <label>{assignment ? copy.language : copy.originalLanguage}
+    <select disabled={busy || Boolean(Object.keys(guide.translations ?? {}).length)} value={guide.language}
+      onChange={event => updateGuide({
+        language: event.target.value,
+        stops: guide.stops.map(item => item.generatedAudio ? { ...item, audio: "", generatedAudio: undefined } : item),
+      })}>
+      {languageOptions.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
+    </select>
+  </label>;
+
+  const guideDetails = <>
+    <label>{copy.title}<input disabled={busy} maxLength={120} value={guide.title} onChange={event => updateGuide({ title: event.target.value })} /></label>
+    <label>{copy.description}<textarea maxLength={1000} rows={3} value={guide.description} onChange={event => updateGuide({ description: event.target.value })} /></label>
+    <div className="explore-coordinates">
+      {assignment && originalLanguage}
+      <label>{copy.level}<select disabled={busy} value={guide.level} onChange={event => updateGuide({ level: GUIDE_LEVELS[event.target.selectedIndex] })}>
+        {GUIDE_LEVELS.map(level => <option key={level}>{level}</option>)}
+      </select></label>
+    </div>
+  </>;
+
+  function languagePicker(label: string) {
+    return <label>{label}
+      <select aria-label={label} value={target} disabled={micActive || mediaBusy} onChange={event => setPostLanguage(event.target.value)}>
+        <option value={guide.language}>{guideLanguage(guide.language)?.label ?? guide.language} · {copy.originalPost}</option>
+        {translationLanguages.map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
+      </select>
+    </label>;
+  }
+
+  function languageTools(editorScope: "route" | "post") {
+    return <GuideLanguages key={[editorScope, editorScope === "post" ? stop.id : "", target].join(":")}
+      guide={guide} stop={stop} target={target} scope={editorScope} copy={copy}
+      mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} />;
+  }
+
+  const routeLanguages = <>
+    {originalLanguage}
+    <label>{copy.guideTranslations}
+      <select aria-label={copy.guideTranslations} value={languageToAdd} onChange={event => setLanguageToAdd(event.target.value)}>
+        <option value="">{copy.addLanguage}</option>
+        {LANGUAGES.filter(({ code }) => code !== guide.language && !translationLanguages.includes(code)).map(({ code, label }) =>
+          <option key={code} value={code}>{label}</option>)}
+      </select>
+    </label>
+    <div className="explore-actions">
+      <button type="button" disabled={toolbarBusy || !languageToAdd || languageToAdd === guide.language
+        || translationLanguages.includes(languageToAdd)} onClick={() => {
+        setPlannedLanguages(current => [...current, languageToAdd]);
+        setLanguageToAdd("");
+      }}>{copy.addLanguage}</button>
+    </div>
+    {translationLanguages.map(code => <details className="explore-translation-details" key={code}>
+      <summary>{guideLanguage(code)?.label ?? code}</summary>
+      <div className="explore-language-form">
+        <label>{copy.translatedTitle}
+          <input dir="auto" maxLength={HEADING_FIELDS.title} value={guide.translations?.[code]?.title ?? ""}
+            onChange={event => updateTranslatedHeading(code, { title: event.target.value })} />
+        </label>
+        <label>{copy.translatedIntro}
+          <textarea dir="auto" rows={2} maxLength={HEADING_FIELDS.description} value={guide.translations?.[code]?.description ?? ""}
+            onChange={event => updateTranslatedHeading(code, { description: event.target.value })} />
+        </label>
+        {!guide.translations?.[code] && <button type="button" onClick={() => {
+          setPlannedLanguages(current => current.filter(language => language !== code));
+        }}>{copy.removeLanguage}</button>}
+      </div>
+    </details>)}
+    {languagePicker(copy.targetLanguage)}
+    {languageTools("route")}
+  </>;
+
+  function stopActions(item: GuideStop, index: number) {
+    return <div className="explore-actions">
+      <button type="button" disabled={toolbarBusy || index === 0} onClick={() => moveStop(item.id, -1)}>{copy.up}</button>
+      <button type="button" disabled={toolbarBusy || index === guide.stops.length - 1} onClick={() => moveStop(item.id, 1)}>{copy.down}</button>
+      <button type="button" disabled={toolbarBusy || guide.stops.length === 1} onClick={() => removeStop(item.id)}>{copy.remove}</button>
+    </div>;
+  }
+
+  const stopNavigation = <>
+    <ol className="explore-stop-list">
+      {guide.stops.map((item, index) => <li key={item.id}>
+        <button type="button" aria-pressed={(assignment || scope === "post") && item.id === stop.id}
+          disabled={toolbarBusy} onClick={() => openStop(item.id)}>
+          <span className="explore-number" aria-hidden="true">{index + 1}</span>{item.title.trim() || copy.stop + " " + (index + 1)}
+        </button>
+      </li>)}
+    </ol>
+    <button type="button" disabled={toolbarBusy || guide.stops.length >= MAX_STOPS} onClick={addStop}>{copy.add}</button>
+  </>;
+
+  const stopOverview = <>
+    <div className="explore-actions">
+      <button type="button" disabled={toolbarBusy || guide.stops.length > MAX_STOPS - 3}
+        onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>
+    </div>
+    <ol className="explore-stop-overview">
+      {guide.stops.map((item, index) => {
+        const title = item.title.trim() || copy.stop + " " + (index + 1);
+        const media = [
+          [copy.positionTab, Boolean(item.point)],
+          [copy.mediaImage, Boolean(item.image)],
+          [copy.audio, Boolean(item.audio || Object.values(item.translations ?? {}).some(translation => translation.audio))],
+        ] as const;
+        return <li key={item.id} aria-label={title}>
+          <button type="button" className="explore-stop-link" disabled={toolbarBusy} onClick={() => openStop(item.id)}>
+            <span className="explore-number" aria-hidden="true">{index + 1}</span>{title}
+          </button>
+          <ul className="explore-stop-readiness">
+            {media.map(([label, ready]) => <li key={label} data-ready={ready}>
+              <span aria-hidden="true">{ready ? "✓" : "–"}</span>
+              <span className="sr-only">{ready ? copy.ready : copy.missing} </span>{label}
+            </li>)}
+          </ul>
+          {stopActions(item, index)}
+        </li>;
+      })}
+    </ol>
+  </>;
+
+  const originalScript = <>
+    <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={event => updateStop(stop.id, { title: event.target.value })} /></label>
+    <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={event => updateStop(stop.id, { text: event.target.value })} /></label>
+  </>;
+
+  const originalClue = <>
+    <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={event => updateStop(stop.id, { clue: event.target.value })} /></label>
+    {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={event => updateStop(stop.id, { answer: event.target.value })} /></label>}
+  </>;
+
+  const images = showImage && <div className="explore-stop-media">
+    <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
+      <input type="file" accept={IMAGE_TYPES} disabled={mediaBusy || micActive} onChange={event => chooseMedia(event, "image")} />
+    </label>
+    {stop.image && <>
+      <ExploreImage source={stop.image} alt={stop.imageAlt} />
+      {!assignment && translationLanguages.length > 0 && languagePicker(copy.imageLanguage)}
+      <label>{copy.alt}<input maxLength={POST_FIELDS.imageAlt} value={original ? stop.imageAlt : stop.translations?.[target]?.imageAlt ?? ""}
+        onChange={event => {
+          const imageAlt = event.target.value;
+          if (original) updateStop(stop.id, { imageAlt });
+          else setGuide(current => updatePostTranslation(current, stop.id, target, { imageAlt }));
+        }} /></label>
+      <button type="button" disabled={toolbarBusy} onClick={() => updateStop(stop.id, { image: "", imageAlt: "" })}>{copy.removeMedia}</button>
+    </>}
+  </div>;
+
+  const audio = showAudio && <div className="explore-stop-media">
+    <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={event => chooseMedia(event, "audio")} /></label>
+    <ExploreRecorder key={[stop.id, target].join(":")} copy={copy} disabled={busy || mediaBusy || showAssignment}
+      onActive={setMicActive} onRecord={async blob => {
+        if (blob.size > MAX_AUDIO) throw new Error("Recording too large");
+        writeAudio(await readMedia(blob));
+      }} />
+    {selectedAudio && <>
+      <ExploreAudio key={target} source={selectedAudio} copy={copy} />
+      <button type="button" disabled={micActive || mediaBusy} onClick={() => writeAudio("")}>{copy.removeMedia}</button>
+    </>}
+  </div>;
+
+  const map = <>
+    <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
+    {stop.point && <label>{copy.stopRadius} <output>{stopRadius(stop)} m</output>
+      <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={stopRadius(stop)}
+        aria-label={copy.stopRadius} aria-valuetext={String(stopRadius(stop)) + " m"}
+        onChange={event => updateStop(stop.id, { radiusMeters: Number(event.target.value) })} />
+    </label>}
+    {assignment && <button type="button" onClick={() => setMapOpen(open => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>}
+    {(!assignment || mapOpen) && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel}
+      idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
+  </>;
+
   return (
     <Container className={assignment ? "explore-workshop" : "explore"}>
       <header className="explore-header explore-no-print">
@@ -432,152 +651,54 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
         <Link className="explore-file" href={assignmentLink.href} target="_blank" rel="noopener">{spaceCopy.openAssignment}</Link>
       </div>}
       {editing ? (
-        <>
-        {!assignment && <div className="explore-tabs explore-no-print" role="tablist" aria-label={copy.workshopTabs}
-          onKeyDown={event => {
-            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || toolbarBusy) return;
-            event.preventDefault();
-            const next = event.key === "Home" ? "guide" : event.key === "End" || tab === "guide" ? "posts" : "guide";
-            setTab(next);
-            document.getElementById(`${tabId}-tab-${next}`)?.focus();
-          }}>
-          {(["guide", "posts"] as const).map(item => (
-            <button key={item} type="button" role="tab" id={`${tabId}-tab-${item}`}
-              aria-controls={`${tabId}-panel`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
-              disabled={toolbarBusy} onClick={() => setTab(item)}>
-              {item === "guide" ? copy.guideTab : copy.postsTab}
-            </button>
-          ))}
-        </div>}
-        <div role={assignment ? undefined : "tabpanel"} id={assignment ? undefined : `${tabId}-panel`}
-          aria-labelledby={assignment ? undefined : `${tabId}-tab-${tab}`}>
-        <fieldset className={`explore-editor explore-no-print${!assignment && tab === "guide" ? " explore-editor-about" : ""}`}
-          disabled={languageBusy || savingExample || draftBusy || Boolean(assignment && busy)}>
-          <section className="explore-panel">
-            {(assignment || tab === "guide") && <>
-            <h2>{assignment ? copy.details : copy.guideTab}</h2>
-            <label>{copy.title}<input disabled={busy} maxLength={120} value={guide.title} onChange={(event) => updateGuide({ title: event.target.value })} /></label>
-            <label>{copy.description}<textarea maxLength={1000} rows={3} value={guide.description} onChange={(event) => updateGuide({ description: event.target.value })} /></label>
-            <div className="explore-coordinates">
-              <label>{assignment ? copy.language : copy.originalLanguage}<select disabled={busy || Boolean(Object.keys(guide.translations ?? {}).length)} value={guide.language} onChange={(event) => updateGuide({
-                language: event.target.value,
-                stops: guide.stops.map(item => item.generatedAudio ? { ...item, audio: "", generatedAudio: undefined } : item),
-              })}>
-                {languageOptions.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
-              </select></label>
-              <label>{copy.level}<select disabled={busy} value={guide.level} onChange={(event) => updateGuide({ level: GUIDE_LEVELS[event.target.selectedIndex] })}>
-                {GUIDE_LEVELS.map((level) => <option key={level}>{level}</option>)}
-              </select></label>
-            </div>
-            {!assignment && <>
-              <label>{copy.guideTranslations}
-                <select value={languageToAdd} onChange={event => setLanguageToAdd(event.target.value)}>
-                  <option value="">{copy.addLanguage}</option>
-                  {LANGUAGES.filter(({ code }) => code !== guide.language && !translationLanguages.includes(code)).map(({ code, label }) =>
-                    <option key={code} value={code}>{label}</option>)}
-                </select>
-              </label>
-              <div className="explore-actions">
-                <button type="button" disabled={toolbarBusy || !languageToAdd || languageToAdd === guide.language
-                  || translationLanguages.includes(languageToAdd)} onClick={() => {
-                  setPlannedLanguages(current => [...current, languageToAdd]);
-                  setLanguageToAdd("");
-                }}>{copy.addLanguage}</button>
+        <fieldset className={"explore-editor explore-no-print" + (assignment ? "" : " explore-teacher-editor")} disabled={languageBusy || savingExample || draftBusy || Boolean(assignment && busy)}>
+          {assignment ? <>
+            <section className="explore-panel">
+              <h2>{copy.details}</h2>
+              {guideDetails}
+              <h2>{copy.stops}</h2>
+              {stopNavigation}
+            </section>
+            <section className="explore-panel">
+              <div className="explore-stop-heading">
+                <h2>{copy.stop} {stopIndex + 1}</h2>
+                {stopActions(stop, stopIndex)}
               </div>
-              {translationLanguages.map(code => <details className="explore-translation-details" key={code}>
-                <summary>{guideLanguage(code)?.label ?? code}</summary>
-                <div className="explore-language-form">
-                  <label>{copy.translatedTitle}
-                    <input dir="auto" maxLength={HEADING_FIELDS.title} value={guide.translations?.[code]?.title ?? ""}
-                      onChange={event => updateTranslatedHeading(code, { title: event.target.value })} />
-                  </label>
-                  <label>{copy.translatedIntro}
-                    <textarea dir="auto" rows={2} maxLength={HEADING_FIELDS.description} value={guide.translations?.[code]?.description ?? ""}
-                      onChange={event => updateTranslatedHeading(code, { description: event.target.value })} />
-                  </label>
-                  {!guide.translations?.[code] && <button type="button" onClick={() => {
-                    setPlannedLanguages(current => current.filter(language => language !== code));
-                  }}>{copy.removeLanguage}</button>}
-                </div>
-              </details>)}
-              <button type="button" disabled={toolbarBusy || guide.stops.length > MAX_STOPS - 3} onClick={suggestStops}>{busy ? copy.aiBusy : copy.ai}</button>
-            </>}
-            </>}
-            {(assignment || tab === "posts") && <>
-            <h2>{copy.stops}</h2>
-            <ol className="explore-stop-list">
-              {guide.stops.map((item, index) => (
-                <li key={item.id}>
-                  <button type="button" aria-pressed={item.id === stop.id} disabled={micActive || mediaBusy} onClick={() => setSelected(item.id)}>
-                    <span className="explore-number">{index + 1}</span>{item.title.trim() || copy.stop}
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <button type="button" disabled={toolbarBusy || guide.stops.length >= MAX_STOPS} onClick={addStop}>{copy.add}</button>
-            </>}
-          </section>
-          {(assignment || tab === "posts") && <section className="explore-panel">
-            <div className="explore-stop-heading">
-              <h2>{copy.stop} {stopIndex + 1}</h2>
-              <div className="explore-actions">
-                <button type="button" disabled={micActive || !stopIndex} onClick={() => moveStop(-1)}>{copy.up}</button>
-                <button type="button" disabled={micActive || stopIndex === guide.stops.length - 1} onClick={() => moveStop(1)}>{copy.down}</button>
-                <button type="button" disabled={micActive || guide.stops.length === 1} onClick={removeStop}>{copy.remove}</button>
-              </div>
-            </div>
-            {!assignment && <label>{copy.targetLanguage}
-              <select value={target} disabled={micActive || mediaBusy} onChange={event => setPostLanguage(event.target.value)}>
-                <option value={guide.language}>{guideLanguage(guide.language)?.label ?? guide.language} · {copy.originalPost}</option>
-                {translationLanguages.map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
-              </select>
-            </label>}
-            {original && <>
-              <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={(event) => updateStop(stop.id, { title: event.target.value })} /></label>
-              <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={(event) => updateStop(stop.id, { text: event.target.value })} /></label>
-            </>}
-            {!assignment && <GuideLanguages key={JSON.stringify([stop.id, target])} guide={guide} stop={stop} target={target}
-              copy={copy} mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} />}
-            {(showImage || showAudio) && <div className="explore-media">
-              {showImage && <div>
-                <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
-                  <input type="file" accept={IMAGE_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "image")} />
-                </label>
-                {stop.image && <>
-                  <ExploreImage source={stop.image} alt={stop.imageAlt} />
-                  {original && <label>{copy.alt}<input maxLength={250} value={stop.imageAlt} onChange={(event) => updateStop(stop.id, { imageAlt: event.target.value })} /></label>}
-                  <button type="button" onClick={() => updateStop(stop.id, { image: "", imageAlt: "" })}>{copy.removeMedia}</button>
-                </>}
-              </div>}
-              {showAudio && <div>
-                <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={(event) => chooseMedia(event, "audio")} /></label>
-                <ExploreRecorder key={JSON.stringify([stop.id, target])} copy={copy} disabled={busy || mediaBusy || showAssignment}
-                  onActive={setMicActive} onRecord={async blob => {
-                    if (blob.size > MAX_AUDIO) throw new Error("Recording too large");
-                    writeAudio(await readMedia(blob));
-                  }} />
-                {selectedAudio && <>
-                  <ExploreAudio key={target} source={selectedAudio} copy={copy} />
-                  <button type="button" disabled={micActive || mediaBusy} onClick={() => writeAudio("")}>{copy.removeMedia}</button>
-                </>}
-              </div>}
-            </div>}
-            {original && <>
-              <label>{copy.clue}<textarea maxLength={600} rows={2} value={stop.clue} onChange={(event) => updateStop(stop.id, { clue: event.target.value })} /></label>
-              {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={(event) => updateStop(stop.id, { answer: event.target.value })} /></label>}
-            </>}
-            <Coordinates key={JSON.stringify([stop.id, stop.point])} point={stop.point} copy={copy} onChange={placeStop} />
-            {stop.point && <label>{copy.stopRadius} <output>{stopRadius(stop)} m</output>
-              <input type="range" min={MIN_STOP_RADIUS} max={MAX_STOP_RADIUS} value={stopRadius(stop)}
-                aria-label={copy.stopRadius} aria-valuetext={String(stopRadius(stop)) + " m"}
-                onChange={event => updateStop(stop.id, { radiusMeters: Number(event.target.value) })} />
-            </label>}
-            <button type="button" onClick={() => setMapOpen((open) => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
-            {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel} idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
-          </section>}
+              {originalScript}
+              {(images || audio) && <div className="explore-media">{images}{audio}</div>}
+              {originalClue}
+              {map}
+            </section>
+          </> : <>
+            <nav className="explore-panel explore-route-rail" aria-label={copy.routeOverview}>
+              <button type="button" className="explore-route-button" aria-pressed={scope === "route"}
+                disabled={toolbarBusy} onClick={() => setScope("route")}>{copy.routeOverview}</button>
+              <h2>{copy.stops}</h2>
+              {stopNavigation}
+            </nav>
+            {scope === "route" ? <section className="explore-panel explore-work-area">
+              <h2>{guide.title.trim() || copy.untitled}</h2>
+              <EditorTabs label={copy.routeTabs}
+                tabs={{ about: copy.guideTab, stops: copy.postsTab, languages: copy.routeLanguageTab }}
+                active={routeTab} onChange={setRouteTab} disabled={toolbarBusy}>
+                {routeTab === "about" ? guideDetails : routeTab === "stops" ? stopOverview : routeLanguages}
+              </EditorTabs>
+            </section> : <section className="explore-panel explore-work-area">
+              <h2>{stop.title.trim() || copy.stop + " " + (stopIndex + 1)}</h2>
+              <EditorTabs label={copy.stopTabs}
+                tabs={{ script: copy.scriptTab, images: copy.imagesTab, map: copy.positionTab }}
+                active={postTab} onChange={setPostTab} disabled={toolbarBusy}>
+                {postTab === "script" ? <>
+                  {languagePicker(copy.targetLanguage)}
+                  {original && originalScript}
+                  {languageTools("post")}
+                  {audio}
+                  {original && originalClue}
+                </> : postTab === "images" ? images : map}
+              </EditorTabs>
+            </section>}
+          </>}
         </fieldset>
-        </div>
-        </>
       ) : (
         <GuideViewer guide={guide} copy={copy} />
       )}

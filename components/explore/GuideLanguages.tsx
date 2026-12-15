@@ -8,8 +8,8 @@ import { applyGuideTranslation, hasText, pendingGuideTranslations } from "@/lib/
 import { applyNarration, pendingNarrations, type NarrationJob } from "@/lib/explore/narration";
 import type { ExploreCopy } from "./copy";
 
-export default function GuideLanguages({ guide, stop, target, copy, mediaBusy, onChange, onBusy }: {
-  guide: Guide; stop: GuideStop; target: string; copy: ExploreCopy; mediaBusy: boolean;
+export default function GuideLanguages({ guide, stop, target, scope, copy, mediaBusy, onChange, onBusy }: {
+  guide: Guide; stop: GuideStop; target: string; scope: "route" | "post"; copy: ExploreCopy; mediaBusy: boolean;
   onChange: Dispatch<SetStateAction<Guide>>; onBusy: (busy: boolean) => void;
 }) {
   const [pending, setPending] = useState<"translate" | "translate_guide" | "speech" | "speech_guide" | null>(null);
@@ -20,9 +20,10 @@ export default function GuideLanguages({ guide, stop, target, copy, mediaBusy, o
   const heading = guide.translations?.[target];
   const storedVariant = stop.translations?.[target];
   const variant = storedVariant ?? EMPTY_POST_TRANSLATION;
+  const route = scope === "route";
   const translatedLanguage = target !== guide.language;
-  const batches = translatedLanguage ? pendingGuideTranslations(guide, target) : [];
-  const jobs = pendingNarrations(guide, target);
+  const batches = route && translatedLanguage ? pendingGuideTranslations(guide, target) : [];
+  const jobs = route ? pendingNarrations(guide, target) : [];
   const hasNewWork = (status === copy.guideTranslated && batches.length) || (status === copy.guideNarrated && jobs.length);
   const visibleStatus = hasNewWork ? "" : status;
   const makingAudio = pending === "speech" || pending === "speech_guide";
@@ -170,27 +171,23 @@ export default function GuideLanguages({ guide, stop, target, copy, mediaBusy, o
 
   return (
     <section className="explore-language">
-      <h3>{copy.languageTools}</h3>
       {translatedLanguage && <p>{copy.languageHelp}</p>}
-      <div className="explore-actions">
-        {translatedLanguage && <>
-          <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !batches.length}
-            onClick={translateGuide}>{heading ? copy.translateRemaining : copy.translateGuide}</button>
-          {!hasText(postText(variant)) && <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !hasText(postText(stop))}
-            onClick={translateStop}>{copy.translatePost}</button>}
-        </>}
+      {route ? <div className="explore-actions">
+        {translatedLanguage && <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !batches.length}
+          onClick={translateGuide}>{heading ? copy.translateRemaining : copy.translateGuide}</button>}
         <button type="button" disabled={mediaBusy || !guideLanguage(target) || !jobs.length}
           onClick={() => generateAudio(target, jobs, true)}>{copy.narrateGuide}</button>
-      </div>
-      {translatedLanguage && (
+      </div> : translatedLanguage && !hasText(postText(variant)) && <div className="explore-actions">
+        <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !hasText(postText(stop))}
+          onClick={translateStop}>{copy.translatePost}</button>
+      </div>}
+      {!route && translatedLanguage && (
         <div className="explore-language-form" role="group" aria-label={guideLanguage(target)?.label}>
             <label>{copy.translatedStop}<input dir="auto" value={variant.title} maxLength={POST_FIELDS.title}
               onChange={event => writeVariant({ title: event.target.value })} /></label>
             <label>{copy.translatedScript}<textarea dir="auto" rows={4} value={variant.text} maxLength={POST_FIELDS.text}
               onChange={event => writeVariant({ text: event.target.value,
                 ...(variant.generatedAudio ? { audio: "", generatedAudio: undefined } : {}) })} /></label>
-            {stop.image && <label>{copy.alt}<input dir="auto" value={variant.imageAlt} maxLength={POST_FIELDS.imageAlt}
-              onChange={event => writeVariant({ imageAlt: event.target.value })} /></label>}
             {(stop.clue || variant.clue) && <label>{copy.clue}<textarea dir="auto" rows={2} value={variant.clue} maxLength={POST_FIELDS.clue}
               onChange={event => writeVariant({ clue: event.target.value })} /></label>}
             {(stop.answer || variant.answer) && <label>{copy.answer}<input dir="auto" value={variant.answer} maxLength={POST_FIELDS.answer}
@@ -200,7 +197,7 @@ export default function GuideLanguages({ guide, stop, target, copy, mediaBusy, o
             </div>}
         </div>
       )}
-      <div className="explore-actions">{narration(target, translatedLanguage ? variant : stop)}</div>
+      {!route && <div className="explore-actions">{narration(target, translatedLanguage ? variant : stop)}</div>}
       <p role="status" hidden={!pending && !visibleStatus}>
         {makingAudio ? copy.narrationBusy : pending ? copy.translationBusy : ""}
         {pending && visibleStatus ? " " : ""}{visibleStatus}
