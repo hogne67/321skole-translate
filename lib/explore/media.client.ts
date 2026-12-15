@@ -3,7 +3,7 @@ import { speechHeaders } from "@/lib/audio/headers.client";
 import { uploadPrivateSpaceFile } from "@/lib/spaceFiles.client";
 import { privateSpaceFileUrlId, type SpaceFileScope } from "@/lib/spaceFiles";
 import type { Guide } from "./guide";
-import { exploreMediaKinds, exploreMediaSegment, type ExploreMediaKind } from "./media";
+import { exploreGallerySegment, exploreMediaKinds, exploreMediaSegment, type ExploreMediaKind } from "./media";
 
 export async function normalizeExplorePhoto(file: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
@@ -51,6 +51,14 @@ export async function withExploreUploads<T>(
   try {
     for (const stop of next.stops) {
       for (const kind of exploreMediaKinds) stop[kind] = await upload(stop[kind], kind, stop.id);
+      if (stop.gallery?.length) {
+        const gallery = [];
+        for (const image of stop.gallery) {
+          const source = await upload(image.source, "image", exploreGallerySegment(stop.id, image.id));
+          gallery.push({ ...image, source });
+        }
+        stop.gallery = gallery;
+      }
       if (!stop.translations) continue;
       const translations = { ...stop.translations };
       for (const [language, variant] of Object.entries(translations)) {

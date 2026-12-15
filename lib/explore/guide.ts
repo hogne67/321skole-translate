@@ -9,11 +9,13 @@ export const MIN_STOP_RADIUS = 15;
 export const MAX_STOP_RADIUS = 200;
 export const MAX_GUIDE_FILE = 24 * 1024 * 1024;
 export const MAX_IMAGE = 4 * 1024 * 1024;
+export const MAX_STOP_IMAGES = 5;
 export const MAX_AUDIO = 8 * 1024 * 1024;
 export const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 export const AUDIO_TYPES = "audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm";
 
 export type Point = { lat: number; lng: number };
+export type GuideImage = { id: string; source: string; alt: string };
 export type GuideStop = {
   id: string;
   title: string;
@@ -23,6 +25,7 @@ export type GuideStop = {
   arrivalPolygon?: Point[];
   image: string;
   imageAlt: string;
+  gallery?: GuideImage[];
   audio: string;
   clue: string;
   answer: string;
@@ -72,6 +75,25 @@ function media(value: unknown, types: string, maxBytes: number, mode: boolean | 
   const padding = match[2].endsWith("==") ? 2 : Number(match[2].endsWith("="));
   if (match[2].length / 4 * 3 - padding > maxBytes) throw new Error("Guide media is too large");
   return source;
+}
+
+function readGallery(input: unknown, hasPrimary: boolean, mode: boolean | "mixed"): GuideImage[] {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length > MAX_STOP_IMAGES - Number(hasPrimary)) {
+    throw new Error("Invalid stop gallery");
+  }
+  const seen = new Set<string>();
+  return input.map(value => {
+    const item = record(value);
+    const id = field(item.id, 36);
+    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) || seen.has(id)) {
+      throw new Error("Invalid image identifier");
+    }
+    seen.add(id);
+    const source = media(item.source, IMAGE_TYPES, MAX_IMAGE, mode);
+    if (!source) throw new Error("Missing gallery image");
+    return { id, source, alt: field(item.alt, POST_FIELDS.imageAlt) };
+  });
 }
 
 export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false): Guide {
@@ -127,10 +149,12 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
         if (!Object.hasOwn(translations, code)) throw new Error("Missing guide translation");
         return [code, { ...readLocalizedFields(POST_FIELDS, value), ...readAudio(record(value)) }];
       }));
+    const image = media(stop.image, IMAGE_TYPES, MAX_IMAGE, mediaMode);
+    const gallery = readGallery(stop.gallery, Boolean(image), mediaMode);
     return {
       id, point, ...(radius === undefined ? {} : { radiusMeters: radius }), ...(arrivalPolygon ? { arrivalPolygon } : {}),
       ...readLocalizedFields(POST_FIELDS, stop),
-      image: media(stop.image, IMAGE_TYPES, MAX_IMAGE, mediaMode), ...readAudio(stop),
+      image, ...(gallery.length ? { gallery } : {}), ...readAudio(stop),
       ...(Object.keys(variants).length ? { translations: variants } : {}),
     };
   });

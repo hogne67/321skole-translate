@@ -56,13 +56,39 @@
 .explore-stop-overview { margin: 0; padding: 0; list-style: none; }
 .explore-work-area { gap: .65rem; }
 .explore-tab-panel, .explore-stop-media { display: grid; gap: .8rem; min-width: 0; }
-.explore-teacher-editor .explore-stop-media img {
-  width: auto;
-  max-width: 100%;
-  max-height: 18rem;
-  object-fit: contain;
-  object-position: left;
+.explore-image-gallery { display: grid; align-content: start; gap: .65rem; }
+.explore-image-gallery-header { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
+.explore-image-gallery-header small { color: var(--explore-muted); }
+.explore-image-gallery .explore-file[data-disabled="true"] { opacity: .48; cursor: default; }
+.explore-image-gallery .explore-file input:disabled { cursor: default; }
+.explore-image-gallery-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3rem, 5.25rem));
+  gap: .4rem;
 }
+.explore .explore-image-gallery-thumbs button:not(.explore-pin) {
+  min-width: 0;
+  padding: .14rem;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+.explore .explore-image-gallery-thumbs button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--explore-green);
+}
+.explore-image-gallery-thumbs img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: .3rem;
+}
+.explore-image-gallery-details {
+  display: grid;
+  gap: .55rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--explore-border);
+}
+.explore-image-gallery-details > label { max-width: 32rem; }
 .explore-stop-overview { display: grid; gap: .65rem; }
 .explore-stop-overview > li {
   display: grid;
@@ -119,6 +145,7 @@
 .explore-stop-heading { justify-content: space-between; }
 /* Keep room below the tabs when a shorter panel replaces a long manuscript. */
 .explore-post-work-area .explore-tab-panel { min-block-size: 100svh; overflow-anchor: none; }
+.explore-post-work-area .explore-tab-panel:has(> .explore-image-gallery) { align-content: start; }
 .explore-panel label {
   display: grid;
   gap: .25rem;

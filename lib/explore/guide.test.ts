@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide } from "./guide";
 import { arrivalRing, distanceMeters, nearestEnteredStop, radiusRing, stopRadius } from "./arrival";
-import { exploreMediaReference, guideMedia } from "./media";
+import { exploreGallerySegment, exploreMediaReference, guideMedia } from "./media";
 
 test("teacher and viewer can reopen ordered posts with optional coordinates and challenges", () => {
   const guide = emptyGuide("nb");
@@ -91,6 +91,43 @@ test("translations round trip with separate audio and reject invalid language re
   assert.throws(() => decodeGuide(JSON.stringify({ ...guide, translations: { nb: heading } }), true), /Invalid translation language/);
   stop.translations.en.audio = "https://example.org/audio.mp3";
   assert.throws(() => decodeGuide(JSON.stringify(guide), true), /guide_media/);
+});
+
+test("a stop gallery preserves five images and binds each private file to its own segment", () => {
+  const guide = emptyGuide("nb");
+  const stop = guide.stops[0];
+  const inline = "data:image/webp;base64,UklGRg==";
+  stop.image = inline;
+  stop.imageAlt = "Original photo";
+  const images = Array.from({ length: 5 }, (_, index) => ({
+    id: `0000000${index}-0000-4000-8000-000000000000`,
+    source: inline,
+    alt: `Photo ${index}`,
+  }));
+  stop.gallery = images.slice(0, 4);
+  assert.deepEqual(decodeGuide(encodeGuide(guide)), guide);
+  assert.throws(() => encodeGuide({ ...guide, stops: [{ ...stop, gallery: images }] }), /Invalid stop gallery/);
+  assert.throws(() => encodeGuide({ ...guide, stops: [{ ...stop, gallery: [images[0], images[0]] }] }), /Invalid image identifier/);
+  assert.throws(() => encodeGuide({ ...guide, stops: [{ ...stop, gallery: [{ ...images[0], source: "" }] }] }), /Missing gallery image/);
+  assert.throws(() => encodeGuide({ ...guide, stops: [{ ...stop, gallery: [{ ...images[0], source: "https://example.org/image.png" }] }] }), /Invalid guide media/);
+
+  stop.image = "";
+  stop.gallery = images;
+  assert.deepEqual(decodeGuide(encodeGuide(guide)), guide);
+  stop.gallery = images.map(({ id, alt }, index) => ({ id, alt, source: `/api/space-files/photo-${index}` }));
+  const privateGuide = decodeGuide(JSON.stringify(guide), true);
+  assert.deepEqual(privateGuide, guide);
+  assert.throws(() => encodeGuide(guide), /Invalid guide media/);
+  const refs = guideMedia(privateGuide);
+  assert.equal(refs.length, 5);
+  refs.forEach((file, index) => {
+    const segment = exploreGallerySegment(stop.id, images[index].id);
+    assert.equal(file.segmentId, segment);
+    assert.equal(exploreMediaReference(privateGuide, segment, "image"), stop.gallery?.[index].source);
+    assert.equal(exploreMediaReference(privateGuide, segment, "audio"), undefined);
+    assert.equal(exploreMediaReference(privateGuide, segment + "_", "image"), undefined);
+  });
+  assert.equal(exploreMediaReference(privateGuide, stop.id, "image"), "");
 });
 
 test("import rejects duplicate stops, invalid coordinates, remote media and executable media", () => {

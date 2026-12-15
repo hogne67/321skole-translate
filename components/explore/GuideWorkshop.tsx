@@ -7,9 +7,9 @@ import { useLocale } from "next-intl";
 import { LANGUAGES } from "@/lib/languages";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import {
-  AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOP_RADIUS, MAX_STOPS, MIN_STOP_RADIUS,
+  AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOP_IMAGES, MAX_STOP_RADIUS, MAX_STOPS, MIN_STOP_RADIUS,
   decodeGuide, emptyGuide, emptyStop, encodeGuide,
-  type Guide, type GuideStop, type Point,
+  type Guide, type GuideImage, type GuideStop, type Point,
 } from "@/lib/explore/guide";
 import { stopRadius } from "@/lib/explore/arrival";
 import { guideLanguage, HEADING_FIELDS, POST_FIELDS, updatePostTranslation, type GuideHeading } from "@/lib/explore/localization";
@@ -21,6 +21,7 @@ import { GuideStopCard } from "./GuideStopCard";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
 import GuideLanguages from "./GuideLanguages";
 import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
+import { ExploreImageGallery } from "./ExploreImageGallery";
 import { ExploreRecorder } from "./ExploreRecorder";
 import StopMapEditor from "./StopMapEditor";
 import MapCoordinates from "./MapCoordinates";
@@ -70,6 +71,17 @@ function readMedia(file: Blob): Promise<string> {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+}
+
+async function readPhoto(file: File) {
+  if (file.size < 1 || file.size > MAX_IMAGE || !IMAGE_TYPES.split(",").includes(file.type)) {
+    throw new Error("Unsupported image");
+  }
+  const photo = await normalizeExplorePhoto(file);
+  if (photo.size < 1 || photo.size > MAX_IMAGE || !IMAGE_TYPES.split(",").includes(photo.type)) {
+    throw new Error("Unsupported image");
+  }
+  return readMedia(photo);
 }
 
 type AssignmentMode = {
@@ -279,22 +291,61 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
-    const image = kind === "image";
-    const formats = (image ? IMAGE_TYPES : AUDIO_TYPES).split(",");
     const currentDraft = draftGeneration.current;
     setMediaBusy(true);
     setMessage("");
     try {
-      if (file.size < 1 || file.size > (image ? MAX_IMAGE : MAX_AUDIO) || !formats.includes(file.type)) {
+      if (kind === "audio" && (file.size < 1 || file.size > MAX_AUDIO || !AUDIO_TYPES.split(",").includes(file.type))) {
         throw new Error("Unsupported file");
       }
-      const source = await readMedia(image && assignment ? await normalizeExplorePhoto(file) : file);
+      const source = await (kind === "image" ? readPhoto(file) : readMedia(file));
       if (currentDraft === draftGeneration.current) {
-        if (image) updateStop(stop.id, { image: source });
+        if (kind === "image") updateStop(stop.id, { image: source });
         else writeAudio(source);
       }
     } catch {
       setMessage(copy.fileError);
+    } finally {
+      setMediaBusy(false);
+    }
+  }
+
+  async function choosePhotos(files: File[], replaceId?: string) {
+    const gallery = [...(stop.gallery ?? [])];
+    const remaining = replaceId ? 1 : MAX_STOP_IMAGES - gallery.length - Number(Boolean(stop.image));
+    if (toolbarBusy || !files.length) return {};
+    if (files.length > remaining) return { error: copy.imageLimit };
+
+    const currentDraft = draftGeneration.current;
+    let selected: string | undefined;
+    let error: string | undefined;
+    let primary = stop.image;
+    setMediaBusy(true);
+    try {
+      for (const file of files) {
+        try {
+          const source = await readPhoto(file);
+          if (replaceId === "primary" || (!replaceId && !primary && !gallery.length)) {
+            primary = source;
+            selected ??= "primary";
+          } else if (replaceId) {
+            const index = gallery.findIndex(image => image.id === replaceId);
+            if (index < 0) return {};
+            gallery[index] = { ...gallery[index], source };
+            selected = replaceId;
+          } else {
+            const id = crypto.randomUUID();
+            gallery.push({ id, source, alt: "" });
+            selected ??= id;
+          }
+        } catch {
+          error = copy.imageUploadError;
+        }
+      }
+      if (selected && currentDraft === draftGeneration.current) {
+        updateStop(stop.id, { image: primary, gallery: gallery.length ? gallery : undefined });
+      }
+      return { selected, error };
     } finally {
       setMediaBusy(false);
     }
@@ -496,7 +547,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
         const content = original ? item : item.translations?.[target];
         const media = [
           [copy.positionTab, Boolean(item.point)],
-          [copy.mediaImage, Boolean(item.image)],
+          [copy.mediaImage, Boolean(item.image || item.gallery?.length)],
         ] as const;
         const languageStatus = [
           [copy.scriptStatus, Boolean(content?.text.trim())],
@@ -555,23 +606,44 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     </div>
   </details>;
 
-  const images = showImage && <div className="explore-stop-media">
+  const studentImage = showImage && <div className="explore-stop-media">
     <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
       <input type="file" accept={IMAGE_TYPES} disabled={mediaBusy || micActive} onChange={event => chooseMedia(event, "image")} />
     </label>
     <small>{copy.imageFormats}</small>
     {stop.image && <>
       <ExploreImage source={stop.image} alt={stop.imageAlt} />
-      {!assignment && translationLanguages.length > 0 && languagePicker(copy.imageLanguage)}
-      <label>{copy.alt}<input maxLength={POST_FIELDS.imageAlt} value={original ? stop.imageAlt : stop.translations?.[target]?.imageAlt ?? ""}
-        onChange={event => {
-          const imageAlt = event.target.value;
-          if (original) updateStop(stop.id, { imageAlt });
-          else setGuide(current => updatePostTranslation(current, stop.id, target, { imageAlt }));
-        }} /></label>
+      <label>{copy.alt}<input maxLength={POST_FIELDS.imageAlt} value={stop.imageAlt}
+        onChange={event => updateStop(stop.id, { imageAlt: event.target.value })} /></label>
       <button type="button" disabled={toolbarBusy} onClick={() => updateStop(stop.id, { image: "", imageAlt: "" })}>{copy.removeMedia}</button>
     </>}
   </div>;
+
+  const photos: GuideImage[] = stop.image
+    ? [{ id: "primary", source: stop.image, alt: original ? stop.imageAlt : selectedContent?.imageAlt ?? "" }, ...(stop.gallery ?? [])]
+    : stop.gallery ?? [];
+
+  function editPhotoDescription(id: string, alt: string) {
+    if (id !== "primary") {
+      updateStop(stop.id, { gallery: stop.gallery?.map(image => image.id === id ? { ...image, alt } : image) });
+    } else if (original) {
+      updateStop(stop.id, { imageAlt: alt });
+    } else {
+      setGuide(current => updatePostTranslation(current, stop.id, target, { imageAlt: alt }));
+    }
+  }
+
+  function removePhoto(id: string) {
+    if (id === "primary") {
+      const translations = stop.translations && Object.fromEntries(
+        Object.entries(stop.translations).map(([language, post]) => [language, { ...post, imageAlt: "" }]),
+      );
+      updateStop(stop.id, { image: "", imageAlt: "", translations });
+    } else {
+      const remaining = stop.gallery?.filter(image => image.id !== id);
+      updateStop(stop.id, { gallery: remaining?.length ? remaining : undefined });
+    }
+  }
 
   const audio = showAudio && <div className="explore-stop-media">
     <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={event => chooseMedia(event, "audio")} /></label>
@@ -687,7 +759,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                 {stopActions(stop, stopIndex)}
               </div>
               {originalScript}
-              {(images || audio) && <div className="explore-media">{images}{audio}</div>}
+              {(studentImage || audio) && <div className="explore-media">{studentImage}{audio}</div>}
               {originalClue}
               {map}
             </section>
@@ -727,7 +799,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                   {languageTools("post")}
                   {audio}
                   {clueSection}
-                </> : postTab === "images" ? images : map}
+                </> : postTab === "images" ? <ExploreImageGallery key={stop.id} copy={copy} photos={photos}
+                  disabled={toolbarBusy} onChoose={choosePhotos} onDescribe={editPhotoDescription} onRemove={removePhoto}
+                  primaryDescriptionLanguage={translationLanguages.length > 0 ? languagePicker(copy.imageLanguage) : undefined} />
+                  : map}
               </EditorTabs>}
             </section>}
           </>}
