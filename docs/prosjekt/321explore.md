@@ -285,3 +285,14 @@ Generatorsporet publiserte apprevisjon `776665415707b7ce1ad071359d43be23c48a18ba
 De 17 modelltestene bestod. Det beskyttede bygget og produksjonsadressen bestod ni HTTP-kontroller, inkludert Spaces-siden, elevkode, husk-valget og avslag på uinnloggede kall til Explore og private filer. Kontrollene fant rutekart og bildeblading i lærerbyggeren, og rutelinje og bildeblading i nettleserkoden for Spaces. Prøvene med innlogget lærer og elev ble kjørt lokalt med syntetiske data. Produksjonskontrollen leste offentlige sider og tilgangssvar. Etterkontrollen bekreftet de seks øvrige domenekoblingene.
 
 Ved tilbakeføring kan `321school.com` settes til `dpl_496gufNJT3TLveryiMpbZZ42YmQh` dersom domenet fremdeles peker på `dpl_EumkF9Q37pc2PcCb3PnAY872HzJS`. Det tidligere bygget viser første bilde per post og leser posisjonene i den lagrede guiden.
+
+
+## Språk, oversettelser og Quiz på lærerposter
+
+Generatorsporet videreførte prosjektloggen `d6d7032f` fra publisert apprevisjon `77666541` og verifisert GitHub-master `11f390cb`. Apprevisjon `8b692c18` deler lærerens postredigering i **Språk**, **Oversettelser**, **Bilder**, **Kart** og **Quiz**. Originalmanus og lyd ligger i **Språk**. Oversettelsesfanen viser valgte språk og manus- og lydstatus. Læreren kan fylle inn manglende oversettelser på den åpne posten og lage lyd fra de redigerte manusene. Lydopplasting og KI har egne knapper, og opptak ligger i **Lydvalg**.
+
+Lærerens ledetråd og svar redigeres per språk i **Quiz**. Oppsettet bruker de eksisterende feltene for posttekst, lyddata og oversettelser, de samme KI-endepunktene og samme format for turfil, utkast og Spaces. Elevbyggeren bruker sitt eksisterende oppsett. Brukerroller og filtilgang følger dagens regler. Appens regelkilder er Firestore `20c45115` og Storage `21498da8`.
+
+TypeScript, målrettet ESLint og 18 modelltester bestod. Lokal Chrome-prøve på desktop og mobilbredde brukte syntetisk lærer og simulerte KI-svar. Den bekreftet språkvalg, oversettelse av én post på flere språk, bevaring av en manuell tittel, lydgenerering fra redigert manus og gjenopptak for bare det berørte språket etter endring. Quiz, WAV-opplasting på originalspråket etter språkbytte, oversettelse av resten av ruten og turfileksport bestod.
+
+Forhåndsvisningen ligger på `127.0.0.1:3199` med lokal Firebase. Endringen kan reverseres ved å reversere apprevisjon `8b692c18`.
