@@ -271,3 +271,9 @@ Generatorsporet videreførte publisert apprevisjon `3bce767f` og prosjektloggen 
 Lokal Chrome-prøve på 390 piksler viste at både sveip og piler følger lærerens rekkefølge. Loddrett berøring lot bildevalget stå. Kartnål, postprøve og gjenåpning startet på bilde én. En syntetisk elev bladde i tre private bilder i Spaces og bekreftet ett steg per piltrykk i begge retninger. Eldre poster med ett bilde og poster uten bilder ble også prøvd. Målrettet ESLint og 16 eksisterende modelltester bestod.
 
 Forhåndsvisningen ligger på `127.0.0.1:3197` med lokal Firebase og syntetiske kontoer. Regelkildene i apprevisjonen er Firestore `20c45115` og Storage `21498da8`. Chrome-prøven brukte det eksisterende lokale regelsettet i emulatoren. Tilbakeføring kan gjøres ved å reversere `786c9b29` og `719f9e46` i den rekkefølgen.
+
+## Kart i ruteoversikten
+
+Generatorsporet videreførte lokal revisjon `048bda1e` fra verifisert GitHub-master `11f390cb`. I apprevisjon `6cda5203` kan læreren velge, plassere og flytte poster fra kartfanen i ruteoversikten. Rute- og postkartet redigerer samme koordinater. Sirkelsonen følger nåla, og polygonets hjørner kan justeres i postkartet. Rutelinjen er valgfri og følger guiden via utkast, turfil og Spaces. Den kobler sammen nummererte naboposter som begge har posisjon. Kartstilen i `866858de` støtter også bakgrunnskart der de valgfrie feltene for skrifter og symboler er utelatt.
+
+Lokal Chrome-prøve med syntetisk lærer og elev bekreftet draoperasjon, plassering av en post, koordinater oppdatert begge veier mellom fanene, rutelinje på og av, gjenåpning av utkast og turfil. Eleven så tre nummererte poster og linjen i Spaces på mobilbredde. Prøven brukte syntetisk bakgrunnskart. Målrettet ESLint og 17 modelltester bestod. Forhåndsvisningen ligger på `127.0.0.1:3198` med lokal Firebase. Appens regelkilder er Firestore `20c45115` og Storage `21498da8`. Tilbakeføring kan gjøres ved å reversere `866858de` og `6cda5203` i den rekkefølgen.
