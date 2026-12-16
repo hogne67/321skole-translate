@@ -113,7 +113,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [selected, setSelected] = useState("start");
   const [scope, setScope] = useState<"route" | "post">("route");
   const [routeTab, setRouteTab] = useState<"about" | "stops" | "map" | "languages">("about");
-  const [postTab, setPostTab] = useState<"script" | "images" | "map">("script");
+  const [postTab, setPostTab] = useState<"script" | "translations" | "images" | "map" | "quiz">("script");
   const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState<string[]>([]);
   const [languageToAdd, setLanguageToAdd] = useState("");
@@ -143,7 +143,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const target = translationLanguages.includes(postLanguage) ? postLanguage : guide.language;
   const original = target === guide.language;
   const selectedContent = original ? stop : stop.translations?.[target];
-  const selectedAudio = selectedContent?.audio ?? "";
+  const translationTarget = original ? translationLanguages[0] ?? guide.language : target;
+  const previewLanguage = postTab === "script" ? guide.language : postTab === "translations" ? translationTarget : target;
   const toolbarBusy = busy || mediaBusy || micActive || languageBusy || draftBusy || savingExample;
   const dirty = Boolean(draftOwner && (savedSnapshot.guide !== guide || savedSnapshot.languages !== plannedLanguages));
 
@@ -175,10 +176,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     } }));
   }
 
-  function writeAudio(audio: string) {
+  function writeAudio(audio: string, language = target) {
     const patch = { audio, generatedAudio: undefined };
-    if (original) updateStop(stop.id, patch);
-    else setGuide(current => updatePostTranslation(current, stop.id, target, patch));
+    if (language === guide.language) updateStop(stop.id, patch);
+    else setGuide(current => updatePostTranslation(current, stop.id, language, patch));
   }
 
   function replaceWorkingGuide(next: Guide, languages: string[] = [], openedDraft: LocalExploreDraft | null = null) {
@@ -290,7 +291,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     updateGuide({ stops, translations: Object.keys(translations).length ? translations : undefined });
   }
 
-  async function chooseMedia(event: ChangeEvent<HTMLInputElement>, kind: "image" | "audio") {
+  async function chooseMedia(event: ChangeEvent<HTMLInputElement>, kind: "image" | "audio", language = target) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
@@ -304,7 +305,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       const source = await (kind === "image" ? readPhoto(file) : readMedia(file));
       if (currentDraft === draftGeneration.current) {
         if (kind === "image") updateStop(stop.id, { image: source });
-        else writeAudio(source);
+        else writeAudio(source, language);
       }
     } catch {
       setMessage(copy.fileError);
@@ -476,12 +477,6 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     </label>;
   }
 
-  function languageTools(editorScope: "route" | "post") {
-    return <GuideLanguages key={[editorScope, editorScope === "post" ? stop.id : "", target].join(":")}
-      guide={guide} stop={stop} target={target} scope={editorScope} copy={copy}
-      mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} />;
-  }
-
   const routeLanguages = <>
     {originalLanguage}
     <label>{copy.guideTranslations}
@@ -515,7 +510,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       </div>
     </details>)}
     {languagePicker(copy.targetLanguage)}
-    {languageTools("route")}
+    <GuideLanguages key={target} guide={guide} stop={stop} target={target} scope="route" copy={copy}
+      mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} />
   </>;
 
   function stopActions(item: GuideStop, index: number) {
@@ -568,7 +564,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
             {languageStatus.map(([label, ready]) => <li key={label} data-ready={ready}>
               <button type="button" className="explore-status-link" disabled={toolbarBusy} onClick={() => {
                 openStop(item.id);
-                setPostTab("script");
+                setPostTab(original ? "script" : "translations");
               }}>
                 {ready ? <><span aria-hidden="true">✓ </span><span className="sr-only">{copy.ready} </span>{label}</>
                   : copy.missing + " " + label.toLocaleLowerCase(locale)}
@@ -596,18 +592,14 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     else setGuide(current => updatePostTranslation(current, stop.id, target, patch));
   }
 
-  const clueSection = <details className="explore-translation-details" key={[stop.id, target].join(":")}>
-    <summary>{copy.clueOptional}</summary>
-    <div className="explore-language-form">
-      <p>{copy.clueHelp}</p>
-      <label>{copy.clue}<textarea dir="auto" rows={2} maxLength={POST_FIELDS.clue} value={selectedContent?.clue ?? ""}
-        onChange={event => writeClue({ clue: event.target.value })} /></label>
-      {(selectedContent?.clue || selectedContent?.answer) && <label>{copy.answer}
-        <input dir="auto" maxLength={POST_FIELDS.answer} value={selectedContent?.answer ?? ""}
-          onChange={event => writeClue({ answer: event.target.value })} />
-      </label>}
-    </div>
-  </details>;
+  const quiz = <div className="explore-post-language">
+    {translationLanguages.length > 0 && languagePicker(copy.quizLanguage)}
+    <label>{copy.clue}<textarea dir="auto" rows={3} maxLength={POST_FIELDS.clue} value={selectedContent?.clue ?? ""}
+      onChange={event => writeClue({ clue: event.target.value })} /></label>
+    <label>{copy.optionalAnswer}<input dir="auto" maxLength={POST_FIELDS.answer} value={selectedContent?.answer ?? ""}
+      onChange={event => writeClue({ answer: event.target.value })} /></label>
+    <p className="explore-language-caption">{copy.clueHelp}</p>
+  </div>;
 
   const studentImage = showImage && <div className="explore-stop-media">
     <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
@@ -660,20 +652,62 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     }
   }
 
-  const audio = showAudio && <div className="explore-stop-media">
-    <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive} onChange={event => chooseMedia(event, "audio")} /></label>
-    <small>{copy.audioFormats}</small>
-    <ExploreRecorder key={[stop.id, target].join(":")} copy={copy} maxMinutes={assignment ? 1 : 5}
-      disabled={busy || mediaBusy || showAssignment}
+  function recorder(language: string) {
+    return <ExploreRecorder key={[stop.id, language].join(":")} copy={copy} maxMinutes={assignment ? 1 : 5}
+      disabled={busy || mediaBusy || languageBusy || showAssignment}
       onActive={setMicActive} onRecord={async blob => {
         if (blob.size > MAX_AUDIO) throw new Error("Recording too large");
-        writeAudio(await readMedia(blob));
-      }} />
-    {selectedAudio && <>
-      <ExploreAudio key={target} source={selectedAudio} copy={copy} />
-      <button type="button" disabled={micActive || mediaBusy} onClick={() => writeAudio("")}>{copy.removeMedia}</button>
+        writeAudio(await readMedia(blob), language);
+      }} />;
+  }
+
+  const studentAudio = showAudio && <div className="explore-stop-media">
+    <label>{copy.audio}<input type="file" accept={AUDIO_TYPES} disabled={mediaBusy || micActive}
+      onChange={event => chooseMedia(event, "audio", guide.language)} /></label>
+    <small>{copy.audioFormats}</small>
+    {recorder(guide.language)}
+    {stop.audio && <>
+      <ExploreAudio source={stop.audio} copy={copy} />
+      <button type="button" disabled={micActive || mediaBusy}
+        onClick={() => writeAudio("", guide.language)}>{copy.removeMedia}</button>
     </>}
   </div>;
+
+  function postAudio(language: string, generate: () => void, available: boolean) {
+    const content = language === guide.language ? stop : stop.translations?.[language];
+    return <section className="explore-post-audio" key={language}>
+      <div className="explore-post-audio-heading">
+        <h3>{copy.audio}</h3>
+        <div className="explore-actions">
+          <label className="explore-file" data-disabled={toolbarBusy || showAssignment}>{copy.uploadAudio}
+            <input type="file" accept={AUDIO_TYPES} disabled={toolbarBusy || showAssignment}
+              onChange={event => chooseMedia(event, "audio", language)} />
+          </label>
+          <button type="button" disabled={toolbarBusy || !available || showAssignment} onClick={generate}>{copy.generateAudio}</button>
+        </div>
+      </div>
+      {content?.audio && <ExploreAudio source={content.audio} copy={copy} />}
+      <details className="explore-recording-options">
+        <summary onClick={event => { if (micActive) event.preventDefault(); }}>{copy.audioOptions}</summary>
+        <div className="explore-audio-option-panel">
+          {recorder(language)}
+          {content?.audio && <button type="button" disabled={toolbarBusy || showAssignment}
+            onClick={() => writeAudio("", language)}>{copy.removeAudio}</button>}
+          <small>{copy.audioFormats}</small>
+        </div>
+      </details>
+    </section>;
+  }
+
+  const postLanguages = (scope: "script" | "translations") =>
+    <GuideLanguages key={`${stop.id}:${scope}`} guide={guide} stop={stop}
+      target={scope === "script" ? guide.language : translationTarget} scope={scope} copy={copy}
+      languages={scope === "translations" ? translationLanguages : undefined}
+      mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} renderAudio={postAudio}
+      onSelect={setPostLanguage} onOpenLanguages={() => { setScope("route"); setRouteTab("languages"); }}
+      onKeepLanguage={language => setPlannedLanguages(current => current.includes(language) ? current : [...current, language])}>
+      {scope === "script" && originalScript}
+    </GuideLanguages>;
 
   const map = <>
     {assignment ? <>
@@ -775,7 +809,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                 {stopActions(stop, stopIndex)}
               </div>
               {originalScript}
-              {(studentImage || audio) && <div className="explore-media">{studentImage}{audio}</div>}
+              {(studentImage || studentAudio) && <div className="explore-media">{studentImage}{studentAudio}</div>}
               {originalClue}
               {map}
             </section>
@@ -807,22 +841,18 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
               </div>
               {previewingStop ? <section className="explore-single-stop" aria-label={copy.tryStop}>
                 <ol className="explore-guide-stops" start={stopIndex + 1}>
-                  <GuideStopCard stop={stop} number={stopIndex + 1} language={target}
+                  <GuideStopCard stop={stop} number={stopIndex + 1} language={previewLanguage}
                     originalLanguage={guide.language} copy={copy} />
                 </ol>
               </section> : <EditorTabs label={copy.stopTabs}
-                tabs={{ script: copy.scriptTab, images: copy.imagesTab, map: copy.positionTab }}
+                tabs={{ script: copy.postLanguageTab, translations: copy.translationsTab, images: copy.imagesTab, map: copy.positionTab, quiz: copy.quizTab }}
                 active={postTab} onChange={setPostTab} disabled={toolbarBusy}>
-                {postTab === "script" ? <>
-                  {languagePicker(copy.targetLanguage)}
-                  {original && originalScript}
-                  {languageTools("post")}
-                  {audio}
-                  {clueSection}
-                </> : postTab === "images" ? <ExploreImageGallery key={stop.id} copy={copy} photos={photos}
+                {(postTab === "script" || postTab === "translations") && postLanguages(postTab)}
+                {postTab === "images" && <ExploreImageGallery key={stop.id} copy={copy} photos={photos}
                   disabled={toolbarBusy} onChoose={choosePhotos} onDescribe={editPhotoDescription} onRemove={removePhoto} onMove={movePhoto}
-                  primaryDescriptionLanguage={translationLanguages.length > 0 ? languagePicker(copy.imageLanguage) : undefined} />
-                  : map}
+                  primaryDescriptionLanguage={translationLanguages.length > 0 ? languagePicker(copy.imageLanguage) : undefined} />}
+                {postTab === "map" && map}
+                {postTab === "quiz" && quiz}
               </EditorTabs>}
             </section>}
           </>}

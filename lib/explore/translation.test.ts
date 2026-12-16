@@ -2,7 +2,30 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyGuide, emptyStop, type GuideStop } from "./guide";
 import { postText, updatePostTranslation } from "./localization";
-import { applyGuideTranslation, MAX_TRANSLATION_CHARS, MAX_TRANSLATION_STOPS, pendingGuideTranslations, textLength } from "./translation";
+import { applyGuideTranslation, applyPostTranslation, MAX_TRANSLATION_CHARS, MAX_TRANSLATION_STOPS, missingPostText, pendingGuideTranslations, textLength } from "./translation";
+
+test("post translation fills only pending fields and preserves other stops, languages and audio", () => {
+  const original = emptyGuide("nb");
+  const stop = original.stops[0];
+  Object.assign(stop, { title: "Fyrlykta", text: "Lytt til havet", clue: "Se i nord" });
+  original.stops.push({ ...emptyStop("other"), title: "Moloen" });
+  const guide = updatePostTranslation(original, stop.id, "en", {
+    title: "My lighthouse", audio: "data:audio/mpeg;base64,SUQz",
+  });
+  const requested = missingPostText(guide.stops[0], "en");
+  assert.deepEqual(requested, { title: "", text: stop.text, clue: stop.clue, imageAlt: "", answer: "" });
+
+  const edited = updatePostTranslation(guide, stop.id, "en", { clue: "My own clue" });
+  const result = applyPostTranslation(edited, stop.id, "en", requested,
+    { ...requested, text: "Listen to the sea", clue: "Look north" });
+  assert.equal(result.stops[0].translations?.en.title, "My lighthouse");
+  assert.equal(result.stops[0].translations?.en.text, "Listen to the sea");
+  assert.equal(result.stops[0].translations?.en.clue, "My own clue");
+  assert.equal(result.stops[0].translations?.en.audio, guide.stops[0].translations?.en.audio);
+  assert.equal(result.stops[1], guide.stops[1]);
+  assert.deepEqual(missingPostText(result.stops[0], "en"), postText(emptyStop("blank")));
+  assert.equal(missingPostText(result.stops[0], "de").text, stop.text);
+});
 
 test("bulk translation batches a full guide in order, omits empty stops and sends heading fields once", () => {
   const guide = emptyGuide("nb");

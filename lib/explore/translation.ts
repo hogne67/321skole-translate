@@ -1,5 +1,5 @@
-import type { Guide } from "./guide";
-import { headingText, postText, type GuideHeading, type PostText } from "./localization";
+import type { Guide, GuideStop } from "./guide";
+import { headingText, POST_FIELDS, postText, updatePostTranslation, type GuideHeading, type PostText } from "./localization";
 
 export const MAX_TRANSLATION_STOPS = 5;
 export const MAX_TRANSLATION_CHARS = 6500;
@@ -41,6 +41,30 @@ export function pendingGuideTranslations(guide: Guide, language: string) {
   }
   if (batch.stops.length || hasText(batch.heading)) batches.push(batch);
   return batches;
+}
+
+const postFields = Object.keys(POST_FIELDS) as (keyof PostText)[];
+
+export function missingPostText(stop: GuideStop, language: string): PostText {
+  const text = postText(stop);
+  const variant = stop.translations?.[language];
+  for (const field of postFields) {
+    if (variant?.[field].trim()) text[field] = "";
+  }
+  return text;
+}
+
+export function applyPostTranslation(guide: Guide, stopId: string, language: string, source: PostText, translated: PostText): Guide {
+  const stop = guide.stops.find(item => item.id === stopId);
+  if (!stop || language === guide.language) return guide;
+  const existing = stop.translations?.[language];
+  const patch: Partial<PostText> = {};
+  for (const field of postFields) {
+    if (source[field].trim() && stop[field] === source[field] && !existing?.[field].trim() && translated[field]?.trim()) {
+      patch[field] = translated[field];
+    }
+  }
+  return Object.keys(patch).length ? updatePostTranslation(guide, stopId, language, patch) : guide;
 }
 
 export function applyGuideTranslation(guide: Guide, language: string, stopIds: string[], result: Translation): Guide {
