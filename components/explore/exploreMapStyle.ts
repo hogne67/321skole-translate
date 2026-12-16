@@ -25,7 +25,8 @@ const guideLayers: LayerSpecification[] = [
 export function exploreMapStyle(world?: StyleSpecification): StyleSpecification {
   return {
     version: 8,
-    ...(world ? { glyphs: world.glyphs, sprite: world.sprite } : {}),
+    ...(world?.glyphs !== undefined ? { glyphs: world.glyphs } : {}),
+    ...(world?.sprite !== undefined ? { sprite: world.sprite } : {}),
     sources: {
       ...world?.sources,
       "route-line": { type: "geojson", data: { type: "FeatureCollection", features: [] } },
