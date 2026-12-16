@@ -10,6 +10,7 @@ export const MAX_STOP_RADIUS = 200;
 export const MAX_GUIDE_FILE = 24 * 1024 * 1024;
 export const MAX_IMAGE = 4 * 1024 * 1024;
 export const MAX_STOP_IMAGES = 5;
+export const PRIMARY_IMAGE_ID = "primary";
 export const MAX_AUDIO = 8 * 1024 * 1024;
 export const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 export const AUDIO_TYPES = "audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm";
@@ -26,6 +27,8 @@ export type GuideStop = {
   image: string;
   imageAlt: string;
   gallery?: GuideImage[];
+  // The original image keeps its file reference and translated description when moved.
+  imagePosition?: number;
   audio: string;
   clue: string;
   answer: string;
@@ -48,6 +51,14 @@ export function emptyStop(id: string): GuideStop {
 
 export function emptyGuide(language: string): Guide {
   return { version: 1, title: "", description: "", language, level: "A2", stops: [emptyStop("start")] };
+}
+
+export function orderedStopImages(stop: GuideStop, primaryAlt = stop.imageAlt): GuideImage[] {
+  const images = [...(stop.gallery ?? [])];
+  if (stop.image) {
+    images.splice(stop.imagePosition ?? 0, 0, { id: PRIMARY_IMAGE_ID, source: stop.image, alt: primaryAlt });
+  }
+  return images;
 }
 
 export function checkedPoint(lat: number, lng: number): Point | null {
@@ -151,10 +162,13 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
       }));
     const image = media(stop.image, IMAGE_TYPES, MAX_IMAGE, mediaMode);
     const gallery = readGallery(stop.gallery, Boolean(image), mediaMode);
+    const imagePosition = stop.imagePosition;
+    if (imagePosition !== undefined && (!image || typeof imagePosition !== "number" || !Number.isInteger(imagePosition)
+      || imagePosition < 0 || imagePosition > gallery.length)) throw new Error("Invalid image position");
     return {
       id, point, ...(radius === undefined ? {} : { radiusMeters: radius }), ...(arrivalPolygon ? { arrivalPolygon } : {}),
       ...readLocalizedFields(POST_FIELDS, stop),
-      image, ...(gallery.length ? { gallery } : {}), ...readAudio(stop),
+      image, ...(gallery.length ? { gallery } : {}), ...(imagePosition ? { imagePosition } : {}), ...readAudio(stop),
       ...(Object.keys(variants).length ? { translations: variants } : {}),
     };
   });

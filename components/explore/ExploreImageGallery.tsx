@@ -1,23 +1,30 @@
 "use client";
 
-import { useState, type ChangeEvent, type ReactNode } from "react";
-import { IMAGE_TYPES, MAX_STOP_IMAGES, type GuideImage } from "@/lib/explore/guide";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type PointerEvent, type ReactNode } from "react";
+import { IMAGE_TYPES, MAX_STOP_IMAGES, PRIMARY_IMAGE_ID, type GuideImage } from "@/lib/explore/guide";
 import { POST_FIELDS } from "@/lib/explore/localization";
 import type { ExploreCopy } from "./copy";
 import { ExploreImage } from "./ExploreStopMedia";
 
-export function ExploreImageGallery({ copy, photos, disabled, onChoose, onDescribe, onRemove, primaryDescriptionLanguage }: {
+export function ExploreImageGallery({ copy, photos, disabled, onChoose, onDescribe, onRemove, onMove, primaryDescriptionLanguage }: {
   copy: ExploreCopy;
   photos: GuideImage[];
   disabled: boolean;
   onChoose: (files: File[], replaceId?: string) => Promise<{ selected?: string; error?: string }>;
   onDescribe: (id: string, alt: string) => void;
   onRemove: (id: string) => void;
+  onMove: (id: string, index: number) => void;
   primaryDescriptionLanguage?: ReactNode;
 }) {
   const [selected, setSelected] = useState<string>();
   const [error, setError] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+  const [dragging, setDragging] = useState<{ id: string; target?: string }>();
+  const pointer = useRef<{ id: string; pointerId: number; x: number; y: number; moved: boolean }>(null);
   const photo = photos.find(image => image.id === selected) ?? photos[0];
+  const photoIndex = photo ? photos.indexOf(photo) : -1;
+  const canReorder = !disabled && photos.length > 1;
   const addDisabled = disabled || photos.length >= MAX_STOP_IMAGES;
   const count = copy.imageCount.replace("{count}", String(photos.length)).replace("{max}", String(MAX_STOP_IMAGES));
 
@@ -31,6 +38,44 @@ export function ExploreImageGallery({ copy, photos, disabled, onChoose, onDescri
     setError(result.error ?? "");
   }
 
+  function moveImage(id: string, index: number) {
+    if (!canReorder || index < 0 || index >= photos.length || photos[index].id === id) return;
+    onMove(id, index);
+    setSelected(id);
+    setAnnouncement(copy.imageMoved.replace("{number}", String(index + 1)));
+  }
+
+  function startDrag(event: PointerEvent<HTMLButtonElement>, id: string) {
+    if (!canReorder || !event.isPrimary || event.button !== 0) return;
+    pointer.current = { id, pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function dropTarget(event: PointerEvent<HTMLButtonElement>) {
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-image-id]");
+    return target?.parentElement === event.currentTarget.parentElement ? target?.dataset.imageId : undefined;
+  }
+
+  function trackDrag(event: PointerEvent<HTMLButtonElement>) {
+    const drag = pointer.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
+    drag.moved = true;
+    const target = dropTarget(event);
+    setDragging(current => current?.id === drag.id && current.target === target ? current : { id: drag.id, target });
+  }
+
+  function endDrag(event: PointerEvent<HTMLButtonElement>, drop = false) {
+    const drag = pointer.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    if (drop && drag.moved) {
+      const target = dropTarget(event);
+      moveImage(drag.id, photos.findIndex(image => image.id === target));
+    }
+    pointer.current = null;
+    setDragging(undefined);
+  }
+
   return <div className="explore-image-gallery">
     <div className="explore-image-gallery-header">
       <label className="explore-file" data-disabled={addDisabled}>{copy.addImages}
@@ -41,15 +86,34 @@ export function ExploreImageGallery({ copy, photos, disabled, onChoose, onDescri
     </div>
     {error && <small role="alert">{error}</small>}
     {photo && <>
-      <div className="explore-image-gallery-thumbs">
-        {photos.map((image, index) => <button type="button" key={image.id}
+      <div className="explore-image-gallery-thumbs" data-reorder={canReorder} onDragStart={event => event.preventDefault()}>
+        {photos.map((image, index) => <button type="button" key={image.id} data-image-id={image.id}
+          data-dragging={dragging?.id === image.id}
+          data-drop-target={dragging?.target === image.id && dragging.id !== image.id}
           aria-label={copy.imageNumber.replace("{number}", String(index + 1))} aria-pressed={photo.id === image.id}
-          disabled={disabled} onClick={() => setSelected(image.id)}>
+          disabled={disabled} onClick={() => setSelected(image.id)}
+          onPointerDown={event => startDrag(event, image.id)} onPointerMove={trackDrag}
+          onPointerUp={event => endDrag(event, true)} onPointerCancel={event => endDrag(event)}
+          onLostPointerCapture={event => endDrag(event)}>
           <ExploreImage source={image.source} alt="" />
         </button>)}
       </div>
+      {photos.length > 1 && <div className="explore-image-gallery-order">
+        <small>{copy.imageOrderHelp}</small>
+        <div className="explore-actions">
+          <button type="button" aria-label={copy.moveImageEarlier} title={copy.moveImageEarlier}
+            aria-disabled={!canReorder || photoIndex === 0} onClick={() => moveImage(photo.id, photoIndex - 1)}>
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          <button type="button" aria-label={copy.moveImageLater} title={copy.moveImageLater}
+            aria-disabled={!canReorder || photoIndex === photos.length - 1} onClick={() => moveImage(photo.id, photoIndex + 1)}>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <span className="sr-only" role="status">{announcement}</span>
+      </div>}
       <div className="explore-image-gallery-details">
-        {photo.id === "primary" && primaryDescriptionLanguage}
+        {photo.id === PRIMARY_IMAGE_ID && primaryDescriptionLanguage}
         <label>{copy.alt}<input dir="auto" maxLength={POST_FIELDS.imageAlt} value={photo.alt}
           disabled={disabled} onChange={event => onDescribe(photo.id, event.target.value)} /></label>
         <div className="explore-actions">

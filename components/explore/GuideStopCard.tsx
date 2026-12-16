@@ -1,7 +1,7 @@
 "use client";
 
 import type { Ref } from "react";
-import type { GuideStop } from "@/lib/explore/guide";
+import { orderedStopImages, type GuideStop } from "@/lib/explore/guide";
 import { guideLanguage } from "@/lib/explore/localization";
 import type { ExploreCopy } from "./copy";
 import { ExploreAudio, ExploreImage, type ExploreAudioControls } from "./ExploreStopMedia";
@@ -18,7 +18,7 @@ export function GuideStopCard({ stop, number, language, originalLanguage, copy, 
 }) {
   const localized = stop.translations?.[language];
   const content = localized ?? stop;
-  const image = stop.image ? { source: stop.image, alt: content.imageAlt } : stop.gallery?.[0];
+  const [image] = orderedStopImages(stop, content.imageAlt);
 
   return <li className="explore-stop-card" tabIndex={-1} ref={cardRef}>
     <span className="explore-number" aria-hidden="true">{number}</span>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide } from "./guide";
+import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide, orderedStopImages } from "./guide";
 import { arrivalRing, distanceMeters, nearestEnteredStop, radiusRing, stopRadius } from "./arrival";
 import { exploreGallerySegment, exploreMediaReference, guideMedia } from "./media";
 
@@ -128,6 +128,31 @@ test("a stop gallery preserves five images and binds each private file to its ow
     assert.equal(exploreMediaReference(privateGuide, segment + "_", "image"), undefined);
   });
   assert.equal(exploreMediaReference(privateGuide, stop.id, "image"), "");
+});
+
+test("reordered images keep their descriptions and private file scopes", () => {
+  const guide = emptyGuide("nb");
+  const stop = guide.stops[0];
+  stop.image = "data:image/png;base64,cG5n";
+  stop.imageAlt = "Original";
+  const additional = { id: "00000001-0000-4000-8000-000000000000", source: "data:image/webp;base64,UklGRg==", alt: "Gallery" };
+  stop.gallery = [additional];
+  assert.deepEqual(orderedStopImages(stop, "Translated").map(image => image.alt), ["Translated", "Gallery"]);
+
+  stop.imagePosition = 1;
+  const restored = decodeGuide(encodeGuide(guide)).stops[0];
+  assert.deepEqual(orderedStopImages(restored, "Translated").map(image => image.alt), ["Gallery", "Translated"]);
+  for (const imagePosition of [-1, 1.5, 2, "1", null]) {
+    assert.throws(() => decodeGuide(JSON.stringify({ ...guide, stops: [{ ...stop, imagePosition }] })), /Invalid image position/);
+  }
+  assert.throws(() => decodeGuide(JSON.stringify({ ...guide, stops: [{ ...stop, image: "" }] })), /Invalid image position/);
+
+  stop.image = "/api/space-files/original";
+  stop.gallery = [{ ...additional, source: "/api/space-files/gallery" }];
+  const shared = decodeGuide(JSON.stringify(guide), true);
+  assert.equal(orderedStopImages(shared.stops[0])[0].source, "/api/space-files/gallery");
+  assert.equal(exploreMediaReference(shared, "start", "image"), stop.image);
+  assert.equal(exploreMediaReference(shared, exploreGallerySegment("start", additional.id), "image"), stop.gallery[0].source);
 });
 
 test("import rejects duplicate stops, invalid coordinates, remote media and executable media", () => {

@@ -7,8 +7,8 @@ import { useLocale } from "next-intl";
 import { LANGUAGES } from "@/lib/languages";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import {
-  AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOP_IMAGES, MAX_STOP_RADIUS, MAX_STOPS, MIN_STOP_RADIUS,
-  decodeGuide, emptyGuide, emptyStop, encodeGuide,
+  AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOP_IMAGES, MAX_STOP_RADIUS, MAX_STOPS, MIN_STOP_RADIUS, PRIMARY_IMAGE_ID,
+  decodeGuide, emptyGuide, emptyStop, encodeGuide, orderedStopImages,
   type Guide, type GuideImage, type GuideStop, type Point,
 } from "@/lib/explore/guide";
 import { stopRadius } from "@/lib/explore/arrival";
@@ -325,9 +325,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       for (const file of files) {
         try {
           const source = await readPhoto(file);
-          if (replaceId === "primary" || (!replaceId && !primary && !gallery.length)) {
+          if (replaceId === PRIMARY_IMAGE_ID || (!replaceId && !primary && !gallery.length)) {
             primary = source;
-            selected ??= "primary";
+            selected ??= PRIMARY_IMAGE_ID;
           } else if (replaceId) {
             const index = gallery.findIndex(image => image.id === replaceId);
             if (index < 0) return {};
@@ -619,12 +619,25 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     </>}
   </div>;
 
-  const photos: GuideImage[] = stop.image
-    ? [{ id: "primary", source: stop.image, alt: original ? stop.imageAlt : selectedContent?.imageAlt ?? "" }, ...(stop.gallery ?? [])]
-    : stop.gallery ?? [];
+  const photos = orderedStopImages(stop, original ? stop.imageAlt : selectedContent?.imageAlt ?? "");
+
+  function updatePhotoOrder(images: GuideImage[]) {
+    const primaryIndex = images.findIndex(image => image.id === PRIMARY_IMAGE_ID);
+    const gallery = images.filter(image => image.id !== PRIMARY_IMAGE_ID);
+    updateStop(stop.id, { gallery: gallery.length ? gallery : undefined, imagePosition: primaryIndex > 0 ? primaryIndex : undefined });
+  }
+
+  function movePhoto(id: string, destination: number) {
+    const origin = photos.findIndex(image => image.id === id);
+    if (origin < 0 || origin === destination || destination < 0 || destination >= photos.length) return;
+    const next = photos.slice();
+    const [moved] = next.splice(origin, 1);
+    next.splice(destination, 0, moved);
+    updatePhotoOrder(next);
+  }
 
   function editPhotoDescription(id: string, alt: string) {
-    if (id !== "primary") {
+    if (id !== PRIMARY_IMAGE_ID) {
       updateStop(stop.id, { gallery: stop.gallery?.map(image => image.id === id ? { ...image, alt } : image) });
     } else if (original) {
       updateStop(stop.id, { imageAlt: alt });
@@ -634,14 +647,13 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   }
 
   function removePhoto(id: string) {
-    if (id === "primary") {
+    if (id === PRIMARY_IMAGE_ID) {
       const translations = stop.translations && Object.fromEntries(
         Object.entries(stop.translations).map(([language, post]) => [language, { ...post, imageAlt: "" }]),
       );
-      updateStop(stop.id, { image: "", imageAlt: "", translations });
+      updateStop(stop.id, { image: "", imageAlt: "", imagePosition: undefined, translations });
     } else {
-      const remaining = stop.gallery?.filter(image => image.id !== id);
-      updateStop(stop.id, { gallery: remaining?.length ? remaining : undefined });
+      updatePhotoOrder(photos.filter(image => image.id !== id));
     }
   }
 
@@ -800,7 +812,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                   {audio}
                   {clueSection}
                 </> : postTab === "images" ? <ExploreImageGallery key={stop.id} copy={copy} photos={photos}
-                  disabled={toolbarBusy} onChoose={choosePhotos} onDescribe={editPhotoDescription} onRemove={removePhoto}
+                  disabled={toolbarBusy} onChoose={choosePhotos} onDescribe={editPhotoDescription} onRemove={removePhoto} onMove={movePhoto}
                   primaryDescriptionLanguage={translationLanguages.length > 0 ? languagePicker(copy.imageLanguage) : undefined} />
                   : map}
               </EditorTabs>}

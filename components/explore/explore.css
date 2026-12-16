@@ -75,6 +75,19 @@
 .explore .explore-image-gallery-thumbs button[aria-pressed="true"] {
   box-shadow: 0 0 0 2px var(--explore-green);
 }
+.explore .explore-image-gallery-thumbs[data-reorder="true"] button:not(.explore-pin) {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.explore .explore-image-gallery-thumbs button[data-dragging="true"]:not(.explore-pin) { opacity: .55; cursor: grabbing; }
+.explore .explore-image-gallery-thumbs button[data-drop-target="true"] {
+  outline: 2px dashed var(--explore-green);
+  outline-offset: 2px;
+}
+.explore-image-gallery-order { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; }
+.explore-image-gallery-order small { color: var(--explore-muted); }
+.explore .explore-image-gallery-order button[aria-disabled="true"] { opacity: .48; cursor: default; }
 .explore-image-gallery-thumbs img {
   display: block;
   width: 100%;
