@@ -263,3 +263,11 @@ TypeScript, målrettet ESLint og 16 modelltester bestod. Lokal Chrome-prøve bek
 Den beskyttede produksjonskandidaten og den publiserte adressen bestod åtte HTTP-kontroller og sju funksjonsmarkører, inkludert OpenFreeMap i kartets egen fil. Elevkode og husk-valg ble kontrollert med de samme fire bygg- og kjøretidsverdiene som i forrige Explore-bygg. Etterkontrollen bekreftet de seks øvrige domenekoblingene. Regelkildene i apprevisjonen er Firestore `20c45115` og Storage `21498da8`. [Publisert bygg](https://vercel.com/jan-hogne-christiansens-projects/321skole-translate/496gufNJT3TLveryiMpbZZ42YmQh)
 
 Ved tilbakeføring kan `321school.com` settes tilbake til `dpl_2gfEtCunxbm9r3ZkcPDKHbxJp6LQ` dersom domenet fremdeles peker på `dpl_496gufNJT3TLveryiMpbZZ42YmQh`. Den eldre byggeren leser bare det opprinnelige bildet per post, så en nyere turfil fungerer som sikkerhetskopi ved tilbakeføring.
+
+## Bla i bilder i guiden
+
+Generatorsporet videreførte publisert apprevisjon `3bce767f` og prosjektloggen `21738360` fra verifisert GitHub-master `11f390cb`. Apprevisjonene `719f9e46` og `786c9b29` bruker lærerens lagrede bilderekkefølge i postprøven, guiden og Spaces. Poster med flere bilder har piler, sveip på mobil og en teller. Bilde én vises når guiden eller postprøven åpnes, og når en kartnål åpner posten. Lagringsformatet og de private bildereferansene fra Spaces brukes videre.
+
+Lokal Chrome-prøve på 390 piksler viste at både sveip og piler følger lærerens rekkefølge. Loddrett berøring lot bildevalget stå. Kartnål, postprøve og gjenåpning startet på bilde én. En syntetisk elev bladde i tre private bilder i Spaces og bekreftet ett steg per piltrykk i begge retninger. Eldre poster med ett bilde og poster uten bilder ble også prøvd. Målrettet ESLint og 16 eksisterende modelltester bestod.
+
+Forhåndsvisningen ligger på `127.0.0.1:3197` med lokal Firebase og syntetiske kontoer. Regelkildene i apprevisjonen er Firestore `20c45115` og Storage `21498da8`. Chrome-prøven brukte det eksisterende lokale regelsettet i emulatoren. Tilbakeføring kan gjøres ved å reversere `786c9b29` og `719f9e46` i den rekkefølgen.
