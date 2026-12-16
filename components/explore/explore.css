@@ -365,6 +365,36 @@ button.explore-pin { cursor: pointer; width: 2rem; height: 2rem; }
   border-radius: .5rem;
   margin: .55rem 0;
 }
+.explore-guide-photos { display: grid; gap: .25rem; margin-block: .55rem; }
+.explore-guide-photo-frame {
+  aspect-ratio: 4 / 3;
+  max-block-size: 22rem;
+  border-radius: .5rem;
+  overflow: hidden;
+  background: #eef3ee;
+  touch-action: pan-y pinch-zoom;
+}
+.explore-guide-photo-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.explore-guide-photo-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  color: var(--explore-muted);
+  font-size: .85rem;
+}
+.explore .explore-guide-photo-controls button:not(.explore-pin) {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.explore .explore-guide-photo-controls button[aria-disabled="true"] { opacity: .48; cursor: default; }
 .explore audio { width: 100%; max-width: 30rem; margin: .6rem 0; }
 .explore-clue { margin-top: .8rem; padding: .75rem; border-radius: .5rem; background: #eef3e5; }
 .explore-clue h4, .explore-clue summary { font-weight: 650; }
@@ -384,5 +414,5 @@ button.explore-pin { cursor: pointer; width: 2rem; height: 2rem; }
   body:has(.explore-guide) footer, .explore-no-print, .explore-guide audio { display: none !important; }
   .explore, .explore-guide { display: block; max-width: none; margin: 0; padding: 0; }
   .explore-stop-card { break-inside: avoid; }
-  .explore-stop-card img { max-height: 13rem; }
+  .explore-stop-card img, .explore-guide-photo-frame { max-height: 13rem; }
 }

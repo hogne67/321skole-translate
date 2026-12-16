@@ -22,6 +22,7 @@ export default function GuideViewer({ guide, copy }: { guide: Guide; copy: Explo
   const [centerRequest, setCenterRequest] = useState(0);
   const [locationError, setLocationError] = useState(false);
   const [mapStop, setMapStop] = useState<GuideStop | null>(null);
+  const [imageOpenings, setImageOpenings] = useState<Record<string, number>>({});
   const panel = useRef<HTMLDivElement>(null);
   const arrivalPlayer = useRef<ArrivalControls>(null);
   const attempted = useRef(new Set<string>());
@@ -115,6 +116,7 @@ export default function GuideViewer({ guide, copy }: { guide: Guide; copy: Explo
 
   const openStop = useCallback((id: string) => {
     const stop = guide.stops.find(item => item.id === id);
+    if (stop) setImageOpenings(current => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
     if (fullscreen && stop) {
       arrivalPlayer.current?.enable();
       playOnMap(stop);
@@ -192,7 +194,7 @@ export default function GuideViewer({ guide, copy }: { guide: Guide; copy: Explo
       </div>}
       <ol className="explore-guide-stops">
         {guide.stops.map((stop, index) => <GuideStopCard key={stop.id} stop={stop} number={index + 1}
-          language={language} originalLanguage={guide.language} copy={copy}
+          language={language} originalLanguage={guide.language} copy={copy} imageOpening={imageOpenings[stop.id]}
           cardRef={node => {
             if (node) cards.current.set(stop.id, node);
             else cards.current.delete(stop.id);

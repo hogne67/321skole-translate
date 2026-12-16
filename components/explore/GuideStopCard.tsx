@@ -5,8 +5,9 @@ import { orderedStopImages, type GuideStop } from "@/lib/explore/guide";
 import { guideLanguage } from "@/lib/explore/localization";
 import type { ExploreCopy } from "./copy";
 import { ExploreAudio, ExploreImage, type ExploreAudioControls } from "./ExploreStopMedia";
+import { GuideStopImages } from "./GuideStopImages";
 
-export function GuideStopCard({ stop, number, language, originalLanguage, copy, cardRef, audioRef, onPlay }: {
+export function GuideStopCard({ stop, number, language, originalLanguage, copy, cardRef, audioRef, onPlay, imageOpening }: {
   stop: GuideStop;
   number: number;
   language: string;
@@ -15,10 +16,12 @@ export function GuideStopCard({ stop, number, language, originalLanguage, copy, 
   cardRef?: Ref<HTMLLIElement>;
   audioRef?: Ref<ExploreAudioControls>;
   onPlay?: () => void;
+  imageOpening?: number;
 }) {
   const localized = stop.translations?.[language];
   const content = localized ?? stop;
-  const [image] = orderedStopImages(stop, content.imageAlt);
+  const images = orderedStopImages(stop, content.imageAlt);
+  const firstImage = images[0];
 
   return <li className="explore-stop-card" tabIndex={-1} ref={cardRef}>
     <span className="explore-number" aria-hidden="true">{number}</span>
@@ -27,7 +30,9 @@ export function GuideStopCard({ stop, number, language, originalLanguage, copy, 
       {language !== originalLanguage && !localized && <p className="explore-eyebrow">
         {copy.originalPost} · {guideLanguage(originalLanguage)?.label ?? originalLanguage}
       </p>}
-      {image && <ExploreImage source={image.source} alt={image.alt} />}
+      {images.length > 1
+        ? <GuideStopImages key={imageOpening} images={images} copy={copy} />
+        : firstImage && <ExploreImage source={firstImage.source} alt={firstImage.alt} />}
       {content.audio && <ExploreAudio key={language} source={content.audio} copy={copy} onPlay={onPlay} ref={audioRef} />}
       {content.generatedAudio && <p className="explore-eyebrow">{copy.generatedVoice}</p>}
       {content.text && <p className="whitespace-pre-wrap">{content.text}</p>}
