@@ -13,9 +13,10 @@ const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
 type PolygonDraft = { anchor: Point | null; corners: Point[] };
 
-export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadius, changePolygon }: {
+export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadius, changePolygon, showRouteLine }: {
   stop: GuideStop;
   stops: GuideStop[];
+  showRouteLine?: boolean;
   copy: ExploreCopy;
   placeStop: (point: Point) => void;
   changeRadius: (meters: number) => void;
@@ -69,7 +70,7 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
       }} />
       <MapPlaceSearch copy={copy} onSelect={(point, zoom) => setSearchCenter({ point, zoom })} />
     </div>
-    <GuideMap stops={stops} onPick={pick} label={copy.mapLabel} highlighted={stop.id} mapCopy={copy}
+    <GuideMap stops={stops} showRouteLine={showRouteLine} onPick={pick} label={copy.mapLabel} highlighted={stop.id} mapCopy={copy}
       idle={vertices ? undefined : circle ? copy.dragRadius : copy.place}
       unavailable={copy.mapError} fullscreenPanel={panel}
       searchCenter={searchCenter} polygonDraft={vertices}

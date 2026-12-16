@@ -8,6 +8,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { checkedPoint, MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type Point } from "@/lib/explore/guide";
 import { arrivalRing, distanceMeters, radiusRing } from "@/lib/explore/arrival";
 import { polygonRing } from "@/lib/explore/arrivalPolygon";
+import { routeSegments } from "@/lib/explore/routeMap";
 import type { ExploreCopy } from "./copy";
 import { exploreMapStyle, WORLD_STYLE_URL } from "./exploreMapStyle";
 
@@ -17,6 +18,9 @@ type Props = {
   stops: GuideStop[];
   onPick?: (point: Point) => void;
   onStop?: (id: string) => void;
+  onMoveStop?: (id: string, point: Point) => void;
+  showRouteLine?: boolean;
+  fitRequest?: number;
   stopLabel?: (stop: GuideStop, number: number) => string;
   idle?: string;
   unavailable: string;
@@ -36,12 +40,13 @@ type Props = {
 };
 
 export default function GuideMap({
-  stops, onPick, onStop, stopLabel, idle, unavailable, label, position, highlighted,
+  stops, onPick, onStop, onMoveStop, showRouteLine, fitRequest = 0, stopLabel, idle, unavailable, label, position, highlighted,
   fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor, drawControls,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const fitted = useRef(false);
+  const lastFitRequest = useRef(0);
   const locationMarker = useRef<Marker | null>(null);
   const lastCenterRequest = useRef(0);
   const pick = useRef(onPick);
@@ -104,7 +109,7 @@ export default function GuideMap({
     instance.on("error", () => setStatus("unavailable"));
     instance.on("sourcedata", event => {
       if (event.tile && event.sourceDataType === "content"
-        && event.sourceId !== "arrival-areas" && event.sourceId !== "polygon-draft") setStatus("ready");
+        && event.sourceId !== "arrival-areas" && event.sourceId !== "polygon-draft" && event.sourceId !== "route-line") setStatus("ready");
     });
     instance.on("click", ({ lngLat, originalEvent }) => {
       if (originalEvent.defaultPrevented) return;
@@ -129,24 +134,32 @@ export default function GuideMap({
       bounds.extend(coordinates);
       for (const [lng, lat] of arrivalRing(stop)) bounds.extend([lng, lat]);
       const element = document.createElement(onStop ? "button" : "span");
-      element.className = "explore-pin";
+      element.className = onMoveStop ? "explore-pin explore-draggable-pin" : "explore-pin";
       element.textContent = String(index + 1);
       if (element instanceof HTMLButtonElement && onStop && stopLabel) {
         element.type = "button";
         element.setAttribute("aria-label", stopLabel(stop, index + 1));
         element.addEventListener("click", event => {
           event.stopPropagation();
-          onStop(stop.id);
+          if (!event.defaultPrevented) onStop(stop.id);
         });
       }
-      return [new Marker({ element }).setLngLat(coordinates).addTo(instance)];
+      const marker = new Marker({ element, draggable: Boolean(onMoveStop) }).setLngLat(coordinates).addTo(instance);
+      if (onMoveStop) marker.on("dragend", () => {
+        const { lat, lng } = marker.getLngLat().wrap();
+        const next = checkedPoint(lat, lng);
+        if (next) onMoveStop(stop.id, next);
+        else marker.setLngLat(coordinates);
+      });
+      return [marker];
     });
-    if (!fitted.current && !bounds.isEmpty()) {
+    if ((!fitted.current || lastFitRequest.current !== fitRequest) && !bounds.isEmpty()) {
       instance.fitBounds(bounds, { padding: 42, maxZoom: 15, duration: 0 });
       fitted.current = true;
+      lastFitRequest.current = fitRequest;
     }
     return () => { markers.forEach((marker) => marker.remove()); };
-  }, [stops, onStop, stopLabel]);
+  }, [stops, onStop, onMoveStop, stopLabel, fitRequest]);
 
   useEffect(() => {
     const instance = map.current;
@@ -158,6 +171,12 @@ export default function GuideMap({
         properties: { highlighted: stop.id === highlighted },
       }] : []);
       instance.getSource<GeoJSONSource>("arrival-areas")?.setData({ type: "FeatureCollection", features });
+      instance.getSource<GeoJSONSource>("route-line")?.setData({
+        type: "FeatureCollection",
+        features: showRouteLine ? routeSegments(stops).map(coordinates => ({
+          type: "Feature", geometry: { type: "LineString", coordinates }, properties: {},
+        })) : [],
+      });
       const corners = polygonDraft?.length ? polygonRing(polygonDraft).slice(0, -1) : [];
       const draftFeatures = corners.map(coordinates => ({
         type: "Feature" as const,
@@ -178,7 +197,7 @@ export default function GuideMap({
     drawAreas();
     instance.on("style.load", drawAreas);
     return () => { instance.off("style.load", drawAreas); };
-  }, [stops, highlighted, polygonDraft]);
+  }, [stops, highlighted, polygonDraft, showRouteLine]);
 
   useEffect(() => {
     const instance = map.current;

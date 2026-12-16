@@ -24,6 +24,7 @@ import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
 import { ExploreImageGallery } from "./ExploreImageGallery";
 import { ExploreRecorder } from "./ExploreRecorder";
 import StopMapEditor from "./StopMapEditor";
+import RouteMapEditor from "./RouteMapEditor";
 import MapCoordinates from "./MapCoordinates";
 import { exploreCopy } from "./copy";
 import { spaceExploreCopy } from "./spaceCopy";
@@ -111,7 +112,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [guide, setGuide] = useState(() => assignment?.initial ?? exampleEdit?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale));
   const [selected, setSelected] = useState("start");
   const [scope, setScope] = useState<"route" | "post">("route");
-  const [routeTab, setRouteTab] = useState<"about" | "stops" | "languages">("about");
+  const [routeTab, setRouteTab] = useState<"about" | "stops" | "map" | "languages">("about");
   const [postTab, setPostTab] = useState<"script" | "images" | "map">("script");
   const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState<string[]>([]);
@@ -159,13 +160,13 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setGuide((current) => ({ ...current, ...patch }));
   }
 
-  function updateStop(id: string, patch: Partial<GuideStop>) {
+  const updateStop = useCallback((id: string, patch: Partial<GuideStop>) => {
     setGuide((current) => ({ ...current, stops: current.stops.map((item) => {
       if (item.id !== id) return item;
       const clearAudio = item.generatedAudio && patch.text !== undefined && patch.text !== item.text;
       return { ...item, ...(clearAudio ? { audio: "", generatedAudio: undefined } : {}), ...patch };
     }) }));
-  }
+  }, []);
 
   function updateTranslatedHeading(language: string, patch: Partial<GuideHeading>) {
     setGuide(current => ({ ...current, translations: {
@@ -246,9 +247,11 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     }
   }
 
-  const placeStop = useCallback((point: Point | null) => {
-    updateStop(stop.id, point ? { point } : { point, arrivalPolygon: undefined });
-  }, [stop.id]);
+  const setStopPoint = useCallback((id: string, point: Point | null) => {
+    updateStop(id, point ? { point } : { point, arrivalPolygon: undefined });
+  }, [updateStop]);
+
+  const placeStop = useCallback((point: Point | null) => setStopPoint(stop.id, point), [setStopPoint, stop.id]);
 
   function addStop() {
     const next = emptyStop(crypto.randomUUID());
@@ -683,7 +686,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       <button type="button" onClick={() => setMapOpen(open => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
       {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel}
         idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
-    </> : <StopMapEditor key={stop.id} stop={stop} stops={guide.stops} copy={copy} placeStop={placeStop}
+    </> : <StopMapEditor key={stop.id} stop={stop} stops={guide.stops} copy={copy}
+      showRouteLine={guide.showRouteLine} placeStop={placeStop}
       changeRadius={radiusMeters => updateStop(stop.id, { radiusMeters })}
       changePolygon={arrivalPolygon => updateStop(stop.id, { arrivalPolygon, point: stop.point ?? arrivalPolygon?.[0] ?? null })} />}
   </>;
@@ -785,9 +789,13 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
             {scope === "route" ? <section className="explore-panel explore-work-area">
               <h2>{guide.title.trim() || copy.untitled}</h2>
               <EditorTabs label={copy.routeTabs}
-                tabs={{ about: copy.guideTab, stops: copy.postsTab, languages: copy.routeLanguageTab }}
+                tabs={{ about: copy.guideTab, stops: copy.postsTab, map: copy.positionTab, languages: copy.routeLanguageTab }}
                 active={routeTab} onChange={setRouteTab} disabled={toolbarBusy}>
-                {routeTab === "about" ? guideDetails : routeTab === "stops" ? stopOverview : routeLanguages}
+                {routeTab === "map" ? <RouteMapEditor stops={guide.stops} stop={stop} copy={copy}
+                  disabled={toolbarBusy} selectStop={setSelected} placeStop={setStopPoint}
+                  openStopMap={id => { openStop(id); setPostTab("map"); }} showRouteLine={Boolean(guide.showRouteLine)}
+                  onLineChange={visible => updateGuide({ showRouteLine: visible ? true : undefined })} />
+                  : routeTab === "about" ? guideDetails : routeTab === "stops" ? stopOverview : routeLanguages}
               </EditorTabs>
             </section> : <section className="explore-panel explore-work-area explore-post-work-area">
               <div className="explore-stop-heading">

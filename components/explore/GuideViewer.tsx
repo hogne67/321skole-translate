@@ -179,7 +179,7 @@ export default function GuideViewer({ guide, copy }: { guide: Guide; copy: Explo
           </>}
         </div>
         {mapOpen && <>
-          <GuideMap stops={guide.stops} position={position} centerRequest={centerRequest} highlighted={entered?.id} onStop={openStop} stopLabel={stopLabel}
+          <GuideMap stops={guide.stops} showRouteLine={guide.showRouteLine} position={position} centerRequest={centerRequest} highlighted={entered?.id} onStop={openStop} stopLabel={stopLabel}
             fullscreenPanel={panel} onFullscreen={setFullscreen} mapCopy={copy}
             label={copy.mapLabel} idle={copy.mapView} unavailable={copy.mapViewError} />
           {entered ? <p role="status">{copy.arrival.replace("{title}", () => (entered.translations?.[language] ?? entered).title.trim() || copy.stop)}</p>

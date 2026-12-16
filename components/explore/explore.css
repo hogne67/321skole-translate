@@ -302,6 +302,10 @@
 .explore-map-message { padding: .5rem .65rem; }
 .explore-pin { background: var(--explore-green); color: white; border: 2px solid white; }
 button.explore-pin { cursor: pointer; width: 2rem; height: 2rem; }
+button.explore-draggable-pin { cursor: grab; }
+button.explore-draggable-pin:active { cursor: grabbing; }
+.explore-route-map-actions { align-items: end; }
+.explore-route-map-actions label { min-width: min(100%, 12rem); max-width: 100%; }
 .explore-current-pin {
   width: 20px;
   height: 20px;

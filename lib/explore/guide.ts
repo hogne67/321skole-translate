@@ -42,6 +42,7 @@ export type Guide = {
   language: string;
   level: (typeof GUIDE_LEVELS)[number];
   stops: GuideStop[];
+  showRouteLine?: true;
   translations?: Record<string, GuideHeading>;
 };
 
@@ -116,6 +117,9 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
     || !Array.isArray(raw.stops) || raw.stops.length < 1 || raw.stops.length > MAX_STOPS) {
     throw new Error("Unsupported guide");
   }
+  if (raw.showRouteLine !== undefined && typeof raw.showRouteLine !== "boolean") {
+    throw new Error("Invalid route line setting");
+  }
   const translations = Object.fromEntries(Object.entries(raw.translations === undefined ? {} : record(raw.translations))
     .map(([code, value]) => {
       if (code === language || !guideLanguage(code)) throw new Error("Invalid translation language");
@@ -174,6 +178,7 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
   });
   return {
     version: 1, ...readLocalizedFields(HEADING_FIELDS, raw), language, level, stops,
+    ...(raw.showRouteLine === true ? { showRouteLine: true } : {}),
     ...(Object.keys(translations).length ? { translations } : {}),
   };
 }

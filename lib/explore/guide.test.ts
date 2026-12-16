@@ -3,6 +3,7 @@ import test from "node:test";
 import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide, orderedStopImages } from "./guide";
 import { arrivalRing, distanceMeters, nearestEnteredStop, radiusRing, stopRadius } from "./arrival";
 import { exploreGallerySegment, exploreMediaReference, guideMedia } from "./media";
+import { routeSegments } from "./routeMap";
 
 test("teacher and viewer can reopen ordered posts with optional coordinates and challenges", () => {
   const guide = emptyGuide("nb");
@@ -153,6 +154,32 @@ test("reordered images keep their descriptions and private file scopes", () => {
   assert.equal(orderedStopImages(shared.stops[0])[0].source, "/api/space-files/gallery");
   assert.equal(exploreMediaReference(shared, "start", "image"), stop.image);
   assert.equal(exploreMediaReference(shared, exploreGallerySegment("start", additional.id), "image"), stop.gallery[0].source);
+});
+
+test("the optional route line follows post order and leaves gaps where a post has no position", () => {
+  const guide = emptyGuide("nb");
+  const first = { ...emptyStop("first"), point: { lat: 62.47, lng: 6.15 } };
+  const second = { ...emptyStop("second"), point: { lat: 62.47, lng: 6.16 } };
+  const third = { ...emptyStop("third"), point: { lat: 62.48, lng: 6.16 } };
+  guide.stops = [first, second, third];
+
+  assert.equal(decodeGuide(encodeGuide(guide)).showRouteLine, undefined);
+  guide.showRouteLine = true;
+  assert.equal(decodeGuide(encodeGuide(guide)).showRouteLine, true);
+  assert.equal(decodeGuide(JSON.stringify(guide), true).showRouteLine, true);
+  assert.equal(decodeGuide(JSON.stringify({ ...guide, showRouteLine: false })).showRouteLine, undefined);
+  assert.throws(() => decodeGuide(JSON.stringify({ ...guide, showRouteLine: "false" })), /Invalid route line/);
+  assert.deepEqual(routeSegments(guide.stops), [
+    [[6.15, 62.47], [6.16, 62.47]], [[6.16, 62.47], [6.16, 62.48]],
+  ]);
+  assert.deepEqual(routeSegments([third, second, first]), [
+    [[6.16, 62.48], [6.16, 62.47]], [[6.16, 62.47], [6.15, 62.47]],
+  ]);
+  assert.deepEqual(routeSegments([first, emptyStop("unplaced"), third]), []);
+  assert.deepEqual(routeSegments([
+    { ...first, point: { lat: 52, lng: 179 } },
+    { ...second, point: { lat: 52, lng: -179 } },
+  ]), [[[179, 52], [181, 52]]]);
 });
 
 test("import rejects duplicate stops, invalid coordinates, remote media and executable media", () => {
