@@ -1,5 +1,5 @@
 import type { Guide, GuideStop } from "./guide";
-import { headingText, POST_FIELDS, postText, updatePostTranslation, type GuideHeading, type PostText } from "./localization";
+import { HEADING_FIELDS, POST_FIELDS, postText, updatePostTranslation, type GuideHeading, type PostText } from "./localization";
 
 export const MAX_TRANSLATION_STOPS = 5;
 export const MAX_TRANSLATION_CHARS = 6500;
@@ -15,13 +15,30 @@ export function hasText(text: Record<string, string>) {
   return Object.values(text).some(field => field.trim());
 }
 
-export function pendingGuideTranslations(guide: Guide, language: string) {
+export function missingGuideHeading(guide: Guide, language: string): GuideHeading {
   const current = guide.translations?.[language];
-  const source = headingText(guide);
-  const heading = {
-    title: current?.title.trim() ? "" : source.title,
-    description: current?.description.trim() ? "" : source.description,
+  return {
+    title: current?.title.trim() ? "" : guide.title,
+    description: current?.description.trim() ? "" : guide.description,
   };
+}
+
+export function applyGuideHeadingTranslation(guide: Guide, language: string, source: GuideHeading, translated: GuideHeading): Guide {
+  if (language === guide.language) return guide;
+  const heading = { title: "", description: "", ...guide.translations?.[language] };
+  const fields = Object.keys(HEADING_FIELDS) as (keyof GuideHeading)[];
+  let changed = false;
+  for (const field of fields) {
+    if (source[field].trim() && guide[field] === source[field] && !heading[field].trim() && translated[field].trim()) {
+      heading[field] = translated[field];
+      changed = true;
+    }
+  }
+  return changed ? { ...guide, translations: { ...guide.translations, [language]: heading } } : guide;
+}
+
+export function pendingGuideTranslations(guide: Guide, language: string) {
+  const heading = missingGuideHeading(guide, language);
   const batches: Batch[] = [];
   let batch: Batch = { heading, stops: [] };
   let chars = textLength(heading);

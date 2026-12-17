@@ -22,6 +22,7 @@ import GuideViewer from "./GuideViewer";
 import { GuideStopCard } from "./GuideStopCard";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
 import GuideLanguages from "./GuideLanguages";
+import GuideLanguagePicker from "./GuideLanguagePicker";
 import GuideRoutePlanning, { type RouteSuggestion } from "./GuideRoutePlanning";
 import GuideScriptDraft from "./GuideScriptDraft";
 import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
@@ -119,12 +120,11 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages">("about");
   const [postTab, setPostTab] = useState<"script" | "translations" | "images" | "map" | "quiz">("script");
   const [previewingStop, setPreviewingStop] = useState(false);
-  const [plannedLanguages, setPlannedLanguages] = useState<string[]>([]);
+  const [plannedLanguages, setPlannedLanguages] = useState(() => Object.keys(guide.translations ?? {}));
   const [plan, setPlan] = useState(DEFAULT_EXPLORE_PLAN);
   const [routeReview, setRouteReview] = useState<{ items: RouteSuggestion[]; count: number } | null>(null);
   const routeSuggestions = routeReview?.items ?? [];
   const [generationError, setGenerationError] = useState<{ scope: string; text: string } | null>(null);
-  const [languageToAdd, setLanguageToAdd] = useState("");
   const [postLanguage, setPostLanguage] = useState("");
   const [draft, setDraft] = useState<LocalExploreDraft | null>(null);
   const [drafts, setDrafts] = useState<LocalExploreDraft[] | null>(null);
@@ -146,8 +146,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const stop = guide.stops[stopIndex];
   const showImage = !assignment || assignment.media?.image;
   const showAudio = !assignment || assignment.media?.audio;
-  const translationLanguages = [...new Set([...plannedLanguages, ...Object.keys(guide.translations ?? {})])]
-    .filter(code => code !== guide.language);
+  const translationLanguages = plannedLanguages.filter(code => code !== guide.language);
   const target = translationLanguages.includes(postLanguage) ? postLanguage : guide.language;
   const original = target === guide.language;
   const selectedContent = original ? stop : stop.translations?.[target];
@@ -194,11 +193,11 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     else setGuide(current => updatePostTranslation(current, stop.id, language, patch));
   }
 
-  function replaceWorkingGuide(next: Guide, languages: string[] = [], openedDraft: LocalExploreDraft | null = null, nextPlan = DEFAULT_EXPLORE_PLAN) {
+  function replaceWorkingGuide(next: Guide, languages = Object.keys(next.translations ?? {}),
+    openedDraft: LocalExploreDraft | null = null, nextPlan = DEFAULT_EXPLORE_PLAN) {
     draftGeneration.current++;
     setGuide(next);
     setPlannedLanguages(languages);
-    setLanguageToAdd("");
     setPostLanguage("");
     setDraft(openedDraft);
     setPlan(nextPlan);
@@ -303,10 +302,6 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     const translations = Object.fromEntries(Object.entries(guide.translations ?? {})
       .filter(([language, heading]) => heading.title.trim() || heading.description.trim()
         || stops.some(item => item.translations?.[language])));
-    const unusedLanguages = Object.keys(guide.translations ?? {}).filter(code => !Object.hasOwn(translations, code));
-    if (unusedLanguages.length) {
-      setPlannedLanguages(current => [...new Set([...current, ...unusedLanguages])]);
-    }
     updateGuide({ stops, translations: Object.keys(translations).length ? translations : undefined });
   }
 
@@ -510,9 +505,13 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     </select>
   </label>;
 
+  const coverFields = <>
+    <label>{copy.title}<input disabled={busy} maxLength={HEADING_FIELDS.title} value={guide.title} onChange={event => updateGuide({ title: event.target.value })} /></label>
+    <label>{copy.description}<textarea maxLength={HEADING_FIELDS.description} rows={3} value={guide.description} onChange={event => updateGuide({ description: event.target.value })} /></label>
+  </>;
+
   const guideDetails = <>
-    <label>{copy.title}<input disabled={busy} maxLength={120} value={guide.title} onChange={event => updateGuide({ title: event.target.value })} /></label>
-    <label>{copy.description}<textarea maxLength={1000} rows={3} value={guide.description} onChange={event => updateGuide({ description: event.target.value })} /></label>
+    {coverFields}
     {!assignment && <label>{copy.placeForAi}
       <input value={plan.place} maxLength={140} placeholder={copy.planPlaceExample}
         onChange={event => updatePlan({ place: event.target.value })} />
@@ -536,39 +535,27 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
 
   const routeLanguages = <>
     {originalLanguage}
-    <label>{copy.guideTranslations}
-      <select aria-label={copy.guideTranslations} value={languageToAdd} onChange={event => setLanguageToAdd(event.target.value)}>
-        <option value="">{copy.addLanguage}</option>
-        {LANGUAGES.filter(({ code }) => code !== guide.language && !translationLanguages.includes(code)).map(({ code, label }) =>
-          <option key={code} value={code}>{label}</option>)}
-      </select>
-    </label>
-    <div className="explore-actions">
-      <button type="button" disabled={toolbarBusy || !languageToAdd || languageToAdd === guide.language
-        || translationLanguages.includes(languageToAdd)} onClick={() => {
-        setPlannedLanguages(current => [...current, languageToAdd]);
-        setLanguageToAdd("");
-      }}>{copy.addLanguage}</button>
-    </div>
-    {translationLanguages.map(code => <details className="explore-translation-details" key={code}>
-      <summary>{guideLanguage(code)?.label ?? code}</summary>
-      <div className="explore-language-form">
-        <label>{copy.translatedTitle}
-          <input dir="auto" maxLength={HEADING_FIELDS.title} value={guide.translations?.[code]?.title ?? ""}
-            onChange={event => updateTranslatedHeading(code, { title: event.target.value })} />
-        </label>
-        <label>{copy.translatedIntro}
-          <textarea dir="auto" rows={2} maxLength={HEADING_FIELDS.description} value={guide.translations?.[code]?.description ?? ""}
-            onChange={event => updateTranslatedHeading(code, { description: event.target.value })} />
-        </label>
-        {!guide.translations?.[code] && <button type="button" onClick={() => {
-          setPlannedLanguages(current => current.filter(language => language !== code));
-        }}>{copy.removeLanguage}</button>}
-      </div>
-    </details>)}
-    {languagePicker(copy.targetLanguage)}
-    <GuideLanguages key={target} guide={guide} stop={stop} target={target} scope="route" copy={copy}
-      mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} />
+    <GuideLanguagePicker copy={copy} source={guide.language} selected={translationLanguages} disabled={toolbarBusy}
+      hasSavedTranslations={Boolean(Object.keys(guide.translations ?? {}).length)}
+      onToggle={code => setPlannedLanguages(current => current.includes(code)
+        ? current.filter(language => language !== code) : [...current, code])} />
+    {coverFields}
+    <GuideLanguages guide={guide} stop={stop} target={guide.language} scope="cover" copy={copy}
+      mediaBusy={toolbarBusy} languages={translationLanguages} onChange={setGuide} onBusy={setLanguageBusy}>
+      {translationLanguages.map(code => <details className="explore-translation-details" key={code}>
+        <summary>{guideLanguage(code)?.label ?? code}</summary>
+        <div className="explore-language-form">
+          <label>{copy.translatedTitle}
+            <input dir="auto" maxLength={HEADING_FIELDS.title} value={guide.translations?.[code]?.title ?? ""}
+              onChange={event => updateTranslatedHeading(code, { title: event.target.value })} />
+          </label>
+          <label>{copy.translatedIntro}
+            <textarea dir="auto" rows={2} maxLength={HEADING_FIELDS.description} value={guide.translations?.[code]?.description ?? ""}
+              onChange={event => updateTranslatedHeading(code, { description: event.target.value })} />
+          </label>
+        </div>
+      </details>)}
+    </GuideLanguages>
   </>;
 
   function stopActions(item: GuideStop, index: number) {
@@ -757,8 +744,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       target={scope === "script" ? guide.language : translationTarget} scope={scope} copy={copy}
       languages={scope === "translations" ? translationLanguages : undefined}
       mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} renderAudio={postAudio}
-      onSelect={setPostLanguage} onOpenLanguages={() => { setScope("route"); setRouteTab("languages"); }}
-      onKeepLanguage={language => setPlannedLanguages(current => current.includes(language) ? current : [...current, language])}>
+      onSelect={setPostLanguage} onOpenLanguages={() => { setScope("route"); setRouteTab("languages"); }}>
       {scope === "script" && <>
         <GuideScriptDraft key={stop.id} copy={copy} titled={Boolean(stop.title.trim())}
           busy={toolbarBusy || showAssignment} generating={busy}

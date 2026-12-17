@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyGuide, emptyStop, type GuideStop } from "./guide";
 import { postText, updatePostTranslation } from "./localization";
-import { applyGuideTranslation, applyPostTranslation, MAX_TRANSLATION_CHARS, MAX_TRANSLATION_STOPS, missingPostText, pendingGuideTranslations, textLength } from "./translation";
+import { applyGuideHeadingTranslation, applyGuideTranslation, applyPostTranslation, MAX_TRANSLATION_CHARS, MAX_TRANSLATION_STOPS, missingGuideHeading, missingPostText, pendingGuideTranslations, textLength } from "./translation";
 
 test("post translation fills only pending fields and preserves other stops, languages and audio", () => {
   const original = emptyGuide("nb");
@@ -85,6 +85,26 @@ test("a manually uploaded translation track survives generating the script later
   });
   assert.equal(translated.stops[0].translations?.en.audio, audio);
   assert.equal(translated.stops[0].translations?.en.text, "Look at the bridge.");
+});
+
+test("cover translation fills only pending heading fields and preserves post content and narration", () => {
+  const guide = emptyGuide("nb");
+  guide.title = "Til Avisgutten";
+  guide.description = "Her møtes vi i Ålesund.";
+  const audio = "data:audio/mpeg;base64,SUQz";
+  const existing = updatePostTranslation(guide, guide.stops[0].id, "en", { text: "Listen here.", audio });
+  existing.translations!.en.title = "My title";
+  const source = missingGuideHeading(existing, "en");
+  assert.deepEqual(source, { title: "", description: guide.description });
+  const result = applyGuideHeadingTranslation(existing, "en", source, {
+    title: "", description: "We meet here in Ålesund.",
+  });
+  assert.deepEqual(result.translations?.en, { title: "My title", description: "We meet here in Ålesund." });
+  assert.equal(result.stops, existing.stops);
+  const changed = { ...existing, description: "Endret innledning." };
+  assert.equal(applyGuideHeadingTranslation(changed, "en", source, {
+    title: "", description: "We meet here in Ålesund.",
+  }), changed);
 });
 
 test("bulk translation can send a heading without exporting an empty stop", () => {

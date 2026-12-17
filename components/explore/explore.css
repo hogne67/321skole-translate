@@ -252,6 +252,50 @@
 }
 .explore-translation-details summary { cursor: pointer; font-weight: 650; }
 .explore-translation-details .explore-language-form { margin-top: .7rem; }
+.explore-guide-language-picker {
+  min-width: 0;
+  border: 1px solid #92a89b;
+  border-radius: .5rem;
+  background: #fcfefa;
+}
+.explore-guide-language-picker > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  min-height: 2.4rem;
+  padding: .45rem .65rem;
+  font-size: .88rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.explore-guide-language-picker > summary::-webkit-details-marker { display: none; }
+.explore-guide-language-picker[open] > summary svg { transform: rotate(180deg); }
+.explore-guide-language-picker-body {
+  display: grid;
+  gap: .4rem;
+  border-top: 1px solid var(--explore-border);
+  padding: .55rem .65rem;
+}
+.explore-guide-language-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-content: start;
+  gap: .1rem .6rem;
+  max-height: 15rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.explore-panel .explore-guide-language-options .explore-choice {
+  min-height: 2rem;
+  padding: .2rem .35rem;
+  border-radius: .35rem;
+  cursor: pointer;
+}
+.explore-panel .explore-guide-language-options .explore-choice:hover { background: #edf5ee; }
+.explore-panel .explore-guide-language-options input { accent-color: var(--explore-green); }
+.explore-cover-translations { display: grid; gap: .65rem; }
+
 .explore-drafts { margin-top: .75rem; }
 .explore-drafts button { justify-self: start; }
 .explore-drafts time { color: var(--explore-muted); font-size: .85rem; }
