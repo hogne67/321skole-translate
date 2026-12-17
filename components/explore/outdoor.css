@@ -1,0 +1,234 @@
+.outdoor-page, .outdoor-list, .tour-header {
+  --outdoor-ink: #14233a;
+  --outdoor-green: #11624f;
+  --outdoor-body: #4a6075;
+  --outdoor-border: #d9e4e1;
+  color: var(--outdoor-ink);
+}
+.outdoor-page {
+  width: min(100%, 68rem);
+  margin-inline: auto;
+  padding: clamp(1.1rem, 4vw, 2.6rem);
+  overflow-wrap: anywhere;
+}
+.outdoor-page .outdoor-back, .tour-header .outdoor-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  font-size: .9rem;
+  font-weight: 650;
+  color: var(--outdoor-green);
+  text-decoration: none;
+}
+.outdoor-page > .outdoor-back { margin-bottom: 1.4rem; }
+.outdoor-back:hover { text-decoration: underline; }
+.outdoor-page h1, .outdoor-page h2, .outdoor-name {
+  margin: 0;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -.03em;
+}
+.outdoor-page h1 { font-size: clamp(1.65rem,4vw,2.15rem); }
+.outdoor-page h2, .outdoor-name { font-size: 1.25rem; }
+.outdoor-name, .outdoor-intro h1 { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; }
+.outdoor-page small {
+  display: inline-flex;
+  border-radius: .45rem;
+  padding: .28rem .45rem;
+  background: #fff1ce;
+  font-size: .67rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #884300;
+  letter-spacing: .04em;
+}
+.outdoor-page p, .outdoor-page .outdoor-activity > span:not(.outdoor-name), .outdoor-start .outdoor-grid button {
+  color: var(--outdoor-body);
+  font-size: .95rem;
+  line-height: 1.55;
+}
+.outdoor-page p { margin-top: .5rem; }
+.outdoor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  gap: 1rem;
+  margin-top: 1.3rem;
+}
+.outdoor-page button, .outdoor-list button, .tour-header summary { cursor: pointer; }
+.outdoor-page button:disabled { opacity: .55; cursor: default; }
+.outdoor-grid > *, .outdoor-start, .outdoor-list {
+  background: white;
+  border: 1px solid var(--outdoor-border);
+  border-radius: 1rem;
+  text-align: start;
+  min-width: 0;
+}
+.outdoor-activity {
+  display: flex;
+  flex-direction: column;
+  padding: 1.35rem;
+  gap: .7rem;
+  text-decoration: none;
+  color: var(--outdoor-ink);
+}
+.outdoor-activity .tour-art { height: 8rem; width: 100%; background: #eef8f2; border-radius: .7rem; margin-bottom: .45rem; }
+button.outdoor-activity .tour-art { background: #f4f2fc; }
+.outdoor-activity > strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: .9rem;
+  color: var(--outdoor-green);
+  font-size: .95rem;
+}
+.outdoor-grid > :is(a,button):is(:hover,:focus-visible,[aria-expanded=true]) {
+  border-color: #498a77;
+  box-shadow: 0 5px 16px #1b594510;
+}
+.outdoor-page :focus-visible { outline: 2px solid #237e64; outline-offset: 3px; }
+.outdoor-intro, .outdoor-start, .outdoor-recent { padding: clamp(1rem, 2.5vw, 1.55rem); }
+.outdoor-intro { background: #e5f3ee; border-radius: 1.15rem; }
+.outdoor-intro > strong {
+  color: var(--outdoor-green);
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.outdoor-intro h1 { margin-top: .35rem; }
+.outdoor-intro ol {
+  padding: 0;
+  margin: 1.3rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: .75rem;
+  list-style: none;
+}
+.outdoor-intro li { border-radius: .85rem; background: #ffffffd9; padding: 1rem; }
+.outdoor-intro li strong { display: flex; align-items: center; gap: .45rem; font-weight: 750; }
+.outdoor-intro li span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 1.85rem;
+  height: 1.85rem;
+  flex: none;
+  background: #d9eee3;
+  color: var(--outdoor-green);
+  font-size: .8rem;
+}
+.outdoor-intro li p, .outdoor-recent p { font-size: .87rem; }
+.outdoor-start { margin-top: 1rem; }
+.outdoor-start .outdoor-grid { margin-top: 1rem; }
+.outdoor-start .outdoor-grid button {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: .95rem;
+  align-items: center;
+  padding: 1.1rem;
+  border-radius: .8rem;
+  font-size: .88rem;
+}
+.outdoor-start .outdoor-grid strong { display: block; font-size: 1.04rem; margin-bottom: .18rem; color: var(--outdoor-ink); }
+.outdoor-start .outdoor-grid svg { color: var(--outdoor-green); }
+.outdoor-start .outdoor-grid svg:first-child { box-sizing: content-box; padding: .65rem; border-radius: .85rem; background: #e0f3eb; }
+.outdoor-start .outdoor-grid button + button svg:first-child { background: #eee9fb; color: #6845a3; }
+.outdoor-options { display: flex; flex-wrap: wrap; gap: .75rem 1.4rem; margin-top: 1rem; }
+.outdoor-options button { border: 1px solid var(--outdoor-border); border-radius: .55rem; background: #f6faf8; padding-inline: .8rem; min-height: 2.6rem; display: inline-flex; align-items: center; gap: .4rem; color: var(--outdoor-green); font-size: .91rem; font-weight: 650; padding-block: .35rem; }
+.outdoor-options button:hover { border-color: #498a77; background: #edf6f2; }
+.outdoor-options [role=alert] { width: 100%; color: #892816; }
+.outdoor-list { padding: .4rem 1rem; margin-top: .85rem; }
+.outdoor-list h2 { margin-top: .6rem; }
+.outdoor-list p { margin-bottom: .7rem; }
+.outdoor-list > a, .outdoor-list > button, .explore .outdoor-list > button:not(.explore-pin) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  padding: .85rem .2rem;
+  width: 100%;
+  border-radius: 0;
+  border: none;
+  background: transparent;
+  text-align: start;
+  color: var(--outdoor-green);
+}
+.outdoor-list > :is(a,button):hover strong { text-decoration: underline; }
+.outdoor-list > :is(a,button) + :is(a,button) { border-top: 1px solid var(--outdoor-border); }
+.outdoor-list > :is(a,button) strong { margin-inline-end: auto; overflow-wrap: anywhere; }
+.outdoor-list time { color: var(--outdoor-body); font-size: .83rem; }
+.tour-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .8rem 1.2rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--outdoor-border);
+}
+.tour-header ~ .explore-editor { border: none; padding: 0; margin-inline: 0; }
+.tour-header ~ .explore-editor .explore-route-rail h2 { margin: .4rem 0 0; }
+.tour-header .tour-title :is(h1, p) { margin: 0; }
+.tour-header .tour-title p { margin-top: .4rem; }
+.tour-breadcrumb, .tour-actions, .tour-actions button, .tour-actions summary, .tour-title p {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  flex-wrap: wrap;
+}
+.tour-breadcrumb { flex-basis: 100%; color: var(--outdoor-body); }
+.explore .tour-breadcrumb button:not(.explore-pin) { padding: .1rem; background: none; border: none; color: var(--outdoor-green); }
+.tour-breadcrumb button:hover { text-decoration: underline; }
+.tour-title { flex: 1 1 19rem; min-width: 0; }
+.explore .tour-title h1 { font-size: clamp(1.35rem,3vw,1.8rem); letter-spacing: -.025em; line-height: 1.18; }
+.tour-title p { font-size: .81rem; color: var(--outdoor-body); }
+.tour-title span:first-child { background: #e5f3ee; color: var(--outdoor-green); border-radius: .4rem; padding: .12rem .42rem; font-weight: 700; }
+.tour-title span:nth-child(n+3)::before { content: "·"; margin-inline-end: .4rem; }
+.tour-actions summary, .explore .tour-actions button:not(.explore-pin) {
+  min-height: 2.45rem;
+  border: 1px solid #b8cbc4;
+  background: white;
+  color: var(--outdoor-ink);
+  border-radius: .6rem;
+  padding: .48rem .62rem;
+  font-size: .86rem;
+  flex-wrap: nowrap;
+}
+.explore .tour-actions button.tour-share:not(.explore-pin) { color: white; background: #185b49; border-color: #185b49; }
+.tour-actions button:hover:not(:disabled), .tour-actions summary:hover { box-shadow: 0 0 0 1px var(--outdoor-green); }
+.tour-options { position: relative; }
+.tour-options summary { list-style: none; }
+.tour-options summary::-webkit-details-marker { display: none; }
+.tour-options > div {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + .3rem);
+  min-width: min(13.75rem, 80vw);
+  z-index: 12;
+  padding: .3rem;
+  background: white;
+  border: 1px solid var(--outdoor-border);
+  box-shadow: 0 8px 24px #19332922;
+  border-radius: .8rem;
+}
+.explore .tour-options button:not(.explore-pin) { width: 100%; border: none; }
+.tour-header + .explore-status:empty { display: none; }
+@media (max-width: 680px) {
+  .outdoor-page { padding-bottom: 7rem; }
+  .tour-title [role=status] { flex-basis: 100%; }
+  .tour-title [role=status]:nth-child(n+3)::before { content: none; }
+  .outdoor-grid, .outdoor-intro ol { grid-template-columns: 1fr; gap: .65rem; }
+  .outdoor-intro li { padding: .55rem .75rem; }
+  .outdoor-intro li p { margin: .16rem 0 0 2.3rem; }
+  .outdoor-start .outdoor-grid button { padding: .8rem; gap: .6rem; }
+  .outdoor-start .outdoor-grid svg:first-child { padding: .45rem; }
+  .outdoor-options { gap: .5rem; }
+  .outdoor-options button { padding-inline: .55rem; font-size: .85rem; }
+  .outdoor-activity { gap: .45rem; padding: 1rem; }
+  .outdoor-activity .tour-art { height: 6.2rem; }
+  .tour-actions { width: 100%; }
+  .tour-options { margin-inline-start: auto; }
+  .explore .tour-actions button:not(.explore-pin) { font-size: .8rem; padding: .4rem .5rem; }
+  .tour-actions button svg { display: none; }
+}
+@media print { .tour-header.explore-no-print { display: none !important; } }

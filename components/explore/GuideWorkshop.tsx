@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
-import { ArrowDown, ArrowUp, Check, Minus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Download, FileUp, FolderOpen, Minus, Plus, Trash2 } from "lucide-react";
 import { LANGUAGES } from "@/lib/languages";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import {
@@ -18,6 +18,9 @@ import { listLocalDrafts, openLocalDraft, saveLocalDraft, type LocalExploreDraft
 import { normalizeExplorePhoto } from "@/lib/explore/media.client";
 import { availableSuggestionSlots, DEFAULT_EXPLORE_PLAN, readGeneratedStops, readKnownStops, readRouteSuggestions, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
+import TourHeader from "./TourHeader";
+import TourStart, { DraftList } from "./TourStart";
+import { outdoorCopy } from "./outdoorCopy";
 import GuideViewer from "./GuideViewer";
 import { GuideStopCard } from "./GuideStopCard";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
@@ -112,6 +115,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [drafts, setDrafts] = useState<LocalExploreDraft[] | null>(null);
   const [draftBusy, setDraftBusy] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState(() => ({ guide, languages: plannedLanguages, plan, reviews }));
+  const [starting, setStarting] = useState(Boolean(draftOwner));
+  const importField = useRef<HTMLInputElement>(null);
   const [editing, setEditing] = useState(true);
   const [mapOpen, setMapOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -178,6 +183,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   function replaceWorkingGuide(next: Guide, languages = Object.keys(next.translations ?? {}),
     openedDraft: LocalExploreDraft | null = null, nextPlan = DEFAULT_EXPLORE_PLAN, nextReviews: Reviews = {}) {
     draftGeneration.current++;
+    setStarting(false);
+    setShowAssignment(false);
     setDocument({ guide: next, reviews: nextReviews });
     setPlannedLanguages(languages);
     setPostLanguage("");
@@ -197,13 +204,21 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setAssignmentLink(null);
   }
 
-  async function persistLocalDraft() {
+  async function persistLocalDraft(asCopy = false) {
     if (!draftOwner || toolbarBusy) return;
     setDraftBusy(true);
     setMessage("");
     try {
-      setDraft(await saveLocalDraft(draftOwner, guide, plannedLanguages, draft, plan, reviews));
-      setSavedSnapshot({ guide, languages: plannedLanguages, plan, reviews });
+      const next = asCopy ? {
+        ...guide, title: (outdoorCopy(locale).copy + " " + (guide.title.trim() || copy.untitled)).slice(0, HEADING_FIELDS.title),
+      } : guide;
+      setDraft(await saveLocalDraft(draftOwner, next, plannedLanguages, asCopy ? null : draft, plan, reviews));
+      if (asCopy) {
+        setDocument({ guide: next, reviews });
+        setAssignmentLink(null);
+        setRouteReview(null);
+      }
+      setSavedSnapshot({ guide: next, languages: plannedLanguages, plan, reviews });
       setDrafts(null);
       setMessage(copy.draftSaved);
     } catch (error) {
@@ -374,7 +389,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       const url = URL.createObjectURL(new Blob([encodeGuide(guide)], { type: "application/json" }));
       const link = document.createElement("a");
       link.href = url;
-      link.download = "321explore.json";
+      link.download = "tur.json";
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage(copy.saved);
@@ -757,64 +772,82 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       changePolygon={arrivalPolygon => updateStop(stop.id, { arrivalPolygon, point: stop.point ?? arrivalPolygon?.[0] ?? null })} />}
   </>;
 
+  const ui = outdoorCopy(locale);
+  function newTour() {
+    if (toolbarBusy || (dirty && !window.confirm(copy.unsavedDraft))) return;
+    replaceWorkingGuide(emptyGuide(locale === "pt" ? "pt-BR" : locale));
+    setMessage("");
+    setStarting(true);
+  }
+  function togglePreview() {
+    setPreviewingStop(false);
+    setEditing(!editing);
+  }
+  const openFile = <>
+    <button type="button" disabled={toolbarBusy || showAssignment} onClick={() => importField.current?.click()}>
+      <FileUp size={17} aria-hidden />{copy.open}
+    </button>
+    <input hidden ref={importField} type="file" accept=".json,application/json" disabled={toolbarBusy} onChange={openGuide} />
+  </>;
+  if (draftOwner && starting) return (
+    <TourStart owner={draftOwner} drafts={drafts} busy={toolbarBusy} onOpen={restoreDraft} onToggle={toggleDrafts}
+      onStart={planning => {
+        setDrafts(null);
+        setStarting(false);
+        setRouteTab(planning ? "planning" : "about");
+        setMessage("");
+      }}>
+      {openFile}
+      {message && <p role="alert">{message}</p>}
+    </TourStart>
+  );
+
   return (
     <Container className={assignment ? "explore-workshop" : "explore"}>
-      <header className="explore-header explore-no-print">
-        <div>
-          {assignment ? <h2 className="text-xl font-bold">{copy.edit}</h2> : <h1>{exampleEdit ? spaceCopy.editExample : "321explore"}</h1>}
-          <p>{exampleEdit?.activityTitle ?? assignment?.hint ?? copy.intro}</p>
-        </div>
-        <div className="explore-actions">
-          <button type="button" disabled={toolbarBusy} aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
-          <button type="button" aria-pressed={!editing} disabled={toolbarBusy} onClick={() => { setPreviewingStop(false); setEditing(false); }}>{copy.view}</button>
-        </div>
-      </header>
-      <div className="explore-toolbar explore-no-print">
-        <div className="explore-actions">
-          {assignment ? <>
-            <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
-            <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("submit")}>{assignment.submitLabel}</button>
-          </> : exampleEdit ? <>
-            {!savingExample && !micActive && <Link className="explore-file" href={exampleEdit.backHref}>{spaceCopy.backTask}</Link>}
-            <button type="button" disabled={busy || mediaBusy || languageBusy || savingExample || micActive} onClick={saveExample}>
-              {savingExample ? spaceCopy.savingExample : spaceCopy.saveExample}
-            </button>
-          </> : <>
-            {draftOwner && <>
-              <div className="explore-actions explore-draft-save">
-                <button type="button" disabled={toolbarBusy} onClick={persistLocalDraft}>{copy.saveDraft}</button>
-                <span className="explore-status" role="status">{dirty ? copy.unsavedChanges : draft
-                  ? copy.savedAt.replace("{time}", new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(draft.updatedAt))
-                  : copy.localDrafts}</span>
-              </div>
-              <button type="button" disabled={toolbarBusy} aria-expanded={Boolean(drafts)} onClick={toggleDrafts}>{drafts ? copy.closeDrafts : copy.openDraft}</button>
-              <button type="button" disabled={toolbarBusy} onClick={() => {
-                if (dirty && !window.confirm(copy.unsavedDraft)) return;
-                replaceWorkingGuide(emptyGuide(locale === "pt" ? "pt-BR" : locale));
-                setMessage("");
-              }}>{copy.newDraft}</button>
+      {draftOwner ? <TourHeader title={guide.title.trim()} stops={guide.stops.length} languages={1 + translationLanguages.length}
+        dirty={dirty} saved={draft?.updatedAt} editing={editing} busy={toolbarBusy || showAssignment} sharing={showAssignment}
+        onNew={newTour} onPreview={togglePreview} onSave={() => persistLocalDraft()} shareRef={assignmentTrigger}
+        onShare={() => { setDrafts(null); setShowAssignment(true); }}>
+        <button type="button" disabled={toolbarBusy || showAssignment} onClick={newTour}><Plus size={17} aria-hidden />{ui.new}</button>
+        <button type="button" disabled={toolbarBusy || showAssignment} onClick={toggleDrafts} aria-expanded={Boolean(drafts)}>
+          <FolderOpen size={17} aria-hidden />{drafts ? copy.closeDrafts : copy.openDraft}
+        </button>
+        <button type="button" disabled={toolbarBusy || showAssignment} onClick={() => persistLocalDraft(true)}>
+          <Copy size={17} aria-hidden />{ui.saveCopy}
+        </button>
+        {openFile}
+        <button type="button" disabled={toolbarBusy || showAssignment} onClick={downloadGuide}><Download size={17} aria-hidden />{copy.save}</button>
+      </TourHeader> : <>
+        <header className="explore-header explore-no-print">
+          <div>
+            {assignment ? <h2 className="text-xl font-bold">{copy.edit}</h2> : <h1>{spaceCopy.editExample}</h1>}
+            <p>{exampleEdit?.activityTitle ?? assignment?.hint ?? copy.intro}</p>
+          </div>
+          <div className="explore-actions">
+            <button type="button" disabled={toolbarBusy} aria-pressed={editing} onClick={() => setEditing(true)}>{copy.edit}</button>
+            <button type="button" aria-pressed={!editing} disabled={toolbarBusy} onClick={() => { setPreviewingStop(false); setEditing(false); }}>{copy.view}</button>
+          </div>
+        </header>
+        <div className="explore-toolbar explore-no-print">
+          <div className="explore-actions">
+            {assignment && <>
+              <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("save")}>{assignment.saveLabel}</button>
+              <button type="button" disabled={busy || mediaBusy || micActive} onClick={() => persistAssignment("submit")}>{assignment.submitLabel}</button>
             </>}
-            <label className="explore-file">{copy.open}<input type="file" accept=".json,application/json" disabled={toolbarBusy} onChange={openGuide} /></label>
-            <button type="button" disabled={toolbarBusy} onClick={downloadGuide}>{copy.save}</button>
-            <button type="button" ref={assignmentTrigger} aria-expanded={showAssignment} disabled={toolbarBusy}
-              onClick={() => setShowAssignment(true)}>{spaceCopy.useInSpaces}</button>
-            {!editing && <button type="button" onClick={() => window.print()}>{copy.print}</button>}
-          </>}
+            {exampleEdit && <>
+              {!savingExample && !micActive && <Link className="explore-file" href={exampleEdit.backHref}>{spaceCopy.backTask}</Link>}
+              <button type="button" disabled={busy || mediaBusy || languageBusy || savingExample || micActive} onClick={saveExample}>
+                {savingExample ? spaceCopy.savingExample : spaceCopy.saveExample}
+              </button>
+            </>}
+          </div>
         </div>
-      </div>
+      </>}
       <p className="explore-status explore-no-print" role="status">{message}</p>
-      {drafts && <section className="explore-panel explore-drafts explore-no-print" aria-label={copy.openDraft}>
-        {drafts.length ? <ul className="explore-space-links">
-          {drafts.map(item => <li key={item.id}>
-            <button type="button" disabled={toolbarBusy} onClick={() => restoreDraft(item.id)}>
-              {item.title || copy.untitled}
-            </button>
-            <time dateTime={new Date(item.updatedAt).toISOString()}>
-              {new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(item.updatedAt)}
-            </time>
-          </li>)}
-        </ul> : <p>{copy.emptyDrafts}</p>}
-      </section>}
+      {drafts && <div className="explore-no-print explore-drafts">
+        <button type="button" disabled={toolbarBusy} onClick={toggleDrafts}>{copy.closeDrafts}</button>
+        <DraftList items={drafts} busy={toolbarBusy} onOpen={restoreDraft} />
+      </div>}
       {!assignment && showAssignment && <ExploreAssignmentForm guide={guide}
         onCancel={() => { setShowAssignment(false); assignmentTrigger.current?.focus(); }}
         onCreated={(spaceId, activityId, existing = false) => {
@@ -852,7 +885,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
               {stopNavigation}
             </nav>
             {scope === "route" ? <section className="explore-panel explore-work-area">
-              <h2>{guide.title.trim() || copy.untitled}</h2>
+              {!draftOwner && <h2>{guide.title.trim() || copy.untitled}</h2>}
               <EditorTabs label={copy.routeTabs}
                 tabs={{ about: copy.guideTab, stops: copy.postsTab, planning: copy.planTab, map: copy.positionTab, languages: copy.routeLanguageTab }}
                 active={routeTab} onChange={setRouteTab} disabled={toolbarBusy}>

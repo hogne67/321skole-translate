@@ -58,8 +58,10 @@
           "description": "Lag årsplaner og periodeplaner med læreplangrunnlag og redigerbare forslag."
         },
         "explore": {
-          "title": "321explore",
-          "description": "Bygg en tur med poster, kart, lyd og gåter."
+          "title": "Uteaktiviteter",
+          "eyebrow": "Ta læringen ut",
+          "action": "Utforsk uteaktiviteter",
+          "description": "Lag audioguider, naturstier og interaktive turer med kart, lyd og oppgaver."
         },
         "podcastWorkshop": {
           "title": "Podcastverksted",

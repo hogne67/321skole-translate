@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { TourArtwork } from "@/components/explore/TourArtwork";
 import { CourseArtwork, ImageWritingArtwork, WritingWorkshopArtwork } from "@/components/creation/CreationArtwork";
 import { ArrowDown, ArrowRight, BookOpen, BookText, CalendarDays, Check, ClipboardCheck, GraduationCap, Headphones, ImageIcon, Languages, List, MessagesSquare, Mic2, PencilLine, Sparkles, SpellCheck, Triangle, Volume2, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -55,7 +56,7 @@ function GeneratorGallery({ entries, isGuest }: { entries: ToolEntry[]; isGuest:
         const Companion = companionIcons[tool.id] ?? Sparkles;
         return (
           <Link key={tool.id} href={tool.href} className={"tools-generator tools-generator-" + tool.id}>
-            {tool.id === "imageWritingGenerator" ? <ImageWritingArtwork className="tools-generator-photo" /> : tool.id === "academyGenerator" ? <CourseArtwork className="tools-generator-photo" sizes="(max-width: 640px) 100vw, (max-width: 960px) 100vw, 360px" /> : (
+            {tool.id === "explore" ? <div className="tools-generator-art"><TourArtwork /></div> : tool.id === "imageWritingGenerator" ? <ImageWritingArtwork className="tools-generator-photo" /> : tool.id === "academyGenerator" ? <CourseArtwork className="tools-generator-photo" sizes="(max-width: 640px) 100vw, (max-width: 960px) 100vw, 360px" /> : (
             <div className="tools-generator-art" aria-hidden="true">
               <span className="tools-generator-orbit" />
               <span className="tools-generator-mark"><Icon strokeWidth={1.5} /></span>
@@ -63,12 +64,13 @@ function GeneratorGallery({ entries, isGuest }: { entries: ToolEntry[]; isGuest:
               <span className="tools-generator-detail"><i /><i /><i /></span>
             </div>)}
             <div className="tools-generator-copy">
+              {tool.id === "explore" && <span className="tools-hub-eyebrow">{t("premium.items.explore.eyebrow")}</span>}
               {tool.id === "imageWritingGenerator" ? <span className="tools-hub-eyebrow">{imageText("eyebrow")}</span> : null}
               <div className="tools-generator-title"><h3>{tool.id === "imageWritingGenerator" ? imageText("title") : tool.title}</h3>
                 {(tool.badge === "BETA" || tool.badge === "PREMIUM") ? <span className="tools-hub-status">{t(`badges.${tool.badge}`)}</span> : null}
               </div>
               <p>{tool.id === "imageWritingGenerator" ? imageText("text") : tool.id in companionIcons ? t(`launchpad.generatorDescriptions.${tool.id}`) : tool.description}</p>
-              <span className="tools-generator-action">{isGuest ? t("loginOpen") : tool.id === "imageWritingGenerator" ? imageText("action") : t("open")}<span><ArrowRight size={18} aria-hidden="true" /></span></span>
+              <span className="tools-generator-action">{isGuest ? t("loginOpen") : tool.id === "explore" ? t("premium.items.explore.action") : tool.id === "imageWritingGenerator" ? imageText("action") : t("open")}<span><ArrowRight size={18} aria-hidden="true" /></span></span>
             </div>
           </Link>
         );

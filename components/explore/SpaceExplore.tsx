@@ -11,6 +11,7 @@ import { attachExploreExample, roomRequest } from "@/lib/explore/room.client";
 import { useUserProfile } from "@/lib/useUserProfile";
 import GuideViewer from "./GuideViewer";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
+import { outdoorCopy } from "./outdoorCopy";
 import GuideWorkshop from "./GuideWorkshop";
 import { exploreCopy } from "./copy";
 import { spaceExploreCopy } from "./spaceCopy";
@@ -154,7 +155,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
     <main className="explore">
       <header className="explore-header explore-no-print">
         <div>
-          <p className="explore-eyebrow">321explore · {data?.title ?? "Spaces"}</p>
+          <p className="explore-eyebrow">{outdoorCopy(locale).title} · {data?.title ?? "Spaces"}</p>
           <h1>{subId && task?.review ? copy.pupil : task?.activity.title ?? copy.heading}</h1>
           {task && !subId && <p className="whitespace-pre-wrap">{task.activity.instructions}</p>}
         </div>

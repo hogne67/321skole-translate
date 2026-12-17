@@ -54,8 +54,10 @@
           "description": "Build courses with sessions, resources and a clear structure for participants."
         },
         "explore": {
-          "title": "321explore",
-          "description": "Build an outdoor guide with stops, a map, audio and clues."
+          "title": "Outdoor activities",
+          "eyebrow": "Take learning outside",
+          "action": "Explore outdoor activities",
+          "description": "Create audio guides, nature trails and interactive tours with maps, audio and tasks."
         },
         "podcastWorkshop": {
           "title": "Podcast workshop",

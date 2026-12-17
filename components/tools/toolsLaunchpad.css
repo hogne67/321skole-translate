@@ -65,6 +65,14 @@
   --generator-symbol:#b86b4c;
   --generator-accent:#e8c2a4;
 }
+.tools-generator-explore {
+  --generator-bg:#e0f1e8;
+  --generator-ink:#154a3e;
+  --generator-muted:#346455;
+}
+.tools-generator-explore .tools-generator-art { background:#d4ede1; }
+.tools-generator-explore .tour-art { height:100%; width:100%; }
+.tools-generator-explore .tools-generator-title { margin-top:10px; }
 .tools-generator-learningPosterGenerator {
   --generator-bg:#e3f0fa;
   --generator-ink:#244d6c;

@@ -153,7 +153,7 @@ export default function GuideViewer({ guide, copy }: { guide: Guide; copy: Explo
         </label>
       )}
       <header lang={language} dir="auto">
-        <p className="explore-eyebrow">321explore · {guide.level}</p>
+        <p className="explore-eyebrow">{copy.level} · {guide.level}</p>
         <h2>{heading.title.trim() || copy.untitled}</h2>
         {heading.description && <p>{heading.description}</p>}
       </header>

@@ -54,8 +54,10 @@
           "description": "Crie cursos com sessões, recursos e uma estrutura clara para participantes."
         },
         "explore": {
-          "title": "321explore",
-          "description": "Crie um roteiro ao ar livre com mapa, áudio e pistas."
+          "title": "Atividades ao ar livre",
+          "eyebrow": "Aprenda ao ar livre",
+          "action": "Explorar atividades",
+          "description": "Crie audioguias, trilhas e roteiros interativos com mapas, áudio e atividades."
         },
         "podcastWorkshop": {
           "title": "Oficina de podcast",
