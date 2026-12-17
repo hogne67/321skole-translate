@@ -1,5 +1,6 @@
 import { decodeGuide, encodeGuide, type Guide } from "./guide";
 import { guideLanguage } from "./localization";
+import { restoreExplorePlan, type ExplorePlan } from "./generation";
 
 const METADATA = "drafts";
 const CONTENT = "guides";
@@ -53,17 +54,17 @@ export async function openLocalDraft(owner: string, id: string) {
     const transaction = db.transaction([METADATA, CONTENT]);
     const [draft, data] = await Promise.all([
       request<StoredDraft | undefined>(transaction.objectStore(METADATA).get([owner, id])),
-      request<{ guide: string; languages: string[] } | undefined>(transaction.objectStore(CONTENT).get([owner, id])),
+      request<{ guide: string; languages: string[]; plan?: ExplorePlan } | undefined>(transaction.objectStore(CONTENT).get([owner, id])),
     ]);
     if (!draft || !data) throw new Error("Draft unavailable");
     const guide = decodeGuide(data.guide);
     const languages = data.languages.filter(code => code !== guide.language && guideLanguage(code));
-    return { draft, guide, languages };
+    return { draft, guide, languages, plan: restoreExplorePlan(data.plan) };
   });
 }
 
-export async function saveLocalDraft(owner: string, guide: Guide, languages: string[], previous: LocalExploreDraft | null) {
-  const data = { guide: encodeGuide(guide), languages };
+export async function saveLocalDraft(owner: string, guide: Guide, languages: string[], previous: LocalExploreDraft | null, plan: ExplorePlan) {
+  const data = { guide: encodeGuide(guide), languages, plan };
   const draft: StoredDraft = {
     id: previous?.id ?? crypto.randomUUID(),
     title: guide.title.trim(),

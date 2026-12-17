@@ -220,7 +220,7 @@ export default function GuideLanguages({
         </div>
         <div className="explore-actions">
           <button type="button" disabled={mediaBusy || !guideLanguage(guide.language) || !batches.length}
-            onClick={() => translate()}>{copy.translateSelected}</button>
+            onClick={() => translate()}>{languages.length === 1 ? copy.translatePost : copy.translateSelected}</button>
           {languages.length > 1 && <button type="button" disabled={mediaBusy || !allJobs.length}
             onClick={() => generateAudio(allJobs, true)}>{copy.narrateSelected}</button>}
         </div>
@@ -229,18 +229,16 @@ export default function GuideLanguages({
       {feedback}
     </div>
     {translatedLanguage && languages.includes(target) && <div className="explore-post-language" role="group" aria-label={guideLanguage(target)?.label ?? target}>
+      {languages.length > 1 && selectedBatch && <button type="button" className="explore-quiet-action"
+        disabled={mediaBusy || !guideLanguage(guide.language)} onClick={() => translate([selectedBatch])}>{copy.translatePost}</button>}
       <label>{copy.translatedStop}<input dir="auto" value={variant.title} maxLength={POST_FIELDS.title}
         onChange={event => writeVariant({ title: event.target.value })} /></label>
       <label>{copy.translatedScript}<textarea dir="auto" rows={5} value={variant.text} maxLength={POST_FIELDS.text}
         onChange={event => writeVariant({ text: event.target.value,
           ...(variant.generatedAudio ? { audio: "", generatedAudio: undefined } : {}) })} /></label>
       {audio}
-      {(storedVariant || (languages.length > 1 && selectedBatch)) && <div className="explore-actions">
-        {languages.length > 1 && selectedBatch && <button type="button" className="explore-quiet-action"
-          disabled={mediaBusy || !guideLanguage(guide.language)} onClick={() => translate([selectedBatch])}>{copy.translatePost}</button>}
-        {storedVariant && <button type="button" className="explore-quiet-action" disabled={mediaBusy}
-          onClick={removeVariant}>{copy.removeTranslation}</button>}
-      </div>}
+      {storedVariant && <button type="button" className="explore-quiet-action" disabled={mediaBusy}
+        onClick={removeVariant}>{copy.removeTranslation}</button>}
     </div>}
   </div>;
 }
