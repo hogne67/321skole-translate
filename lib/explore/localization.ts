@@ -16,13 +16,18 @@ export function updatePostTranslation(guide: Guide, stopId: string, language: st
   return {
     ...guide,
     translations: { ...guide.translations, [language]: guide.translations?.[language] ?? { title: "", description: "" } },
-    stops: guide.stops.map(stop => stop.id === stopId ? {
-      ...stop,
-      translations: {
-        ...stop.translations,
-        [language]: { ...(stop.translations?.[language] ?? EMPTY_POST_TRANSLATION), ...patch },
-      },
-    } : stop),
+    stops: guide.stops.map(stop => {
+      if (stop.id !== stopId) return stop;
+      const current = stop.translations?.[language] ?? EMPTY_POST_TRANSLATION;
+      const changed = current.generatedAudio && patch.text !== undefined && patch.text !== current.text;
+      return {
+        ...stop,
+        translations: {
+          ...stop.translations,
+          [language]: { ...current, ...(changed ? { audio: "", generatedAudio: undefined } : {}), ...patch },
+        },
+      };
+    }),
   };
 }
 

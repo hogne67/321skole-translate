@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
 import { ArrowDown, ArrowUp, Check, Minus, Trash2 } from "lucide-react";
 import { LANGUAGES } from "@/lib/languages";
@@ -21,6 +21,9 @@ import type { ExploreMediaOptions } from "@/lib/explore/media";
 import GuideViewer from "./GuideViewer";
 import { GuideStopCard } from "./GuideStopCard";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
+import { reconcileReviews, type Reviews } from "@/lib/explore/reviews";
+import EditorTabs from "./EditorTabs";
+import GuideProduction from "./GuideProduction";
 import GuideLanguages from "./GuideLanguages";
 import GuideLanguagePicker from "./GuideLanguagePicker";
 import GuideRoutePlanning, { type RouteSuggestion } from "./GuideRoutePlanning";
@@ -36,39 +39,6 @@ import { spaceExploreCopy } from "./spaceCopy";
 import "./explore.css";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
-
-function EditorTabs<T extends string>({ label, tabs, active, disabled, onChange, children }: {
-  label: string;
-  tabs: Record<T, string>;
-  active: T;
-  disabled: boolean;
-  onChange: (tab: T) => void;
-  children: React.ReactNode;
-}) {
-  const id = useId();
-  const names = Object.keys(tabs) as T[];
-  return <>
-    <div className="explore-tabs" role="tablist" aria-label={label} onKeyDown={event => {
-      const { key } = event;
-      if (disabled || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
-      event.preventDefault();
-      const direction = key === "ArrowLeft" ? -1 : 1;
-      const index = key === "Home" ? 0 : key === "End" ? names.length - 1
-        : (names.indexOf(active) + direction + names.length) % names.length;
-      onChange(names[index]);
-      document.getElementById(id + "-tab-" + names[index])?.focus();
-    }}>
-      {names.map(name => <button key={name} type="button" role="tab" id={id + "-tab-" + name}
-        aria-selected={name === active} aria-controls={id + "-panel"} tabIndex={name === active ? 0 : -1}
-        disabled={disabled} onClick={() => onChange(name)}>
-        {tabs[name]}
-      </button>)}
-    </div>
-    <div className="explore-tab-panel" id={id + "-panel"} role="tabpanel" aria-labelledby={id + "-tab-" + active}>
-      {children}
-    </div>
-  </>;
-}
 
 function readMedia(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -114,7 +84,19 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const copy = exploreCopy(locale);
   const spaceCopy = spaceExploreCopy(locale);
   const Container = assignment ? "div" : "main";
-  const [guide, setGuide] = useState(() => assignment?.initial ?? exampleEdit?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale));
+  const [{ guide, reviews }, setDocument] = useState(() => ({
+    guide: assignment?.initial ?? exampleEdit?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale),
+    reviews: {} as Reviews,
+  }));
+  const setGuide = useCallback((action: SetStateAction<Guide>) => {
+    setDocument(current => {
+      const next = typeof action === "function" ? action(current.guide) : action;
+      return {
+        guide: next,
+        reviews: next.stops === current.guide.stops ? current.reviews : reconcileReviews(current.guide, next, current.reviews),
+      };
+    });
+  }, []);
   const [selected, setSelected] = useState("start");
   const [scope, setScope] = useState<"route" | "post">("route");
   const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages">("about");
@@ -129,7 +111,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [draft, setDraft] = useState<LocalExploreDraft | null>(null);
   const [drafts, setDrafts] = useState<LocalExploreDraft[] | null>(null);
   const [draftBusy, setDraftBusy] = useState(false);
-  const [savedSnapshot, setSavedSnapshot] = useState(() => ({ guide, languages: plannedLanguages, plan }));
+  const [savedSnapshot, setSavedSnapshot] = useState(() => ({ guide, languages: plannedLanguages, plan, reviews }));
   const [editing, setEditing] = useState(true);
   const [mapOpen, setMapOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -153,7 +135,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const translationTarget = original ? translationLanguages[0] ?? guide.language : target;
   const previewLanguage = postTab === "script" ? guide.language : postTab === "translations" ? translationTarget : target;
   const toolbarBusy = busy || mediaBusy || micActive || languageBusy || draftBusy || savingExample;
-  const dirty = Boolean(draftOwner && (savedSnapshot.guide !== guide || savedSnapshot.languages !== plannedLanguages || savedSnapshot.plan !== plan));
+  const dirty = Boolean(draftOwner && (savedSnapshot.guide !== guide || savedSnapshot.languages !== plannedLanguages || savedSnapshot.plan !== plan || savedSnapshot.reviews !== reviews));
 
   useEffect(() => {
     if (!dirty) return;
@@ -178,7 +160,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       const clearAudio = item.generatedAudio && patch.text !== undefined && patch.text !== item.text;
       return { ...item, ...(clearAudio ? { audio: "", generatedAudio: undefined } : {}), ...patch };
     }) }));
-  }, []);
+  }, [setGuide]);
 
   function updateTranslatedHeading(language: string, patch: Partial<GuideHeading>) {
     setGuide(current => ({ ...current, translations: {
@@ -194,16 +176,16 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   }
 
   function replaceWorkingGuide(next: Guide, languages = Object.keys(next.translations ?? {}),
-    openedDraft: LocalExploreDraft | null = null, nextPlan = DEFAULT_EXPLORE_PLAN) {
+    openedDraft: LocalExploreDraft | null = null, nextPlan = DEFAULT_EXPLORE_PLAN, nextReviews: Reviews = {}) {
     draftGeneration.current++;
-    setGuide(next);
+    setDocument({ guide: next, reviews: nextReviews });
     setPlannedLanguages(languages);
     setPostLanguage("");
     setDraft(openedDraft);
     setPlan(nextPlan);
     setRouteReview(null);
     setGenerationError(null);
-    setSavedSnapshot({ guide: next, languages, plan: nextPlan });
+    setSavedSnapshot({ guide: next, languages, plan: nextPlan, reviews: nextReviews });
     setSelected(next.stops[0].id);
     setScope("route");
     setRouteTab("about");
@@ -220,8 +202,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setDraftBusy(true);
     setMessage("");
     try {
-      setDraft(await saveLocalDraft(draftOwner, guide, plannedLanguages, draft, plan));
-      setSavedSnapshot({ guide, languages: plannedLanguages, plan });
+      setDraft(await saveLocalDraft(draftOwner, guide, plannedLanguages, draft, plan, reviews));
+      setSavedSnapshot({ guide, languages: plannedLanguages, plan, reviews });
       setDrafts(null);
       setMessage(copy.draftSaved);
     } catch (error) {
@@ -253,7 +235,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setDraftBusy(true);
     try {
       const opened = await openLocalDraft(draftOwner, id);
-      replaceWorkingGuide(opened.guide, opened.languages, opened.draft, opened.plan);
+      replaceWorkingGuide(opened.guide, opened.languages, opened.draft, opened.plan, opened.reviews);
       setMessage(copy.draftOpened);
     } catch {
       setMessage(copy.draftError);
@@ -888,7 +870,14 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                       }))}
                       onAdd={addSuggestedStops} />
                     {generationError?.scope === "route" && <p className="explore-language-feedback" role="alert">{generationError.text}</p>}
-                  </> : routeTab === "about" ? guideDetails : routeTab === "stops" ? stopOverview : routeLanguages}
+                  </> : routeTab === "about" ? guideDetails : routeTab === "stops" ? (
+                    <GuideProduction guide={guide} languages={translationLanguages} copy={copy} busy={toolbarBusy || showAssignment}
+                      onBusy={setLanguageBusy} onChange={setGuide} reviews={reviews}
+                      onReview={next => setDocument(current => ({ ...current, reviews: next }))}
+                      onLanguages={() => setRouteTab("languages")}>
+                      {stopOverview}
+                    </GuideProduction>
+                  ) : routeLanguages}
               </EditorTabs>
             </section> : <section className="explore-panel explore-work-area explore-post-work-area">
               <div className="explore-stop-heading">

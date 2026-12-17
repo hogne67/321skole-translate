@@ -37,15 +37,16 @@ export function applyGuideHeadingTranslation(guide: Guide, language: string, sou
   return changed ? { ...guide, translations: { ...guide.translations, [language]: heading } } : guide;
 }
 
-export function pendingGuideTranslations(guide: Guide, language: string) {
-  const heading = missingGuideHeading(guide, language);
+export function pendingGuideTranslations(guide: Guide, language: string, scope: "guide" | "posts" = "guide") {
+  if (language === guide.language) return [];
+  const heading = scope === "posts" ? { title: "", description: "" } : missingGuideHeading(guide, language);
   const batches: Batch[] = [];
   let batch: Batch = { heading, stops: [] };
   let chars = textLength(heading);
   for (const stop of guide.stops) {
     const variant = stop.translations?.[language];
-    if (variant && hasText(postText(variant))) continue;
-    const text = postText(stop);
+    if (scope === "guide" && variant && hasText(postText(variant))) continue;
+    const text = scope === "posts" ? missingPostText(stop, language) : postText(stop);
     if (!hasText(text)) continue;
     const size = textLength(text);
     if (batch.stops.length >= MAX_TRANSLATION_STOPS || chars + size > MAX_TRANSLATION_CHARS) {
