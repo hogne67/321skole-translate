@@ -332,3 +332,12 @@ Endringen gjelder lærerbyggeren. Planen, inkludert kjente postnavn, lagres i l�
 TypeScript, målrettet ESLint og 26 modelltester bestod. Lokal Chrome med syntetisk lærer og ekte KI prøvde Ålesund sentrum, statuer, A2, maks tre poster og Avisgutten som eneste kjente post. Det kom ett forslag med manus. En egen manusforespørsel brukte ruteinnstillingene og den nærmere plasseringen. Gjenåpnet utkast beholdt sted, nivå, kategori og kjente navn. Et simulert tomt svar viste riktig melding. Mobilvisningen på 390 piksler ble kontrollert.
 
 Forhåndsvisningen ligger på `127.0.0.1:3199` med lokal Firebase. Tilbakeføring kan gjøres ved å reversere `14a5bcd4`.
+
+
+## Språkvalg og oversettelse av forsiden
+
+Generatorsporet videreførte `14a5bcd4` via prosjektloggen `1d4fed30` fra verifisert GitHub-master `11f390cb`. Apprevisjon `74da7b24` og mobiljusteringen `80f47be4` gir lærerens **Språk og forside** en søkbar nedtrekksmeny med flervalg, originale forsidefelt og KI-oversettelse av tittel og innledning. Avkryssingen bestemmer hvilke språk som vises for redigering. Tidligere oversettelser og lyd beholdes i guiden. Lokal utkastlagring husker valgene og gjenkjenner eldre utkast.
+
+Forsideforespørselen bruker eksisterende språk-endepunkt med tom postliste. Instruksen ber oversetteren beholde egennavn og stedsnavn i original skrivemåte, og læreren får påminnelse om å kontrollere dem. Oversettelse og lyd for enkeltposter ligger i postredigeringen. Guide- og Spaces-format, brukerroller og tilgangsregler følger eksisterende løsning. Appens regelkilder er Firestore `20c45115` og Storage `21498da8`.
+
+TypeScript, målrettet ESLint og 27 modelltester bestod. I lokal nettleser med syntetisk lærer beholdt ekte engelske og italienske KI-svar Avisgutten og Ålesund. Ingen posttekst ble sendt. Den videre nettleserprøven brukte simulerte KI-svar og bekreftet flervalg på 390 piksler, gjenåpnet språkvalg, eksisterende forsidetittel og bevart postlyd i turfil og postredigering. Forhåndsvisningen ligger på `127.0.0.1:3199` med lokale Firebase-emulatorer. Tilbakeføring kan gjøres ved å reversere `80f47be4` og deretter `74da7b24`.
