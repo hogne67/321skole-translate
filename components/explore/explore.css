@@ -124,6 +124,7 @@
 }
 .explore .explore-stop-overview .explore-stop-link { min-height: 2.25rem; padding: .3rem .45rem; }
 .explore-stop-link .explore-number { flex: none; }
+.explore-stop-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .explore-stop-tools { display: flex; gap: .25rem; }
 .explore .explore-stop-tools button:not(.explore-pin) {
   display: grid;
@@ -224,7 +225,10 @@
   border: 1px solid var(--explore-border);
   border-radius: .55rem;
 }
-@media (max-width: 390px) {
+@media (max-width: 420px) {
+  .explore .explore-work-area .explore-tabs button:not(.explore-pin) { padding-inline: .5rem; }
+  .explore .explore-stop-tools button:not(.explore-pin) { width: 2rem; }
+  .explore .explore-stop-readiness .explore-status-link { padding-inline: .3rem; font-size: .75rem; }
   .explore-plan-numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .explore-draft-save .explore-status { padding: 0; }

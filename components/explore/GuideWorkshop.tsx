@@ -302,6 +302,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     const translations = Object.fromEntries(Object.entries(guide.translations ?? {})
       .filter(([language, heading]) => heading.title.trim() || heading.description.trim()
         || stops.some(item => item.translations?.[language])));
+    const unusedLanguages = Object.keys(guide.translations ?? {}).filter(code => !Object.hasOwn(translations, code));
+    if (unusedLanguages.length) {
+      setPlannedLanguages(current => [...new Set([...current, ...unusedLanguages])]);
+    }
     updateGuide({ stops, translations: Object.keys(translations).length ? translations : undefined });
   }
 
@@ -598,8 +602,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
           [copy.audio, Boolean(content?.audio), languageTab],
         ] as const;
         return <li key={item.id} aria-label={title}>
-          <button type="button" className="explore-stop-link" disabled={toolbarBusy} onClick={() => openStop(item.id)}>
-            <span className="explore-number" aria-hidden="true">{index + 1}</span>{title}
+          <button type="button" className="explore-stop-link" title={title} disabled={toolbarBusy} onClick={() => openStop(item.id)}>
+            <span className="explore-number" aria-hidden="true">{index + 1}</span>
+            <span className="explore-stop-name">{title}</span>
           </button>
           {stopActions(item, index)}
           <ul className="explore-stop-readiness">
