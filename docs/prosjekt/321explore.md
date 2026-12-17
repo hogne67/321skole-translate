@@ -296,3 +296,14 @@ Lærerens ledetråd og svar redigeres per språk i **Quiz**. Oppsettet bruker de
 TypeScript, målrettet ESLint og 18 modelltester bestod. Lokal Chrome-prøve på desktop og mobilbredde brukte syntetisk lærer og simulerte KI-svar. Den bekreftet språkvalg, oversettelse av én post på flere språk, bevaring av en manuell tittel, lydgenerering fra redigert manus og gjenopptak for bare det berørte språket etter endring. Quiz, WAV-opplasting på originalspråket etter språkbytte, oversettelse av resten av ruten og turfileksport bestod.
 
 Forhåndsvisningen ligger på `127.0.0.1:3199` med lokal Firebase. Endringen kan reverseres ved å reversere apprevisjon `8b692c18`.
+
+
+## Ruteplanlegging og manusutkast for lærere
+
+Generatorsporet videreførte lokal revisjon `0dd16f0d` fra verifisert GitHub-master `11f390cb`. Apprevisjonene `d0f4967d` og `aa99ced0` gir lærerens postoversikt kompakte kontroller og direkte tilgang til Kart, Bilder, Manus og Lyd. I **Ruteplanlegging** velger læreren sted, flere kategorier, språknivå, antall poster og ønsket manuslengde, med valgfrie tema eller fakta. KI-forespørselen lager forslag som læreren vurderer og velger før de legges til. Nåler plasseres av læreren.
+
+I **Språk** kan læreren generere et manusutkast fra posttittelen og planinnstillingene, eventuelt med egen instruks. Læreren kan redigere utkastet før det erstatter manuset. **Oversett tekst** og **Generer lyd** bruker de eksisterende språk- og lydendepunktene. Planinnstillingene ligger i lokale lærerutkast og følger samme bruker og nettleser. Turfiler og Spaces leser de samme guidefeltene som før. KI bruker lærerens øvingsinnhold via det eksisterende Explore-endepunktet, som har lærerkrav og ordinær tekstkvote. Regelkildene er Firestore `20c45115` og Storage `21498da8`.
+
+TypeScript, målrettet ESLint og alle 23 modelltestene bestod. En lokal nettleserprøve med syntetisk lærer genererte fire forslag, la til to av dem etter eksisterende poster og prøvde ikonknappene på 390 piksler. Språkvalget ble beholdt etter fjerning av en post. Prøven bekreftet redigering før innsetting av manus, avspilling av testlyd, oversettelse, gjenåpnet utkast og turfileksport. Forespørsel uten innlogging fikk HTTP 401, og ruteforespørsel uten sted fikk HTTP 400. Leverandørens lokalkunnskap og kvaliteten på ekte genererte forslag gjenstår å prøve.
+
+Forhåndsvisningen ligger på `127.0.0.1:3199` og bruker Firebase-emulatorer og simulerte leverandørsvar. Den eldre kartforhåndsvisningen på port 3192 ble stanset for å frigjøre minne. Endringen kan tilbakeføres ved å reversere `aa99ced0` og deretter `d0f4967d`.
