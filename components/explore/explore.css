@@ -292,8 +292,17 @@
   border-radius: .35rem;
   cursor: pointer;
 }
-.explore-panel .explore-guide-language-options .explore-choice:hover { background: #edf5ee; }
-.explore-panel .explore-guide-language-options input { accent-color: var(--explore-green); }
+.explore-panel .explore-guide-language-options .explore-choice:hover,
+.explore-panel .explore-guide-language-options .explore-choice:has(input:checked) { background: #edf5ee; }
+.explore-panel .explore-guide-language-options input[type="checkbox"] {
+  appearance: auto;
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--explore-green);
+}
 .explore-cover-translations { display: grid; gap: .65rem; }
 
 .explore-drafts { margin-top: .75rem; }
