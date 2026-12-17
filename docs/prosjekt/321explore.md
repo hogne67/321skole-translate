@@ -312,3 +312,12 @@ Forhåndsvisningen ligger på `127.0.0.1:3199` og bruker Firebase-emulatorer og 
 ### Lokal prøve med ekte KI
 
 I generatorsporet ble den eksisterende forhåndsvisningen på `127.0.0.1:3199` startet med den ordinære OpenAI-konfigurasjonen for apprevisjon `aa99ced0`. Innlogging, guideutkast og kvoteregistrering brukte lokal Firebase og syntetisk lærer. Regelkildene var Firestore `20c45115` og Storage `21498da8`. Prøven sendte ett kall med offentlig stedsinformasjon om Ålesund sentrum til OpenAI. Nettleseren viste tre forslag med manus på A2-nivå, og lot dem stå til gjennomgang. Leverandøren foreslo også et ubekreftet stedsnavn. Prøven bekreftet KI-koblingen og gjennomgangen i byggeren. Stedsforslagene trenger faglig kontroll. Lokal konfigurasjon kan tilbakeføres ved å starte den tidligere lokale testleverandøren på samme port.
+
+
+## Publisering av postfaner og KI-ruteplanlegging
+
+Generatorsporet publiserte revisjon `89cddaaf74934df490222bf44fa55303c6ccfbbf` på `321school.com` fra bekreftet GitHub-master `11f390cb`. Leveransen omfatter lærerens faner for Språk, Oversettelser, Bilder, Kart og Quiz, kompakt postoversikt, manusutkast per post og KI-ruteplanlegging med valg av forslag før de legges inn i guiden. Kart og bildeblading i Spaces følger samme format som i forrige utgivelse. Lærerutkast lagrer planinnstillinger lokalt. Appens regelkilder er Firestore `20c45115` og Storage `21498da8`. [Publisert Vercel-bygg](https://vercel.com/jan-hogne-christiansens-projects/321skole-translate/8ix2SaTirdRxxiMoNUgeEogWRg7n)
+
+Alle 23 Explore-modelltester bestod, og Vercel kompilerte og typekontrollerte produksjonsbygget. Kandidaten og produksjonsadressen bestod 11 HTTP-kontroller og ressurskontroller for lærerbyggeren og Spaces. Elevkode og husk-valg brukte samme fire flagg som forrige Explore-bygg. Uinnloggede kall til KI, Spaces og private filer ble avvist. Innlogget test av KI med Ålesund som sted ble kjørt lokalt med syntetisk lærer. Produksjonsprøven brukte offentlige sider og tilgangssvar. Etterkontrollen bekreftet de seks øvrige domenekoblingene.
+
+Tilbakeføring kan gjøres ved å sette `321school.com` til `dpl_EumkF9Q37pc2PcCb3PnAY872HzJS` dersom domenet fremdeles peker på `dpl_8ix2SaTirdRxxiMoNUgeEogWRg7n`.
