@@ -1,20 +1,25 @@
 import { useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { POST_FIELDS } from "@/lib/explore/localization";
+import { MAX_STOP_LOCATION, type ExploreCategory } from "@/lib/explore/generation";
 import type { ExploreCopy } from "./copy";
 
 export default function GuideScriptDraft({
-  copy, titled, busy, generating, wordCount, error, onGenerate, onApply,
+  copy, titled, busy, generating, wordCount, place, categories, level, error, onGenerate, onApply,
 }: {
   copy: ExploreCopy; titled: boolean; busy: boolean; generating: boolean; wordCount: number; error: string;
-  onGenerate: (focus: string) => Promise<string | null>; onApply: (text: string) => void;
+  place: string; categories: ExploreCategory[]; level: string;
+  onGenerate: (focus: string, stopLocation: string) => Promise<string | null>; onApply: (text: string) => void;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
   const [focus, setFocus] = useState("");
   const [draft, setDraft] = useState("");
+  const [stopLocation, setStopLocation] = useState("");
+  const context = [place.trim(), ...categories.map(category => copy.categoryLabels[category]),
+    level, `${copy.planWords} ${wordCount}`].filter(Boolean).join(" · ");
 
   async function generate() {
-    const text = await onGenerate(focus);
+    const text = await onGenerate(focus, stopLocation);
     if (text) setDraft(text);
   }
 
@@ -22,8 +27,11 @@ export default function GuideScriptDraft({
     <summary><Sparkles size={15} aria-hidden="true" />{copy.generateText}</summary>
     <div className="explore-script-draft-body">
       <p className="explore-language-caption">{titled
-        ? <>{copy.scriptContext} · {copy.planWords} {wordCount}. {copy.planPrivacy}</>
+        ? <>{context}. {copy.planPrivacy}</>
         : copy.scriptTitleRequired}</p>
+      <label>{copy.scriptLocation}
+        <input value={stopLocation} maxLength={MAX_STOP_LOCATION} onChange={event => setStopLocation(event.target.value)} />
+      </label>
       <label>{copy.scriptFocus}
         <textarea rows={2} maxLength={650} value={focus} onChange={event => setFocus(event.target.value)} />
       </label>

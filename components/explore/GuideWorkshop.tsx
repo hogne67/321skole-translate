@@ -16,7 +16,7 @@ import { stopRadius } from "@/lib/explore/arrival";
 import { guideLanguage, HEADING_FIELDS, POST_FIELDS, updatePostTranslation, type GuideHeading } from "@/lib/explore/localization";
 import { listLocalDrafts, openLocalDraft, saveLocalDraft, type LocalExploreDraft } from "@/lib/explore/localDrafts.client";
 import { normalizeExplorePhoto } from "@/lib/explore/media.client";
-import { availableSuggestionSlots, DEFAULT_EXPLORE_PLAN, readGeneratedStops, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
+import { availableSuggestionSlots, DEFAULT_EXPLORE_PLAN, readGeneratedStops, readKnownStops, readRouteSuggestions, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import GuideViewer from "./GuideViewer";
 import { GuideStopCard } from "./GuideStopCard";
@@ -121,7 +121,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState<string[]>([]);
   const [plan, setPlan] = useState(DEFAULT_EXPLORE_PLAN);
-  const [routeSuggestions, setRouteSuggestions] = useState<RouteSuggestion[]>([]);
+  const [routeReview, setRouteReview] = useState<{ items: RouteSuggestion[]; count: number } | null>(null);
+  const routeSuggestions = routeReview?.items ?? [];
   const [generationError, setGenerationError] = useState<{ scope: string; text: string } | null>(null);
   const [languageToAdd, setLanguageToAdd] = useState("");
   const [postLanguage, setPostLanguage] = useState("");
@@ -166,7 +167,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
 
   function updateGuide(patch: Partial<Guide>) {
     if (patch.title !== undefined || patch.language !== undefined || patch.level !== undefined) {
-      setRouteSuggestions([]);
+      setRouteReview(null);
       setGenerationError(null);
     }
     setGuide((current) => ({ ...current, ...patch }));
@@ -201,7 +202,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setPostLanguage("");
     setDraft(openedDraft);
     setPlan(nextPlan);
-    setRouteSuggestions([]);
+    setRouteReview(null);
     setGenerationError(null);
     setSavedSnapshot({ guide: next, languages, plan: nextPlan });
     setSelected(next.stops[0].id);
@@ -432,7 +433,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     }
   }
 
-  async function requestSuggestions(task: { mode: "route"; count: number } | { mode: "stop"; stopTitle: string; focus: string }) {
+  async function requestSuggestions(task: { mode: "route"; count: number; knownStops: string } | { mode: "stop"; stopTitle: string; focus: string; stopLocation: string }) {
     if (toolbarBusy || assignment || showAssignment) return null;
     const scope = task.mode === "route" ? "route" : `post:${stop.id}`;
     setBusy(true);
@@ -444,7 +445,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
         method: "POST",
         headers: await speechHeaders(),
         body: JSON.stringify({
-          ...plan, ...task, topic: guide.title, language: guide.language, level: guide.level,
+          ...task, topic: guide.title, language: guide.language, level: guide.level,
+          place: plan.place, categories: plan.categories, notes: plan.notes,
           words: validScriptLength(plan.words) ? plan.words : DEFAULT_EXPLORE_PLAN.words,
         }),
       });
@@ -452,7 +454,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
         setGenerationError({ scope, text: response.status === 429 ? copy.languageQuota : copy.aiError });
         return null;
       }
-      const result = readGeneratedStops(await response.json(), task.mode === "route" ? task.count : 1);
+      const body: unknown = await response.json();
+      const result = task.mode === "route"
+        ? readRouteSuggestions(body, task.count, readKnownStops(task.knownStops) ?? [])
+        : readGeneratedStops(body, 1);
       if (!result) throw new Error("Invalid suggestions");
       return currentDraft === draftGeneration.current ? result : null;
     } catch {
@@ -465,13 +470,13 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
 
   function updatePlan(patch: Partial<ExplorePlan>) {
     setPlan(current => ({ ...current, ...patch }));
-    setRouteSuggestions([]);
+    setRouteReview(null);
     setGenerationError(null);
   }
 
   async function suggestStops(count: number) {
-    const result = await requestSuggestions({ mode: "route", count });
-    if (result) setRouteSuggestions(result.map(item => ({ ...item, id: crypto.randomUUID(), selected: true })));
+    const result = await requestSuggestions({ mode: "route", count, knownStops: plan.knownStops });
+    if (result) setRouteReview({ count, items: result.map(item => ({ ...item, id: crypto.randomUUID(), selected: true })) });
   }
 
   function addSuggestedStops() {
@@ -488,7 +493,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     }
     setGuide(candidate);
     if (!existing.length) setSelected(added[0].id);
-    setRouteSuggestions([]);
+    setRouteReview(null);
     setGenerationError(null);
     setRouteTab("stops");
     setMessage(copy.aiDone);
@@ -508,6 +513,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const guideDetails = <>
     <label>{copy.title}<input disabled={busy} maxLength={120} value={guide.title} onChange={event => updateGuide({ title: event.target.value })} /></label>
     <label>{copy.description}<textarea maxLength={1000} rows={3} value={guide.description} onChange={event => updateGuide({ description: event.target.value })} /></label>
+    {!assignment && <label>{copy.placeForAi}
+      <input value={plan.place} maxLength={140} placeholder={copy.planPlaceExample}
+        onChange={event => updatePlan({ place: event.target.value })} />
+    </label>}
     <div className="explore-coordinates">
       {assignment && originalLanguage}
       <label>{copy.level}<select disabled={busy} value={guide.level} onChange={event => updateGuide({ level: GUIDE_LEVELS[event.target.selectedIndex] })}>
@@ -754,8 +763,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
         <GuideScriptDraft key={stop.id} copy={copy} titled={Boolean(stop.title.trim())}
           busy={toolbarBusy || showAssignment} generating={busy}
           wordCount={validScriptLength(plan.words) ? plan.words : DEFAULT_EXPLORE_PLAN.words}
+          place={plan.place} level={guide.level} categories={plan.categories}
           error={generationError?.scope === `post:${stop.id}` ? generationError.text : ""}
-          onGenerate={async focus => (await requestSuggestions({ mode: "stop", stopTitle: stop.title, focus }))?.[0].text ?? null}
+          onGenerate={async (focus, stopLocation) =>
+            (await requestSuggestions({ mode: "stop", stopTitle: stop.title, focus, stopLocation }))?.[0].text ?? null}
           onApply={text => updateStop(stop.id, { text })} />
         {originalScript}
       </>}
@@ -883,10 +894,12 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
                   onLineChange={visible => updateGuide({ showRouteLine: visible ? true : undefined })} />
                   : routeTab === "planning" ? <>
                     <GuideRoutePlanning plan={plan} level={guide.level} capacity={availableSuggestionSlots(guide.stops, MAX_STOPS)}
-                      suggestions={routeSuggestions} busy={toolbarBusy || showAssignment} generating={busy} copy={copy}
+                      suggestions={routeSuggestions} requestedCount={routeReview?.count ?? 0}
+                      busy={toolbarBusy || showAssignment} generating={busy} copy={copy}
                       onPlan={updatePlan} onLevel={level => updateGuide({ level })} onGenerate={suggestStops}
-                      onToggle={id => setRouteSuggestions(items => items.map(item =>
-                        item.id === id ? { ...item, selected: !item.selected } : item))}
+                      onToggle={id => setRouteReview(review => review && ({
+                        ...review, items: review.items.map(item => item.id === id ? { ...item, selected: !item.selected } : item),
+                      }))}
                       onAdd={addSuggestedStops} />
                     {generationError?.scope === "route" && <p className="explore-language-feedback" role="alert">{generationError.text}</p>}
                   </> : routeTab === "about" ? guideDetails : routeTab === "stops" ? stopOverview : routeLanguages}

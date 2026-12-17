@@ -2,7 +2,8 @@ import { useId } from "react";
 import { Check, Sparkles } from "lucide-react";
 import { GUIDE_LEVELS, type Guide } from "@/lib/explore/guide";
 import {
-  EXPLORE_CATEGORIES, MAX_SCRIPT_WORDS, MAX_SUGGESTED_STOPS, MIN_SCRIPT_WORDS, validScriptLength,
+  EXPLORE_CATEGORIES, MAX_KNOWN_STOPS_TEXT, MAX_SCRIPT_WORDS, MAX_SUGGESTED_STOPS, MIN_SCRIPT_WORDS,
+  readKnownStops, validScriptLength,
   type ExplorePlan, type GeneratedStop,
 } from "@/lib/explore/generation";
 import type { ExploreCopy } from "./copy";
@@ -10,10 +11,11 @@ import type { ExploreCopy } from "./copy";
 export type RouteSuggestion = GeneratedStop & { id: string; selected: boolean };
 
 export default function GuideRoutePlanning({
-  plan, level, capacity, suggestions, busy, generating, copy, onPlan, onLevel, onGenerate, onToggle, onAdd,
+  plan, level, capacity, suggestions, requestedCount, busy, generating, copy,
+  onPlan, onLevel, onGenerate, onToggle, onAdd,
 }: {
   plan: ExplorePlan; level: Guide["level"]; capacity: number; suggestions: RouteSuggestion[];
-  busy: boolean; generating: boolean; copy: ExploreCopy;
+  requestedCount: number; busy: boolean; generating: boolean; copy: ExploreCopy;
   onPlan: (patch: Partial<ExplorePlan>) => void; onLevel: (level: Guide["level"]) => void;
   onGenerate: (count: number) => void; onToggle: (id: string) => void; onAdd: () => void;
 }) {
@@ -22,6 +24,11 @@ export default function GuideRoutePlanning({
   const limit = Math.min(MAX_SUGGESTED_STOPS, capacity);
   const count = Math.min(plan.count, limit);
   const selected = suggestions.filter(item => item.selected).length;
+  const knownStopsValid = readKnownStops(plan.knownStops) !== null;
+  const knownStopsHelp = useId();
+  const resultMessage = requestedCount === 0 || suggestions.length === requestedCount ? ""
+    : suggestions.length === 0 ? copy.planNoMatches
+      : copy.planFewer.replace("{found}", String(suggestions.length)).replace("{requested}", String(requestedCount));
 
   return <div className="explore-planning">
     <div className="explore-plan-brief">
@@ -61,17 +68,25 @@ export default function GuideRoutePlanning({
         </label>
       </div>
       <label>{copy.planNotes}
-        <textarea rows={2} maxLength={650} value={plan.notes} onChange={event => onPlan({ notes: event.target.value })} />
+        <textarea rows={2} maxLength={650} value={plan.notes} placeholder={copy.planNotesExample}
+          onChange={event => onPlan({ notes: event.target.value })} />
+      </label>
+      <label>{copy.planKnownStops}
+        <textarea rows={2} maxLength={MAX_KNOWN_STOPS_TEXT} value={plan.knownStops}
+          aria-invalid={!knownStopsValid} aria-describedby={knownStopsHelp} placeholder={copy.planKnownStopsExample}
+          onChange={event => onPlan({ knownStops: event.target.value })} />
+        <small className="explore-language-caption" id={knownStopsHelp}>{copy.planKnownStopsHelp}</small>
       </label>
       {!limit && <p className="explore-language-caption">{copy.planFull}</p>}
       <div className="explore-plan-footer">
-        <button type="button" className="explore-ai-action" disabled={busy || !plan.place.trim() || !count || !validScriptLength(plan.words)}
+        <button type="button" className="explore-ai-action" disabled={busy || !plan.place.trim() || !count || !knownStopsValid || !validScriptLength(plan.words)}
           onClick={() => onGenerate(count)}>
           <Sparkles size={16} aria-hidden="true" />{generating ? copy.aiBusy : copy.ai}
         </button>
         <small>{copy.planPrivacy}</small>
       </div>
     </div>
+    <p className="explore-language-feedback" role="status" hidden={!resultMessage}>{resultMessage}</p>
     {suggestions.length > 0 && <section className="explore-plan-results" aria-labelledby={resultId}>
       <h3 id={resultId}>{copy.planResults}</h3>
       <p className="explore-language-caption">{copy.planReview}</p>

@@ -2,19 +2,23 @@ import { LANGUAGES } from "@/lib/languages";
 import { GUIDE_LEVELS, emptyStop, type Guide, type GuideStop } from "./guide";
 import { POST_FIELDS } from "./localization";
 
-export const EXPLORE_CATEGORIES = ["walk", "bus", "train", "boat", "puzzle", "history", "children", "nature"] as const;
+export const EXPLORE_CATEGORIES = ["walk", "bus", "train", "boat", "puzzle", "history", "statues", "children", "nature"] as const;
 export const MAX_SUGGESTED_STOPS = 8;
+export const MAX_KNOWN_STOPS_TEXT = MAX_SUGGESTED_STOPS * (POST_FIELDS.title + 2);
+export const MAX_STOP_LOCATION = 140;
 export const MIN_SCRIPT_WORDS = 20;
 export const MAX_SCRIPT_WORDS = 250;
 
 export type ExploreCategory = typeof EXPLORE_CATEGORIES[number];
-export type ExplorePlan = { place: string; categories: ExploreCategory[]; count: number; words: number; notes: string };
-export const DEFAULT_EXPLORE_PLAN: ExplorePlan = { place: "", categories: [], count: 3, words: 80, notes: "" };
+export type ExplorePlan = { place: string; categories: ExploreCategory[]; count: number; words: number; notes: string; knownStops: string };
+export const DEFAULT_EXPLORE_PLAN: ExplorePlan = { place: "", categories: [], count: 3, words: 80, notes: "", knownStops: "" };
 export type GeneratedStop = Pick<GuideStop, "title" | "text" | "clue">;
 
-type GenerationContext = Omit<ExplorePlan, "count"> & { topic: string; language: string; level: Guide["level"] };
+type GenerationContext = Omit<ExplorePlan, "count" | "knownStops"> & { topic: string; language: string; level: Guide["level"] };
 export type ExploreGeneration = GenerationContext & (
-  { mode: "route" | "legacy"; count: number } | { mode: "stop"; stopTitle: string; focus: string }
+  { mode: "legacy"; count: number }
+  | { mode: "route"; count: number; knownStops?: string[] }
+  | { mode: "stop"; stopTitle: string; focus: string; stopLocation?: string }
 );
 
 function record(value: unknown): Record<string, unknown> {
@@ -35,6 +39,23 @@ function readCategories(value: unknown) {
   return valid.length === value.length ? valid : undefined;
 }
 
+function stopNameKey(name: string) {
+  return name.normalize("NFC").toLowerCase().replace(/\s+/g, " ");
+}
+
+export function readKnownStops(value: unknown): string[] | null {
+  const source = boundedText(value, MAX_KNOWN_STOPS_TEXT);
+  if (source === undefined) return null;
+  const names = source.split(/\r?\n/).map(name => name.trim()).filter(Boolean);
+  if (names.some(name => name.length > POST_FIELDS.title)) return null;
+  const distinct = new Map<string, string>();
+  for (const name of names) {
+    const key = stopNameKey(name);
+    if (!distinct.has(key)) distinct.set(key, name);
+  }
+  return distinct.size <= MAX_SUGGESTED_STOPS ? [...distinct.values()] : null;
+}
+
 export function validScriptLength(value: unknown): value is number {
   return validInteger(value, MIN_SCRIPT_WORDS, MAX_SCRIPT_WORDS);
 }
@@ -47,6 +68,7 @@ export function restoreExplorePlan(value: unknown): ExplorePlan {
     count: validInteger(plan.count, 1, MAX_SUGGESTED_STOPS) ? plan.count : DEFAULT_EXPLORE_PLAN.count,
     words: typeof plan.words === "number" && Number.isFinite(plan.words) ? plan.words : DEFAULT_EXPLORE_PLAN.words,
     notes: boundedText(plan.notes, 650) ?? "",
+    knownStops: boundedText(plan.knownStops, MAX_KNOWN_STOPS_TEXT) ?? "",
   };
 }
 
@@ -66,7 +88,8 @@ export function parseExploreGeneration(value: unknown): ExploreGeneration | null
 
   // Older browser tabs sent a topic and requested three generic stops.
   if (input.mode === undefined) {
-    return topic ? { ...DEFAULT_EXPLORE_PLAN, ...context, mode: "legacy" } : null;
+    return topic ? { ...context, place: "", categories: [], words: DEFAULT_EXPLORE_PLAN.words, notes: "",
+      count: DEFAULT_EXPLORE_PLAN.count, mode: "legacy" } : null;
   }
   const place = boundedText(input.place, 140);
   const notes = boundedText(input.notes, 650);
@@ -76,13 +99,17 @@ export function parseExploreGeneration(value: unknown): ExploreGeneration | null
 
   if (input.mode === "route") {
     if (!place || !validInteger(input.count, 1, MAX_SUGGESTED_STOPS)) return null;
-    return { ...planned, mode: "route", count: input.count };
+    if (input.knownStops === undefined) return { ...planned, mode: "route", count: input.count };
+    const knownStops = readKnownStops(input.knownStops);
+    return knownStops ? { ...planned, mode: "route", count: input.count, knownStops } : null;
   }
   if (input.mode === "stop") {
     const stopTitle = boundedText(input.stopTitle, POST_FIELDS.title);
     const focus = boundedText(input.focus, 650);
     if (!stopTitle || focus === undefined) return null;
-    return { ...planned, mode: "stop", stopTitle, focus };
+    if (input.stopLocation === undefined) return { ...planned, mode: "stop", stopTitle, focus };
+    const stopLocation = boundedText(input.stopLocation, MAX_STOP_LOCATION);
+    return stopLocation === undefined ? null : { ...planned, mode: "stop", stopTitle, focus, stopLocation };
   }
   return null;
 }
@@ -100,4 +127,33 @@ export function readGeneratedStops(value: unknown, count: number): GeneratedStop
     result.push({ title, text, clue });
   }
   return result;
+}
+
+export function readRouteSuggestions(value: unknown, count: number, knownStops: string[]): GeneratedStop[] | null {
+  const { stops } = record(value);
+  if (!Array.isArray(stops) || stops.length > count) return null;
+  const parsed = readGeneratedStops(value, stops.length);
+  if (!parsed) return null;
+  const byName = new Map<string, GeneratedStop>();
+  for (const item of parsed) {
+    const key = stopNameKey(item.title);
+    if (!byName.has(key)) byName.set(key, item);
+  }
+  if (!knownStops.length) return [...byName.values()];
+  return knownStops.flatMap(title => {
+    const item = byName.get(stopNameKey(title));
+    return item ? [{ ...item, title }] : [];
+  });
+}
+
+export function readExploreGenerationResult(value: unknown, input: ExploreGeneration): GeneratedStop[] | null {
+  if (input.mode === "route" && input.knownStops !== undefined) {
+    return readRouteSuggestions(value, input.count, input.knownStops);
+  }
+  const stops = readGeneratedStops(value, input.mode === "stop" ? 1 : input.count);
+  if (stops && input.mode === "stop" && input.stopLocation !== undefined) {
+    if (stopNameKey(stops[0].title) !== stopNameKey(input.stopTitle)) return null;
+    return [{ ...stops[0], title: input.stopTitle }];
+  }
+  return stops;
 }

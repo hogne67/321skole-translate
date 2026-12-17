@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { needsEmailVerification } from "@/lib/emailVerificationGuard";
-import { parseExploreGeneration, readGeneratedStops } from "@/lib/explore/generation";
+import { parseExploreGeneration, readExploreGenerationResult } from "@/lib/explore/generation";
 import { exploreGenerationPrompt } from "@/lib/explore/generationPrompt";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
         properties: { stops: { type: "array", items: stopSchema } },
       } } },
     }, { signal: req.signal });
-    const stops = readGeneratedStops(JSON.parse(response.output_text), count);
+    const stops = readExploreGenerationResult(JSON.parse(response.output_text), input);
     if (!stops) throw new Error("Unexpected draft");
     release = null;
     return reply({ stops }, 200);
