@@ -307,3 +307,8 @@ I **Språk** kan læreren generere et manusutkast fra posttittelen og planinnsti
 TypeScript, målrettet ESLint og alle 23 modelltestene bestod. En lokal nettleserprøve med syntetisk lærer genererte fire forslag, la til to av dem etter eksisterende poster og prøvde ikonknappene på 390 piksler. Språkvalget ble beholdt etter fjerning av en post. Prøven bekreftet redigering før innsetting av manus, avspilling av testlyd, oversettelse, gjenåpnet utkast og turfileksport. Forespørsel uten innlogging fikk HTTP 401, og ruteforespørsel uten sted fikk HTTP 400. Leverandørens lokalkunnskap og kvaliteten på ekte genererte forslag gjenstår å prøve.
 
 Forhåndsvisningen ligger på `127.0.0.1:3199` og bruker Firebase-emulatorer og simulerte leverandørsvar. Den eldre kartforhåndsvisningen på port 3192 ble stanset for å frigjøre minne. Endringen kan tilbakeføres ved å reversere `aa99ced0` og deretter `d0f4967d`.
+
+
+### Lokal prøve med ekte KI
+
+I generatorsporet ble den eksisterende forhåndsvisningen på `127.0.0.1:3199` startet med den ordinære OpenAI-konfigurasjonen for apprevisjon `aa99ced0`. Innlogging, guideutkast og kvoteregistrering brukte lokal Firebase og syntetisk lærer. Regelkildene var Firestore `20c45115` og Storage `21498da8`. Prøven sendte ett kall med offentlig stedsinformasjon om Ålesund sentrum til OpenAI. Nettleseren viste tre forslag med manus på A2-nivå, og lot dem stå til gjennomgang. Leverandøren foreslo også et ubekreftet stedsnavn. Prøven bekreftet KI-koblingen og gjennomgangen i byggeren. Stedsforslagene trenger faglig kontroll. Lokal konfigurasjon kan tilbakeføres ved å starte den tidligere lokale testleverandøren på samme port.
