@@ -321,3 +321,14 @@ Generatorsporet publiserte revisjon `89cddaaf74934df490222bf44fa55303c6ccfbbf` p
 Alle 23 Explore-modelltester bestod, og Vercel kompilerte og typekontrollerte produksjonsbygget. Kandidaten og produksjonsadressen bestod 11 HTTP-kontroller og ressurskontroller for lærerbyggeren og Spaces. Elevkode og husk-valg brukte samme fire flagg som forrige Explore-bygg. Uinnloggede kall til KI, Spaces og private filer ble avvist. Innlogget test av KI med Ålesund som sted ble kjørt lokalt med syntetisk lærer. Produksjonsprøven brukte offentlige sider og tilgangssvar. Etterkontrollen bekreftet de seks øvrige domenekoblingene.
 
 Tilbakeføring kan gjøres ved å sette `321school.com` til `dpl_EumkF9Q37pc2PcCb3PnAY872HzJS` dersom domenet fremdeles peker på `dpl_8ix2SaTirdRxxiMoNUgeEogWRg7n`.
+
+
+## Sted og tema i KI-forslag
+
+Generatorsporet videreførte produksjonsrevisjon `89cddaaf` og prosjektloggen `2a79317d` fra verifisert GitHub-master `11f390cb`. Apprevisjon `14a5bcd4` bruker samme stedsfelt i **Om ruten** og **Ruteplanlegging**. Valgt område, kategorier, nivå og lærerens føringer brukes også i manus for enkeltposter. En post kan få en nærmere plassering i selve KI-forespørselen. **Statuer** er en egen kategori. Når læreren oppgir kjente postnavn, beholdes bare samsvarende forslag. Ruteplanlegging kan vise færre forslag enn ønsket, også null treff. Åpne forslag uten en navngitt liste trenger fortsatt stedskontroll.
+
+Endringen gjelder lærerbyggeren. Planen, inkludert kjente postnavn, lagres i lærerens lokale utkast. Lærerens eksplisitte KI-inndata sendes til det eksisterende Explore-endepunktet. Appens regelkilder er Firestore `20c45115` og Storage `21498da8`. Turfiler og oppdrag i Spaces bruker det eksisterende formatet.
+
+TypeScript, målrettet ESLint og 26 modelltester bestod. Lokal Chrome med syntetisk lærer og ekte KI prøvde Ålesund sentrum, statuer, A2, maks tre poster og Avisgutten som eneste kjente post. Det kom ett forslag med manus. En egen manusforespørsel brukte ruteinnstillingene og den nærmere plasseringen. Gjenåpnet utkast beholdt sted, nivå, kategori og kjente navn. Et simulert tomt svar viste riktig melding. Mobilvisningen på 390 piksler ble kontrollert.
+
+Forhåndsvisningen ligger på `127.0.0.1:3199` med lokal Firebase. Tilbakeføring kan gjøres ved å reversere `14a5bcd4`.
