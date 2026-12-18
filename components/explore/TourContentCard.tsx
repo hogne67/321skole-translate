@@ -50,6 +50,7 @@ export default function TourContentCard({ tour, uid, onDeleted }: {
     <div className="mt-3 flex flex-wrap gap-2">
       <Link href={href + "&action=preview"} className={actionClass}>{t("actions.open")}</Link>
       <Link href={href} className={actionClass}>{ui.edit}</Link>
+      <Link href={href + "&action=book"} className={actionClass}>{ui.book}</Link>
       <Link href={href + "&action=share"} className={actionClass}>{ui.share}</Link>
       <button type="button" className={actionClass} disabled={busy} onClick={remove}>{ui.remove}</button>
     </div>

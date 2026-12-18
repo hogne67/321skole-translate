@@ -12,8 +12,10 @@ import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
-export default function GuideViewer({ guide, copy }: { guide: Guide; copy: ExploreCopy }) {
-  const [selected, setSelected] = useState(guide.language);
+export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }: {
+  guide: Guide; copy: ExploreCopy; initialLanguage?: string; onLanguage?: (code: string) => void;
+}) {
+  const [selected, setSelected] = useState(initialLanguage ?? guide.language);
   const [mapOpen, setMapOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [tracking, setTracking] = useState(false);
@@ -147,6 +149,7 @@ export default function GuideViewer({ guide, copy }: { guide: Guide; copy: Explo
             arrivalPlayer.current?.reset();
             setMapStop(null);
             setSelected(event.target.value);
+            onLanguage?.(event.target.value);
           }}>
             {[guide.language, ...variants].map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
           </select>

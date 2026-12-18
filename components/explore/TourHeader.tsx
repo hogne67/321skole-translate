@@ -9,10 +9,10 @@ import { outdoorCopy } from "./outdoorCopy";
 import { spaceExploreCopy } from "./spaceCopy";
 
 export default function TourHeader({ title, stops, languages, dirty, saved, account, editing, busy, sharing, onNew,
-  onPreview, onSave, onShare, shareRef, children }: {
+  onPreview, onBook, onSave, onShare, shareRef, children }: {
   title: string; stops: number; languages: number; dirty: boolean; saved?: number; account: boolean;
   editing: boolean; busy: boolean; sharing: boolean; onNew: () => void; onPreview: () => void;
-  onSave: () => void; onShare: () => void; shareRef: Ref<HTMLButtonElement>; children: ReactNode;
+  onBook: () => void; onSave: () => void; onShare: () => void; shareRef: Ref<HTMLButtonElement>; children: ReactNode;
 }) {
   const locale = useLocale();
   const copy = exploreCopy(locale);
@@ -58,7 +58,7 @@ export default function TourHeader({ title, stops, languages, dirty, saved, acco
       <button type="button" disabled={busy} onClick={onPreview}>
         <Action size={16} aria-hidden />{editing ? ui.preview : ui.edit}
       </button>
-      {!editing && <button type="button" disabled={busy} onClick={() => window.print()}><Printer size={16} aria-hidden />{copy.print}</button>}
+      <button type="button" disabled={busy} onClick={onBook}><Printer size={16} aria-hidden />{ui.book}</button>
       <button type="button" className="tour-share" ref={shareRef} disabled={busy} aria-expanded={sharing} onClick={onShare}>
         <Share2 size={16} aria-hidden />{ui.share}
       </button>

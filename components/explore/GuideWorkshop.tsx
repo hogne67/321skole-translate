@@ -21,6 +21,7 @@ import { normalizeExplorePhoto } from "@/lib/explore/media.client";
 import { availableSuggestionSlots, DEFAULT_EXPLORE_PLAN, readGeneratedStops, readKnownStops, readRouteSuggestions, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import TourHeader from "./TourHeader";
+import TourBook from "./TourBook";
 import TourStart, { DraftList } from "./TourStart";
 import { outdoorCopy } from "./outdoorCopy";
 import GuideViewer from "./GuideViewer";
@@ -120,6 +121,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   const [savedSnapshot, setSavedSnapshot] = useState(() => ({ guide, languages: plannedLanguages, plan, reviews }));
   const [starting, setStarting] = useState(Boolean(draftOwner && !initialTour));
   const importField = useRef<HTMLInputElement>(null);
+  const [bookOpen, setBookOpen] = useState(Boolean(initialTour && action === "book"));
+  const [readingLanguage, setReadingLanguage] = useState(guide.language);
   const [editing, setEditing] = useState(!initialTour || action !== "preview");
   const [mapOpen, setMapOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -202,6 +205,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     setPlannedLanguages(languages);
     setPostLanguage("");
     setDraft(openedDraft);
+    setReadingLanguage(next.language);
     rememberTour(null);
     setPlan(nextPlan);
     setRouteReview(null);
@@ -815,6 +819,14 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     </button>
     <input hidden ref={importField} type="file" accept=".json,application/json" disabled={toolbarBusy} onChange={openGuide} />
   </>;
+  if (draftOwner && bookOpen) return (
+    <TourBook guide={guide} language={readingLanguage} onLanguage={setReadingLanguage}
+      onBack={() => {
+        setBookOpen(false);
+        if (action === "book") rememberTour(accountTour);
+      }} />
+  );
+
   if (draftOwner && starting) return (
     <TourStart owner={draftOwner} drafts={drafts} busy={toolbarBusy} onOpen={restoreDraft} onToggle={toggleDrafts}
       onStart={planning => {
@@ -832,7 +844,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     <Container className={assignment ? "explore-workshop" : "explore"}>
       {draftOwner ? <TourHeader title={guide.title.trim()} stops={guide.stops.length} languages={1 + translationLanguages.length}
         dirty={dirty} account={Boolean(accountTour)} saved={accountTour?.updatedAt ?? draft?.updatedAt} editing={editing} busy={toolbarBusy || showAssignment} sharing={showAssignment}
-        onNew={newTour} onPreview={togglePreview} onSave={() => persistDraft("account")} shareRef={assignmentTrigger}
+        onNew={newTour} onPreview={togglePreview} onBook={() => setBookOpen(true)} onSave={() => persistDraft("account")} shareRef={assignmentTrigger}
         onShare={() => { setDrafts(null); setShowAssignment(true); }}>
         <button type="button" disabled={toolbarBusy || showAssignment} onClick={newTour}><Plus size={17} aria-hidden />{ui.new}</button>
         <button type="button" disabled={toolbarBusy || showAssignment} onClick={() => persistDraft("local")}>
@@ -968,7 +980,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
           </>}
         </fieldset>
       ) : (
-        <GuideViewer guide={guide} copy={copy} />
+        <GuideViewer guide={guide} copy={copy} initialLanguage={readingLanguage} onLanguage={setReadingLanguage} />
       )}
     </Container>
   );
