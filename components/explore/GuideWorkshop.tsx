@@ -108,7 +108,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   }, []);
   const [selected, setSelected] = useState(guide.stops[0].id);
   const [scope, setScope] = useState<"route" | "post">("route");
-  const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages">("about");
+  const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages">(initialTour && action === "map" ? "map" : "about");
   const [postTab, setPostTab] = useState<"script" | "translations" | "images" | "map" | "tasks">("script");
   const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState(() => initialTour?.languages ?? Object.keys(guide.translations ?? {}));

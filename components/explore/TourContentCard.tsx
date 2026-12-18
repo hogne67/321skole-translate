@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LockKeyhole, MapPinned } from "lucide-react";
+import PublishTour from "./PublishTour";
 import { deleteTour } from "@/lib/explore/cloudTours.client";
 import type { TourSummary } from "@/lib/explore/cloudTours";
 import { outdoorCopy } from "./outdoorCopy";
@@ -52,6 +53,7 @@ export default function TourContentCard({ tour, uid, onDeleted }: {
       <Link href={href} className={actionClass}>{ui.edit}</Link>
       <Link href={href + "&action=book"} className={actionClass}>{ui.print}</Link>
       <Link href={href + "&action=share"} className={actionClass}>{ui.share}</Link>
+      <PublishTour uid={uid} tour={tour} locale={locale} buttonClass={actionClass} />
       <button type="button" className={actionClass} disabled={busy} onClick={remove}>{ui.remove}</button>
     </div>
     {failed && <p role="alert" className="mt-2 text-sm text-red-800">{ui.removeFailed}</p>}

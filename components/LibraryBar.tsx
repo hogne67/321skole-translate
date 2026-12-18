@@ -85,6 +85,7 @@ export default function LibraryBar() {
   const cleanPathname = (pathname || "").split("?")[0].replace(/\/+$/, "");
   const pathWithoutLocale = cleanPathname.replace(/^\/(en|no|nb|pt)(?=\/|$)/, "") || "/";
   const isLibrary =
+    pathWithoutLocale === "/321explore/library" ||
     pathWithoutLocale === "/321lessons" ||
     pathWithoutLocale === "/321quiz" ||
     pathWithoutLocale.startsWith("/321quiz/") ||

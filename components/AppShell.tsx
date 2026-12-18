@@ -84,12 +84,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathGuestRole, user?.isAnonymous]);
   const isLibrary = cleanPathname.endsWith("/321lessons");
   const isLibraryContentPage =
+    pathWithoutLocale === "/321explore/library" ||
     pathWithoutLocale === "/321lessons" ||
     pathWithoutLocale === "/321quiz" ||
     pathWithoutLocale.startsWith("/321quiz/") ||
     pathWithoutLocale === "/academy/courses/marketplace" ||
     pathWithoutLocale.startsWith("/academy/courses/marketplace/");
   const showLibraryClosePanel =
+    pathWithoutLocale === "/321explore/library" ||
     pathWithoutLocale === "/321lessons" ||
     pathWithoutLocale === "/321quiz" ||
     pathWithoutLocale === "/academy/courses/marketplace";
@@ -241,7 +243,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       {isLibraryContentPage ? (
         <div className={`libraryWrap ${showLibraryClosePanel ? "libraryWrapWithClose" : ""}`}>
-          {!hideStudentLibraryEntry ? <LibraryContentTabs /> : null}
+          {!hideStudentLibraryEntry ? <LibraryContentTabs outdoor={profile?.role === "teacher" && !user?.isAnonymous} /> : null}
           {showSchoolTeacherIndicator && !hideAppChrome ? <SchoolTeacherIndicator /> : null}
           {hideStudentLibraryEntry ? (
             <StudentSelfStudyPrompt

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
 
-type LibraryTabKey = "lessons" | "quiz" | "courses";
+type LibraryTabKey = "lessons" | "quiz" | "courses" | "outdoor";
 
 const LABELS: Record<string, { aria: string } & Record<LibraryTabKey, string>> = {
   nb: {
@@ -12,24 +12,28 @@ const LABELS: Record<string, { aria: string } & Record<LibraryTabKey, string>> =
     lessons: "Leksjoner",
     quiz: "Quiz",
     courses: "Kurs",
+    outdoor: "Uteaktiviteter",
   },
   no: {
     aria: "Bibliotekinnhold",
     lessons: "Leksjoner",
     quiz: "Quiz",
     courses: "Kurs",
+    outdoor: "Uteaktiviteter",
   },
   en: {
     aria: "Library content",
     lessons: "Lessons",
     quiz: "Quiz",
     courses: "Courses",
+    outdoor: "Outdoor activities",
   },
   pt: {
     aria: "Conteudo da biblioteca",
     lessons: "Lições",
     quiz: "Quiz",
     courses: "Cursos",
+    outdoor: "Atividades ao ar livre",
   },
 };
 
@@ -37,6 +41,7 @@ const TABS: { key: LibraryTabKey; href: string; visible: boolean }[] = [
   { key: "lessons", href: "/321lessons", visible: true },
   { key: "quiz", href: "/321quiz", visible: true },
   { key: "courses", href: "/academy/courses/marketplace", visible: true },
+  { key: "outdoor", href: "/321explore/library", visible: true },
 ];
 
 function pathWithoutLocale(pathname: string | null) {
@@ -45,6 +50,7 @@ function pathWithoutLocale(pathname: string | null) {
 
 function activeTab(pathname: string | null): LibraryTabKey {
   const path = pathWithoutLocale(pathname);
+  if (path === "/321explore/library") return "outdoor";
   if (path === "/321quiz" || path.startsWith("/321quiz/")) return "quiz";
   if (path === "/academy/courses/marketplace" || path.startsWith("/academy/courses/marketplace/")) {
     return "courses";
@@ -52,7 +58,7 @@ function activeTab(pathname: string | null): LibraryTabKey {
   return "lessons";
 }
 
-export default function LibraryContentTabs() {
+export default function LibraryContentTabs({ outdoor = false }: { outdoor?: boolean }) {
   const locale = useLocale();
   const pathname = usePathname();
   const active = activeTab(pathname);
@@ -61,7 +67,7 @@ export default function LibraryContentTabs() {
   return (
     <nav className="libraryTabs" aria-label={labels.aria}>
       <div className="libraryTabsScroller">
-        {TABS.filter((tab) => tab.visible).map((tab) => {
+        {TABS.filter((tab) => tab.visible && (tab.key !== "outdoor" || outdoor)).map((tab) => {
           const selected = active === tab.key;
 
           return (
