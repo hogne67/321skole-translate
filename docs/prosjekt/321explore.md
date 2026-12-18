@@ -431,3 +431,11 @@ Generatorsporet prøvde lokal app `a175c54c` fra `9210611e` etter publisert app 
 Lærer og elev kan gå direkte til en post og tilbake til det åpne kartet. Postvalg starter ingen lyd. Kartnåler og valgfri avspilling ved ankomst beholder lydfunksjonen. Lukking av kartet avslutter posisjonsfølging. Mobilredigering for lærer har felles valg for rute og post. Utskriftsvalgene har større trykkflater på mobil.
 
 45 Explore-tester, avgrenset TypeScript, ESLint og diffkontroll bestod. Lokal Chrome-prøve med syntetisk femposterstur i guidekomponenten med Spaces-oppsett og i lærerbyggeren dekket 320–1280 px, bildebytte, språk, hint og svar, postvalg, bokformat, elevhefte og postark. MapLibre med simulert kartbakgrunn og posisjon ble prøvd med begge fullskjermvariantene, automatisk avspilling, overlappende nål og avslått posisjon. Ingen test mot innlogget rom eller fysisk telefon. Gjenstår å prøve særlig Safari, faktisk GPS og lyd ute. Kan reverseres med `git revert a175c54c` uten migrering.
+
+## Mobilvisning publisert 18. desember 2026
+
+Generatorsporet publiserte app `a175c54c` fra ren arbeidskopi `83f764be` med dokumentasjon, basert på verifisert GitHub-master `11f390cb` og forrige liveapp `5fda1d48`. Bare 321school.com ble flyttet til produksjonsbygg `dpl_B6q5uXpQnG1V7duWJvzWSaubrzu3`. Lærer og elev bruker eksisterende turer, medier og oppgaver. Ingen migrering eller endring av tilgang. Firestore-kilde `20c45115` og Storage-kilde `21498da8` er uendret.
+
+45 Explore-tester og produksjonsbygg bestod. Før og etter domenebyttet bestod 15 HTTP-kontroller, inkludert avvist anonym tilgang til private turer, rom og filer. Bygg-ID, mobilmeny, språk og stiler ble bekreftet i leverte ressurser for Turbygger og Spaces. Første sjekk av driftsloggen viste ingen registrerte feil i det nye bygget. Innlogget bruk på fysisk telefon med GPS og avspilling ute gjenstår. Turmodus er utsatt.
+
+Ved behov bekreft at 321school.com fortsatt peker på `dpl_B6q5uXpQnG1V7duWJvzWSaubrzu3`, og før bare dette domenet tilbake til `dpl_E1ydWwKJjmRxKhFmTZaPfinEZgTZ`.
