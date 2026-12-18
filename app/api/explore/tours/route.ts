@@ -1,4 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { tourStoragePaths } from "@/lib/explore/tourStorage";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { MAX_TOUR_BYTES, PART_BYTES, partCount, readTour, validTourId, type TourSummary } from "@/lib/explore/cloudTours";
@@ -55,8 +56,8 @@ async function handle(req: Request) {
 
     // No storage paths, owner IDs or signed URLs are accepted from the client.
     const bucket = storage.bucket(process.env.FIREBASE_STORAGE_BUCKET || process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
-    const root = "outdoor-tours/" + createHash("sha256").update(actor.uid).digest("hex") + "/";
-    const file = (version: string) => bucket.file(root + id + "/" + version + ".json");
+    const paths = tourStoragePaths(actor.uid, id);
+    const file = (version: string) => bucket.file(paths.saved(version));
     const remove = async (version: string) => file(version).delete({ ignoreNotFound: true });
     const index = query.get("part") ?? "";
     const part = Number(index);
@@ -83,32 +84,31 @@ async function handle(req: Request) {
     const base = query.get("base");
     if (query.size !== 5 || !validTourId(upload) || !/^\d$/.test(index) || !Number.isInteger(parts)
       || parts < 1 || parts > partCount(MAX_TOUR_BYTES) || part >= parts) return invalid();
-    if (base !== (prior?.revision ?? "new")) return conflict();
-    const body = await readPart(req);
-    if (!body || (part < parts - 1 && body.length !== PART_BYTES)) return invalid();
-    if (part * PART_BYTES + body.length > MAX_TOUR_BYTES) return reply({ error: "too_large" }, 413);
-    const options = { resumable: false, metadata: { cacheControl: "private, no-store" } };
-    const staging = root + "pending/";
-    const chunk = (i: number) => bucket.file(staging + id + "/" + upload + "/" + i);
-
-    if (part === 0) {
-      // Interrupted transfers are discarded on a later save, including single-part saves.
-      const [pending] = await bucket.getFiles({ prefix: staging });
-      await Promise.all(pending.filter(item => item.metadata.timeCreated &&
-        Date.parse(item.metadata.timeCreated) < Date.now() - 86400000)
-        .map(item => item.delete({ ignoreNotFound: true })));
-    }
-    if (part < parts - 1) {
-      await chunk(part).save(body, { ...options, contentType: "application/octet-stream" });
-      return reply({ received: part });
-    }
-
+    const chunk = (i: number) => bucket.file(paths.pending(upload, i));
     const previous = Array.from({ length: part }, (_, i) => chunk(i));
-    const buffers = await Promise.all(previous.map(async item => (await item.download())[0]));
-    await Promise.all(previous.map(item => item.delete({ ignoreNotFound: true })));
+    const options = { resumable: false, metadata: { cacheControl: "private, no-store" } };
+    let bytes: Buffer;
+    let continuing = false;
+    try {
+      if (base !== (prior?.revision ?? "new")) return conflict();
+      const body = await readPart(req);
+      if (!body || (part < parts - 1 && body.length !== PART_BYTES)) return invalid();
+      if (part * PART_BYTES + body.length > MAX_TOUR_BYTES) return reply({ error: "too_large" }, 413);
+      if (part < parts - 1) {
+        await chunk(part).save(body, { ...options, contentType: "application/octet-stream" });
+        continuing = true;
+        return reply({ received: part });
+      }
+      const buffers = await Promise.all(previous.map(async item => (await item.download())[0]));
+      bytes = buffers.length ? Buffer.concat([...buffers, body]) : body;
+    } finally {
+      // Clean up this upload on completion or rejection. Storage lifecycle covers
+      // interrupted transfers, terminated requests and failed part deletions.
+      if (!continuing) await Promise.allSettled(previous.map(item => item.delete({ ignoreNotFound: true })));
+    }
     let doc;
     try {
-      doc = readTour(buffers.length ? Buffer.concat([...buffers, body]) : body);
+      doc = readTour(bytes);
     } catch (error) {
       if (error instanceof Error && error.message === "too_large") return reply({ error: "too_large" }, 413);
       return invalid();
