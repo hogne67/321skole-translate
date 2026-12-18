@@ -1,3 +1,4 @@
+import { completeTask } from "./tasks";
 import { decodeGuide, type Guide } from "./guide";
 import type { ExploreMediaOptions } from "./media";
 
@@ -37,7 +38,8 @@ export type ExploreReviewAction = "return" | "share" | "unshare";
 
 export function readRoomGuide(value: unknown, complete: boolean, media: "private" | "inline" | "mixed" = "private"): Guide {
   const guide = decodeGuide(JSON.stringify(value), media === "mixed" ? media : media === "private");
-  if (complete && (!guide.title.trim() || guide.stops.some(({ title, text, clue }) => !title.trim() || !(text.trim() || clue.trim())))) {
+  if (complete && (!guide.title.trim() || guide.stops.some(({ title, text, clue, tasks }) =>
+    !title.trim() || !(text.trim() || clue.trim() || tasks?.length) || tasks?.some(task => !completeTask(task))))) {
     throw new Error("guide_incomplete");
   }
   return guide;

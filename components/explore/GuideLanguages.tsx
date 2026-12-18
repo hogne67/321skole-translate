@@ -60,7 +60,7 @@ export default function GuideLanguages({
         return { ...item, translations };
       });
       const translations = { ...current.translations };
-      if (!stops.some(item => item.translations?.[target]) && (!heading || !hasText(heading))) delete translations[target];
+      if (!stops.some(item => item.translations?.[target] || item.tasks?.some(task => task.translations?.[target])) && (!heading || !hasText(heading))) delete translations[target];
       return { ...current, stops, translations };
     });
   }

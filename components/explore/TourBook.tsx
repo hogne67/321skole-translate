@@ -5,8 +5,9 @@ import { useLocale } from "next-intl";
 import { ArrowLeft, BookOpen, NotebookPen, FileText, Printer, Route } from "lucide-react";
 import type { Guide } from "@/lib/explore/guide";
 import { guideLanguage } from "@/lib/explore/localization";
-import TourSheets, { type AnswerSpace } from "./TourSheets";
-import { tourBook, type PrintableTour, type PrintFormat } from "@/lib/explore/tourBook";
+import { taskCopy } from "./taskCopy";
+import TourSheets, { PrintedQuestion, type AnswerSpace } from "./TourSheets";
+import { posterGroups, tourBook, type PrintableTour, type PrintFormat } from "@/lib/explore/tourBook";
 import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
 import "./tourBook.css";
@@ -16,12 +17,18 @@ export default function TourBook({ guide, language, onLanguage, onBack }: {
 }) {
   const locale = useLocale();
   const ui = outdoorCopy(locale);
+  const tasksUI = taskCopy(locale);
   const copy = exploreCopy(locale);
   const [format, setFormat] = useState<PrintFormat>("book");
-  const [space, setSpace] = useState<AnswerSpace>("both");
+  const [space, setSpace] = useState<AnswerSpace>("auto");
+  const [includeTasks, setIncludeTasks] = useState(false);
+  const [excluded, setExcluded] = useState<string[]>([]);
   const [showText, setShowText] = useState({ workbook: false, poster: true });
   const includeText = format === "book" || showText[format];
-  const book = tourBook(guide, language, { format, includeText });
+  const book = tourBook(guide, language, { format, includeText, includeTasks });
+  const multi = book.stops.filter(stop => (stop.tasks?.length ?? 0) > 1);
+  const split = format === "poster" && multi.some(stop =>
+    posterGroups((stop.tasks ?? []).filter(task => !excluded.includes(task.label))).length > 1);
   const formats = [
     { key: "book", icon: BookOpen, hint: ui.bookHint },
     { key: "workbook", icon: NotebookPen, hint: ui.workbookHint },
@@ -68,7 +75,7 @@ export default function TourBook({ guide, language, onLanguage, onBack }: {
       <p className="print-hint">{formats.find(item => item.key === format)?.hint}</p>
       <div className="book-options">
         {languages.length > 1 && <label>{copy.language}
-          <select value={book.language} onChange={e => onLanguage(e.target.value)} disabled={preparing}>
+          <select value={book.language} onChange={e => { setExcluded([]); onLanguage(e.target.value); }} disabled={preparing}>
             {languages.map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
           </select>
         </label>}
@@ -77,6 +84,10 @@ export default function TourBook({ guide, language, onLanguage, onBack }: {
             onChange={e => { setPictures(e.target.checked); setError(false); }} />
           {ui.withPictures}
         </label>}
+        {format === "book" && <label>
+          <input type="checkbox" checked={includeTasks} disabled={preparing} onChange={e => setIncludeTasks(e.target.checked)} />
+          {tasksUI.printTasks}
+        </label>}
         {format !== "book" && <label>
           <input type="checkbox" checked={includeText} disabled={preparing}
             onChange={event => setShowText({ ...showText, [format]: event.target.checked })} />
@@ -84,20 +95,41 @@ export default function TourBook({ guide, language, onLanguage, onBack }: {
         </label>}
         {format === "workbook" && <label>{ui.space}
           <select value={space} disabled={preparing} onChange={event => setSpace(event.target.value as AnswerSpace)}>
+            <option value="auto">{tasksUI.auto}</option>
             <option value="lines">{ui.lines}</option>
             <option value="drawing">{ui.drawing}</option>
             <option value="both">{ui.both}</option>
           </select>
         </label>}
       </div>
-      {format !== "book" && book.stops.some(stop => !stop.task?.text) && <p role="status">{ui.missingTask}</p>}
+      {format === "poster" && multi.length > 0 && <details className="sheet-picker">
+        <summary>{tasksUI.pick}</summary>
+        {multi.map(stop => {
+          const tasks = stop.tasks ?? [];
+          const remaining = tasks.filter(task => !excluded.includes(task.label)).length;
+          return <fieldset key={stop.id} disabled={preparing}>
+            <legend>{stop.title.text || copy.stop}</legend>
+            {tasks.map(task => {
+              const checked = !excluded.includes(task.label);
+              return <label key={task.label}>
+                <input type="checkbox" checked={checked} disabled={checked && remaining === 1}
+                  onChange={() => setExcluded(current => checked ? [...current, task.label] : current.filter(id => id !== task.label))} />
+                <span>{task.label} · <bdi>{task.text}</bdi></span>
+              </label>;
+            })}
+          </fieldset>;
+        })}
+      </details>}
+      {split && <p role="status">{tasksUI.split}</p>}
+      {book.incompleteTasks && <p role="alert">{tasksUI.skipped}</p>}
+      {format !== "book" && book.stops.some(stop => !stop.tasks?.length) && <p role="status">{ui.missingTask}</p>}
       {book.excerpts.length > 0 && <p role="status">{ui.excerpt.replace("{numbers}", book.excerpts.join(", "))}</p>}
       {book.usesOriginal && <p role="status">{ui.partial}</p>}
       {error && <p role="alert">{ui.imageError}</p>}
     </header>
     <article ref={paper} className="book-paper" data-format={format} lang={book.language}>
       {format !== "book"
-        ? <TourSheets tour={book} poster={format === "poster"} pictures={pictures} space={space} />
+        ? <TourSheets tour={book} poster={format === "poster"} pictures={pictures} space={space} excluded={excluded} />
         : <BookPages book={book} level={guide.level} pictures={pictures} />}
     </article>
   </main>;
@@ -116,7 +148,7 @@ function BookPages({ book, level, pictures }: { book: PrintableTour; level: stri
       <h2 lang={book.title.language} dir="auto">{book.title.text || copy.untitled}</h2>
       {book.introduction.text && <p lang={book.introduction.language} dir="auto">{book.introduction.text}</p>}
     </header>
-    {book.stops.map(({ id, title, body, rows }, index) => {
+    {book.stops.map(({ id, title, body, rows, tasks }, index) => {
       const single = rows[0]?.length === 1;
       const gallery = pictures && rows.length > 0 && (
         <div className={single && body.text ? "book-single" : "book-photos"} data-rows={rows.length}>
@@ -135,6 +167,7 @@ function BookPages({ book, level, pictures }: { book: PrintableTour; level: stri
         {single && gallery}
         {body.text && <p lang={body.language} dir="auto">{body.text}</p>}
         {!single && gallery}
+        {tasks?.map(task => <PrintedQuestion key={task.label} task={task} />)}
       </section>;
     })}
   </>;

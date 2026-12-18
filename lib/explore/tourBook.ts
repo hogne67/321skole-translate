@@ -1,7 +1,28 @@
+import { completeTask, localizedTask, stopTasks, taskLabel, type ResponseType, type TaskType } from "./tasks";
 import { orderedStopImages, type Guide } from "./guide";
 
 export type PrintFormat = "book" | "workbook" | "poster";
-type PrintOptions = { format: PrintFormat; includeText: boolean };
+type PrintOptions = { format: PrintFormat; includeText: boolean; includeTasks?: boolean };
+export type PrintedTask = {
+  label: string; language: string; text: string; options: string[]; kind: TaskType; response: ResponseType;
+};
+
+// Never split a prompt from its alternatives. Preserve the original label on every sheet.
+export function posterGroups(tasks: PrintedTask[]) {
+  const groups: PrintedTask[][] = [[]];
+  let size = 0;
+  for (const task of tasks) {
+    const cost = task.text.length + task.options.reduce((sum, option) => sum + option.length + 36, 0);
+    const current = groups[groups.length - 1];
+    if (current.length && (current.length >= 3 || size + cost > 400)) {
+      groups.push([]);
+      size = 0;
+    }
+    groups[groups.length - 1].push(task);
+    size += cost;
+  }
+  return groups;
+}
 
 // Only shorten background information on a poster. The assignment must stay intact.
 function excerpt(chars: string[]) {
@@ -13,10 +34,11 @@ function excerpt(chars: string[]) {
 
 // Explicit print fields only. Never forward answers, audio, coordinates or editor data.
 export function tourBook(guide: Guide, selected: string,
-  { format, includeText }: PrintOptions = { format: "book", includeText: true }) {
+  { format, includeText, includeTasks = false }: PrintOptions = { format: "book", includeText: true }) {
   const heading = guide.translations?.[selected];
   const language = heading ? selected : guide.language;
   let usesOriginal = false;
+  let incompleteTasks = false;
   const excerpts: number[] = [];
 
   function field(source: string, translation?: string) {
@@ -37,18 +59,31 @@ export function tourBook(guide: Guide, selected: string,
       if (chars.length > 300) excerpts.push(index + 1);
       body.text = chars.length > 300 ? excerpt(chars) : chars.join("");
     }
+    const tasks: PrintedTask[] = [];
+    if (format !== "book" || includeTasks) {
+      stopTasks(stop).forEach((source, taskIndex) => {
+        const content = localizedTask(source, language, guide.language);
+        if (!completeTask(content)) {
+          incompleteTasks = true;
+          return;
+        }
+        if (content.language !== language) usesOriginal = true;
+        tasks.push({ label: taskLabel(index + 1, taskIndex), kind: source.kind, response: source.response,
+          text: content.prompt, language: content.language, options: content.options });
+      });
+    }
     const visible = format === "book" ? images : images.slice(0, 1);
     return {
       id: stop.id,
       title: field(stop.title, variant?.title),
       body,
-      ...(format !== "book" && { task: field(stop.clue, variant?.clue) }),
+      ...((format !== "book" || includeTasks) && { tasks }),
       // Keep the last pair together instead of leaving one photo on its own.
       rows: visible.length > 3 ? [visible.slice(0, -2), visible.slice(-2)] : visible.length ? [visible] : [],
     };
   });
 
-  return { title, introduction, stops, language, usesOriginal, excerpts };
+  return { title, introduction, stops, language, usesOriginal, excerpts, incompleteTasks };
 }
 
 export type PrintableTour = ReturnType<typeof tourBook>;

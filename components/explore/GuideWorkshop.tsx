@@ -22,6 +22,8 @@ import { availableSuggestionSlots, DEFAULT_EXPLORE_PLAN, readGeneratedStops, rea
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import TourHeader from "./TourHeader";
 import TourBook from "./TourBook";
+import StopTasks from "./StopTasks";
+import { stopTasks, withTasks } from "@/lib/explore/tasks";
 import TourStart, { DraftList } from "./TourStart";
 import { outdoorCopy } from "./outdoorCopy";
 import GuideViewer from "./GuideViewer";
@@ -43,6 +45,7 @@ import MapCoordinates from "./MapCoordinates";
 import { exploreCopy } from "./copy";
 import { spaceExploreCopy } from "./spaceCopy";
 import "./explore.css";
+import "./stopTasks.css";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
@@ -106,7 +109,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   const [selected, setSelected] = useState(guide.stops[0].id);
   const [scope, setScope] = useState<"route" | "post">("route");
   const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages">("about");
-  const [postTab, setPostTab] = useState<"script" | "translations" | "images" | "map" | "quiz">("script");
+  const [postTab, setPostTab] = useState<"script" | "translations" | "images" | "map" | "tasks">("script");
   const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState(() => initialTour?.languages ?? Object.keys(guide.translations ?? {}));
   const [plan, setPlan] = useState(initialTour?.plan ?? DEFAULT_EXPLORE_PLAN);
@@ -328,7 +331,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     const stops = guide.stops.filter(({ id }) => id !== stopId);
     const translations = Object.fromEntries(Object.entries(guide.translations ?? {})
       .filter(([language, heading]) => heading.title.trim() || heading.description.trim()
-        || stops.some(item => item.translations?.[language])));
+        || stops.some(item => item.translations?.[language] || item.tasks?.some(task => task.translations?.[language]))));
     updateGuide({ stops, translations: Object.keys(translations).length ? translations : undefined });
   }
 
@@ -654,19 +657,17 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     {stop.clue && <label>{copy.answer}<input maxLength={300} value={stop.answer} onChange={event => updateStop(stop.id, { answer: event.target.value })} /></label>}
   </>;
 
-  function writeClue(patch: Partial<Pick<GuideStop, "clue" | "answer">>) {
-    if (original) updateStop(stop.id, patch);
-    else setGuide(current => updatePostTranslation(current, stop.id, target, patch));
-  }
-
-  const quiz = <div className="explore-post-language">
-    {translationLanguages.length > 0 && languagePicker(copy.quizLanguage)}
-    <label>{copy.clue}<textarea dir="auto" rows={3} maxLength={POST_FIELDS.clue} value={selectedContent?.clue ?? ""}
-      onChange={event => writeClue({ clue: event.target.value })} /></label>
-    <label>{copy.optionalAnswer}<input dir="auto" maxLength={POST_FIELDS.answer} value={selectedContent?.answer ?? ""}
-      onChange={event => writeClue({ answer: event.target.value })} /></label>
-    <p className="explore-language-caption">{copy.clueHelp}</p>
-  </div>;
+  const taskEditor = <StopTasks key={stop.id} tasks={stopTasks(stop)} number={stopIndex + 1}
+    translation={original ? undefined : target}
+    onChange={tasks => setGuide(current => ({
+      ...current,
+      ...(!original && !current.translations?.[target] && {
+        translations: { ...current.translations, [target]: { title: "", description: "" } },
+      }),
+      stops: current.stops.map(item => item.id === stop.id ? withTasks(item, tasks) : item),
+    }))}>
+    {translationLanguages.length > 0 && languagePicker(copy.taskLanguage)}
+  </StopTasks>;
 
   const studentImage = showImage && <div className="explore-stop-media">
     <label className="explore-file">{stop.image ? copy.replaceImage : copy.addImage}
@@ -967,14 +968,14 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
                     originalLanguage={guide.language} copy={copy} />
                 </ol>
               </section> : <EditorTabs label={copy.stopTabs}
-                tabs={{ script: copy.postLanguageTab, translations: copy.translationsTab, images: copy.imagesTab, map: copy.positionTab, quiz: copy.quizTab }}
+                tabs={{ script: copy.postLanguageTab, translations: copy.translationsTab, images: copy.imagesTab, map: copy.positionTab, tasks: copy.tasksTab }}
                 active={postTab} onChange={setPostTab} disabled={toolbarBusy}>
                 {(postTab === "script" || postTab === "translations") && postLanguages(postTab)}
                 {postTab === "images" && <ExploreImageGallery key={stop.id} copy={copy} photos={photos}
                   disabled={toolbarBusy} onChoose={choosePhotos} onDescribe={editPhotoDescription} onRemove={removePhoto} onMove={movePhoto}
                   primaryDescriptionLanguage={translationLanguages.length > 0 ? languagePicker(copy.imageLanguage) : undefined} />}
                 {postTab === "map" && map}
-                {postTab === "quiz" && quiz}
+                {postTab === "tasks" && taskEditor}
               </EditorTabs>}
             </section>}
           </>}

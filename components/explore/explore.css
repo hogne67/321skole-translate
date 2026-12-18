@@ -1,4 +1,5 @@
 .explore {
+  box-sizing: border-box;
   --explore-ink: #142f27;
   --explore-muted: #4c665b;
   --explore-border: #cbdad1;

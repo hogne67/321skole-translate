@@ -1,0 +1,58 @@
+.stop-tasks, .stop-tasks * { box-sizing: border-box; }
+@media print { .explore-clue details { display: none !important; } }
+.stop-tasks, .stop-task-fields, .task-options {
+  display: grid;
+  min-width: 0;
+  gap: .85rem;
+  align-content: start;
+}
+.stop-tasks { padding: .4rem 0; }
+.stop-tasks > div > p { color: var(--explore-muted); font-size: .93rem; }
+.stop-task { border: 1px solid var(--explore-border); border-radius: .8rem; min-width: 0; }
+.stop-task:has(.stop-task-fields) { border-color: var(--explore-green); }
+.stop-task-bar, .task-option { display: flex; align-items: center; gap: .4rem; padding: .5rem; }
+.stop-tasks button:not(.explore-pin) { display: inline-flex; justify-content: center; align-items: center; gap: .4rem; }
+.stop-task-bar button.stop-task-title:not(.explore-pin) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .65rem;
+  text-align: start;
+  background: transparent;
+  padding: .4rem;
+  border: 0;
+}
+.stop-task-title > span:first-child {
+  padding: .4rem;
+  min-width: 2.35rem;
+  text-align: center;
+  background: #e2f1eb;
+  border-radius: 50%;
+  color: var(--explore-green);
+}
+.stop-task-title small { display: block; font-weight: 450; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stop-task-fields { border-top: 1px solid var(--explore-border); padding: 1rem; }
+.stop-tasks select { appearance: auto; }
+.task-warning { margin: 0 .9rem .65rem; color: #8b4714; font-size: .9rem; }
+.task-pair, .task-kinds { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.task-pair > label, .task-option > label { min-width: 0; flex: 1; }
+.task-kinds { margin-top: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); }
+.task-option { align-items: end; padding: 0; }
+.task-option button { min-height: 2.6rem; }
+.task-options > button { justify-self: start; }
+.stop-tasks button.stop-task-add:not(.explore-pin), .stop-task-fields .explore-actions button:not(.explore-pin) {
+  background: var(--explore-green); color: white; border-color: var(--explore-green);
+}
+.stop-task-fields .explore-actions { justify-content: space-between; }
+.explore-clue summary { cursor: pointer; }
+.guide-task-options { list-style: upper-alpha; margin: .5rem 0; padding-inline-start: 1.65rem; }
+.guide-task-options li { padding: .22rem .2rem; }
+@media (max-width: 540px) {
+  .stop-task-fields { padding: .75rem; }
+  .stop-task-bar { flex-wrap: wrap; }
+  .stop-task-bar button.stop-task-title:not(.explore-pin) { flex-basis: 100%; }
+  .stop-task-bar .explore-stop-tools { margin-inline-start: auto; }
+  .task-option { flex-wrap: wrap; }
+  .task-option label { flex-basis: 100%; }
+}

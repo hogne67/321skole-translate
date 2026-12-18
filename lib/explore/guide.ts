@@ -1,3 +1,4 @@
+import { readTasks, type StopTask } from "./tasks";
 import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
 import { MAX_ZONE_CORNERS, validArrivalPolygon } from "./arrivalPolygon";
 import { guideLanguage, HEADING_FIELDS, POST_FIELDS, readLocalizedFields, type GuideHeading, type LocalizedPost } from "./localization";
@@ -30,6 +31,7 @@ export type GuideStop = {
   // The original image keeps its file reference and translated description when moved.
   imagePosition?: number;
   audio: string;
+  tasks?: StopTask[];
   clue: string;
   answer: string;
   generatedAudio?: true;
@@ -164,6 +166,10 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
         if (!Object.hasOwn(translations, code)) throw new Error("Missing guide translation");
         return [code, { ...readLocalizedFields(POST_FIELDS, value), ...readAudio(record(value)) }];
       }));
+    const tasks = readTasks(stop.tasks, translations);
+    if (tasks.length && (stop.clue || stop.answer || Object.values(variants).some(item => item.clue || item.answer))) {
+      throw new Error("Conflicting stop tasks");
+    }
     const image = media(stop.image, IMAGE_TYPES, MAX_IMAGE, mediaMode);
     const gallery = readGallery(stop.gallery, Boolean(image), mediaMode);
     const imagePosition = stop.imagePosition;
@@ -171,7 +177,7 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
       || imagePosition < 0 || imagePosition > gallery.length)) throw new Error("Invalid image position");
     return {
       id, point, ...(radius === undefined ? {} : { radiusMeters: radius }), ...(arrivalPolygon ? { arrivalPolygon } : {}),
-      ...readLocalizedFields(POST_FIELDS, stop),
+      ...readLocalizedFields(POST_FIELDS, stop), ...(tasks.length ? { tasks } : {}),
       image, ...(gallery.length ? { gallery } : {}), ...(imagePosition ? { imagePosition } : {}), ...readAudio(stop),
       ...(Object.keys(variants).length ? { translations: variants } : {}),
     };

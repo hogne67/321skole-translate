@@ -67,7 +67,8 @@ test("student sheets print only the task, in the right language and display orde
   assert.equal(student.introduction.text, "Intro");
   assert.equal(student.usesOriginal, false);
   assert.equal(student.stops[0].body.text, "");
-  assert.deepEqual(student.stops[0].task, { text: "What do you see?", language: "en" });
+  assert.equal(student.stops[0].tasks?.[0].text, "What do you see?");
+  assert.equal(student.stops[0].tasks?.[0].language, "en");
   assert.deepEqual(student.stops[0].rows.flat().map(x => x.source), ["first"]);
   for (const format of ["workbook", "poster"] as const) {
     const printed = tourBook(draft, "en", { format, includeText: true });
@@ -75,7 +76,8 @@ test("student sheets print only the task, in the right language and display orde
     assert.equal(printed.stops[0].body.text, "Manus");
     assert.doesNotMatch(JSON.stringify(printed), /secret|answer|private|point|audio|recording|key/);
     const fallback = tourBook(guide, "en", { format, includeText: false });
-    assert.deepEqual(fallback.stops[0].task, { text: "Hva ser du?", language: "nb" });
+    assert.equal(fallback.stops[0].tasks?.[0].text, "Hva ser du?");
+    assert.equal(fallback.stops[0].tasks?.[0].language, "nb");
     assert.equal(fallback.usesOriginal, true);
   }
 });
@@ -88,10 +90,10 @@ test("each stop keeps its number even without a task, and only poster scripts ar
   const poster = tourBook(guide, "nb", { format: "poster", includeText: true });
   assert.deepEqual(poster.excerpts, [2]);
   assert.deepEqual(poster.stops.map(s => s.id), ["a", "b"]);
-  assert.equal(poster.stops[0].task?.text, "");
+  assert.deepEqual(poster.stops[0].tasks, []);
   assert.ok(poster.stops[1].body.text.length <= 300);
   assert.ok(poster.stops[1].body.text.endsWith("."));
-  assert.equal(poster.stops[1].task?.text, task);
+  assert.equal(poster.stops[1].tasks?.[0].text, task);
   assert.deepEqual(tourBook(guide, "nb", { format: "poster", includeText: false }).excerpts, []);
   assert.equal(tourBook(guide, "nb", { format: "workbook", includeText: true }).stops[1].body.text, script.trim());
   assert.equal(guide.stops[1].text, script);

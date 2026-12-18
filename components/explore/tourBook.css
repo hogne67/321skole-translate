@@ -1,3 +1,4 @@
+.tour-book, .tour-book * { box-sizing: border-box; }
 .tour-book {
   --book-ink: #152f32;
   --book-teal: #166653;
@@ -281,6 +282,40 @@
 }
 @media print {
   .sheet-intro, .sheet-entry:not([data-long=true]), .sheet-activity, .sheet-reflect, .sheet-space, .sheet-person { break-inside: avoid; }
-  .sheet-poster { height: 260mm; break-inside: avoid; }
+  .sheet-poster { min-height: 259mm; break-inside: avoid; }
+  .sheet-poster .sheet-image { height: 0; flex: 1 0 0px; }
   .sheet-poster + .sheet-poster { break-before: page; }
+}
+
+.book-paper .sheet-task { break-inside: avoid; }
+.book-stop .sheet-task { clear: both; }
+.sheet-task .sheet-choices { margin: 2mm 0 0; padding: 0; list-style: none; }
+.sheet-check { display: flex; align-items: baseline; gap: .6em; margin-top: .3em; overflow-wrap: anywhere; }
+.sheet-check::before { content: ""; flex: none; width: .92em; height: .92em; border: 1pt solid currentColor; }
+.sheet-check > span { min-width: 0; }
+.sheet-grid {
+  clear: both;
+  height: 40mm;
+  margin-top: 4mm;
+  border: 1px solid #a9b9b8;
+  background-image: linear-gradient(to right, #a9b9b8 1px, transparent 1px), linear-gradient(to bottom, #a9b9b8 1px, transparent 1px);
+  background-size: 5mm 5mm;
+}
+.sheet-route span { float: right; }
+.sheet-picker { margin-top: 1rem; padding: .7rem .9rem; background: #edf5f1; border-radius: .6rem; }
+.sheet-picker summary { cursor: pointer; color: var(--book-teal); font-weight: 700; }
+.sheet-picker fieldset { min-width: 0; padding: 0; margin: .75rem 0 0; }
+.sheet-picker legend { font-weight: 650; overflow-wrap: anywhere; }
+.sheet-picker label { margin-top: .45rem; font-weight: 500; overflow-wrap: anywhere; align-items: flex-start; }
+.sheet-picker input[type="checkbox"] { appearance: auto; flex: none; accent-color: var(--book-teal); margin-top: .25rem; }
+.sheet-poster .sheet-choices { font-size: 2.55cqi; line-height: 1.25; }
+.sheet-poster[data-dense=true] .sheet-task p, .sheet-poster[data-dense=true] .sheet-choices { font-size: 2.05cqi; }
+.sheet-poster[data-dense=true] .sheet-task { padding: 1cqi 0; }
+.sheet-poster[data-dense=true] .sheet-text { font-size: 2cqi; }
+.sheet-poster[data-dense=true] h2 { font-size: 3cqi; }
+.sheet-poster[data-dense=true] .sheet-choices { font-size: 1.85cqi; }
+.sheet-poster[data-dense=true] .sheet-choices li { margin: .15em 0; }
+.sheet-poster[data-dense=true] .sheet-task p { font-size: 1.95cqi; }
+@media screen and (max-width: 650px) {
+  .sheet-poster[data-dense] .sheet-choices, .sheet-poster[data-dense] .sheet-task p, .sheet-poster[data-dense] .sheet-text { font-size: .9rem; }
 }
