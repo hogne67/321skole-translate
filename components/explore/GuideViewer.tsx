@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { Map as MapIcon } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { checkedPoint, type Guide, type GuideStop } from "@/lib/explore/guide";
 import { nearestEnteredStop, type GuidePosition } from "@/lib/explore/arrival";
@@ -17,6 +18,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
 }) {
   const [selected, setSelected] = useState(initialLanguage ?? guide.language);
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapInView, setMapInView] = useState<boolean>();
   const [fullscreen, setFullscreen] = useState(false);
   const [tracking, setTracking] = useState(false);
   const [automatic, setAutomatic] = useState(false);
@@ -26,6 +28,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
   const [mapStop, setMapStop] = useState<GuideStop | null>(null);
   const [imageOpenings, setImageOpenings] = useState<Record<string, number>>({});
   const panel = useRef<HTMLDivElement>(null);
+  const mapActions = useRef<HTMLDivElement>(null);
   const arrivalPlayer = useRef<ArrivalControls>(null);
   const attempted = useRef(new Set<string>());
   const cards = useRef(new Map<string, HTMLLIElement>());
@@ -116,6 +119,36 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
     if (position) playArrival(position);
   }
 
+  const focusStop = useCallback((id: string) => {
+    const card = cards.current.get(id);
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: "start" });
+  }, []);
+
+  useEffect(() => {
+    if (!mapOpen || !mapActions.current || !window.IntersectionObserver) return;
+    // Keep the map mounted while reading a stop, so returning preserves GPS and zoom.
+    const observer = new IntersectionObserver(([entry]) => {
+      setMapInView(entry.intersectionRatio >= 0.5);
+    }, { rootMargin: "-60px 0px 0px", threshold: 0.5 });
+    observer.observe(mapActions.current);
+    return () => observer.disconnect();
+  }, [mapOpen]);
+
+  function closeMap() {
+    stopLocation();
+    setMapStop(null);
+    setMapOpen(false);
+  }
+
+  function goToMap() {
+    setMapOpen(true);
+    requestAnimationFrame(() => {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: "start" });
+    });
+  }
+
   const openStop = useCallback((id: string) => {
     const stop = guide.stops.find(item => item.id === id);
     if (stop) setImageOpenings(current => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
@@ -131,9 +164,8 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
       attempted.current.add(id);
       player.play();
     }
-    cards.current.get(id)?.focus({ preventScroll: true });
-    cards.current.get(id)?.scrollIntoView({ block: "nearest" });
-  }, [fullscreen, guide.stops, pauseOtherStops, playOnMap]);
+    focusStop(id);
+  }, [focusStop, fullscreen, guide.stops, pauseOtherStops, playOnMap]);
 
   const stopLabel = useCallback((stop: GuideStop, number: number) => {
     const content = stop.translations?.[language] ?? stop;
@@ -160,15 +192,26 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
         <h2>{heading.title.trim() || copy.untitled}</h2>
         {heading.description && <p>{heading.description}</p>}
       </header>
-      {showMap && <div className="explore-view-map explore-no-print" ref={panel}>
-        <div className="explore-actions">
-          {!fullscreen && <button type="button" aria-expanded={mapOpen} onClick={() => {
-            if (mapOpen) {
-              stopLocation();
-              setMapStop(null);
-            }
-            setMapOpen(!mapOpen);
-          }}>
+      {(showMap || guide.stops.length > 1) && !fullscreen && <nav className="explore-guide-jump explore-no-print" aria-label={copy.routeOverview}>
+        {showMap && <button type="button" onClick={mapOpen && mapInView ? closeMap : goToMap}>
+          <MapIcon size={18} aria-hidden />
+          {mapOpen ? (mapInView ? copy.hideMap : copy.backToMap) : copy.showMap}
+        </button>}
+        {guide.stops.length > 1 && <select aria-label={copy.jumpToStop} value="" onChange={event => {
+          const id = event.target.value;
+          setImageOpenings(current => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+          focusStop(id);
+        }}>
+          <option value="" disabled>{copy.jumpToStop}</option>
+          {guide.stops.map((stop, index) => <option key={stop.id} value={stop.id}>
+            {index + 1} · {(stop.translations?.[language] ?? stop).title.trim() || copy.stop}
+          </option>)}
+        </select>}
+      </nav>}
+      {showMap && <div className="explore-view-map explore-no-print" ref={panel} tabIndex={-1} data-open={mapOpen}>
+        <div className="explore-actions" ref={mapActions}>
+          {!fullscreen && <button type="button" className={mapInView !== undefined ? "explore-inline-toggle" : undefined}
+            aria-expanded={mapOpen} onClick={mapOpen ? closeMap : () => setMapOpen(true)}>
             {mapOpen ? copy.hideMap : copy.showMap}
           </button>}
           {mapOpen && <>
@@ -190,7 +233,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
             : tracking && !position ? <p role="status">{copy.locating}</p>
             : uncertain && automatic ? <p role="status">{copy.locationUncertain}</p> : null}
           <div hidden={!mapStop}>
-            {mapStop && <strong>{(mapStop.translations?.[language] ?? mapStop).title.trim() || copy.stop}</strong>}
+            {mapStop && mapStop.id !== entered?.id && <strong>{(mapStop.translations?.[language] ?? mapStop).title.trim() || copy.stop}</strong>}
             <ArrivalPlayer copy={copy} ref={arrivalPlayer} onPlay={() => pauseOtherStops("")} />
           </div>
         </>}

@@ -318,6 +318,11 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     });
   }
 
+  function openRoute() {
+    setPreviewingStop(false);
+    setScope("route");
+  }
+
   function openStop(stopId: string) {
     setSelected(stopId);
     setPreviewingStop(false);
@@ -922,7 +927,17 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
           </> : <>
             <nav className="explore-panel explore-route-rail" aria-label={copy.routeOverview}>
               <button type="button" className="explore-route-button" aria-pressed={scope === "route"}
-                disabled={toolbarBusy} onClick={() => { setPreviewingStop(false); setScope("route"); }}>{copy.routeOverview}</button>
+                disabled={toolbarBusy} onClick={openRoute}>{copy.routeOverview}</button>
+              <select className="explore-route-select" aria-label={copy.routeOverview + " / " + copy.stops}
+                disabled={toolbarBusy} value={scope === "route" ? "" : stop.id}
+                onChange={event => event.target.value ? openStop(event.target.value) : openRoute()}>
+                <option value="">{copy.routeOverview}</option>
+                <optgroup label={copy.stops}>
+                  {guide.stops.map((item, index) => <option key={item.id} value={item.id}>
+                    {index + 1} · {item.title.trim() || copy.stop}
+                  </option>)}
+                </optgroup>
+              </select>
               <h2>{copy.stops}</h2>
               {stopNavigation}
             </nav>

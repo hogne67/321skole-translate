@@ -227,9 +227,20 @@ button.outdoor-activity .tour-art { background: #f4f2fc; }
   .outdoor-options :is(button, a) { padding-inline: .55rem; font-size: .85rem; }
   .outdoor-activity { gap: .45rem; padding: 1rem; }
   .outdoor-activity .tour-art { height: 6.2rem; }
-  .tour-actions { width: 100%; }
-  .tour-options { margin-inline-start: auto; }
-  .explore .tour-actions button:not(.explore-pin) { font-size: .8rem; padding: .4rem .5rem; }
+  .tour-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) 44px;
+  }
+  .tour-actions > button:nth-child(2) { grid-column: span 2; }
+  .explore .tour-actions button:not(.explore-pin), .tour-actions summary {
+    min-height: 44px;
+    height: 100%;
+    box-sizing: border-box;
+    justify-content: center;
+    font-size: .85rem;
+    padding: .4rem .45rem;
+  }
   .tour-actions button svg { display: none; }
 }
 @media print { .tour-header.explore-no-print { display: none !important; } }

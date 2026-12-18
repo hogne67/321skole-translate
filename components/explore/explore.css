@@ -596,14 +596,16 @@ button.explore-draggable-pin:active { cursor: grabbing; }
 .explore-route-map-actions { align-items: end; }
 .explore-route-map-actions label { min-width: min(100%, 12rem); max-width: 100%; }
 .explore-current-pin {
+  pointer-events: none;
   width: 20px;
   height: 20px;
   border: 3px solid white;
   background: #0b58ad;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px #0b58ad;
+  box-shadow: 0 0 0 2px #0b58ad, 0 0 0 11px rgb(11 88 173 / 28%);
 }
 .explore-view-map { display: grid; gap: .65rem; min-width: 0; }
+.explore-view-map button.explore-pin { z-index: 1; }
 .explore-view-map:fullscreen, .explore-view-map.maplibregl-pseudo-fullscreen {
   display: flex;
   flex-direction: column;
@@ -694,12 +696,115 @@ button.explore-draggable-pin:active { cursor: grabbing; }
 .explore-clue { margin-top: .8rem; padding: .75rem; border-radius: .5rem; background: #eef3e5; }
 .explore-clue h4, .explore-clue summary { font-weight: 650; }
 .explore-clue details { margin-top: .5rem; }
-@media (max-width: 760px) {
+.explore-guide-jump, .explore-route-select { display: none; }
+
+@media screen and (max-width: 760px) {
+  .explore { padding-inline: .35rem; }
   .explore-editor { grid-template-columns: minmax(0, 1fr); }
-  .explore-route-rail { position: static; max-height: none; }
-  .explore-route-rail .explore-stop-list { display: flex; overflow-x: auto; padding-bottom: .3rem; }
-  .explore-route-rail .explore-stop-list li { flex: 0 0 auto; }
-  .explore-route-rail .explore-stop-list button { max-width: 14rem; }
+  .explore-route-rail {
+    position: static;
+    overflow: visible;
+    max-height: none;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .5rem;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .explore-route-rail :is(.explore-route-button, h2, .explore-stop-list) { display: none; }
+  .explore-route-rail > button { max-width: 9rem; }
+  .explore .explore-route-select {
+    display: block;
+    background-color: #ebf5ef;
+    font-weight: 650;
+  }
+  .explore :is(.explore-route-select, .explore-guide select) {
+    appearance: auto;
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 1rem;
+    border: 1px solid #92a89b;
+    border-radius: .6rem;
+    padding-inline: .55rem;
+    color: var(--explore-ink);
+  }
+  .explore .explore-route-rail > button, .explore .explore-tabs button { min-height: 44px; }
+  .explore-work-area :is(input:not([type=checkbox],[type=radio]), textarea, select) { font-size: 1rem; }
+}
+@media screen and (max-width: 760px), screen and (pointer: coarse) and (max-height: 500px) {
+  .explore-space-stack > .explore-panel:has(> .explore-guide) {
+    padding-inline: 0;
+    border: 0;
+    background: none;
+  }
+  .explore-guide {
+    gap: .65rem;
+    margin-block: .25rem;
+    grid-template-columns: minmax(0, 1fr);
+    --jump-space: calc(4.25rem + env(safe-area-inset-top));
+  }
+  .explore-guide > header { padding: .4rem 0 0; }
+  .explore-guide > header :is(h2, p) { margin: 0; }
+  .explore-guide > header h2 { margin-top: .2rem; font-size: 1.55rem; line-height: 1.15; }
+  .explore-guide > header h2 + p { margin-top: .6rem; }
+  .explore-guide .explore-view-language {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem .7rem;
+  }
+  .explore-guide-jump {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    gap: .5rem;
+    padding-block: max(.4rem, env(safe-area-inset-top)) .4rem;
+    background: #fafafa;
+    border-bottom: 1px solid var(--explore-border);
+  }
+  .explore .explore-guide-jump button:not(.explore-pin) {
+    display: flex;
+    gap: .45rem;
+    justify-content: center;
+    align-items: center;
+    background: var(--explore-green);
+    color: white;
+    border-color: var(--explore-green);
+    min-height: 44px;
+    flex: 1 0 auto;
+  }
+  .explore-guide-jump select { flex: 2 1 8rem; }
+  .explore-guide-jump ~ .explore-guide-stops .explore-stop-card,
+  .explore-guide-jump ~ .explore-view-map { scroll-margin-top: var(--jump-space); }
+  .explore-view-map[data-open="false"], .explore-inline-toggle { display: none; }
+  .explore-view-map > p, .explore-arrival-audio audio { margin: 0; }
+  .explore-view-map strong { display: block; margin-bottom: .3rem; }
+  .explore-view-map > .explore-actions button { min-height: 44px; flex: 1 1 auto; }
+  .explore-view-map .maplibregl-ctrl-group button { width: 40px; height: 40px; }
+  .explore-view-map .explore-map { height: clamp(16rem, 42svh, 22rem); }
+  .explore-guide-stops { padding: 0; margin: 0; list-style: none; min-width: 0; }
+  .explore-stop-card {
+    gap: .65rem .55rem;
+    padding: .8rem;
+    align-items: center;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  /* Only the heading shares a row with the number. */
+  .explore-stop-card > div { display: contents; }
+  .explore-stop-card > div > :not(h3) { grid-column: 1 / -1; min-width: 0; }
+  .explore-stop-card :is(h3, h4, p, audio, img, .explore-guide-photos, .explore-clue) { margin: 0; }
+  .explore-stop-card > div > img { justify-self: center; }
+  .explore-guide-photo-frame { min-width: 0; width: 100%; }
+  .explore-clue h4 + p, .explore-clue details { margin-top: .4rem; }
+  .explore-clue summary {
+    min-height: 44px;
+    box-sizing: border-box;
+    padding-block: .6rem;
+    border-top: 1px solid #cedac5;
+    color: var(--explore-green);
+  }
 }
 @media (max-width: 420px) {
   .explore-media { grid-template-columns: minmax(0, 1fr); }
