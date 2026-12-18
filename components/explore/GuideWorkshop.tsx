@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
-import { ArrowDown, ArrowUp, Check, Copy, Download, FileUp, FolderOpen, Minus, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, Download, FileUp, HardDrive, FolderOpen, Minus, Plus, Trash2 } from "lucide-react";
 import { LANGUAGES } from "@/lib/languages";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@/lib/explore/guide";
 import { stopRadius } from "@/lib/explore/arrival";
 import { guideLanguage, HEADING_FIELDS, POST_FIELDS, updatePostTranslation, type GuideHeading } from "@/lib/explore/localization";
+import type { SavedTour, TourSummary } from "@/lib/explore/cloudTours";
+import { saveTour } from "@/lib/explore/cloudTours.client";
 import { listLocalDrafts, openLocalDraft, saveLocalDraft, type LocalExploreDraft } from "@/lib/explore/localDrafts.client";
 import { normalizeExplorePhoto } from "@/lib/explore/media.client";
 import { availableSuggestionSlots, DEFAULT_EXPLORE_PLAN, readGeneratedStops, readKnownStops, readRouteSuggestions, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
@@ -80,16 +82,16 @@ type ExampleEditMode = {
   persist: (guide: Guide) => Promise<void>;
 };
 
-export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
-  assignment?: AssignmentMode; exampleEdit?: ExampleEditMode; draftOwner?: string;
+export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, initialTour, action }: {
+  assignment?: AssignmentMode; exampleEdit?: ExampleEditMode; draftOwner?: string; initialTour?: SavedTour; action?: string;
 }) {
   const locale = useLocale();
   const copy = exploreCopy(locale);
   const spaceCopy = spaceExploreCopy(locale);
   const Container = assignment ? "div" : "main";
   const [{ guide, reviews }, setDocument] = useState(() => ({
-    guide: assignment?.initial ?? exampleEdit?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale),
-    reviews: {} as Reviews,
+    guide: initialTour?.guide ?? assignment?.initial ?? exampleEdit?.initial ?? emptyGuide(locale === "pt" ? "pt-BR" : locale),
+    reviews: initialTour?.reviews ?? {} as Reviews,
   }));
   const setGuide = useCallback((action: SetStateAction<Guide>) => {
     setDocument(current => {
@@ -100,24 +102,25 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
       };
     });
   }, []);
-  const [selected, setSelected] = useState("start");
+  const [selected, setSelected] = useState(guide.stops[0].id);
   const [scope, setScope] = useState<"route" | "post">("route");
   const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages">("about");
   const [postTab, setPostTab] = useState<"script" | "translations" | "images" | "map" | "quiz">("script");
   const [previewingStop, setPreviewingStop] = useState(false);
-  const [plannedLanguages, setPlannedLanguages] = useState(() => Object.keys(guide.translations ?? {}));
-  const [plan, setPlan] = useState(DEFAULT_EXPLORE_PLAN);
+  const [plannedLanguages, setPlannedLanguages] = useState(() => initialTour?.languages ?? Object.keys(guide.translations ?? {}));
+  const [plan, setPlan] = useState(initialTour?.plan ?? DEFAULT_EXPLORE_PLAN);
   const [routeReview, setRouteReview] = useState<{ items: RouteSuggestion[]; count: number } | null>(null);
   const routeSuggestions = routeReview?.items ?? [];
   const [generationError, setGenerationError] = useState<{ scope: string; text: string } | null>(null);
   const [postLanguage, setPostLanguage] = useState("");
+  const [accountTour, setAccountTour] = useState<TourSummary | null>(initialTour?.summary ?? null);
   const [draft, setDraft] = useState<LocalExploreDraft | null>(null);
   const [drafts, setDrafts] = useState<LocalExploreDraft[] | null>(null);
   const [draftBusy, setDraftBusy] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState(() => ({ guide, languages: plannedLanguages, plan, reviews }));
-  const [starting, setStarting] = useState(Boolean(draftOwner));
+  const [starting, setStarting] = useState(Boolean(draftOwner && !initialTour));
   const importField = useRef<HTMLInputElement>(null);
-  const [editing, setEditing] = useState(true);
+  const [editing, setEditing] = useState(!initialTour || action !== "preview");
   const [mapOpen, setMapOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -125,7 +128,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   const [mediaBusy, setMediaBusy] = useState(false);
   const [languageBusy, setLanguageBusy] = useState(false);
   const [micActive, setMicActive] = useState(false);
-  const [showAssignment, setShowAssignment] = useState(false);
+  const [showAssignment, setShowAssignment] = useState(Boolean(initialTour && action === "share"));
   const [assignmentLink, setAssignmentLink] = useState<{ href: string; existing: boolean } | null>(null);
   const assignmentTrigger = useRef<HTMLButtonElement>(null);
   const draftGeneration = useRef(0);
@@ -180,6 +183,16 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     else setGuide(current => updatePostTranslation(current, stop.id, language, patch));
   }
 
+  function rememberTour(summary: TourSummary | null) {
+    setAccountTour(summary);
+    if (!draftOwner) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("action");
+    if (summary) url.searchParams.set("tour", summary.id);
+    else url.searchParams.delete("tour");
+    window.history.replaceState(null, "", url);
+  }
+
   function replaceWorkingGuide(next: Guide, languages = Object.keys(next.translations ?? {}),
     openedDraft: LocalExploreDraft | null = null, nextPlan = DEFAULT_EXPLORE_PLAN, nextReviews: Reviews = {}) {
     draftGeneration.current++;
@@ -189,6 +202,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setPlannedLanguages(languages);
     setPostLanguage("");
     setDraft(openedDraft);
+    rememberTour(null);
     setPlan(nextPlan);
     setRouteReview(null);
     setGenerationError(null);
@@ -204,25 +218,37 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
     setAssignmentLink(null);
   }
 
-  async function persistLocalDraft(asCopy = false) {
+  async function persistDraft(destination: "account" | "local", asCopy = false) {
     if (!draftOwner || toolbarBusy) return;
     setDraftBusy(true);
-    setMessage("");
+    setMessage(destination === "account" ? ui.saving : "");
     try {
       const next = asCopy ? {
         ...guide, title: (outdoorCopy(locale).copy + " " + (guide.title.trim() || copy.untitled)).slice(0, HEADING_FIELDS.title),
       } : guide;
-      setDraft(await saveLocalDraft(draftOwner, next, plannedLanguages, asCopy ? null : draft, plan, reviews));
+      const document = { guide: next, languages: plannedLanguages, plan, reviews };
+      if (destination === "account") {
+        rememberTour(await saveTour(draftOwner, document, asCopy ? null : accountTour));
+        setDraft(null);
+      } else {
+        setDraft(await saveLocalDraft(draftOwner, next, plannedLanguages, asCopy ? null : draft, plan, reviews));
+        rememberTour(null);
+      }
       if (asCopy) {
         setDocument({ guide: next, reviews });
         setAssignmentLink(null);
         setRouteReview(null);
       }
-      setSavedSnapshot({ guide: next, languages: plannedLanguages, plan, reviews });
+      setSavedSnapshot(document);
       setDrafts(null);
-      setMessage(copy.draftSaved);
+      setMessage(destination === "account" ? ui.stored : copy.draftSaved);
     } catch (error) {
-      setMessage(error instanceof Error && error.message === "draft_conflict" ? copy.draftConflict : copy.draftError);
+      const reason = error instanceof Error ? error.message : "";
+      if (destination === "account") {
+        setMessage(reason === "conflict" ? ui.conflict : reason === "too_large" ? ui.tooLarge : ui.saveFailed);
+      } else {
+        setMessage(reason === "draft_conflict" ? copy.draftConflict : copy.draftError);
+      }
     } finally {
       setDraftBusy(false);
     }
@@ -805,14 +831,17 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
   return (
     <Container className={assignment ? "explore-workshop" : "explore"}>
       {draftOwner ? <TourHeader title={guide.title.trim()} stops={guide.stops.length} languages={1 + translationLanguages.length}
-        dirty={dirty} saved={draft?.updatedAt} editing={editing} busy={toolbarBusy || showAssignment} sharing={showAssignment}
-        onNew={newTour} onPreview={togglePreview} onSave={() => persistLocalDraft()} shareRef={assignmentTrigger}
+        dirty={dirty} account={Boolean(accountTour)} saved={accountTour?.updatedAt ?? draft?.updatedAt} editing={editing} busy={toolbarBusy || showAssignment} sharing={showAssignment}
+        onNew={newTour} onPreview={togglePreview} onSave={() => persistDraft("account")} shareRef={assignmentTrigger}
         onShare={() => { setDrafts(null); setShowAssignment(true); }}>
         <button type="button" disabled={toolbarBusy || showAssignment} onClick={newTour}><Plus size={17} aria-hidden />{ui.new}</button>
-        <button type="button" disabled={toolbarBusy || showAssignment} onClick={toggleDrafts} aria-expanded={Boolean(drafts)}>
-          <FolderOpen size={17} aria-hidden />{drafts ? copy.closeDrafts : copy.openDraft}
+        <button type="button" disabled={toolbarBusy || showAssignment} onClick={() => persistDraft("local")}>
+          <HardDrive size={17} aria-hidden />{ui.saveLocal}
         </button>
-        <button type="button" disabled={toolbarBusy || showAssignment} onClick={() => persistLocalDraft(true)}>
+        <button type="button" disabled={toolbarBusy || showAssignment} onClick={toggleDrafts} aria-expanded={Boolean(drafts)}>
+          <FolderOpen size={17} aria-hidden />{drafts ? copy.closeDrafts : ui.openLocal}
+        </button>
+        <button type="button" disabled={toolbarBusy || showAssignment} onClick={() => persistDraft(accountTour ? "account" : "local", true)}>
           <Copy size={17} aria-hidden />{ui.saveCopy}
         </button>
         {openFile}
@@ -843,7 +872,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner }: {
           </div>
         </div>
       </>}
-      <p className="explore-status explore-no-print" role="status">{message}</p>
+      <p className="explore-status explore-no-print" role="status">{dirty && message === ui.stored ? "" : message}</p>
       {drafts && <div className="explore-no-print explore-drafts">
         <button type="button" disabled={toolbarBusy} onClick={toggleDrafts}>{copy.closeDrafts}</button>
         <DraftList items={drafts} busy={toolbarBusy} onOpen={restoreDraft} />

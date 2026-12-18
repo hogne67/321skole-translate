@@ -7,6 +7,8 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { roomRequest } from "@/lib/explore/room.client";
 import type { ExploreDestination } from "@/lib/explore/room";
+import { openTour } from "@/lib/explore/cloudTours.client";
+import type { SavedTour } from "@/lib/explore/cloudTours";
 import GuideWorkshop from "./GuideWorkshop";
 import { outdoorCopy } from "./outdoorCopy";
 import { spaceExploreCopy } from "./spaceCopy";
@@ -35,13 +37,38 @@ function RoomChoices({ locale }: { locale: string }) {
   </section>;
 }
 
-export default function OutdoorEntry({ builder }: { builder: boolean }) {
+function AccountTour({ owner, id, action }: { owner: string; id: string; action?: string }) {
+  const locale = useLocale();
+  const ui = outdoorCopy(locale);
+  const [tour, setTour] = useState<SavedTour | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    openTour(owner, id, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setTour(data); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [owner, id, attempt]);
+  if (tour) return <GuideWorkshop draftOwner={owner} initialTour={tour} action={action} />;
+  return <main className="outdoor-page">
+    <Link href={`/${locale}/content?filter=tour`} className="outdoor-back"><ArrowLeft size={17} aria-hidden />{ui.myContent}</Link>
+    <p role="status">{failed ? ui.loadFailed : ui.loading}</p>
+    {failed && <div className="outdoor-options"><button type="button" onClick={() => {
+      setFailed(false);
+      setAttempt(n => n + 1);
+    }}>{ui.retry}</button></div>}
+  </main>;
+}
+
+export default function OutdoorEntry({ builder, tour, action }: { builder: boolean; tour?: string; action?: string }) {
   const { user, profile, loading } = useUserProfile();
   const locale = useLocale();
   const copy = outdoorCopy(locale);
   const [choose, setChoose] = useState(false);
   if (loading) return null;
   const allowed = user && !user.isAnonymous && profile?.role === "teacher";
+  if (allowed && builder && tour) return <AccountTour key={JSON.stringify([user.uid, tour, action])} owner={user.uid} id={tour} action={action} />;
   if (allowed && builder) return <GuideWorkshop key={user.uid} draftOwner={user.uid} />;
   return <main className="outdoor-page">
     <Link href={`/${locale}/tools`} className="outdoor-back"><ArrowLeft size={17} aria-hidden />{copy.backTools}</Link>

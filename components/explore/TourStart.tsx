@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { ArrowLeft, ArrowRight, Clock3, FolderOpen, MapPinned, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, Cloud, FolderOpen, MapPinned, Sparkles } from "lucide-react";
 import { listLocalDrafts, type LocalExploreDraft } from "@/lib/explore/localDrafts.client";
 import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
@@ -64,15 +64,16 @@ export default function TourStart({ owner, busy, drafts, onStart, onOpen, onTogg
         })}
       </div>
       <div className="outdoor-options">
+        <Link href={`/${locale}/content?filter=tour`}><Cloud size={18} aria-hidden />{ui.openAccount}</Link>
         <button type="button" disabled={busy} aria-expanded={Boolean(drafts)} onClick={onToggle}>
-          <FolderOpen size={18} aria-hidden />{drafts ? copy.closeDrafts : copy.openDraft}
+          <FolderOpen size={18} aria-hidden />{drafts ? copy.closeDrafts : ui.openLocal}
         </button>
         {children}
       </div>
     </section>
     <section className="outdoor-recent">
       {(drafts || recent.length > 0) && <h2>{drafts ? copy.openDraft : ui.recent}</h2>}
-      <p>{copy.localDrafts}</p>
+      {(drafts || recent.length > 0) && <p>{copy.localDrafts}</p>}
       {(drafts || recent.length > 0) && <DraftList items={drafts ?? recent} busy={busy} onOpen={onOpen} />}
     </section>
   </main>;

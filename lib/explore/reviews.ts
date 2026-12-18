@@ -1,6 +1,6 @@
 import type { Guide, GuideStop } from "./guide";
 
-// Editor metadata belongs to the local teacher draft, never to the shared guide.
+// Editor metadata belongs to the private teacher draft, never to the shared guide.
 export type Reviews = Record<string, "reviewed" | "changed">;
 
 export function reviewKey(stop: Pick<GuideStop, "id">, language: string) {

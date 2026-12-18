@@ -8,9 +8,9 @@ import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
 import { spaceExploreCopy } from "./spaceCopy";
 
-export default function TourHeader({ title, stops, languages, dirty, saved, editing, busy, sharing, onNew,
+export default function TourHeader({ title, stops, languages, dirty, saved, account, editing, busy, sharing, onNew,
   onPreview, onSave, onShare, shareRef, children }: {
-  title: string; stops: number; languages: number; dirty: boolean; saved?: number;
+  title: string; stops: number; languages: number; dirty: boolean; saved?: number; account: boolean;
   editing: boolean; busy: boolean; sharing: boolean; onNew: () => void; onPreview: () => void;
   onSave: () => void; onShare: () => void; shareRef: Ref<HTMLButtonElement>; children: ReactNode;
 }) {
@@ -38,18 +38,23 @@ export default function TourHeader({ title, stops, languages, dirty, saved, edit
         <ArrowLeft size={16} aria-hidden />{ui.title}
       </Link>
       <span aria-hidden>/</span><button type="button" disabled={busy} onClick={onNew}>{ui.builder}</button>
+      <span aria-hidden>/</span>
+      <Link href={`/${locale}/content?filter=tour`} className="outdoor-back" aria-disabled={busy}
+        onNavigate={event => { if (busy || (dirty && !window.confirm(copy.unsavedDraft))) event.preventDefault(); }}>
+        {ui.myContent}
+      </Link>
     </div>
     <div className="tour-title">
       <h1 dir="auto">{title || copy.untitled}</h1>
       <p>
-        <span>{spaceExploreCopy(locale).draft}</span>
+        <span>{account ? ui.myContent : saved ? ui.local : spaceExploreCopy(locale).draft}</span>
         <span>{stops} {stops === 1 ? ui.stop : ui.stops}</span>
         <span>{languages} {languages === 1 ? ui.language : ui.languages}</span>
-        <span role="status">{dirty ? copy.unsavedChanges : savedTime ? copy.savedAt.replace("{time}", savedTime) : copy.localDrafts}</span>
+        <span role="status">{dirty ? copy.unsavedChanges : savedTime ? copy.savedAt.replace("{time}", savedTime) : null}</span>
       </p>
     </div>
     <div className="tour-actions">
-      <button type="button" disabled={busy} onClick={onSave}><Save size={16} aria-hidden />{ui.save}</button>
+      <button type="button" disabled={busy} onClick={onSave}><Save size={16} aria-hidden />{account ? ui.save : ui.saveAccount}</button>
       <button type="button" disabled={busy} onClick={onPreview}>
         <Action size={16} aria-hidden />{editing ? ui.preview : ui.edit}
       </button>

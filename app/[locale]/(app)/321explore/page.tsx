@@ -1,7 +1,9 @@
 import OutdoorEntry from "@/components/explore/OutdoorEntry";
 
 export default async function ExplorePage({ searchParams }: {
-  searchParams: Promise<{ view?: string | string[] }>;
+  searchParams: Promise<{ view?: string | string[]; tour?: string | string[]; action?: string | string[] }>;
 }) {
-  return <OutdoorEntry builder={(await searchParams).view === "builder"} />;
+  const { view, tour, action } = await searchParams;
+  return <OutdoorEntry builder={view === "builder"} tour={typeof tour === "string" ? tour : undefined}
+    action={typeof action === "string" ? action : undefined} />;
 }

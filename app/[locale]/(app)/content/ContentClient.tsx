@@ -22,7 +22,12 @@ import QRCode from "qrcode";
 import { db } from "@/lib/firebase";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { getStudentAccessMode } from "@/lib/studentAccessMode";
-import { loadMyContent, type ContentItem } from "@/lib/contentFeed";
+import { loadMyContent, type ContentItem as FeedItem } from "@/lib/contentFeed";
+import { listTours } from "@/lib/explore/cloudTours.client";
+import type { TourSummary } from "@/lib/explore/cloudTours";
+import TourContentCard from "@/components/explore/TourContentCard";
+import { outdoorCopy } from "@/components/explore/outdoorCopy";
+import { exploreCopy } from "@/components/explore/copy";
 import { canPublishQuizToLibrary, quizSourceAllowsOpenSharing } from "@/lib/quizPublishing";
 import StudentContentAssignments from "@/components/StudentContentAssignments";
 import { fetchPosterContentItems } from "@/lib/learningPosters/contentClient";
@@ -38,8 +43,11 @@ import { grammarEditHref } from "@/lib/grammarTests/types";
 import { Mic } from "lucide-react";
 import { isSpaceOpenForSharing, PARENT_SPACE_NOT_AVAILABLE_MESSAGE, SPACE_NOT_OPEN_MESSAGE } from "@/lib/spaceSharing";
 
+type ContentItem = FeedItem | {
+  type: "tour"; id: string; title: string; updatedAt: Date; status?: string; meta: string[]; summary: TourSummary;
+};
 type LessonStatus = "draft" | "published";
-type FilterType = "all" | "library" | "math" | "lesson" | "writing" | "poster" | "submission" | "space";
+type FilterType = "all" | "library" | "math" | "lesson" | "writing" | "poster" | "tour" | "submission" | "space";
 type SharePreset = "example1" | "example2" | "example3" | "example4" | "example5" | "example6";
 type ShareTone = "short" | "professional" | "friendly";
 
@@ -453,7 +461,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
   const [q, setQ] = useState("");
   const familyRoomId = isParent ? searchParams.get("familyRoom") : null;
   const requestedFilter = searchParams.get("filter");
-  const initialFilter = familyRoomId ? "lesson" : requestedFilter === "writing" || requestedFilter === "poster" ? requestedFilter : "all";
+  const initialFilter = familyRoomId ? "lesson" : requestedFilter === "writing" || requestedFilter === "poster" || (requestedFilter === "tour" && role === "teacher") ? requestedFilter : "all";
   const [filter, setFilter] = useState<FilterType>(initialFilter);
   const [showDeleted, setShowDeleted] = useState(false);
 
@@ -641,6 +649,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
 
   const cardTypeLabel = useCallback((it: ContentItem): string => {
     if (it.type === "space") return safeMsg("cardTypes.space", "Space");
+    if (it.type === "tour") return outdoorCopy(locale).builder;
     if (it.type === "learningPoster") return t("cardTypes.learningPoster");
     if (it.type === "writingActivity") return safeMsg("cardTypes.writingActivity", "Skriveaktivitet");
 
@@ -743,18 +752,26 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
 
     try {
       const args: LoadMyContentArgs = { db, mode: contentMode, uid, isAnon, locale, includeSpaceContent: !isStudent };
-      const [contentResult, posterResult] = await Promise.allSettled([
+      const [contentResult, posterResult, tourResult] = await Promise.allSettled([
         loadMyContent(args),
         !isAnon && (isTeacher || isCreator || isParent) ? fetchPosterContentItems(uid, locale) : Promise.resolve([]),
+        role === "teacher" ? listTours(uid) : Promise.resolve([]),
       ]);
       if (sequence !== refreshSequence.current) return;
       if (contentResult.status === "rejected") throw contentResult.reason;
       const res = contentResult.value;
       const posters = posterResult.status === "fulfilled" ? posterResult.value : [];
-      setItems([...res.items, ...posters]);
+      const tours = tourResult.status === "fulfilled" ? tourResult.value.map(summary => ({
+        type: "tour" as const, id: summary.id, title: summary.title || exploreCopy(locale).untitled,
+        updatedAt: new Date(summary.updatedAt), meta: [summary.level, summary.language, outdoorCopy(locale).tours], summary,
+      })) : [];
+      setItems([...res.items, ...posters, ...tours]);
       setNotes(res.notes);
-      const contentWarnings = res.warnings.filter(warning => !posters.length || !warning.startsWith("Fant ingen dokumenter i feeden"));
-      setWarnings([...contentWarnings, ...(posterResult.status === "rejected" ? [t("posters.loadFailed")] : [])]);
+      const contentWarnings = res.warnings.filter(warning => (!posters.length && !tours.length) || !warning.startsWith("Fant ingen dokumenter i feeden"));
+      setWarnings([...contentWarnings,
+        ...(posterResult.status === "rejected" ? [t("posters.loadFailed")] : []),
+        ...(tourResult.status === "rejected" ? [outdoorCopy(locale).listFailed] : []),
+      ]);
     } catch (e: unknown) {
       if (sequence === refreshSequence.current) setErr(e instanceof Error ? e.message : t("errors.loadFailed"));
     } finally {
@@ -1611,7 +1628,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
   }
 
   function buildActions(it: ContentItem): ActionItem[] {
-    if (it.type === "learningPoster") return [];
+    if (it.type === "learningPoster" || it.type === "tour") return [];
     const key = `${it.type}:${it.id}`;
     const busy = !!busyByKey[key];
 
@@ -2373,10 +2390,11 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
   }
 
   const counts = useMemo(() => {
-    const c = { lesson: 0, writing: 0, poster: 0, submission: 0, space: 0, library: 0, math: 0 };
+    const c = { lesson: 0, writing: 0, poster: 0, tour: 0, submission: 0, space: 0, library: 0, math: 0 };
 
     for (const it of items) {
-      if (it.type === "learningPoster") c.poster += 1;
+      if (it.type === "tour") c.tour += 1;
+      else if (it.type === "learningPoster") c.poster += 1;
       else if (isWritingContentItem(it)) c.writing += 1;
       else if (it.type === "lesson") c.lesson += 1;
       else if (it.type === "submission") {
@@ -2414,6 +2432,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
         if (filter === "math") return isMathContent(it);
         if (filter === "lesson") return it.type === "lesson" && !isImageWritingLesson(it);
         if (filter === "writing") return isWritingContentItem(it);
+        if (filter === "tour") return it.type === "tour";
         if (filter === "poster") return it.type === "learningPoster";
         if (filter === "submission") return it.type === "submission";
         if (filter === "space") return it.type === "space";
@@ -2448,6 +2467,7 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
   const deletedAtLabel = t("labels.deletedAt");
 
   function labelWithCount(ft: FilterType) {
+    if (ft === "tour") return `${outdoorCopy(locale).tours} (${counts.tour})`;
     if (ft === "poster") return `${t("filters.posters")} (${counts.poster})`;
     const label =
       ft === "all"
@@ -2471,11 +2491,11 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
     if (ft === "library") return `${label} (${counts.library})`;
     if (ft === "math") return `${label} (${counts.math})`;
 
-    return `${label} (${counts.lesson + counts.writing + counts.poster + counts.submission + counts.space})`;
+    return `${label} (${counts.lesson + counts.writing + counts.poster + counts.tour + counts.submission + counts.space})`;
   }
 
-  const contentFilters = (["library", "math", "lesson", "writing", "poster", "submission", "space"] as const)
-    .filter(ft => (ft !== "poster" || isTeacher || isCreator || isParent) && (ft !== "space" || !isStudent));
+  const contentFilters = (["library", "math", "lesson", "writing", "poster", "tour", "submission", "space"] as const)
+    .filter(ft => (ft !== "tour" || role === "teacher") && (ft !== "poster" || isTeacher || isCreator || isParent) && (ft !== "space" || !isStudent));
   const mobileFilterActions: ActionItem[] = [
     ...contentFilters.map((ft) => ({
       key: `mobile-filter-${ft}`,
@@ -2608,6 +2628,8 @@ function ContentView({ viewer }: { viewer: ReturnType<typeof useUserProfile> }) 
           {!loading
             ? filtered.map((it) => {
               const key = `${it.type}:${it.id}`;
+              if (it.type === "tour") return <TourContentCard key={key + it.summary.revision} tour={it.summary} uid={uid || ""}
+                onDeleted={() => { invalidateRefresh(); setItems(rows => rows.filter(row => row !== it)); }} />;
               if (it.type === "learningPoster") return <LearningPosterContentCard key={`${uid}:${locale}:${key}:${it.updatedAt?.getTime()}`} poster={it} accountUid={uid || ""} />;
               const itemActions = buildActions(it);
               const familyAssignment = familyRoom ? itemActions.find((action) => action.key === "shareToSpace") : null;

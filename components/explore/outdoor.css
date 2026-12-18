@@ -135,8 +135,9 @@ button.outdoor-activity .tour-art { background: #f4f2fc; }
 .outdoor-start .outdoor-grid svg:first-child { box-sizing: content-box; padding: .65rem; border-radius: .85rem; background: #e0f3eb; }
 .outdoor-start .outdoor-grid button + button svg:first-child { background: #eee9fb; color: #6845a3; }
 .outdoor-options { display: flex; flex-wrap: wrap; gap: .75rem 1.4rem; margin-top: 1rem; }
-.outdoor-options button { border: 1px solid var(--outdoor-border); border-radius: .55rem; background: #f6faf8; padding-inline: .8rem; min-height: 2.6rem; display: inline-flex; align-items: center; gap: .4rem; color: var(--outdoor-green); font-size: .91rem; font-weight: 650; padding-block: .35rem; }
-.outdoor-options button:hover { border-color: #498a77; background: #edf6f2; }
+.outdoor-options :is(button, a) { border: 1px solid var(--outdoor-border); border-radius: .55rem; background: #f6faf8; padding-inline: .8rem; min-height: 2.6rem; display: inline-flex; align-items: center; gap: .4rem; color: var(--outdoor-green); font-size: .91rem; font-weight: 650; padding-block: .35rem; }
+.outdoor-options :is(button, a):hover { border-color: #498a77; background: #edf6f2; }
+.outdoor-options a { text-decoration: none; }
 .outdoor-options [role=alert] { width: 100%; color: #892816; }
 .outdoor-list { padding: .4rem 1rem; margin-top: .85rem; }
 .outdoor-list h2 { margin-top: .6rem; }
@@ -223,7 +224,7 @@ button.outdoor-activity .tour-art { background: #f4f2fc; }
   .outdoor-start .outdoor-grid button { padding: .8rem; gap: .6rem; }
   .outdoor-start .outdoor-grid svg:first-child { padding: .45rem; }
   .outdoor-options { gap: .5rem; }
-  .outdoor-options button { padding-inline: .55rem; font-size: .85rem; }
+  .outdoor-options :is(button, a) { padding-inline: .55rem; font-size: .85rem; }
   .outdoor-activity { gap: .45rem; padding: 1rem; }
   .outdoor-activity .tour-art { height: 6.2rem; }
   .tour-actions { width: 100%; }
