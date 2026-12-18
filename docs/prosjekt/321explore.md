@@ -439,3 +439,11 @@ Generatorsporet publiserte app `a175c54c` fra ren arbeidskopi `83f764be` med dok
 45 Explore-tester og produksjonsbygg bestod. Før og etter domenebyttet bestod 15 HTTP-kontroller, inkludert avvist anonym tilgang til private turer, rom og filer. Bygg-ID, mobilmeny, språk og stiler ble bekreftet i leverte ressurser for Turbygger og Spaces. Første sjekk av driftsloggen viste ingen registrerte feil i det nye bygget. Innlogget bruk på fysisk telefon med GPS og avspilling ute gjenstår. Turmodus er utsatt.
 
 Ved behov bekreft at 321school.com fortsatt peker på `dpl_B6q5uXpQnG1V7duWJvzWSaubrzu3`, og før bare dette domenet tilbake til `dpl_E1ydWwKJjmRxKhFmTZaPfinEZgTZ`.
+
+## Turmodus i lokal forhåndsvisning
+
+Generatorsporet utviklet app `84421969` fra `b0163dc6` etter mobilpubliseringen. GitHub-master var `11f390cb`. Produksjonen bruker fortsatt mobilappen `a175c54c`. Firestore-kilde `20c45115` og Storage-kilde `21498da8`.
+
+Lærer og elev kan starte turmodus fra en guide med kartposter. Kart og panel bruker valgt språk, eksisterende bilder, lyd, oppgaver og tilgang til medier. Når brukeren gir posisjonstilgang, åpnes posten ved ankomst til en sirkel eller et polygon. Lyd ved ankomst kan slås på underveis. Postvalg fungerer også manuelt. Oppgavesvar holdes i sidens minne til turmodus lukkes. De inngår ikke i elevinnleveringer. Turformat og tilgangsregler er uendret.
+
+45 Explore-tester, avgrenset TypeScript og ESLint bestod. Lokal Chrome-prøve med syntetiske poster dekket sirkel og polygon, upresis og avslått posisjon, post uten lyd, privat svar i nettleserens minne, lyd ved ankomst, bildeblading, dra og trykk, liggende skjerm, avslutning og lærerforhåndsvisning. Tidligere mobilprøve bestod på sju bredder fra 320 til 1280 px. Lokal prøve med ekte kartfliser åpnet en egen turfil og viste aktuell post med simulert posisjon. Gjenstår å gå en rute på fysisk telefon og prøve turmodus med innlogget elev og rombeskyttede medier. Tilbakeføring er `git revert 84421969` uten datamigrering.
