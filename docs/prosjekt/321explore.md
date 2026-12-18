@@ -447,3 +447,11 @@ Generatorsporet utviklet app `84421969` fra `b0163dc6` etter mobilpubliseringen.
 Lærer og elev kan starte turmodus fra en guide med kartposter. Kart og panel bruker valgt språk, eksisterende bilder, lyd, oppgaver og tilgang til medier. Når brukeren gir posisjonstilgang, åpnes posten ved ankomst til en sirkel eller et polygon. Lyd ved ankomst kan slås på underveis. Postvalg fungerer også manuelt. Oppgavesvar holdes i sidens minne til turmodus lukkes. De inngår ikke i elevinnleveringer. Turformat og tilgangsregler er uendret.
 
 45 Explore-tester, avgrenset TypeScript og ESLint bestod. Lokal Chrome-prøve med syntetiske poster dekket sirkel og polygon, upresis og avslått posisjon, post uten lyd, privat svar i nettleserens minne, lyd ved ankomst, bildeblading, dra og trykk, liggende skjerm, avslutning og lærerforhåndsvisning. Tidligere mobilprøve bestod på sju bredder fra 320 til 1280 px. Lokal prøve med ekte kartfliser åpnet en egen turfil og viste aktuell post med simulert posisjon. Gjenstår å gå en rute på fysisk telefon og prøve turmodus med innlogget elev og rombeskyttede medier. Tilbakeføring er `git revert 84421969` uten datamigrering.
+
+## Turmodus publisert i Spaces og Turbygger
+
+Generatorsporet publiserte app `84421969` fra arbeidskopi `3332f43a`, basert på verifisert GitHub-master `11f390cb` og forrige produksjonsapp `a175c54c`. 321school.com peker på `dpl_BmXAy7QGokd6ABHnj5xeLQkdkfLS`. Firestore-kilde `20c45115` og Storage-kilde `21498da8`. Publiseringen gjelder lærerens og elevens guidevisning og bruker eksisterende kartsoner og medier. Posisjon og oppgavesvar behandles i nettleseren under turen.
+
+Alle 45 Explore-tester og produksjonsbygget bestod. Mobilprøven med syntetiske data bekreftet automatisk poståpning for sirkel og polygon, lyd ved ankomst, post uten lyd, manuelt postvalg, dra-bevegelse og avvist posisjonstilgang. Før og etter domenebyttet bestod 15 HTTP-kontroller, inkludert avvist anonym tilgang til private rom, turer og filer. Bygg-ID, turmodus, postpanel og lydvalg ble bekreftet i nettleserressursene til både Turbygger og Spaces. Feltprøven på fysisk telefon med Ålesund-turens egne medier gjenstår.
+
+Ved behov kontroller at 321school.com fremdeles peker på `dpl_BmXAy7QGokd6ABHnj5xeLQkdkfLS`, og sett dette domenet tilbake til `dpl_B6q5uXpQnG1V7duWJvzWSaubrzu3`. Det kreves ingen datamigrering.
