@@ -455,3 +455,15 @@ Generatorsporet publiserte app `84421969` fra arbeidskopi `3332f43a`, basert på
 Alle 45 Explore-tester og produksjonsbygget bestod. Mobilprøven med syntetiske data bekreftet automatisk poståpning for sirkel og polygon, lyd ved ankomst, post uten lyd, manuelt postvalg, dra-bevegelse og avvist posisjonstilgang. Før og etter domenebyttet bestod 15 HTTP-kontroller, inkludert avvist anonym tilgang til private rom, turer og filer. Bygg-ID, turmodus, postpanel og lydvalg ble bekreftet i nettleserressursene til både Turbygger og Spaces. Feltprøven på fysisk telefon med Ålesund-turens egne medier gjenstår.
 
 Ved behov kontroller at 321school.com fremdeles peker på `dpl_BmXAy7QGokd6ABHnj5xeLQkdkfLS`, og sett dette domenet tilbake til `dpl_B6q5uXpQnG1V7duWJvzWSaubrzu3`. Det kreves ingen datamigrering.
+
+## Uteaktiviteter i lærerbiblioteket
+
+Generatorsporet integrerte publisering og kopiering i app `e1024aa4`. Grunnlaget var verifisert GitHub-master `11f390cb` og arbeidsrevisjon `e10ae89f` med turmodus. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret.
+
+En innlogget lærer publiserer en lagret tur fra Mitt innhold. Lærere ved andre skoler kan lagre en selvstendig kopi med bilder, lyd, oversettelser og oppgaver. Kopien kan beholde plasseringene eller åpnes i rutekartet med alle poster klare for ny plassering. Private planleggingsnotater og korrekturhistorikk følger ikke med. Publiseringer lagres som versjonerte dokumenter i et eget serverstyrt medieområde med en bibliotekoppføring i Firestore. Forfatteren kan oppdatere eller trekke bibliotekversjonen. Mottakernes kopier og forfatterens private tur lever videre uavhengig av dette. Elevdata og rom er ikke del av bibliotekoppføringen.
+
+46 Explore-tester bestod. Integrasjon mot egne Auth-, Firestore- og Storage-emulatorer brukte to syntetiske lærere fra ulike skoler og en elev. Prøven dekket begge kartvalg, medier, oversettelser, oppgaver, ny plassering, samtidig gjentatt kopiering, redigering, versjonskonflikt, oppdatering, sletting av kildetur og tilbaketrekking. Tilgang uten innlogging og som elev ble avvist, og den andre læreren kunne hverken åpne den private kildeturen eller trekke forfatterens publisering. Chrome-prøven gikk gjennom knappene i Mitt innhold og biblioteket og åpnet begge variantene i Turbygger. Avgrenset TypeScript, ESLint og kontroll av endringssettet bestod.
+
+Produksjonsbygget `dpl_H6LaKGbNUKbK2pPvD1QH9EGZT25c` er publisert på 321school.com. På både kandidaten og domenet bestod 14 HTTP-kontroller og fem kontroller av leverte nettleserressurser. Innlogget publisering og kopiering er prøvd i emulator, og første bruk med en ekte lærertur i produksjon gjenstår. Første driftskontroll viste ingen registrerte feil i bygget. Det er ingen loggdrain for prosjektet.
+
+For å reversere visningen, bekreft først at 321school.com fortsatt bruker `dpl_H6LaKGbNUKbK2pPvD1QH9EGZT25c` og før dette domenet tilbake til `dpl_BmXAy7QGokd6ABHnj5xeLQkdkfLS`. Bibliotekoppføringene beholdes til funksjonen eventuelt åpnes igjen. Lærernes allerede lagrede kopier bruker eksisterende privat turformat.
