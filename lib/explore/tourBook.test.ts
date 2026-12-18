@@ -51,3 +51,48 @@ test("translates the cover and each field independently, reporting missing text 
   const complete = updatePostTranslation(draft, "x", "en", { text: "Edited" });
   assert.equal(tourBook(complete, "en").usesOriginal, false);
 });
+
+test("student sheets print only the task, in the right language and display order", () => {
+  const guide = emptyGuide("nb");
+  guide.title = "Tur";
+  guide.description = "Innledning";
+  guide.translations = { en: { title: "Trip", description: "Intro" } };
+  guide.stops[0] = { ...emptyStop("x"), title: "Havna", image: "primary", imagePosition: 1,
+    gallery: [{ id: "moved", source: "first", alt: "Sjø" }], text: "Manus", audio: "private",
+    clue: "Hva ser du?", answer: "secret", point: { lat: 62, lng: 6 } };
+  const draft = updatePostTranslation(guide, "x", "en", {
+    title: "The harbour", clue: "What do you see?", answer: "key", audio: "recording",
+  });
+  const student = tourBook(draft, "en", { format: "workbook", includeText: false });
+  assert.equal(student.introduction.text, "Intro");
+  assert.equal(student.usesOriginal, false);
+  assert.equal(student.stops[0].body.text, "");
+  assert.deepEqual(student.stops[0].task, { text: "What do you see?", language: "en" });
+  assert.deepEqual(student.stops[0].rows.flat().map(x => x.source), ["first"]);
+  for (const format of ["workbook", "poster"] as const) {
+    const printed = tourBook(draft, "en", { format, includeText: true });
+    assert.equal(printed.usesOriginal, true);
+    assert.equal(printed.stops[0].body.text, "Manus");
+    assert.doesNotMatch(JSON.stringify(printed), /secret|answer|private|point|audio|recording|key/);
+    const fallback = tourBook(guide, "en", { format, includeText: false });
+    assert.deepEqual(fallback.stops[0].task, { text: "Hva ser du?", language: "nb" });
+    assert.equal(fallback.usesOriginal, true);
+  }
+});
+
+test("each stop keeps its number even without a task, and only poster scripts are shortened", () => {
+  const guide = emptyGuide("nb");
+  const script = "Her er historien. ".repeat(150);
+  const task = "Hva ser du? ".repeat(50).trim();
+  guide.stops = [emptyStop("a"), { ...emptyStop("b"), text: script, clue: task, answer: "fasit" }];
+  const poster = tourBook(guide, "nb", { format: "poster", includeText: true });
+  assert.deepEqual(poster.excerpts, [2]);
+  assert.deepEqual(poster.stops.map(s => s.id), ["a", "b"]);
+  assert.equal(poster.stops[0].task?.text, "");
+  assert.ok(poster.stops[1].body.text.length <= 300);
+  assert.ok(poster.stops[1].body.text.endsWith("."));
+  assert.equal(poster.stops[1].task?.text, task);
+  assert.deepEqual(tourBook(guide, "nb", { format: "poster", includeText: false }).excerpts, []);
+  assert.equal(tourBook(guide, "nb", { format: "workbook", includeText: true }).stops[1].body.text, script.trim());
+  assert.equal(guide.stops[1].text, script);
+});

@@ -58,7 +58,7 @@ export default function TourHeader({ title, stops, languages, dirty, saved, acco
       <button type="button" disabled={busy} onClick={onPreview}>
         <Action size={16} aria-hidden />{editing ? ui.preview : ui.edit}
       </button>
-      <button type="button" disabled={busy} onClick={onBook}><Printer size={16} aria-hidden />{ui.book}</button>
+      <button type="button" disabled={busy} onClick={onBook}><Printer size={16} aria-hidden />{ui.print}</button>
       <button type="button" className="tour-share" ref={shareRef} disabled={busy} aria-expanded={sharing} onClick={onShare}>
         <Share2 size={16} aria-hidden />{ui.share}
       </button>
