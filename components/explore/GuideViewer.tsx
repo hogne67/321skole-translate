@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { Map as MapIcon } from "lucide-react";
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { checkedPoint, type Guide, type GuideStop } from "@/lib/explore/guide";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Guide, GuideStop } from "@/lib/explore/guide";
 import { nearestEnteredStop, type GuidePosition } from "@/lib/explore/arrival";
 import { guideLanguage } from "@/lib/explore/localization";
 import type { ExploreCopy } from "./copy";
@@ -11,12 +11,17 @@ import type { ExploreAudioControls } from "./ExploreStopMedia";
 import { GuideStopCard } from "./GuideStopCard";
 import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 
+import { GuideWalk } from "./GuideWalk";
+import { useGuidePositionWatch } from "./useGuidePositionWatch";
+
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
 export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }: {
   guide: Guide; copy: ExploreCopy; initialLanguage?: string; onLanguage?: (code: string) => void;
 }) {
   const [selected, setSelected] = useState(initialLanguage ?? guide.language);
+  const walkTrigger = useRef<HTMLButtonElement>(null);
+  const [walking, setWalking] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [mapInView, setMapInView] = useState<boolean>();
   const [fullscreen, setFullscreen] = useState(false);
@@ -64,34 +69,18 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
     if (stop && !attempted.current.has(stop.id) && (stop.translations?.[language] ?? stop).audio) playOnMap(stop);
   }
 
-  const readPosition = useEffectEvent(({ coords }: GeolocationPosition) => {
-    const point = checkedPoint(coords.latitude, coords.longitude);
-    if (!point) return;
-    const next = { ...point, accuracy: coords.accuracy };
+  useGuidePositionWatch(tracking, next => {
     setPosition(next);
     setLocationError(false);
     if (automatic) playArrival(next);
+  }, denied => {
+    setLocationError(true);
+    setPosition(null);
+    if (denied) {
+      setTracking(false);
+      setAutomatic(false);
+    }
   });
-
-  useEffect(() => {
-    if (!tracking) return;
-    let active = true;
-    const watcher = navigator.geolocation.watchPosition(fix => {
-      if (active) readPosition(fix);
-    }, error => {
-      if (!active) return;
-      setLocationError(true);
-      setPosition(null);
-      if (error.code === 1) {
-        setTracking(false);
-        setAutomatic(false);
-      }
-    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 12_000 });
-    return () => {
-      active = false;
-      navigator.geolocation.clearWatch(watcher);
-    };
-  }, [tracking]);
 
   function startLocation() {
     setLocationError(!navigator.geolocation);
@@ -187,10 +176,20 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
           </select>
         </label>
       )}
+      {walking && <GuideWalk guide={guide} language={language} copy={copy} onClose={() => {
+        setWalking(false);
+        requestAnimationFrame(() => walkTrigger.current?.focus({ preventScroll: true }));
+      }} />}
       <header lang={language} dir="auto">
         <p className="explore-eyebrow">{copy.level} · {guide.level}</p>
         <h2>{heading.title.trim() || copy.untitled}</h2>
         {heading.description && <p>{heading.description}</p>}
+        {showMap && <button type="button" ref={walkTrigger} className="explore-start-walk explore-no-print" aria-haspopup="dialog" onClick={() => {
+          closeMap();
+          arrivalPlayer.current?.reset();
+          pauseOtherStops("");
+          setWalking(true);
+        }}><MapIcon size={18} aria-hidden />{copy.startWalk}</button>}
       </header>
       {(showMap || guide.stops.length > 1) && !fullscreen && <nav className="explore-guide-jump explore-no-print" aria-label={copy.routeOverview}>
         {showMap && <button type="button" onClick={mapOpen && mapInView ? closeMap : goToMap}>

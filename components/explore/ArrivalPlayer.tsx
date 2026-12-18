@@ -16,8 +16,8 @@ export type ArrivalControls = {
   reset: () => void;
 };
 
-export function ArrivalPlayer({ copy, ref, onPlay }: {
-  copy: ExploreCopy; ref: Ref<ArrivalControls>; onPlay: () => void;
+export function ArrivalPlayer({ copy, ref, onPlay, source }: {
+  copy: ExploreCopy; ref: Ref<ArrivalControls>; onPlay?: () => void; source?: string;
 }) {
   const element = useRef<HTMLAudioElement>(null);
   const resource = useRef<{ source: string; controller: AbortController; url?: string; ready: boolean } | null>(null);
@@ -110,8 +110,12 @@ export function ArrivalPlayer({ copy, ref, onPlay }: {
       onPlay={() => {
         if (!resource.current?.ready) return;
         setState("ready");
-        onPlay();
+        onPlay?.();
       }} />
+    {source && (state === "idle" || state === "error") && <button type="button" onClick={() => {
+      if (state === "error") release();
+      void play(source);
+    }}>{copy.playAudio}</button>}
     {state === "loading" && <p role="status">{copy.loadingAudio}</p>}
     {state === "blocked" && <p role="status">{copy.autoBlocked}</p>}
     {state === "error" && <p role="status">{copy.audioError}</p>}
