@@ -11,6 +11,17 @@ import { MAX_TASKS, stopTasks } from "@/lib/explore/tasks";
 import { taskCopy } from "./taskCopy";
 import type { ExploreCopy } from "./copy";
 
+export function routeBrief(guide: Guide, plan: ExplorePlan) {
+  const stops = guide.stops.map(({ id, title }) => ({
+    id, title, facts: plan.stopFacts && Object.hasOwn(plan.stopFacts, id) ? plan.stopFacts[id] : "",
+  }));
+  const request = { mode: "manuscripts", topic: guide.title, language: guide.language, level: guide.level, place: plan.place,
+    categories: plan.categories, words: plan.words, notes: plan.notes, stops };
+  // Only the brief is sent. Reordering or editing a script invalidates the local review.
+  const key = JSON.stringify([request, guide.stops.map(stop => stop.text)]);
+  return { request, stops, key };
+}
+
 export default function GuideRoutePlanning({ plan, guide, copy, busy, review, onReview, onBusy, onApply,
   onPlan, onLevel, onTitle, onAdd }: {
   plan: ExplorePlan; guide: Guide; copy: ExploreCopy; busy: boolean; review: RouteReview | null;
@@ -23,13 +34,7 @@ export default function GuideRoutePlanning({ plan, guide, copy, busy, review, on
   const [error, setError] = useState("");
   const [generating, setGenerating] = useState(false);
   const level = guide.level;
-  const stops = guide.stops.map(({ id, title }) => ({
-    id, title, facts: plan.stopFacts && Object.hasOwn(plan.stopFacts, id) ? plan.stopFacts[id] : "",
-  }));
-  const request = { mode: "manuscripts", topic: guide.title, language: guide.language, level, place: plan.place,
-    categories: plan.categories, words: plan.words, notes: plan.notes, stops };
-  // The model receives only the brief. The local key also invalidates a review if a script was edited in another tab.
-  const key = JSON.stringify([request, guide.stops.map(stop => stop.text)]);
+  const { request, stops, key } = routeBrief(guide, plan);
   const items = review?.key === key ? review.items : [];
   const remaining = items.length < stops.length;
   const named = stops.every(stop => stop.title.trim());

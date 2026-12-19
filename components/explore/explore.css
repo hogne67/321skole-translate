@@ -569,6 +569,43 @@
 }
 .explore-media > div { display: grid; align-content: start; gap: .4rem; min-width: 0; }
 .explore-stop-list { display: grid; gap: .35rem; }
+.explore-stop-list li { position: relative; min-width: 0; }
+.explore-route-rail .explore-stop-list button {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.explore .explore-route-rail .explore-stop-list button:has(.explore-stop-grip) {
+  padding: .33rem .2rem .33rem .5rem;
+  gap: .36rem;
+}
+.explore-stop-label { min-width: 0; overflow-wrap: anywhere; }
+.explore-stop-grip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin-inline-start: auto;
+  width: 1.5rem;
+  min-height: 2rem;
+  touch-action: none;
+  cursor: grab;
+  opacity: .7;
+}
+.explore-stop-list button:hover .explore-stop-grip { opacity: 1; }
+.explore-stop-list li[data-dragging] { opacity: .5; }
+.explore .explore-stop-list[data-moving] button, .explore-stop-list[data-moving] .explore-stop-grip { cursor: grabbing; }
+.explore-stop-list li[data-drop]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  height: 3px;
+  border-radius: 2px;
+  background: #008264;
+  pointer-events: none;
+}
+.explore-stop-list li[data-drop="before"]::before { top: calc(-.175rem - 1.5px); }
+.explore-stop-list li[data-drop="after"]::before { bottom: calc(-.175rem - 1.5px); }
+.explore-stop-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .explore-stop-list button {
   display: flex;
   align-items: center;

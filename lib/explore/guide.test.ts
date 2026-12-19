@@ -1,9 +1,36 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide, orderedStopImages } from "./guide";
+import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide, moveGuideStop, orderedStopImages } from "./guide";
 import { arrivalRing, distanceMeters, nearestEnteredStop, radiusRing, stopRadius } from "./arrival";
 import { exploreGallerySegment, exploreMediaReference, guideMedia } from "./media";
 import { routeSegments } from "./routeMap";
+
+test("moving a stop inserts it, keeps its media and changes the saved route line in list order", () => {
+  const guide = emptyGuide("nb");
+  guide.showRouteLine = true;
+  guide.stops = [1, 2, 3, 4].map(n => ({ ...emptyStop("id" + n), point: { lat: 62, lng: n } }));
+  guide.stops[0].audio = "data:audio/mpeg;base64,SUQz";
+  guide.stops[0].radiusMeters = 60;
+  const moved = moveGuideStop(guide, "id1", 3);
+  assert.equal(moved.stops[3], guide.stops[0]);
+  assert.deepEqual(guide.stops.map(stop => stop.id), ["id1", "id2", "id3", "id4"]);
+  const reopened = decodeGuide(encodeGuide(moved));
+  assert.deepEqual(reopened.stops.map(stop => stop.id), ["id2", "id3", "id4", "id1"]);
+  assert.deepEqual(reopened.stops[3], guide.stops[0]);
+  assert.equal(reopened.showRouteLine, true);
+  assert.deepEqual(routeSegments(reopened.stops), [
+    [[2, 62], [3, 62]], [[3, 62], [4, 62]], [[4, 62], [1, 62]],
+  ]);
+  assert.deepEqual(moveGuideStop(reopened, "id1", 0), guide);
+});
+
+test("invalid or unchanged destinations leave the tour alone and moving never enables the line", () => {
+  const guide = emptyGuide("nb");
+  guide.stops.push(emptyStop("second"));
+  for (const destination of [-1, 0, 0.5, 2, NaN]) assert.equal(moveGuideStop(guide, "start", destination), guide);
+  assert.equal(moveGuideStop(guide, "missing", 1), guide);
+  assert.equal(moveGuideStop(guide, "start", 1).showRouteLine, undefined);
+});
 
 test("teacher and viewer can reopen ordered posts with optional coordinates and challenges", () => {
   const guide = emptyGuide("nb");

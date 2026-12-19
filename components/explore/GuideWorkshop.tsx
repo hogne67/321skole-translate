@@ -9,7 +9,7 @@ import { LANGUAGES } from "@/lib/languages";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import {
   AUDIO_TYPES, GUIDE_LEVELS, IMAGE_TYPES, MAX_AUDIO, MAX_GUIDE_FILE, MAX_IMAGE, MAX_STOP_IMAGES, MAX_STOP_RADIUS, MAX_STOPS, MIN_STOP_RADIUS, PRIMARY_IMAGE_ID,
-  decodeGuide, emptyGuide, emptyStop, encodeGuide, orderedStopImages,
+  decodeGuide, emptyGuide, emptyStop, encodeGuide, moveGuideStop, orderedStopImages,
   type Guide, type GuideImage, type GuideStop, type Point,
 } from "@/lib/explore/guide";
 import { stopRadius } from "@/lib/explore/arrival";
@@ -24,6 +24,7 @@ import type { ExploreMediaOptions } from "@/lib/explore/media";
 import TourHeader from "./TourHeader";
 import TourBook from "./TourBook";
 import StopTasks from "./StopTasks";
+import StopNavigation from "./StopNavigation";
 import { stopTasks, withTasks } from "@/lib/explore/tasks";
 import TourStart, { DraftList } from "./TourStart";
 import ManuscriptImport from "./ManuscriptImport";
@@ -40,7 +41,7 @@ import EditorTabs from "./EditorTabs";
 import GuideProduction from "./GuideProduction";
 import GuideLanguages from "./GuideLanguages";
 import GuideLanguagePicker from "./GuideLanguagePicker";
-import GuideRoutePlanning from "./GuideRoutePlanning";
+import GuideRoutePlanning, { routeBrief } from "./GuideRoutePlanning";
 import { applyReviewedDraft, type ReviewItem, type RouteReview } from "@/lib/explore/routeManuscript";
 import GuideScriptDraft from "./GuideScriptDraft";
 import ManuscriptField from "./ManuscriptField";
@@ -319,15 +320,13 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     setPostTab("script");
   }
 
-  function moveStop(stopId: string, offset: number) {
-    setGuide((current) => {
-      const index = current.stops.findIndex(({ id }) => id === stopId);
-      const destination = index + offset;
-      if (index < 0 || destination < 0 || destination >= current.stops.length) return current;
-      const stops = current.stops.slice();
-      [stops[index], stops[destination]] = [stops[destination], stops[index]];
-      return { ...current, stops };
-    });
+  function moveStop(stopId: string, destination: number) {
+    if (routeReview?.items.length && routeReview.key === routeBrief(guide, plan).key) {
+      if (!window.confirm(copy.discardDraftsOnMove)) return false;
+      setRouteReview(null);
+    }
+    setGuide(current => moveGuideStop(current, stopId, destination));
+    return true;
   }
 
   function openRoute() {
@@ -614,8 +613,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
 
   function stopActions(item: GuideStop, index: number) {
     const actions = [
-      { label: copy.up, Icon: ArrowUp, disabled: index === 0, run: () => moveStop(item.id, -1) },
-      { label: copy.down, Icon: ArrowDown, disabled: index === guide.stops.length - 1, run: () => moveStop(item.id, 1) },
+      { label: copy.up, Icon: ArrowUp, disabled: index === 0, run: () => moveStop(item.id, index - 1) },
+      { label: copy.down, Icon: ArrowDown, disabled: index === guide.stops.length - 1, run: () => moveStop(item.id, index + 1) },
       { label: copy.remove, Icon: Trash2, disabled: guide.stops.length === 1, run: () => removeStop(item.id) },
     ];
     return <div className={assignment ? "explore-actions" : "explore-stop-tools"}>
@@ -627,14 +626,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   }
 
   const stopNavigation = <>
-    <ol className="explore-stop-list">
-      {guide.stops.map((item, index) => <li key={item.id}>
-        <button type="button" aria-pressed={(assignment || scope === "post") && item.id === stop.id}
-          disabled={toolbarBusy} onClick={() => openStop(item.id)}>
-          <span className="explore-number" aria-hidden="true">{index + 1}</span>{item.title.trim() || copy.stop + " " + (index + 1)}
-        </button>
-      </li>)}
-    </ol>
+    <StopNavigation stops={guide.stops} activeId={assignment || scope === "post" ? stop.id : undefined}
+      disabled={toolbarBusy} onOpen={openStop} onMove={assignment ? undefined : moveStop} copy={copy} />
     <button type="button" disabled={toolbarBusy || guide.stops.length >= MAX_STOPS} onClick={() => addStop()}>{copy.add}</button>
   </>;
 

@@ -59,6 +59,18 @@ export function emptyGuide(language: string): Guide {
   return { version: 1, title: "", description: "", language, level: "A2", stops: [emptyStop("start")] };
 }
 
+/** Destination is the final zero-based position, also for moves down the list. */
+export function moveGuideStop(guide: Guide, id: string, destination: number): Guide {
+  const source = guide.stops.findIndex(stop => stop.id === id);
+  if (source < 0 || !Number.isInteger(destination) || destination < 0 || destination >= guide.stops.length || source === destination) {
+    return guide;
+  }
+  const stops = guide.stops.slice();
+  const [moved] = stops.splice(source, 1);
+  stops.splice(destination, 0, moved);
+  return { ...guide, stops };
+}
+
 export function orderedStopImages(stop: GuideStop, primaryAlt = stop.imageAlt): GuideImage[] {
   const images = [...(stop.gallery ?? [])];
   if (stop.image) {
