@@ -507,3 +507,13 @@ Læreren kan lage en tur fra startsiden eller hente valgte poster til slutt i en
 53 turtester bestod, inkludert innholdsbevaring, adgangsgrenser ved bibliotekskopiering, postgrenser og tekstlengder. Chrome-prøven importerte et DOCX-manus med fem poster, redigerte manus, la til én av to poster fra en tosiders PDF og hentet en post fra innlimt tekst. Gjenåpning fra Mitt innhold viste sju poster i riktig rekkefølge med opprinnelig innledning. Deling ved markør, sammenslåing, avbrutt gjennomgang og 390 px bredde ble prøvd. Skannet PDF, eldre Word-format, uleselig dokument, 21 valgte poster og manus over feltgrensen ble prøvd med forståelig tilbakemelding. Mobiltesten brukte en nettleser med mobilbredde. Fullt Next.js-produksjonsbygg med testkonfigurasjon, TypeScript, målrettet ESLint og diffkontroll bestod. PDF-leserens arbeidsfil fulgte med i bygget.
 
 Lokal tilbakeføring er å reversere `739017c2` og deretter `f75fc9c7`. Ferdig importerte guider bruker det ordinære turformatet. Ingen migrering eller publisering.
+
+## Publisering av manusimport på 321school.com
+
+Generatorsporet publiserte produksjonsbygg `dpl_9BjCQQmwLMFAiBwCBxqTX6rkKbhm` på `321school.com` etter produkteiers bestilling. Egen ren arbeidskopi fra verifisert GitHub-master `11f390cb`, med kilde `85f07a9d`, app `f75fc9c7` og mobiltilpasning `739017c2`. Firestore-regler `20c45115` og Storage-regler `21498da8`.
+
+53 turtester bestod. I lokal Chrome med syntetisk lærer ble en tur med fem poster lagret, åpnet igjen og supplert med én valgt post blant fem fra en DOCX-fil. Etter ny lagring og åpning med samme tur-ID var hele den opprinnelige guiden med medier, plasseringer og oversettelser bevart. Den nye posten var lagt til sist uten kartplassering. Dokumentet leses på lærerens enhet. Læreren velger det som skal inn i turen. Lagring og videre deling bruker eksisterende guideformat.
+
+På Vercel-kandidaten og på domenet bestod ni HTTP-kontroller samt kontroller av Turbygger, Mitt innhold, biblioteket og de separat lastede Word- og PDF-ressursene. Domenet leverte bekreftet bygg-ID. Første opptelling av error/fatal viste ingen treff. Innlogget Word-import i lærerens egen produksjonstur gjenstår for produkteier.
+
+Ved tilbakeføring, kontroller først at skoleadressen peker på dette bygget. Tilordne deretter bare `321school.com` til forrige bygg `dpl_2WN5Ww6n1Bhx13a9QQo8dNizc9dr`. Lagrede poster kan brukes videre.
