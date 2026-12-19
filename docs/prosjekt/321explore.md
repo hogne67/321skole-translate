@@ -467,3 +467,13 @@ En innlogget lærer publiserer en lagret tur fra Mitt innhold. Lærere ved andre
 Produksjonsbygget `dpl_H6LaKGbNUKbK2pPvD1QH9EGZT25c` er publisert på 321school.com. På både kandidaten og domenet bestod 14 HTTP-kontroller og fem kontroller av leverte nettleserressurser. Innlogget publisering og kopiering er prøvd i emulator, og første bruk med en ekte lærertur i produksjon gjenstår. Første driftskontroll viste ingen registrerte feil i bygget. Det er ingen loggdrain for prosjektet.
 
 For å reversere visningen, bekreft først at 321school.com fortsatt bruker `dpl_H6LaKGbNUKbK2pPvD1QH9EGZT25c` og før dette domenet tilbake til `dpl_BmXAy7QGokd6ABHnj5xeLQkdkfLS`. Bibliotekoppføringene beholdes til funksjonen eventuelt åpnes igjen. Lærernes allerede lagrede kopier bruker eksisterende privat turformat.
+
+## Ruteoversikt med forsidebilde, originalspråk og oversettelser
+
+Generatorsporet utviklet app `fed6a13f` i en egen arbeidskopi fra bekreftet GitHub-master `11f390cb` med bibliotekversjonen `401918e1`. Lokal forhåndsvisning bruker et isolert Firebase-demoprosjekt. Produksjonsversjonen av biblioteket er fremdeles `e1024aa4`. Firestore-regler `20c45115` og Storage-regler `21498da8`.
+
+Om ruten viser forside og nøkkeltall. Læreren redigerer originalteksten i Språk, velger språk og redigerer oversatt forside i Oversettelser, og setter nivå og kategori i Ruteplanlegging. Turfil, lærerutkast og bibliotekskopi kan lagre valgfritt forsidebilde. Opplasting beskjærer midten til 16:9, komprimerer til JPEG på maks 48 KiB og bruker samme bilde på bibliotekskortet. En oppdatering av bibliotekversjonen oppdaterer kortet. I Spaces bruker eksempelguidens forside eksisterende privat bildeflyt og egen mediereferanse. Språknavn og flagg leveres fra appen. Språk uten entydig valgt flagg har globus.
+
+47 turtester inkludert publisering og kopiering i emulator bestod. Avgrenset TypeScript, ESLint og diffkontroll bestod. Chrome på skrivebordsbredde og 390 px åpnet en eldre femposterstur, beskar et stående foto, redigerte polsk oversettelse, vekslet mellom språk i rute og post, lagret, åpnet på nytt, viste guiden og hentet en annen lærers bibliotekskopi med samme bilde og kategori. En egen romprøve lastet opp bildet, knyttet det til lærerens eksempel, leste bildefilen som innmeldt elev og bekreftet avslag for lærer utenfor rommet. Syntetiske data. Fysisk mobil og produksjon er ikke prøvd med denne endringen.
+
+Lokal tilbakeføring er `git revert fed6a13f`. Bevar nye turfiler og lagrede versjoner med forside før en eventuell tilbakeføring. Eldre appversjon kan utelate forsidefeltet ved ny lagring. Ingen datamigrering.
