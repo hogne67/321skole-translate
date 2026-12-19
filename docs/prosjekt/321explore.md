@@ -477,3 +477,15 @@ Om ruten viser forside og nøkkeltall. Læreren redigerer originalteksten i Spr�
 47 turtester inkludert publisering og kopiering i emulator bestod. Avgrenset TypeScript, ESLint og diffkontroll bestod. Chrome på skrivebordsbredde og 390 px åpnet en eldre femposterstur, beskar et stående foto, redigerte polsk oversettelse, vekslet mellom språk i rute og post, lagret, åpnet på nytt, viste guiden og hentet en annen lærers bibliotekskopi med samme bilde og kategori. En egen romprøve lastet opp bildet, knyttet det til lærerens eksempel, leste bildefilen som innmeldt elev og bekreftet avslag for lærer utenfor rommet. Syntetiske data. Fysisk mobil og produksjon er ikke prøvd med denne endringen.
 
 Lokal tilbakeføring er `git revert fed6a13f`. Bevar nye turfiler og lagrede versjoner med forside før en eventuell tilbakeføring. Eldre appversjon kan utelate forsidefeltet ved ny lagring. Ingen datamigrering.
+
+## Lærerens postvalg og felles manusutkast
+
+Generatorsporet bygde app `06c621f8` i egen arbeidskopi fra verifisert GitHub-master `11f390cb` med den lokale ruteoversikten `8894be2e`. Endringen er lokal. Firestore-regler `20c45115` og Storage-regler `21498da8` gjelder som før.
+
+Læreren navngir postene og kan skrive fakta ved hver post. Én handling ber om originalmanus og én elevoppgave per post. Ved et avbrudd kan læreren fortsette fra siste ferdige gruppe. Læreren gjennomgår, redigerer og velger manus og oppgaver før de legges inn. Erstatning av et eksisterende manus krever et aktivt valg. Lyd lages i et eget steg.
+
+De valgfrie faktanotatene følger post-ID i lærerens private plan i utkast og Mitt innhold. Ved generering sendes rammene for turen og de valgte postenes navn og fakta til teksttjenesten. Elever og bibliotekskopier får det ferdige guideinnholdet. Endringen krever ingen datamigrering.
+
+I lokal Chrome med syntetisk lærer og ekte KI ble fem navngitte poster behandlet. Prøven avbrøt én forespørsel etter fire poster. Fortsettelse bevarte den redigerte teksten og hentet det siste forslaget. En oppgave ble valgt bort. Postene ble lagret og åpnet fra Mitt innhold med faktanotater, valgt manus og oppgave. Det var ingen lydforespørsler under utkast eller lagring. Et eget klikk på «Generer lyd» ga lyd fra det gjennomgåtte manuset. Alle 50 turtester bestod, inkludert avvisning av ukjente post-ID-er og separat bibliotekstest i Firebase-emulatorer. Avgrenset TypeScript, ESLint og diffkontroll bestod. Faglig kvalitet på lærerens egen tur gjenstår å vurdere.
+
+Lokal tilbakeføring er `git revert 06c621f8`. Eldre appversjon kan utelate faktanotatene ved neste lagring. Bevar derfor den private turversjonen med notatene ved tilbakeføring.
