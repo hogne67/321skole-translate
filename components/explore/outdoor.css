@@ -121,6 +121,9 @@ button.outdoor-activity .tour-art { background: #f4f2fc; }
 .outdoor-intro li p, .outdoor-recent p { font-size: .87rem; }
 .outdoor-start { margin-top: 1rem; }
 .outdoor-start .outdoor-grid { margin-top: 1rem; }
+@media (min-width: 900px) {
+  .outdoor-start .outdoor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 .outdoor-start .outdoor-grid button {
   display: grid;
   grid-template-columns: auto minmax(0,1fr) auto;

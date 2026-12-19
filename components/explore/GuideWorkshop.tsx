@@ -26,6 +26,9 @@ import TourBook from "./TourBook";
 import StopTasks from "./StopTasks";
 import { stopTasks, withTasks } from "@/lib/explore/tasks";
 import TourStart, { DraftList } from "./TourStart";
+import ManuscriptImport from "./ManuscriptImport";
+import { manuscriptCopy } from "./manuscriptCopy";
+import { applyManuscript, type ImportMode } from "@/lib/explore/manuscriptImport";
 import { outdoorCopy } from "./outdoorCopy";
 import RouteOverview from "./RouteOverview";
 import GuideViewer from "./GuideViewer";
@@ -125,6 +128,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   const [draftBusy, setDraftBusy] = useState(false);
   const [savedSnapshot, setSavedSnapshot] = useState(() => ({ guide, languages: plannedLanguages, plan, reviews }));
   const [starting, setStarting] = useState(Boolean(draftOwner && !initialTour));
+  const [manuscriptMode, setManuscriptMode] = useState<ImportMode | null>(null);
+  const importCopy = manuscriptCopy(locale);
   const importField = useRef<HTMLInputElement>(null);
   const [bookOpen, setBookOpen] = useState(Boolean(initialTour && action === "book"));
   const [readingLanguage, setReadingLanguage] = useState(guide.language);
@@ -632,6 +637,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   </>;
 
   const stopOverview = <>
+    {!assignment && <button type="button" disabled={toolbarBusy || guide.stops.length >= MAX_STOPS}
+      onClick={() => setManuscriptMode("append")}><FileUp size={16} aria-hidden /> {importCopy.append}</button>}
     {translationLanguages.length > 0 && <div className="explore-overview-language">{languagePicker(copy.overviewLanguage)}</div>}
     <ol className="explore-stop-overview">
       {guide.stops.map((item, index) => {
@@ -847,8 +854,24 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
       }} />
   );
 
-  if (draftOwner && starting) return (
+  const manuscriptDialog = !assignment && manuscriptMode && <ManuscriptImport mode={manuscriptMode}
+    capacity={manuscriptMode === "new" ? MAX_STOPS : MAX_STOPS - guide.stops.length}
+    onClose={() => setManuscriptMode(null)} onApply={draft => {
+      const next = applyManuscript(guide, manuscriptMode, draft);
+      setGuide(next);
+      setSelected(next.stops[manuscriptMode === "new" ? 0 : guide.stops.length].id);
+      setScope("route");
+      setRouteTab("stops");
+      setStarting(false);
+      setDrafts(null);
+      setRouteReview(null);
+      setMessage(manuscriptMode === "new" ? importCopy.createDone : importCopy.addDone);
+      setManuscriptMode(null);
+    }} />;
+
+  if (draftOwner && starting) return (<>
     <TourStart owner={draftOwner} drafts={drafts} busy={toolbarBusy} onOpen={restoreDraft} onToggle={toggleDrafts}
+      onImport={() => setManuscriptMode("new")}
       onStart={planning => {
         setDrafts(null);
         setStarting(false);
@@ -858,10 +881,12 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
       {openFile}
       {message && <p role="alert">{message}</p>}
     </TourStart>
-  );
+    {manuscriptDialog}
+  </>);
 
   return (
     <Container className={assignment ? "explore-workshop" : "explore"}>
+      {manuscriptDialog}
       {draftOwner ? <TourHeader title={guide.title.trim()} stops={guide.stops.length} languages={1 + translationLanguages.length}
         dirty={dirty} account={Boolean(accountTour)} saved={accountTour?.updatedAt ?? draft?.updatedAt} editing={editing} busy={toolbarBusy || showAssignment} sharing={showAssignment}
         onNew={newTour} onPreview={togglePreview} onBook={() => setBookOpen(true)} onSave={() => persistDraft("account")} shareRef={assignmentTrigger}

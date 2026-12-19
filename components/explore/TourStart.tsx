@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { ArrowLeft, ArrowRight, Clock3, Cloud, FolderOpen, MapPinned, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3, Cloud, FileUp, FolderOpen, MapPinned, Sparkles } from "lucide-react";
+import { manuscriptCopy } from "./manuscriptCopy";
 import { listLocalDrafts, type LocalExploreDraft } from "@/lib/explore/localDrafts.client";
 import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
@@ -24,13 +25,14 @@ export function DraftList({ items, busy, onOpen }: {
   </section>;
 }
 
-export default function TourStart({ owner, busy, drafts, onStart, onOpen, onToggle, children }: {
+export default function TourStart({ owner, busy, drafts, onStart, onOpen, onToggle, onImport, children }: {
   owner: string; busy: boolean; drafts: LocalExploreDraft[] | null;
-  onStart: (plan: boolean) => void; onOpen: (id: string) => void; onToggle: () => void; children: ReactNode;
+  onStart: (plan: boolean) => void; onOpen: (id: string) => void; onToggle: () => void; onImport: () => void; children: ReactNode;
 }) {
   const locale = useLocale();
   const copy = exploreCopy(locale);
   const ui = outdoorCopy(locale);
+  const importUi = manuscriptCopy(locale);
   const [recent, setRecent] = useState<LocalExploreDraft[]>([]);
   useEffect(() => {
     let active = true;
@@ -62,6 +64,10 @@ export default function TourStart({ owner, busy, drafts, onStart, onOpen, onTogg
             <ArrowRight size={18} aria-hidden />
           </button>;
         })}
+        <button type="button" disabled={busy} onClick={onImport}>
+          <FileUp size={26} aria-hidden /><span><strong>{importUi.start}</strong>{importUi.startInfo}</span>
+          <ArrowRight size={18} aria-hidden />
+        </button>
       </div>
       <div className="outdoor-options">
         <Link href={`/${locale}/content?filter=tour`}><Cloud size={18} aria-hidden />{ui.openAccount}</Link>
