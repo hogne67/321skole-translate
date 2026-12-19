@@ -15,6 +15,10 @@ const nb = {
   tooMany: "Dokumentet har for mange overskrifter. Importer det i mindre deler.",
   none: "Velg minst én post.", capacity: "Velg færre poster for å få plass i turen.",
   selectAll: "Velg alle", selectNone: "Fjern alle valg", included: "Valgt", goTo: "Gå til feltet", words: "ord", word: "ord",
+  narration: "Manus og opplesing", statsLanguage: "Språk for oversikten", withScript: "Poster med manus",
+  scriptWords: "Ord i manus", totalWords: "Ord med innledning", duration: "Anslått opplesingstid",
+  pace: "Tiden gjelder bare postmanus og er beregnet med {pace} ord i minuttet.",
+  approx: "ca.", hour: "t", second: "sek",
   required: "Fyll ut «{field}».", tooLong: "{field} har {count} tegn for mye.", characters: "tegn",
   guideSize: "Turen er for stor til å lagres. Velg færre poster eller forkort manusene.",
 };
@@ -33,6 +37,10 @@ const en: typeof nb = {
   tooLarge: "The document is too large. Split it or paste a shorter section.", tooManyPages: "Choose a PDF with up to 150 pages.", tooMany: "Too many headings. Import smaller sections.",
   none: "Select at least one stop.", capacity: "Select fewer stops to fit the tour.",
   selectAll: "Select all", selectNone: "Clear selection", included: "Selected", goTo: "Go to field", words: "words", word: "word",
+  narration: "Scripts and narration", statsLanguage: "Summary language", withScript: "Stops with scripts",
+  scriptWords: "Script words", totalWords: "Words incl. introduction", duration: "Estimated narration time",
+  pace: "Time is based on stop scripts only, at {pace} words per minute.",
+  approx: "approx.", hour: "h", second: "sec",
   required: "Complete {field}.", tooLong: "{field} exceeds the limit by {count} characters.", characters: "characters",
   guideSize: "The tour is too large to save. Select fewer stops or shorten the scripts.",
 };
@@ -51,6 +59,10 @@ const pt: typeof nb = {
   tooLarge: "Documento muito grande. Divida-o ou cole uma parte menor.", tooManyPages: "Escolha um PDF de até 150 páginas.", tooMany: "Há títulos demais. Importe partes menores.",
   none: "Selecione pelo menos um ponto.", capacity: "Selecione menos pontos para caber no passeio.",
   selectAll: "Selecionar todos", selectNone: "Limpar seleção", included: "Selecionado", goTo: "Ir para o campo", words: "palavras", word: "palavra",
+  narration: "Textos e narração", statsLanguage: "Idioma do resumo", withScript: "Pontos com texto",
+  scriptWords: "Palavras nos textos", totalWords: "Palavras com introdução", duration: "Tempo estimado de narração",
+  pace: "O tempo considera apenas os textos dos pontos, a {pace} palavras por minuto.",
+  approx: "aprox.", hour: "h", second: "s",
   required: "Preencha {field}.", tooLong: "{field} excede o limite em {count} caracteres.", characters: "caracteres",
   guideSize: "O passeio é muito grande para salvar. Selecione menos pontos ou reduza os textos.",
 };

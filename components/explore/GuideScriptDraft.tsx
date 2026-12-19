@@ -43,7 +43,7 @@ export default function GuideScriptDraft({
       </div>
       {error && <p className="explore-language-feedback" role="alert">{error}</p>}
       {draft && <>
-        <ManuscriptField label={copy.scriptDraft} rows={5} maxLength={POST_FIELDS.text}
+        <ManuscriptField script label={copy.scriptDraft} rows={5} maxLength={POST_FIELDS.text}
           value={draft} onChange={event => setDraft(event.target.value)} />
         <p className="explore-language-caption">{copy.planReview}</p>
         <div className="explore-actions">

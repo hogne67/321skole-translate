@@ -129,7 +129,7 @@ export default function GuideRoutePlanning({ plan, guide, copy, busy, review, on
         return <div key={item.id} className="explore-authored-stop">
           <h4>{index + 1}. {stop.title}</h4>
           {stop.text.trim() && <details><summary>{copy.currentScript}</summary><p dir="auto">{stop.text}</p></details>}
-          <ManuscriptField label={copy.scriptDraft} lang={guide.language} rows={4} maxLength={POST_FIELDS.text}
+          <ManuscriptField script label={copy.scriptDraft} lang={guide.language} rows={4} maxLength={POST_FIELDS.text}
             value={item.text} onChange={e => edit(item.id, { text: e.target.value })} />
           <label className="explore-choice"><input type="checkbox" checked={item.useText} onChange={e => edit(item.id, { useText: e.target.checked })} />
             {stop.text.trim() ? copy.replaceScript : copy.applyScriptDraft}</label>

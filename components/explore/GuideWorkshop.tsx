@@ -674,7 +674,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
 
   const originalScript = <>
     <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={event => updateStop(stop.id, { title: event.target.value })} /></label>
-    <ManuscriptField label={copy.text} lang={guide.language} maxLength={POST_FIELDS.text}
+    <ManuscriptField script label={copy.text} lang={guide.language} maxLength={POST_FIELDS.text}
       rows={5} value={stop.text} onChange={event => updateStop(stop.id, { text: event.target.value })} />
   </>;
 

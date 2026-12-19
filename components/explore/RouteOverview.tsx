@@ -1,8 +1,12 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { useLocale } from "next-intl";
 import { ImagePlus } from "lucide-react";
 import { IMAGE_TYPES, type Guide } from "@/lib/explore/guide";
 import type { ExplorePlan } from "@/lib/explore/generation";
 import { tourLanguageName } from "@/lib/explore/languageNames";
+import { NARRATION_WORDS_PER_MINUTE, routeManuscriptStats } from "@/lib/explore/manuscriptTiming";
+import { NarrationTime } from "./ManuscriptField";
+import { manuscriptCopy } from "./manuscriptCopy";
 import { ExploreImage } from "./ExploreStopMedia";
 import type { ExploreCopy } from "./copy";
 
@@ -11,7 +15,28 @@ export default function RouteOverview({ guide, plan, languages, copy, disabled, 
   onChoose: (file: File) => void; onRemove: () => void; onEdit: () => void; onPlan: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const locale = useLocale();
+  const c = manuscriptCopy(locale);
+  const [selection, setSelection] = useState(guide.language);
+  const language = languages.includes(selection) ? selection : guide.language;
+  const stats = routeManuscriptStats(guide, language);
   return <section className="explore-route-summary">
+    <section className="explore-narration-summary" aria-label={c.narration}>
+      <div className="explore-narration-header">
+        <h3>{c.narration}</h3>
+        {languages.length > 0 && <select className="tour-language-name" aria-label={c.statsLanguage}
+          value={language} onChange={event => setSelection(event.target.value)}>
+          {[guide.language, ...languages].map(code => <option key={code} value={code}>{tourLanguageName(code)}</option>)}
+        </select>}
+      </div>
+      <dl aria-live="polite" aria-atomic="true">
+        <div><dt>{c.withScript}</dt><dd>{stats.scripts} / {guide.stops.length}</dd></div>
+        <div><dt>{c.scriptWords}</dt><dd>{stats.scriptWords.toLocaleString(locale)}</dd></div>
+        <div><dt>{c.totalWords}</dt><dd>{stats.totalWords.toLocaleString(locale)}</dd></div>
+        <div><dt>{c.duration}</dt><dd><NarrationTime words={stats.scriptWords} /></dd></div>
+      </dl>
+      <small>{c.pace.replace("{pace}", String(NARRATION_WORDS_PER_MINUTE))}</small>
+    </section>
     <div className="explore-summary-cover">
       {guide.coverImage ? <div className="explore-cover-picture"><ExploreImage source={guide.coverImage} alt="" /></div>
         : <button type="button" className="explore-cover-empty" disabled={disabled} onClick={() => input.current?.click()}>

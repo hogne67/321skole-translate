@@ -123,7 +123,7 @@ export default function GuideLanguages({
         disabled={mediaBusy || !guideLanguage(guide.language)} onClick={() => translate([selectedBatch])}>{copy.translatePost}</button>}
       <label>{copy.translatedStop}<input dir="auto" value={variant.title} maxLength={POST_FIELDS.title}
         onChange={event => writeVariant({ title: event.target.value })} /></label>
-      <ManuscriptField label={copy.translatedScript} lang={target} rows={5} value={variant.text}
+      <ManuscriptField script label={copy.translatedScript} lang={target} rows={5} value={variant.text}
         maxLength={POST_FIELDS.text} onChange={event => writeVariant({ text: event.target.value })} />
       {audio}
       {storedVariant && <button type="button" className="explore-quiet-action" disabled={mediaBusy}

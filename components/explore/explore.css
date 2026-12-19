@@ -33,6 +33,26 @@
 .explore-summary-languages, .explore-cover-choices { display: flex; flex-wrap: wrap; gap: .35rem .55rem; }
 .explore-summary-languages span { white-space: nowrap; }
 .explore-summary-plan { justify-self: start; }
+.explore-narration-summary {
+  grid-column: 1 / -1;
+  padding: .9rem 1rem;
+  border-radius: .75rem;
+  background: #f0f7f3;
+  min-width: 0;
+  container-type: inline-size;
+}
+.explore-narration-header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.explore-narration-header h3 { margin: 0; font-size: 1rem; }
+.explore-narration-header select.tour-language-name { width: auto; font-size: .85rem; padding-block: .35rem; }
+.explore-narration-summary dl { margin: .7rem 0 .5rem; display: grid; gap: .65rem; grid-template-columns: 1fr 1fr 1.2fr 1.35fr; }
+.explore-narration-summary dt, .explore-narration-summary small { font-size: .82rem; color: var(--explore-muted); }
+.explore-narration-summary dd { margin: .2rem 0 0; font-size: 1.05rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+@container (max-width: 37rem) {
+  .explore-narration-summary dl { grid-template-columns: 1fr 1fr; }
+}
+@container (max-width: 16rem) {
+  .explore-narration-summary dl { grid-template-columns: 1fr; }
+}
 .explore .explore-cover-choices button[aria-pressed=true] { background: var(--explore-green); color: white; }
 @media (max-width: 660px) {
   .explore-route-summary { grid-template-columns: 1fr; }
@@ -515,6 +535,9 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+.explore-text-count, .tour-import-length { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .15rem .75rem; }
+.explore-narration-time { display: inline-flex; align-items: center; gap: .3rem; color: var(--explore-green); font-weight: 650; }
+.explore-narration-time svg { flex: none; }
 .explore-panel .explore-choice { display: flex; align-items: center; gap: .5rem; }
 .explore-panel .explore-choice input { width: auto; }
 .explore-media img { max-width: 100%; max-height: 10rem; object-fit: contain; object-position: left; }

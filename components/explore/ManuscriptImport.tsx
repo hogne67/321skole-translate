@@ -168,7 +168,7 @@ export default function ManuscriptImport({ mode, capacity, onApply, onClose }: {
           <label><span>{c.name}{r.title.length >= POST_FIELDS.title && counter(r.title, POST_FIELDS.title)}</span>
             <input dir="auto" value={r.title} aria-label={c.name} aria-invalid={invalidRow === r && issue?.kind === "name"} onChange={e => edit(r.id, { title: e.target.value })} />
           </label>
-          <label><span>{c.text}{counter(r.text, POST_FIELDS.text)}</span>
+          <label><span>{c.text}<ManuscriptCount script className="tour-import-length" value={r.text} limit={POST_FIELDS.text} /></span>
             <textarea aria-label={c.text} aria-invalid={invalidRow === r && issue?.kind === "text"} dir="auto" rows={3} value={r.text} ref={el => { if (el) scripts.current.set(r.id, el); else scripts.current.delete(r.id); }}
             onChange={e => edit(r.id, { text: e.target.value })} /></label>
           <div className="tour-import-tools">
