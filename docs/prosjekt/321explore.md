@@ -557,3 +557,11 @@ Et manus med 115 ord skal få ett minutts anslått opplesing, i tråd med tempoe
 57 turtester, målrettet TypeScript og ESLint bestod. I lokal Chrome med syntetisk lærer og emulatorer ble ti poster importert, lagret, gjenåpnet og supplert med to poster. 30 manusord ga 16 sekunder samlet. Oversikten viste 270 ord inkludert innledning. Etter redigering og innhenting av to poster stemte 37 manusord, 277 ord totalt og 19 sekunder. Også delvis oversettelse, tomt manus, bytte av språk og post, simulerte KI-utkast, tre visningsspråk og mobilbredde på 390 piksler ble kontrollert.
 
 Lokal levering. Tilbakeføring er å reversere `dea5f134`. Ingen migrering kreves.
+
+## Publisering av opplesingstid og ruteoversikt
+
+Etter godkjenning fra produkteier publiserte generatorsporet versjon `dea5f134` i ren arbeidskopi `9d08c15f` basert på verifisert GitHub-master `11f390cb`. Vercel-bygg `dpl_EEqnfAW2NRRo7MCmi3RKXKkkmFUa` ble tilordnet bare `321school.com`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Lærere ser oversikten per språk, og de delte manusfeltene viser estimater for lærere og elever. Ingen lagrede turer, lydfiler eller rettigheter ble endret ved publisering.
+
+Før publisering ble det gjentatt en lokal nettleserprøve med syntetisk lærer, lagring og gjenåpning av ti poster, redigering og innhenting av to nye poster. Tid og ordmengde stemte også etter språkbytte og ved ufullstendige oversettelser. På produksjonsbygget før og etter tilordning av domenet bestod ni HTTP-kontroller med bygg-ID og avvisninger uten innlogging, samt kontroller av opplesingstid og ruteoversikt i JavaScript og CSS, Mitt innhold, biblioteket og ressursene for Word og PDF. Produkteier kan prøve med sin egen Molde-tur.
+
+Før tilbakeføring, kontroller at domenet fortsatt peker på dette bygget. Tilordne bare `321school.com` til forrige bygg `dpl_13yut8QRuQJp8yptPgrGc5FLhAk9` og kontroller bygg-ID og åpning av en lagret tur. Ingen migrering kreves.
