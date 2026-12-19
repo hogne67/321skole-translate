@@ -547,3 +547,13 @@ Etter godkjenning fra produkteier publiserte generatorsporet app `62345e31` fra 
 I tillegg til de lokale kontrollene over bestod en prøve på mobilbredde med ti syntetiske poster lagret og åpnet fra Mitt innhold. Innledningen viste 240 ord og 1499 tegn. Endret manus på post 10 beholdt riktig antall etter bytte til post 1 og tilbake. På Vercel før og etter tilordning bestod ni HTTP-kontroller inkludert avvisninger uten innlogging. Bekreftet bygg-ID, begge nye tellermarkører i Turbygger og tilhørende stiler, Mitt innhold, biblioteket og ressursene for Word og PDF. Produkteier kan nå prøve sin egen lagrede Molde-tur.
 
 Ved tilbakeføring, kontroller at domenet fremdeles peker på dette bygget. Tilordne kun `321school.com` til forrige bygg `dpl_4GidHQcHYXmGBHdRbt9GLxtjZQTr` og kontroller bygg-ID og åpning av lagret tur. Ingen migrering kreves.
+
+## Opplesingstid per manus og tur
+
+Generatorsporet bygde `dea5f134` fra verifisert GitHub-master `11f390cb` med siste Turbygger-grunnlag `38a3832b`. Uendrede Firestore-regler `20c45115` og Storage-regler `21498da8`. Lærerens oversikt og manusfeltene som deles med elevbyggeren beregner tall lokalt uten kall til lydtjenester. Ingen nye lagrede opplysninger eller endringer i tilgang.
+
+Et manus med 115 ord skal få ett minutts anslått opplesing, i tråd med tempoet i leseverktøyet. Oversikten summerer ordene i postmanusene på valgt språk før avrunding, viser hvor mange poster som har manus og viser også antallet ord med innledning. Den teller ingen ord fra et annet språk ved manglende oversettelse. Innledning, titler, oppgaver og gangtid inngår ikke i opplesingstiden. Estimatet følger eksisterende ordtelling med mellomrom og måler ikke opptak. Det er mer usikkert for språk uten mellomrom mellom ordene.
+
+57 turtester, målrettet TypeScript og ESLint bestod. I lokal Chrome med syntetisk lærer og emulatorer ble ti poster importert, lagret, gjenåpnet og supplert med to poster. 30 manusord ga 16 sekunder samlet. Oversikten viste 270 ord inkludert innledning. Etter redigering og innhenting av to poster stemte 37 manusord, 277 ord totalt og 19 sekunder. Også delvis oversettelse, tomt manus, bytte av språk og post, simulerte KI-utkast, tre visningsspråk og mobilbredde på 390 piksler ble kontrollert.
+
+Lokal levering. Tilbakeføring er å reversere `dea5f134`. Ingen migrering kreves.
