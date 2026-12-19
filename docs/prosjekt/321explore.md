@@ -539,3 +539,11 @@ Tellingen i import, originaltekst, oversettelser, gjennomgang og redigerbare KI-
 54 turtester, målrettet TypeScript og ESLint bestod. Lokal Chrome med syntetiske data dekket språk- og postbytte, tom tekst, flere mellomrom, linjeskift, grensen på 4000 tegn, oversettelsesgjennomgang på 390 pikslers bredde og visning på norsk, engelsk og portugisisk. Enkeltforslag og fem samtidige manusforslag ble prøvd med simulerte KI-svar. Også Word, PDF, innliming, avvisninger og lagring og gjenåpning av ti poster bestod.
 
 Lokal levering. Tilbakeføring er å reversere `62345e31`. Eksisterende turer kan åpnes uten migrering.
+
+## Publisering av ord- og tegntelling i Turbygger
+
+Etter godkjenning fra produkteier publiserte generatorsporet app `62345e31` fra ren arbeidskopi `4bd1e669` på verifisert GitHub-master `11f390cb`. Bygg `dpl_13yut8QRuQJp8yptPgrGc5FLhAk9` ble tilordnet bare `321school.com`. Uendrede Firebase-regler for Firestore `20c45115` og Storage `21498da8`. Tellingen for lærer og elev er lokal og endrer ingen lagrede data.
+
+I tillegg til de lokale kontrollene over bestod en prøve på mobilbredde med ti syntetiske poster lagret og åpnet fra Mitt innhold. Innledningen viste 240 ord og 1499 tegn. Endret manus på post 10 beholdt riktig antall etter bytte til post 1 og tilbake. På Vercel før og etter tilordning bestod ni HTTP-kontroller inkludert avvisninger uten innlogging. Bekreftet bygg-ID, begge nye tellermarkører i Turbygger og tilhørende stiler, Mitt innhold, biblioteket og ressursene for Word og PDF. Produkteier kan nå prøve sin egen lagrede Molde-tur.
+
+Ved tilbakeføring, kontroller at domenet fremdeles peker på dette bygget. Tilordne kun `321school.com` til forrige bygg `dpl_4GidHQcHYXmGBHdRbt9GLxtjZQTr` og kontroller bygg-ID og åpning av lagret tur. Ingen migrering kreves.
