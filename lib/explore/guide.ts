@@ -1,4 +1,5 @@
 import { readTasks, type StopTask } from "./tasks";
+import { readWalkingRoute } from "./walkingRoute";
 import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
 import { MAX_ZONE_CORNERS, validArrivalPolygon } from "./arrivalPolygon";
 import { guideLanguage, HEADING_FIELDS, POST_FIELDS, readLocalizedFields, type GuideHeading, type LocalizedPost } from "./localization";
@@ -47,6 +48,8 @@ export type Guide = {
   level: (typeof GUIDE_LEVELS)[number];
   stops: GuideStop[];
   showRouteLine?: true;
+  // Polyline6 per consecutive pair. An empty array means recalculation is needed.
+  walkingRoute?: string[];
   coverImage?: string;
   translations?: Record<string, GuideHeading>;
 };
@@ -198,10 +201,12 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
     };
   });
   const cover = raw.coverImage === undefined ? "" : media(raw.coverImage, IMAGE_TYPES, MAX_COVER_IMAGE, mediaMode);
+  if (raw.walkingRoute !== undefined && raw.showRouteLine !== true) throw new Error("Invalid walking route setting");
   return {
     ...(cover ? { coverImage: cover } : {}),
     version: 1, ...readLocalizedFields(HEADING_FIELDS, raw), language, level, stops,
     ...(raw.showRouteLine === true ? { showRouteLine: true } : {}),
+    ...(raw.walkingRoute === undefined ? {} : { walkingRoute: readWalkingRoute(raw.walkingRoute, stops.map(stop => stop.point)) }),
     ...(Object.keys(translations).length ? { translations } : {}),
   };
 }

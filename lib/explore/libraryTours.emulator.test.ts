@@ -69,6 +69,8 @@ test("two teachers can publish, independently copy with either placement, update
     image: "data:image/jpeg;base64,AAAA", gallery: [{ id: randomUUID(), alt: "Fotspor", source: "data:image/png;base64,AAAA" }],
     audio: "data:audio/mpeg;base64,SUQz", tasks: [{ ...blankTaskText(), id: "q", kind: "draw", response: "drawing", prompt: "Tegn et spor." }] });
   const polygon = [{ lat: 62.471, lng: 6.149 }, { lat: 62.471, lng: 6.151 }, { lat: 62.469, lng: 6.15 }];
+  guide.showRouteLine = true;
+  guide.walkingRoute = ["_vzcvB_vjvJgEwQfEnK"];
   guide.stops.push({ ...emptyStop("bjorn"), title: "Bjørn", point: { lat: 62.47, lng: 6.15 }, arrivalPolygon: polygon, audio: guide.stops[0].audio });
   guide = updatePostTranslation(guide, "start", "en", { ...EMPTY_POST_TRANSLATION, title: "Lynx", text: "Find a track.", audio: guide.stops[0].audio });
   original.guide = guide;
@@ -92,6 +94,7 @@ test("two teachers can publish, independently copy with either placement, update
   assert.deepEqual(kept.document.plan, { ...DEFAULT_EXPLORE_PLAN, categories: ["nature"] });
   const relocated = await fetchCopy(local);
   const expected = structuredClone(guide);
+  delete expected.walkingRoute;
   for (const stop of expected.stops) {
     stop.point = null; delete stop.radiusMeters; delete stop.arrivalPolygon;
   }

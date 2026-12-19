@@ -13,6 +13,7 @@ import {
   type Guide, type GuideImage, type GuideStop, type Point,
 } from "@/lib/explore/guide";
 import { stopRadius } from "@/lib/explore/arrival";
+import { reconcileRouteLine } from "@/lib/explore/routeMap";
 import { tourLanguageName } from "@/lib/explore/languageNames";
 import { HEADING_FIELDS, POST_FIELDS, updatePostTranslation, type GuideHeading } from "@/lib/explore/localization";
 import type { SavedTour, TourSummary } from "@/lib/explore/cloudTours";
@@ -110,7 +111,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     setDocument(current => {
       const next = typeof action === "function" ? action(current.guide) : action;
       return {
-        guide: next,
+        guide: reconcileRouteLine(current.guide, next),
         reviews: next.stops === current.guide.stops ? current.reviews : reconcileReviews(current.guide, next, current.reviews),
       };
     });
@@ -820,7 +821,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
       {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel}
         idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
     </> : <StopMapEditor key={stop.id} stop={stop} stops={guide.stops} copy={copy}
-      showRouteLine={guide.showRouteLine} placeStop={placeStop}
+      showRouteLine={guide.showRouteLine} walkingRoute={guide.walkingRoute} placeStop={placeStop}
       changeRadius={radiusMeters => updateStop(stop.id, { radiusMeters })}
       changePolygon={arrivalPolygon => updateStop(stop.id, { arrivalPolygon, point: stop.point ?? arrivalPolygon?.[0] ?? null })} />}
   </>;
@@ -926,6 +927,11 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
         </div>
       </>}
       <p className="explore-status explore-no-print" role="status">{dirty && message === ui.stored ? "" : message}</p>
+      {editing && !assignment && guide.walkingRoute?.length === 0 && (scope !== "route" || routeTab !== "map") &&
+        <button type="button" className="explore-no-print" disabled={toolbarBusy} onClick={() => {
+          openRoute();
+          setRouteTab("map");
+        }}>{copy.walkingRefresh}</button>}
       {drafts && <div className="explore-no-print explore-drafts">
         <button type="button" disabled={toolbarBusy} onClick={toggleDrafts}>{copy.closeDrafts}</button>
         <DraftList items={drafts} busy={toolbarBusy} onOpen={restoreDraft} />
@@ -985,7 +991,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
                 {routeTab === "map" ? <RouteMapEditor stops={guide.stops} stop={stop} copy={copy}
                   disabled={toolbarBusy} selectStop={setSelected} placeStop={setStopPoint}
                   openStopMap={id => { openStop(id); setPostTab("map"); }} showRouteLine={Boolean(guide.showRouteLine)}
-                  onLineChange={visible => updateGuide({ showRouteLine: visible ? true : undefined })} />
+                  walkingRoute={guide.walkingRoute} onBusy={setBusy}
+                  onLineChange={(visible, walkingRoute) => updateGuide({ showRouteLine: visible ? true : undefined, walkingRoute })} />
                   : routeTab === "planning" ? <GuideRoutePlanning plan={plan} guide={guide} copy={copy}
                     review={routeReview} onReview={setRouteReview} onApply={applyRouteDrafts} onBusy={setBusy}
                     busy={toolbarBusy || showAssignment} onPlan={updatePlan} onLevel={level => updateGuide({ level })}

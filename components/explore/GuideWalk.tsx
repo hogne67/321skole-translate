@@ -176,7 +176,7 @@ export function GuideWalk({ guide, language, copy, onClose }: {
     </div>
     <div className="walk-viewport" ref={viewport}>
       <div className="walk-map">
-        <GuideMap stops={guide.stops} showRouteLine={guide.showRouteLine} position={position} centerRequest={centerRequest} searchCenter={mapTarget} highlighted={selected}
+        <GuideMap stops={guide.stops} showRouteLine={guide.showRouteLine} walkingRoute={guide.walkingRoute} position={position} centerRequest={centerRequest} searchCenter={mapTarget} highlighted={selected}
           onStop={openPin} stopLabel={pinLabel} mapCopy={copy} label={copy.mapLabel} unavailable={copy.mapViewError} />
         {position && <button type="button" className="walk-center" title={copy.centerLocation} aria-label={copy.centerLocation}
           onClick={() => setCenterRequest(value => value + 1)}><Crosshair size={20} aria-hidden /></button>}

@@ -3,7 +3,36 @@ import test from "node:test";
 import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide, moveGuideStop, orderedStopImages } from "./guide";
 import { arrivalRing, distanceMeters, nearestEnteredStop, radiusRing, stopRadius } from "./arrival";
 import { exploreGallerySegment, exploreMediaReference, guideMedia } from "./media";
-import { routeSegments } from "./routeMap";
+import { reconcileRouteLine, routeSegments } from "./routeMap";
+
+test("walking paths survive tour files, Spaces and ordinary edits but never follow a changed pin or order", () => {
+  const guide = emptyGuide("nb");
+  guide.showRouteLine = true;
+  guide.stops = [
+    { ...emptyStop("one"), point: { lat: 62.737101, lng: 7.154321 } },
+    { ...emptyStop("two"), point: { lat: 62.737989, lng: 7.157205 } },
+    { ...emptyStop("three"), point: { lat: 62.7367, lng: 7.1599 } },
+  ];
+  guide.walkingRoute = ["ykdtvBahtsLov@??gsD", "icftvBi|ysLtJgw@zcAeoB"];
+  for (const spaces of [true, false]) assert.deepEqual(decodeGuide(encodeGuide(guide), spaces), guide);
+  assert.deepEqual(routeSegments(guide.stops, guide.walkingRoute)[0],
+    [[7.154321, 62.737101], [7.154321, 62.737989], [7.157205, 62.737989]]);
+  const edited = { ...guide, stops: guide.stops.map(s => ({ ...s, title: "New", radiusMeters: 50 })) };
+  assert.equal(reconcileRouteLine(guide, edited), edited);
+  for (const next of [
+    moveGuideStop(guide, "two", 0), { ...guide, stops: guide.stops.slice(1) },
+    { ...guide, stops: [...guide.stops, emptyStop("four")] },
+    { ...guide, stops: guide.stops.map(s => ({ ...s, point: null })) },
+    { ...guide, stops: guide.stops.map(s => ({ ...s, point: { lat: 62.74, lng: 7.16 } })) },
+  ]) {
+    const changed = reconcileRouteLine(guide, next);
+    assert.deepEqual(changed.walkingRoute, []);
+    assert.deepEqual(routeSegments(changed.stops, changed.walkingRoute), []);
+    assert.deepEqual(decodeGuide(encodeGuide(changed)), changed);
+  }
+  assert.throws(() => encodeGuide({ ...guide, showRouteLine: undefined }), /walking/);
+  assert.throws(() => encodeGuide({ ...guide, walkingRoute: ["bad"] }), /walking/);
+});
 
 test("moving a stop inserts it, keeps its media and changes the saved route line in list order", () => {
   const guide = emptyGuide("nb");

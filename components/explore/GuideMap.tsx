@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Circle, Pentagon } from "lucide-react";
 import { FullscreenControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from "maplibre-gl";
@@ -20,6 +20,7 @@ type Props = {
   onStop?: (id: string) => void;
   onMoveStop?: (id: string, point: Point) => void;
   showRouteLine?: boolean;
+  walkingRoute?: string[];
   fitRequest?: number;
   stopLabel?: (stop: GuideStop, number: number) => string;
   idle?: string;
@@ -40,10 +41,11 @@ type Props = {
 };
 
 export default function GuideMap({
-  stops, onPick, onStop, onMoveStop, showRouteLine, fitRequest = 0, stopLabel, idle, unavailable, label, position, highlighted,
+  stops, onPick, onStop, onMoveStop, showRouteLine, walkingRoute, fitRequest = 0, stopLabel, idle, unavailable, label, position, highlighted,
   fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor, drawControls,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
+  const segments = useMemo(() => showRouteLine ? routeSegments(stops, walkingRoute) : [], [showRouteLine, stops, walkingRoute]);
   const map = useRef<MapLibreMap | null>(null);
   const fitted = useRef(false);
   const lastFitRequest = useRef(0);
@@ -154,12 +156,13 @@ export default function GuideMap({
       return [marker];
     });
     if ((!fitted.current || lastFitRequest.current !== fitRequest) && !bounds.isEmpty()) {
-      instance.fitBounds(bounds, { padding: 42, maxZoom: 15, duration: 0 });
+      if (walkingRoute) for (const segment of segments) for (const coordinate of segment) bounds.extend(coordinate);
+      instance.fitBounds(bounds, { padding: { left: 42, right: 62, top: 42, bottom: 42 }, maxZoom: 15, duration: 0 });
       fitted.current = true;
       lastFitRequest.current = fitRequest;
     }
     return () => { markers.forEach((marker) => marker.remove()); };
-  }, [stops, onStop, onMoveStop, stopLabel, fitRequest]);
+  }, [stops, onStop, onMoveStop, stopLabel, fitRequest, segments, walkingRoute]);
 
   useEffect(() => {
     const instance = map.current;
@@ -173,9 +176,9 @@ export default function GuideMap({
       instance.getSource<GeoJSONSource>("arrival-areas")?.setData({ type: "FeatureCollection", features });
       instance.getSource<GeoJSONSource>("route-line")?.setData({
         type: "FeatureCollection",
-        features: showRouteLine ? routeSegments(stops).map(coordinates => ({
+        features: segments.map(coordinates => ({
           type: "Feature", geometry: { type: "LineString", coordinates }, properties: {},
-        })) : [],
+        })),
       });
       const corners = polygonDraft?.length ? polygonRing(polygonDraft).slice(0, -1) : [];
       const draftFeatures = corners.map(coordinates => ({
@@ -197,7 +200,7 @@ export default function GuideMap({
     drawAreas();
     instance.on("style.load", drawAreas);
     return () => { instance.off("style.load", drawAreas); };
-  }, [stops, highlighted, polygonDraft, showRouteLine]);
+  }, [stops, highlighted, polygonDraft, segments]);
 
   useEffect(() => {
     const instance = map.current;

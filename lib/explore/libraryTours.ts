@@ -28,5 +28,7 @@ export function placeLibraryCopy(document: TourDocument, placement: Placement): 
     delete local.radiusMeters;
     return local;
   });
-  return { ...document, guide: { ...document.guide, stops } };
+  const guide = { ...document.guide, stops };
+  delete guide.walkingRoute;
+  return { ...document, guide };
 }
