@@ -5,6 +5,9 @@ export const exploreMediaKinds = ["image", "audio"] as const;
 export type ExploreMediaKind = (typeof exploreMediaKinds)[number];
 export type ExploreMediaOptions = Record<ExploreMediaKind, boolean>;
 
+// The leading underscore cannot occur in a stop ID.
+export const COVER_SEGMENT = "_cover";
+
 // Guide stop IDs exclude underscores, so translated audio has a distinct segment.
 export function exploreMediaSegment(stopId: string, language?: string) {
   return language ? `${stopId}_${language}` : stopId;
@@ -15,6 +18,7 @@ export function exploreGallerySegment(stopId: string, imageId: string) {
 }
 
 export function exploreMediaReference(guide: Guide | undefined, segment: string, kind: ExploreMediaKind) {
+  if (segment === COVER_SEGMENT) return kind === "image" ? guide?.coverImage : undefined;
   const [stopId, language] = segment.split("_", 2);
   const stop = guide?.stops.find(item => item.id === stopId);
   if (segment !== exploreMediaSegment(stopId, language)) return undefined;
@@ -29,7 +33,7 @@ export function exploreMediaReference(guide: Guide | undefined, segment: string,
 }
 
 export function guideMedia(guide: Guide | undefined) {
-  return guide?.stops.flatMap(stop => {
+  const files = guide?.stops.flatMap(stop => {
     const files = exploreMediaKinds.map(kind => ({ url: stop[kind], kind, segmentId: stop.id }));
     for (const [language, translation] of Object.entries(stop.translations ?? {})) {
       files.push({ url: translation.audio, kind: "audio", segmentId: exploreMediaSegment(stop.id, language) });
@@ -42,4 +46,8 @@ export function guideMedia(guide: Guide | undefined) {
       return id ? [{ ...file, id }] : [];
     });
   }) ?? [];
+  const cover = guide?.coverImage;
+  const id = cover && privateSpaceFileUrlId(cover);
+  if (id && cover) files.push({ id, url: cover, kind: "image", segmentId: COVER_SEGMENT });
+  return files;
 }

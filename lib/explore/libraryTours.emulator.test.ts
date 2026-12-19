@@ -60,10 +60,11 @@ test("two teachers can publish, independently copy with either placement, update
     return { summary, document };
   }
   let guide = emptyGuide("nb");
-  const original: TourDocument = { guide, plan: { ...DEFAULT_EXPLORE_PLAN, notes: "Privat lærerutkast" }, languages: ["en"], reviews: {} };
+  const original: TourDocument = { guide, plan: { ...DEFAULT_EXPLORE_PLAN, notes: "Privat lærerutkast", categories: ["nature"] }, languages: ["en"], reviews: {} };
   const draft = await json<TourSummary>(await save(a, source, "new", original));
   assert.equal((await publish(a, draft.revision)).status, 422);
   guide.title = "Rovdyr i Norge";
+  guide.coverImage = "data:image/jpeg;base64,AAAA";
   Object.assign(guide.stops[0], { title: "Gaupe", text: "Se etter spor.", point: { lat: 62.47, lng: 6.15 }, radiusMeters: 44,
     image: "data:image/jpeg;base64,AAAA", gallery: [{ id: randomUUID(), alt: "Fotspor", source: "data:image/png;base64,AAAA" }],
     audio: "data:audio/mpeg;base64,SUQz", tasks: [{ ...blankTaskText(), id: "q", kind: "draw", response: "drawing", prompt: "Tegn et spor." }] });
@@ -80,6 +81,7 @@ test("two teachers can publish, independently copy with either placement, update
   assert.deepEqual(await json(await publish(a, saved.revision)), first);
   const list = await json<{ items: LibraryTour[] }>(await library.GET(request(b, "GET", {})));
   assert.equal(list.items.find(row => row.id === first.id)?.mine, false);
+  assert.equal(list.items.find(row => row.id === first.id)?.coverImage, guide.coverImage);
   assert.equal((await withdraw(b, first)).status, 403);
   for (const response of await Promise.all([copy(first, keep, "keep"), copy(first, keep, "keep"), copy(first, local, "local")])) {
     assert.equal(response.status, 200);
@@ -87,7 +89,7 @@ test("two teachers can publish, independently copy with either placement, update
   const kept = await fetchCopy(keep);
   assert.deepEqual(kept.document.guide, guide);
   assert.deepEqual(kept.document.languages, ["en"]);
-  assert.deepEqual(kept.document.plan, DEFAULT_EXPLORE_PLAN);
+  assert.deepEqual(kept.document.plan, { ...DEFAULT_EXPLORE_PLAN, categories: ["nature"] });
   const relocated = await fetchCopy(local);
   const expected = structuredClone(guide);
   for (const stop of expected.stops) {
@@ -98,11 +100,13 @@ test("two teachers can publish, independently copy with either placement, update
   relocated.document.guide.stops[0].point = { lat: 59.91, lng: 10.75 };
   await json(await save(b, local, relocated.summary.revision, relocated.document));
   original.guide.title = "Ny utgave";
+  delete original.guide.coverImage;
   const updated = await json<TourSummary>(await save(a, source, saved.revision, original));
   assert.equal((await json<{ items: LibraryTour[] }>(await library.GET(request(b, "GET", {})))).items.find(row => row.id === first.id)?.title, "Rovdyr i Norge");
   const latest = await json<LibraryTour>(await publish(a, updated.revision));
   assert.equal(latest.id, first.id);
   assert.equal(latest.title, original.guide.title);
+  assert.equal(latest.coverImage, undefined);
   assert.equal((await copy(first, randomUUID(), "keep")).status, 409);
   await json(await privateTours.DELETE(request(a, "DELETE", { id: source, revision: updated.revision })));
   await json(await copy(latest, randomUUID(), "keep"));

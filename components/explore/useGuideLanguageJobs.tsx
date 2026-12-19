@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import { MAX_GUIDE_FILE, type Guide } from "@/lib/explore/guide";
-import { guideLanguage, HEADING_FIELDS, POST_FIELDS, readLocalizedFields, type GuideHeading, type PostText } from "@/lib/explore/localization";
+import { tourLanguageName } from "@/lib/explore/languageNames";
+import { HEADING_FIELDS, POST_FIELDS, readLocalizedFields, type GuideHeading, type PostText } from "@/lib/explore/localization";
 import { applyGuideHeadingTranslation, applyPostTranslation } from "@/lib/explore/translation";
 import { applyNarration, type NarrationJob } from "@/lib/explore/narration";
 import type { ExploreCopy } from "./copy";
@@ -45,7 +46,7 @@ export function useGuideLanguageJobs(guide: Guide, copy: ExploreCopy,
     try {
       const headers = await speechHeaders();
       for (const { language, ...job } of queue) {
-        if (bulk) setStatus(`${complete + 1} / ${queue.length} · ${guideLanguage(language)?.label ?? language}`);
+        if (bulk) setStatus(`${complete + 1} / ${queue.length} · ${tourLanguageName(language)}`);
         const response = await fetch("/api/explore/language", {
           method: "POST", headers, signal: controller.signal,
           body: JSON.stringify({ action: "speech", language, text: job.text }),
@@ -85,7 +86,7 @@ export function useGuideLanguageJobs(guide: Guide, copy: ExploreCopy,
     try {
       const headers = await speechHeaders();
       for (const batch of queue) {
-        setStatus(`${translatedBatches + 1} / ${total} · ${guideLanguage(batch.language)?.label ?? batch.language}`);
+        setStatus(`${translatedBatches + 1} / ${total} · ${tourLanguageName(batch.language)}`);
         const response = await fetch("/api/explore/language", {
           method: "POST", headers, signal: controller.signal,
           body: JSON.stringify({

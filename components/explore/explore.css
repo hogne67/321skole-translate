@@ -10,6 +10,35 @@
   color: var(--explore-ink);
   overflow-wrap: anywhere;
 }
+@font-face {
+  font-family: TourFlags;
+  src: url("/fonts/tour-flags/TwemojiCountryFlags.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+1F1E6-1F1FF;
+}
+.explore .tour-language-name, .explore .tour-language-name option,
+.explore-production :is(th,label,button,small), .explore-production select,
+.explore-language-feedback, .explore-guide .tour-language-name { font-family: TourFlags, var(--font-geist-sans, system-ui), sans-serif; }
+.explore-route-summary { display: grid; grid-template-columns: minmax(10rem,.95fr) minmax(0,1.25fr); gap: 1rem 1.4rem; align-items: start; }
+.explore-summary-cover, .explore-summary-body { display: grid; align-content: start; justify-items: start; gap: .55rem; min-width: 0; }
+.explore-summary-body h2, .explore-summary-body p, .explore-summary-facts dd { margin: 0; }
+.explore-summary-body p { white-space: pre-line; }
+.explore-summary-cover small, .explore-summary-facts dt { color: var(--explore-muted); font-size: .82rem; }
+.explore-cover-picture, .explore .explore-cover-empty { width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: .65rem; }
+.explore-cover-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.explore-guide header .explore-cover-picture { max-width: 40rem; margin-bottom: .9rem; }
+.explore .explore-cover-empty { display: grid; gap: .3rem; align-content: center; justify-items: center; border-style: dashed; background: #f3f8f4; }
+.explore-summary-facts { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,7.2rem),1fr)); gap: 1rem; margin: 0; padding: 1rem 0 0; border-top: 1px solid var(--explore-border); }
+.explore-summary-facts dd { margin-top: .2rem; font-weight: 650; }
+.explore-summary-languages, .explore-cover-choices { display: flex; flex-wrap: wrap; gap: .35rem .55rem; }
+.explore-summary-languages span { white-space: nowrap; }
+.explore-summary-plan { justify-self: start; }
+.explore .explore-cover-choices button[aria-pressed=true] { background: var(--explore-green); color: white; }
+@media (max-width: 660px) {
+  .explore-route-summary { grid-template-columns: 1fr; }
+  .explore-summary-cover { max-width: 28rem; width: 100%; }
+}
+
 .explore-header {
   display: flex;
   align-items: end;

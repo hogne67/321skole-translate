@@ -3,6 +3,7 @@
 import { useId, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Guide, GuideStop } from "@/lib/explore/guide";
 import { EMPTY_POST_TRANSLATION, guideLanguage, POST_FIELDS, updatePostTranslation, type LocalizedPost } from "@/lib/explore/localization";
+import { tourLanguageName } from "@/lib/explore/languageNames";
 import { hasText, missingGuideHeading, missingPostText } from "@/lib/explore/translation";
 import { pendingNarrations } from "@/lib/explore/narration";
 import { useGuideLanguageJobs, type TranslationTask, type SpeechTask } from "./useGuideLanguageJobs";
@@ -79,7 +80,7 @@ export default function GuideLanguages({
 
   const audio = renderAudio?.(target, () => generateAudio(selectedJobs), Boolean(selectedJobs.length));
   if (scope === "script") return <div className="explore-post-language">
-    <p className="explore-language-caption">{copy.originalLanguage} · {guideLanguage(target)?.label ?? target}</p>
+    <p className="explore-language-caption tour-language-name">{copy.originalLanguage} · {tourLanguageName(target)}</p>
     {children}
     {audio}
     {feedback}
@@ -101,7 +102,7 @@ export default function GuideLanguages({
               : hasAudio ? copy.audioWithoutScript : copy.scriptAndAudioMissing;
             return <button type="button" key={language} aria-pressed={language === target} disabled={mediaBusy}
               onClick={() => onSelect?.(language)}>
-              <span>{guideLanguage(language)?.label ?? language}</span>
+              <span className="tour-language-name">{tourLanguageName(language)}</span>
               <small>{label}</small>
             </button>;
           })}
@@ -116,7 +117,7 @@ export default function GuideLanguages({
       </> : <p className="explore-language-caption">{copy.noSelectedLanguages}</p>}
       {feedback}
     </div>
-    {translatedLanguage && languages.includes(target) && <div className="explore-post-language" role="group" aria-label={guideLanguage(target)?.label ?? target}>
+    {translatedLanguage && languages.includes(target) && <div className="explore-post-language" role="group" aria-label={tourLanguageName(target)}>
       {languages.length > 1 && selectedBatch && <button type="button" className="explore-quiet-action"
         disabled={mediaBusy || !guideLanguage(guide.language)} onClick={() => translate([selectedBatch])}>{copy.translatePost}</button>}
       <label>{copy.translatedStop}<input dir="auto" value={variant.title} maxLength={POST_FIELDS.title}

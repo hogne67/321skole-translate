@@ -5,18 +5,19 @@ import type { TourDocument, TourSummary } from "./cloudTours";
 export type Placement = "keep" | "local";
 export type LibraryTour = Pick<TourSummary, "id" | "revision" | "updatedAt" | "title" | "language" | "level" | "stops"> & {
   description: string;
+  coverImage?: string;
   mine: boolean;
 };
 export type LibraryPage = { items: LibraryTour[]; next: string | null };
 
-// Share only the guide and language selection. Planning notes and review history belong to the teacher.
+// Categories describe the route. Planning notes and review history belong to the teacher.
 export function publicationDocument(source: TourDocument): TourDocument {
   const { guide } = source;
   const unfinished = guide.stops.some(stop => !stop.title.trim()
     || !(stop.text.trim() || stop.audio || stop.image || stop.gallery?.length || stop.clue.trim() || stop.tasks?.length)
     || stop.tasks?.some(task => !completeTask(task)));
   if (!guide.title.trim() || unfinished) throw new Error("incomplete");
-  return { guide, languages: source.languages, plan: { ...DEFAULT_EXPLORE_PLAN }, reviews: {} };
+  return { guide, languages: source.languages, plan: { ...DEFAULT_EXPLORE_PLAN, categories: source.plan.categories }, reviews: {} };
 }
 
 export function placeLibraryCopy(document: TourDocument, placement: Placement): TourDocument {

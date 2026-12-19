@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { tourLanguageName } from "@/lib/explore/languageNames";
 import { LANGUAGES } from "@/lib/languages";
 import type { ExploreCopy } from "./copy";
 
@@ -33,9 +34,9 @@ export default function GuideLanguagePicker({
       <input type="search" value={search} onChange={event => setSearch(event.target.value)}
         placeholder={copy.searchLanguages} aria-label={copy.searchLanguages} disabled={disabled} />
       <div className="explore-guide-language-options" role="group" aria-labelledby={labelId}>
-        {options.map(({ code, label }) => <label className="explore-choice" key={code}>
+        {options.map(({ code }) => <label className="explore-choice" key={code}>
           <input type="checkbox" checked={chosen.has(code)} disabled={disabled} onChange={() => onToggle(code)} />
-          <span>{label}</span>
+          <span className="tour-language-name">{tourLanguageName(code)}</span>
         </label>)}
       </div>
       {!options.length && <p className="explore-language-caption" role="status">{copy.noLanguagesFound}</p>}

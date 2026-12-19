@@ -192,3 +192,22 @@ test("import rejects duplicate stops, invalid coordinates, remote media and exec
   ];
   for (const stops of invalid) assert.throws(() => decodeGuide(JSON.stringify({ ...guide, stops })));
 });
+
+test("legacy tours and bounded covers round-trip in tur files and private room examples", () => {
+  const legacy = emptyGuide("nb");
+  assert.deepEqual(decodeGuide(encodeGuide(legacy)), legacy);
+  const coverImage = "data:image/jpeg;base64,AAAA";
+  const guide = { ...legacy, coverImage };
+  assert.deepEqual(decodeGuide(encodeGuide(guide)), guide);
+  for (const invalid of ["https://example.org/photo.jpg", "data:image/svg+xml;base64,AAAA",
+    "data:image/png;base64," + Buffer.alloc(48 * 1024 + 1).toString("base64")]) {
+    assert.throws(() => encodeGuide({ ...guide, coverImage: invalid }));
+  }
+  const example = { ...legacy, coverImage: "/api/space-files/demo-cover" };
+  assert.throws(() => encodeGuide(example));
+  assert.deepEqual(decodeGuide(JSON.stringify(example), true), example);
+  assert.deepEqual(guideMedia(example), [{ kind: "image", id: "demo-cover", url: example.coverImage, segmentId: "_cover" }]);
+  assert.equal(exploreMediaReference(example, "_cover", "image"), example.coverImage);
+  assert.equal(exploreMediaReference(example, "_cover", "audio"), undefined);
+  assert.throws(() => decodeGuide(JSON.stringify(guide), true));
+});

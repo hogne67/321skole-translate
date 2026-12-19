@@ -2,8 +2,8 @@ import { auth } from "@/lib/firebase";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import { uploadPrivateSpaceFile } from "@/lib/spaceFiles.client";
 import { privateSpaceFileUrlId, type SpaceFileScope } from "@/lib/spaceFiles";
-import type { Guide } from "./guide";
-import { exploreGallerySegment, exploreMediaKinds, exploreMediaSegment, type ExploreMediaKind } from "./media";
+import { MAX_COVER_IMAGE, type Guide } from "./guide";
+import { COVER_SEGMENT, exploreGallerySegment, exploreMediaKinds, exploreMediaSegment, type ExploreMediaKind } from "./media";
 
 export async function normalizeExplorePhoto(file: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
@@ -23,6 +23,31 @@ export async function normalizeExplorePhoto(file: Blob): Promise<Blob> {
   }
 }
 
+export async function normalizeTourCover(file: Blob): Promise<Blob> {
+  const image = await createImageBitmap(file);
+  try {
+    const cropWidth = Math.min(image.width, image.height * 16 / 9);
+    const cropHeight = cropWidth * 9 / 16;
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Image unavailable");
+    for (const maxWidth of [960, 704, 512, 320, 160]) {
+      const units = Math.max(1, Math.floor(Math.min(cropWidth, maxWidth) / 16));
+      canvas.width = units * 16;
+      canvas.height = units * 9;
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, (image.width - cropWidth) / 2, (image.height - cropHeight) / 2, cropWidth, cropHeight,
+        0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+      if (blob?.size && blob.size <= MAX_COVER_IMAGE) return blob;
+    }
+    throw new Error("Cover too large");
+  } finally {
+    image.close();
+  }
+}
+
 export async function withExploreUploads<T>(
   guide: Guide, scope: Pick<SpaceFileScope, "spaceId" | "activityId" | "submissionId" | "exampleRevision">,
   persist: (next: Guide) => Promise<T>,
@@ -37,7 +62,7 @@ export async function withExploreUploads<T>(
     if (!url.startsWith("data:")) return url;
     try {
       const source = await (await fetch(url)).blob();
-      const blob = example && kind === "image" ? await normalizeExplorePhoto(source) : source;
+      const blob = example && kind === "image" && segmentId !== COVER_SEGMENT ? await normalizeExplorePhoto(source) : source;
       checkSession();
       const purpose = example ? `explore_example_${kind}` as const : `explore_${kind}` as const;
       const result = await uploadPrivateSpaceFile({ ...scope, segmentId, purpose }, blob);
@@ -49,6 +74,7 @@ export async function withExploreUploads<T>(
     }
   }
   try {
+    if (next.coverImage) next.coverImage = await upload(next.coverImage, "image", COVER_SEGMENT);
     for (const stop of next.stops) {
       for (const kind of exploreMediaKinds) stop[kind] = await upload(stop[kind], kind, stop.id);
       if (stop.gallery?.length) {

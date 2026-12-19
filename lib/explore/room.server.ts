@@ -96,7 +96,7 @@ async function validateMedia(
   const desired = guideMedia(guide);
   const oldGuide = submission ? submission.get("guide") : example?.activity.get("example");
   const oldFiles = new Map(guideMedia(oldGuide).map(file => [file.id, file]));
-  if ((submission && guide.stops.some(stop => stop.gallery?.length))
+  if ((submission && (guide.coverImage || guide.stops.some(stop => stop.gallery?.length)))
     || desired.some(file => !allowed[file.kind]) || new Set(desired.map(file => file.id)).size !== desired.length) {
     fail(400, "guide_media");
   }

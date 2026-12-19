@@ -5,9 +5,9 @@ import { Map as MapIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Guide, GuideStop } from "@/lib/explore/guide";
 import { nearestEnteredStop, type GuidePosition } from "@/lib/explore/arrival";
-import { guideLanguage } from "@/lib/explore/localization";
+import { tourLanguageName } from "@/lib/explore/languageNames";
 import type { ExploreCopy } from "./copy";
-import type { ExploreAudioControls } from "./ExploreStopMedia";
+import { ExploreImage, type ExploreAudioControls } from "./ExploreStopMedia";
 import { GuideStopCard } from "./GuideStopCard";
 import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 
@@ -166,13 +166,13 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
     <article className="explore-guide">
       {variants.length > 0 && (
         <label className="explore-view-language explore-no-print">{copy.guideLanguage}
-          <select value={language} onChange={event => {
+          <select className="tour-language-name" value={language} onChange={event => {
             arrivalPlayer.current?.reset();
             setMapStop(null);
             setSelected(event.target.value);
             onLanguage?.(event.target.value);
           }}>
-            {[guide.language, ...variants].map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
+            {[guide.language, ...variants].map(code => <option key={code} value={code}>{tourLanguageName(code)}</option>)}
           </select>
         </label>
       )}
@@ -181,6 +181,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage }
         requestAnimationFrame(() => walkTrigger.current?.focus({ preventScroll: true }));
       }} />}
       <header lang={language} dir="auto">
+        {guide.coverImage && <div className="explore-cover-picture"><ExploreImage source={guide.coverImage} alt="" /></div>}
         <p className="explore-eyebrow">{copy.level} · {guide.level}</p>
         <h2>{heading.title.trim() || copy.untitled}</h2>
         {heading.description && <p>{heading.description}</p>}

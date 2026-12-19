@@ -3,6 +3,7 @@
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { Guide } from "@/lib/explore/guide";
 import { guideLanguage, POST_FIELDS, updatePostTranslation } from "@/lib/explore/localization";
+import { tourLanguageName as languageName } from "@/lib/explore/languageNames";
 import { pendingNarrations } from "@/lib/explore/narration";
 import { canReview, markReviews, reviewKey, type Reviews } from "@/lib/explore/reviews";
 import { pendingGuideTranslations } from "@/lib/explore/translation";
@@ -12,9 +13,6 @@ import { useGuideLanguageJobs } from "./useGuideLanguageJobs";
 
 type Tab = "overview" | "translations" | "audio";
 
-function languageName(code: string) {
-  return guideLanguage(code)?.label ?? code;
-}
 
 function toggle(selection: string[], code: string) {
   return selection.includes(code) ? selection.filter(item => item !== code) : [...selection, code];

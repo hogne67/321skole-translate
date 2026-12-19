@@ -8,6 +8,7 @@ import { MapPinned } from "lucide-react";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { libraryRequest } from "@/lib/explore/libraryTours.client";
 import type { LibraryPage, LibraryTour, Placement } from "@/lib/explore/libraryTours";
+import { ExploreImage } from "./ExploreStopMedia";
 import { guideLanguage } from "@/lib/explore/localization";
 import { libraryMessage, libraryTourCopy } from "./libraryTourCopy";
 import "./tourLibrary.css";
@@ -45,6 +46,7 @@ function TourRow({ row, uid, locale, onWithdraw }: { row: LibraryTour; uid: stri
     } catch (err) { setError(libraryMessage(err, ui)); setBusy(false); }
   }
   return <article className="tour-library-card">
+    {row.coverImage && <div className="tour-library-cover"><ExploreImage source={row.coverImage} alt="" /></div>}
     <p className="tour-library-meta"><MapPinned size={16} aria-hidden />{row.stops} {ui.stops} · {guideLanguage(row.language)?.label ?? row.language} · {row.level}</p>
     <h2 dir="auto">{row.title}</h2>
     {row.description && <p dir="auto">{row.description}</p>}

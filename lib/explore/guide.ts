@@ -9,6 +9,8 @@ export const DEFAULT_STOP_RADIUS = 30;
 export const MIN_STOP_RADIUS = 15;
 export const MAX_STOP_RADIUS = 200;
 export const MAX_GUIDE_FILE = 24 * 1024 * 1024;
+// One catalogue page includes up to 24 covers. Keep their combined size bounded.
+export const MAX_COVER_IMAGE = 48 * 1024;
 export const MAX_IMAGE = 4 * 1024 * 1024;
 export const MAX_STOP_IMAGES = 5;
 export const PRIMARY_IMAGE_ID = "primary";
@@ -45,6 +47,7 @@ export type Guide = {
   level: (typeof GUIDE_LEVELS)[number];
   stops: GuideStop[];
   showRouteLine?: true;
+  coverImage?: string;
   translations?: Record<string, GuideHeading>;
 };
 
@@ -182,7 +185,9 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
       ...(Object.keys(variants).length ? { translations: variants } : {}),
     };
   });
+  const cover = raw.coverImage === undefined ? "" : media(raw.coverImage, IMAGE_TYPES, MAX_COVER_IMAGE, mediaMode);
   return {
+    ...(cover ? { coverImage: cover } : {}),
     version: 1, ...readLocalizedFields(HEADING_FIELDS, raw), language, level, stops,
     ...(raw.showRouteLine === true ? { showRouteLine: true } : {}),
     ...(Object.keys(translations).length ? { translations } : {}),

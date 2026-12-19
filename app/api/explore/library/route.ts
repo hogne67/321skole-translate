@@ -17,6 +17,7 @@ type Publication = Omit<LibraryTour, "mine"> & { owner: string; sourceRevision: 
 const libraryId = (uid: string, id: string) => createHash("sha256").update(JSON.stringify([uid, id])).digest("hex");
 const validLibraryId = (id: string) => /^[a-f0-9]{64}$/.test(id);
 const publicRow = (row: Publication, uid: string): LibraryTour => ({
+  ...(row.coverImage ? { coverImage: row.coverImage } : {}),
   id: row.id, title: row.title, description: row.description, level: row.level, language: row.language,
   stops: row.stops, revision: row.revision, updatedAt: row.updatedAt, mine: row.owner === uid,
 });
@@ -77,6 +78,7 @@ async function handle(req: Request) {
       catch { return reply({ error: "incomplete" }, 422); }
       const next: Publication = {
         id: key, owner: actor.uid, sourceRevision: revision, revision: randomUUID(), updatedAt: Date.now(),
+        ...(snapshot.guide.coverImage ? { coverImage: snapshot.guide.coverImage } : {}),
         title: snapshot.guide.title, description: snapshot.guide.description.slice(0, 420),
         language: summary.language, level: summary.level, stops: summary.stops,
       };

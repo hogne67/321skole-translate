@@ -2,7 +2,7 @@
 
 import type { ReactNode, Ref } from "react";
 import { orderedStopImages, type GuideStop } from "@/lib/explore/guide";
-import { guideLanguage } from "@/lib/explore/localization";
+import { tourLanguageName } from "@/lib/explore/languageNames";
 import type { ExploreCopy } from "./copy";
 import { ExploreAudio, ExploreImage, type ExploreAudioControls } from "./ExploreStopMedia";
 import { completeTask, localizedTask, stopTasks, taskLabel, type StopTask } from "@/lib/explore/tasks";
@@ -43,7 +43,7 @@ export function GuideStopContent({ stop, number, language, originalLanguage, cop
 
   return <>
       {language !== originalLanguage && !localized && <p className="explore-eyebrow">
-        {copy.originalPost} · {guideLanguage(originalLanguage)?.label ?? originalLanguage}
+        {copy.originalPost} · <span className="tour-language-name">{tourLanguageName(originalLanguage)}</span>
       </p>}
       {images.length > 1
         ? <GuideStopImages key={imageOpening} images={images} copy={copy} />
