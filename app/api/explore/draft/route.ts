@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { needsEmailVerification } from "@/lib/emailVerificationGuard";
 import { parseExploreGeneration, readExploreGenerationResult } from "@/lib/explore/generation";
+import { DRAFT_KINDS, MANUSCRIPT_BATCH } from "@/lib/explore/routeManuscript";
 import { exploreGenerationPrompt } from "@/lib/explore/generationPrompt";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
@@ -33,11 +34,17 @@ export async function POST(req: Request) {
     const profile = (await db.doc(`users/${actor.uid}`).get()).data();
     if (profile?.role !== "teacher") return reply({ error: "Teacher access required" }, 403);
     const raw = await req.text();
-    if (raw.length > 4096) return reply({ error: "Request too large" }, 413);
+    if (raw.length > 64_000) return reply({ error: "Request too large" }, 413);
     const value: unknown = await Promise.resolve().then(() => JSON.parse(raw)).catch(() => null);
     const input = parseExploreGeneration(value);
     if (!input) return reply({ error: "Invalid guide input" }, 400);
-    const count = input.mode === "stop" ? 1 : input.count;
+    const batch = input.mode === "manuscripts" ? input.stops.slice(input.offset, input.offset + MANUSCRIPT_BATCH) : null;
+    const count = input.mode === "manuscripts" ? batch!.length : input.mode === "stop" ? 1 : input.count;
+    const schema = batch ? {
+      type: "object", additionalProperties: false, required: ["id", "text", "kind", "task"],
+      properties: { id: { type: "string", enum: batch.map(stop => stop.id) }, text: { type: "string" },
+        kind: { type: "string", enum: [...DRAFT_KINDS] }, task: { type: "string" } },
+    } : stopSchema;
     const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) return reply({ error: "Draft generation unavailable" }, 503);
     release = await reserveServerFeature({ ...profile, db, uid: actor.uid, feature: "ai_generate_text" });
@@ -50,7 +57,7 @@ export async function POST(req: Request) {
       input: exploreGenerationPrompt(input),
       text: { format: { type: "json_schema", name: "explore_draft", strict: true, schema: {
         type: "object", additionalProperties: false, required: ["stops"],
-        properties: { stops: { type: "array", items: stopSchema } },
+        properties: { stops: { type: "array", items: schema } },
       } } },
     }, { signal: req.signal });
     const stops = readExploreGenerationResult(JSON.parse(response.output_text), input);

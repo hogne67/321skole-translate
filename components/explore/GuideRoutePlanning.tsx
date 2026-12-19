@@ -1,40 +1,72 @@
-import { useId } from "react";
+import { useId, useState } from "react";
+import { useLocale } from "next-intl";
 import { Check, Sparkles } from "lucide-react";
-import { GUIDE_LEVELS, type Guide } from "@/lib/explore/guide";
-import {
-  EXPLORE_CATEGORIES, MAX_KNOWN_STOPS_TEXT, MAX_SCRIPT_WORDS, MAX_SUGGESTED_STOPS, MIN_SCRIPT_WORDS,
-  readKnownStops, validScriptLength,
-  type ExplorePlan, type GeneratedStop,
-} from "@/lib/explore/generation";
+import { speechHeaders } from "@/lib/audio/headers.client";
+import { GUIDE_LEVELS, MAX_STOPS, type Guide } from "@/lib/explore/guide";
+import { EXPLORE_CATEGORIES, MAX_SCRIPT_WORDS, MIN_SCRIPT_WORDS, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
+import { FACT_LIMIT, MANUSCRIPT_BATCH, readManuscripts, type ReviewItem, type RouteReview } from "@/lib/explore/routeManuscript";
+import { POST_FIELDS } from "@/lib/explore/localization";
+import { MAX_TASKS, stopTasks } from "@/lib/explore/tasks";
+import { taskCopy } from "./taskCopy";
 import type { ExploreCopy } from "./copy";
 
-export type RouteSuggestion = GeneratedStop & { id: string; selected: boolean };
-
-export default function GuideRoutePlanning({
-  plan, level, capacity, suggestions, requestedCount, busy, generating, copy,
-  onPlan, onLevel, onGenerate, onToggle, onAdd,
-}: {
-  plan: ExplorePlan; level: Guide["level"]; capacity: number; suggestions: RouteSuggestion[];
-  requestedCount: number; busy: boolean; generating: boolean; copy: ExploreCopy;
+export default function GuideRoutePlanning({ plan, guide, copy, busy, review, onReview, onBusy, onApply,
+  onPlan, onLevel, onTitle, onAdd }: {
+  plan: ExplorePlan; guide: Guide; copy: ExploreCopy; busy: boolean; review: RouteReview | null;
+  onReview: (review: RouteReview) => void; onBusy: (busy: boolean) => void; onApply: (items: ReviewItem[]) => void;
   onPlan: (patch: Partial<ExplorePlan>) => void; onLevel: (level: Guide["level"]) => void;
-  onGenerate: (count: number) => void; onToggle: (id: string) => void; onAdd: () => void;
+  onTitle: (id: string, title: string) => void; onAdd: () => void;
 }) {
   const categoryId = useId();
-  const resultId = useId();
-  const limit = Math.min(MAX_SUGGESTED_STOPS, capacity);
-  const count = Math.min(plan.count, limit);
-  const selected = suggestions.filter(item => item.selected).length;
-  const knownStopsValid = readKnownStops(plan.knownStops) !== null;
-  const knownStopsHelp = useId();
-  const resultMessage = requestedCount === 0 || suggestions.length === requestedCount ? ""
-    : suggestions.length === 0 ? copy.planNoMatches
-      : copy.planFewer.replace("{found}", String(suggestions.length)).replace("{requested}", String(requestedCount));
+  const tasks = taskCopy(useLocale());
+  const [error, setError] = useState("");
+  const [generating, setGenerating] = useState(false);
+  const level = guide.level;
+  const stops = guide.stops.map(({ id, title }) => ({
+    id, title, facts: plan.stopFacts && Object.hasOwn(plan.stopFacts, id) ? plan.stopFacts[id] : "",
+  }));
+  const request = { mode: "manuscripts", topic: guide.title, language: guide.language, level, place: plan.place,
+    categories: plan.categories, words: plan.words, notes: plan.notes, stops };
+  // The model receives only the brief. The local key also invalidates a review if a script was edited in another tab.
+  const key = JSON.stringify([request, guide.stops.map(stop => stop.text)]);
+  const items = review?.key === key ? review.items : [];
+  const remaining = items.length < stops.length;
+  const named = stops.every(stop => stop.title.trim());
+  function edit(id: string, patch: Partial<ReviewItem>) {
+    onReview({ key, items: items.map(item => item.id === id ? { ...item, ...patch } : item) });
+  }
+
+  async function generate() {
+    if (busy || generating || !named || !remaining || !validScriptLength(plan.words)) return;
+    setError("");
+    setGenerating(true);
+    onBusy(true);
+    const collected = [...items];
+    try {
+      for (let offset = items.length; offset < stops.length; offset += MANUSCRIPT_BATCH) {
+        const response = await fetch("/api/explore/draft", { method: "POST", headers: await speechHeaders(),
+          body: JSON.stringify({ ...request, offset }) });
+        if (!response.ok) throw new Error(response.status === 429 || response.status === 403 ? copy.languageQuota : copy.aiError);
+        const result = readManuscripts(await response.json(), stops.slice(offset, offset + MANUSCRIPT_BATCH));
+        if (!result) throw new Error(copy.aiError);
+        result.forEach((item, index) => {
+          const stop = guide.stops[offset + index];
+          collected.push({ ...item, useText: !stop.text.trim(), useTask: stopTasks(stop).length < MAX_TASKS });
+        });
+        onReview({ key, items: [...collected] });
+      }
+    } catch (reason) {
+      setError(reason instanceof Error && reason.message === copy.languageQuota ? copy.languageQuota : copy.aiError);
+    } finally {
+      setGenerating(false);
+      onBusy(false);
+    }
+  }
 
   return <div className="explore-planning">
     <div className="explore-plan-brief">
-      <p className="explore-language-caption">{copy.planAbout}</p>
       <label>{copy.planPlace}
-        <input value={plan.place} maxLength={140} required placeholder={copy.planPlaceExample}
+        <input value={plan.place} maxLength={140} placeholder={copy.planPlaceExample}
           onChange={event => onPlan({ place: event.target.value })} />
       </label>
       <div className="explore-plan-categories" role="group" aria-labelledby={categoryId}>
@@ -56,12 +88,6 @@ export default function GuideRoutePlanning({
             {GUIDE_LEVELS.map(value => <option key={value}>{value}</option>)}
           </select>
         </label>
-        <label>{copy.planCount}
-          <select value={count} disabled={!limit} onChange={event => onPlan({ count: Number(event.target.value) })}>
-            {!limit && <option value={0}>0</option>}
-            {Array.from({ length: limit }, (_, index) => index + 1).map(value => <option key={value}>{value}</option>)}
-          </select>
-        </label>
         <label>{copy.planWords}
           <input type="number" required min={MIN_SCRIPT_WORDS} max={MAX_SCRIPT_WORDS} step={1} value={plan.words || ""}
             onChange={event => onPlan({ words: Number(event.target.value) })} />
@@ -71,38 +97,49 @@ export default function GuideRoutePlanning({
         <textarea rows={2} maxLength={650} value={plan.notes} placeholder={copy.planNotesExample}
           onChange={event => onPlan({ notes: event.target.value })} />
       </label>
-      <label>{copy.planKnownStops}
-        <textarea rows={2} maxLength={MAX_KNOWN_STOPS_TEXT} value={plan.knownStops}
-          aria-invalid={!knownStopsValid} aria-describedby={knownStopsHelp} placeholder={copy.planKnownStopsExample}
-          onChange={event => onPlan({ knownStops: event.target.value })} />
-        <small className="explore-language-caption" id={knownStopsHelp}>{copy.planKnownStopsHelp}</small>
-      </label>
-      {!limit && <p className="explore-language-caption">{copy.planFull}</p>}
-      <div className="explore-plan-footer">
-        <button type="button" className="explore-ai-action" disabled={busy || !plan.place.trim() || !count || !knownStopsValid || !validScriptLength(plan.words)}
-          onClick={() => onGenerate(count)}>
-          <Sparkles size={16} aria-hidden="true" />{generating ? copy.aiBusy : copy.ai}
-        </button>
-        <small>{copy.planPrivacy}</small>
-      </div>
     </div>
-    <p className="explore-language-feedback" role="status" hidden={!resultMessage}>{resultMessage}</p>
-    {suggestions.length > 0 && <section className="explore-plan-results" aria-labelledby={resultId}>
-      <h3 id={resultId}>{copy.planResults}</h3>
-      <p className="explore-language-caption">{copy.planReview}</p>
-      <ol>
-        {suggestions.map((item, index) => <li key={item.id} data-selected={item.selected}>
-          <label className="explore-choice">
-            <input type="checkbox" checked={item.selected} onChange={() => onToggle(item.id)} />
-            <span>{index + 1}. {item.title}</span>
-          </label>
-          <p dir="auto">{item.text}</p>
-          {item.clue && <p className="explore-language-caption" dir="auto">{copy.clue} · {item.clue}</p>}
-        </li>)}
-      </ol>
-      <button type="button" disabled={busy || selected < 1 || selected > capacity} onClick={onAdd}>
-        {copy.planAdd} ({selected})
-      </button>
+    <section className="explore-authored-stops">
+      <h3>{copy.stops}</h3>
+      <p>{copy.authoredHelp}</p>
+      {plan.knownStops && <details><summary>{copy.previousStops}</summary><p style={{ whiteSpace: "pre-line" }}>{plan.knownStops}</p></details>}
+      {stops.map(({ id, title, facts }, index) => <div className="explore-authored-stop" key={id}>
+        <label>{copy.stop} {index + 1}<input maxLength={POST_FIELDS.title} value={title} dir="auto"
+          onChange={event => onTitle(id, event.target.value)} /></label>
+        <label>{copy.stopFacts}<textarea rows={2} maxLength={FACT_LIMIT} value={facts} dir="auto"
+          onChange={event => onPlan({ stopFacts: { ...plan.stopFacts, [id]: event.target.value } })} /></label>
+      </div>)}
+      <button type="button" disabled={busy || stops.length >= MAX_STOPS} onClick={onAdd}>{copy.add}</button>
+    </section>
+    <div className="explore-plan-footer">
+      {remaining && <button type="button" className="explore-ai-action" disabled={busy || !named || !validScriptLength(plan.words)} onClick={generate}>
+        <Sparkles size={16} aria-hidden />{generating ? copy.aiBusy : items.length ? copy.continueDrafts : copy.draftAll}
+      </button>}
+      {!named && <small>{copy.nameEachStop}</small>}
+      {generating && <p role="status">{items.length} / {stops.length}</p>}
+      <small>{copy.planPrivacy}</small>
+      {error && <p role="alert">{error}</p>}
+    </div>
+    {items.length > 0 && <section className="explore-authored-stops">
+      <h3>{copy.reviewDrafts}</h3>
+      <p>{copy.reviewDraftsHelp}</p>
+      {items.map((item, index) => {
+        const stop = guide.stops[index];
+        const full = stopTasks(stop).length >= MAX_TASKS;
+        return <div key={item.id} className="explore-authored-stop">
+          <h4>{index + 1}. {stop.title}</h4>
+          {stop.text.trim() && <details><summary>{copy.currentScript}</summary><p dir="auto">{stop.text}</p></details>}
+          <label>{copy.scriptDraft}<textarea rows={4} maxLength={POST_FIELDS.text} value={item.text} dir="auto"
+            onChange={e => edit(item.id, { text: e.target.value })} /></label>
+          <label className="explore-choice"><input type="checkbox" checked={item.useText} onChange={e => edit(item.id, { useText: e.target.checked })} />
+            {stop.text.trim() ? copy.replaceScript : copy.applyScriptDraft}</label>
+          <label>{tasks.kinds[item.kind]}<textarea rows={2} maxLength={POST_FIELDS.clue} value={item.task} dir="auto"
+            onChange={e => edit(item.id, { task: e.target.value })} /></label>
+          <label className="explore-choice"><input type="checkbox" disabled={full} checked={!full && item.useTask}
+            onChange={e => edit(item.id, { useTask: e.target.checked })} />{copy.appendTask}</label>
+        </div>;
+      })}
+      <button type="button" disabled={busy || !items.some(i => i.useText || i.useTask) ||
+        items.some(i => (i.useText && !i.text.trim()) || (i.useTask && !i.task.trim()))} onClick={() => onApply(items)}>{copy.applyDrafts}</button>
     </section>}
   </div>;
 }

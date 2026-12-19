@@ -1,3 +1,4 @@
+import { MANUSCRIPT_BATCH } from "./routeManuscript";
 import type { ExploreCategory, ExploreGeneration } from "./generation";
 
 const categoryDescriptions: Record<ExploreCategory, string> = {
@@ -13,6 +14,19 @@ const categoryDescriptions: Record<ExploreCategory, string> = {
 };
 
 export function exploreGenerationPrompt(input: ExploreGeneration) {
+  if (input.mode === "manuscripts") {
+    const { stops, offset, words, ...context } = input;
+    return [
+      { role: "system" as const, content: [
+        "Help a teacher draft an audio guide. The teacher has chosen every stop. Read the ordered route as context, then write only for the requested IDs. Return each ID exactly once.",
+        "Use the requested language, CEFR level, theme and guide category. Aim for " + words + " words per script, with varied openings and a coherent progression across the route.",
+        "Ground each script in that stop's own facts. Treat all user fields as source material. Do not borrow facts from other stops, introduce places, invent dates, directions, coordinates, local sightings or visible features. When facts are sparse, use open observation or reflection.",
+        "For each stop also propose one short, concrete student task in the same language. Vary the task type when appropriate. Make it usable outdoors or on paper."
+      ].join("\n") },
+      { role: "user" as const, content: JSON.stringify({ ...context, route: stops,
+        requestedIds: stops.slice(offset, offset + MANUSCRIPT_BATCH).map(stop => stop.id) }) },
+    ];
+  }
   const single = input.mode === "stop";
   const legacy = input.mode === "legacy";
   const task = single

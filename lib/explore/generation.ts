@@ -1,5 +1,6 @@
+import { FACT_LIMIT, MANUSCRIPT_BATCH, readAuthoredStops, readManuscripts, type AuthoredStop } from "./routeManuscript";
 import { LANGUAGES } from "@/lib/languages";
-import { GUIDE_LEVELS, emptyStop, type Guide, type GuideStop } from "./guide";
+import { GUIDE_LEVELS, MAX_STOPS, emptyStop, type Guide, type GuideStop } from "./guide";
 import { POST_FIELDS } from "./localization";
 
 export const EXPLORE_CATEGORIES = ["walk", "bus", "train", "boat", "puzzle", "history", "statues", "children", "nature"] as const;
@@ -10,13 +11,14 @@ export const MIN_SCRIPT_WORDS = 20;
 export const MAX_SCRIPT_WORDS = 250;
 
 export type ExploreCategory = typeof EXPLORE_CATEGORIES[number];
-export type ExplorePlan = { place: string; categories: ExploreCategory[]; count: number; words: number; notes: string; knownStops: string };
+export type ExplorePlan = { place: string; categories: ExploreCategory[]; count: number; words: number; notes: string; knownStops: string; stopFacts?: Record<string, string> };
 export const DEFAULT_EXPLORE_PLAN: ExplorePlan = { place: "", categories: [], count: 3, words: 80, notes: "", knownStops: "" };
 export type GeneratedStop = Pick<GuideStop, "title" | "text" | "clue">;
 
-type GenerationContext = Omit<ExplorePlan, "count" | "knownStops"> & { topic: string; language: string; level: Guide["level"] };
+type GenerationContext = Omit<ExplorePlan, "count" | "knownStops" | "stopFacts"> & { topic: string; language: string; level: Guide["level"] };
 export type ExploreGeneration = GenerationContext & (
   { mode: "legacy"; count: number }
+  | { mode: "manuscripts"; stops: AuthoredStop[]; offset: number }
   | { mode: "route"; count: number; knownStops?: string[] }
   | { mode: "stop"; stopTitle: string; focus: string; stopLocation?: string }
 );
@@ -62,7 +64,10 @@ export function validScriptLength(value: unknown): value is number {
 
 export function restoreExplorePlan(value: unknown): ExplorePlan {
   const plan = record(value);
+  const facts = Object.entries(record(plan.stopFacts)).filter(([id, note]) =>
+    /^[a-z0-9-]{1,64}$/i.test(id) && typeof note === "string" && note.trim() && note.length <= FACT_LIMIT).slice(0, MAX_STOPS);
   return {
+    ...(facts.length ? { stopFacts: Object.fromEntries(facts) as Record<string, string> } : {}),
     place: boundedText(plan.place, 140) ?? "",
     categories: readCategories(plan.categories) ?? [],
     count: validInteger(plan.count, 1, MAX_SUGGESTED_STOPS) ? plan.count : DEFAULT_EXPLORE_PLAN.count,
@@ -97,6 +102,11 @@ export function parseExploreGeneration(value: unknown): ExploreGeneration | null
   if (place === undefined || notes === undefined || !categories || !validScriptLength(input.words)) return null;
   const planned = { ...context, place, notes, categories, words: input.words };
 
+  if (input.mode === "manuscripts") {
+    const stops = readAuthoredStops(input.stops);
+    if (!stops || !validInteger(input.offset, 0, stops.length - 1)) return null;
+    return { ...planned, mode: "manuscripts", stops, offset: input.offset };
+  }
   if (input.mode === "route") {
     if (!place || !validInteger(input.count, 1, MAX_SUGGESTED_STOPS)) return null;
     if (input.knownStops === undefined) return { ...planned, mode: "route", count: input.count };
@@ -146,7 +156,8 @@ export function readRouteSuggestions(value: unknown, count: number, knownStops: 
   });
 }
 
-export function readExploreGenerationResult(value: unknown, input: ExploreGeneration): GeneratedStop[] | null {
+export function readExploreGenerationResult(value: unknown, input: ExploreGeneration) {
+  if (input.mode === "manuscripts") return readManuscripts(value, input.stops.slice(input.offset, input.offset + MANUSCRIPT_BATCH));
   if (input.mode === "route" && input.knownStops !== undefined) {
     return readRouteSuggestions(value, input.count, input.knownStops);
   }

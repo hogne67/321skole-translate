@@ -19,7 +19,7 @@ import type { SavedTour, TourSummary } from "@/lib/explore/cloudTours";
 import { saveTour } from "@/lib/explore/cloudTours.client";
 import { listLocalDrafts, openLocalDraft, saveLocalDraft, type LocalExploreDraft } from "@/lib/explore/localDrafts.client";
 import { normalizeExplorePhoto, normalizeTourCover } from "@/lib/explore/media.client";
-import { availableSuggestionSlots, DEFAULT_EXPLORE_PLAN, readGeneratedStops, readKnownStops, readRouteSuggestions, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
+import { DEFAULT_EXPLORE_PLAN, readGeneratedStops, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import TourHeader from "./TourHeader";
 import TourBook from "./TourBook";
@@ -36,7 +36,8 @@ import EditorTabs from "./EditorTabs";
 import GuideProduction from "./GuideProduction";
 import GuideLanguages from "./GuideLanguages";
 import GuideLanguagePicker from "./GuideLanguagePicker";
-import GuideRoutePlanning, { type RouteSuggestion } from "./GuideRoutePlanning";
+import GuideRoutePlanning from "./GuideRoutePlanning";
+import { applyReviewedDraft, type ReviewItem, type RouteReview } from "@/lib/explore/routeManuscript";
 import GuideScriptDraft from "./GuideScriptDraft";
 import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
 import { ExploreImageGallery } from "./ExploreImageGallery";
@@ -115,8 +116,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState(() => initialTour?.languages ?? Object.keys(guide.translations ?? {}));
   const [plan, setPlan] = useState(initialTour?.plan ?? DEFAULT_EXPLORE_PLAN);
-  const [routeReview, setRouteReview] = useState<{ items: RouteSuggestion[]; count: number } | null>(null);
-  const routeSuggestions = routeReview?.items ?? [];
+  const [routeReview, setRouteReview] = useState<RouteReview | null>(null);
   const [generationError, setGenerationError] = useState<{ scope: string; text: string } | null>(null);
   const [postLanguage, setPostLanguage] = useState("");
   const [accountTour, setAccountTour] = useState<TourSummary | null>(initialTour?.summary ?? null);
@@ -302,10 +302,11 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
 
   const placeStop = useCallback((point: Point | null) => setStopPoint(stop.id, point), [setStopPoint, stop.id]);
 
-  function addStop() {
+  function addStop(inPlan = false) {
     const next = emptyStop(crypto.randomUUID());
     setGuide((current) => current.stops.length < MAX_STOPS ? { ...current, stops: [...current.stops, next] } : current);
     setSelected(next.id);
+    if (inPlan) return;
     setPreviewingStop(false);
     setScope("post");
     setPostTab("script");
@@ -336,6 +337,11 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   function removeStop(stopId: string) {
     const index = guide.stops.findIndex(({ id }) => id === stopId);
     if (index < 0 || guide.stops.length < 2 || (!assignment && !window.confirm(copy.confirmRemoveStop))) return;
+    if (plan.stopFacts && Object.hasOwn(plan.stopFacts, stopId)) {
+      const facts = { ...plan.stopFacts };
+      delete facts[stopId];
+      updatePlan({ stopFacts: facts });
+    }
     if (stopId === stop.id) setSelected(guide.stops[index === 0 ? 1 : index - 1].id);
     const stops = guide.stops.filter(({ id }) => id !== stopId);
     const translations = Object.fromEntries(Object.entries(guide.translations ?? {})
@@ -467,9 +473,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     }
   }
 
-  async function requestSuggestions(task: { mode: "route"; count: number; knownStops: string } | { mode: "stop"; stopTitle: string; focus: string; stopLocation: string }) {
+  async function requestSuggestions(task: { mode: "stop"; stopTitle: string; focus: string; stopLocation: string }) {
     if (toolbarBusy || assignment || showAssignment) return null;
-    const scope = task.mode === "route" ? "route" : `post:${stop.id}`;
+    const scope = `post:${stop.id}`;
     setBusy(true);
     setMessage("");
     setGenerationError(null);
@@ -489,9 +495,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
         return null;
       }
       const body: unknown = await response.json();
-      const result = task.mode === "route"
-        ? readRouteSuggestions(body, task.count, readKnownStops(task.knownStops) ?? [])
-        : readGeneratedStops(body, 1);
+      const result = readGeneratedStops(body, 1);
       if (!result) throw new Error("Invalid suggestions");
       return currentDraft === draftGeneration.current ? result : null;
     } catch {
@@ -508,31 +512,20 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     setGenerationError(null);
   }
 
-  async function suggestStops(count: number) {
-    const result = await requestSuggestions({ mode: "route", count, knownStops: plan.knownStops });
-    if (result) setRouteReview({ count, items: result.map(item => ({ ...item, id: crypto.randomUUID(), selected: true })) });
-  }
-
-  function addSuggestedStops() {
-    const added = routeSuggestions.filter(item => item.selected).map(({ title, text, clue, id }) => ({
-      ...emptyStop(id), title, text, clue,
-    }));
-    const slots = availableSuggestionSlots(guide.stops, MAX_STOPS);
-    if (!added.length || added.length > slots) return;
-    const existing = slots === MAX_STOPS ? [] : guide.stops;
-    const candidate = { ...guide, stops: [...existing, ...added] };
-    if (new Blob([JSON.stringify(candidate)]).size > MAX_GUIDE_FILE) {
-      setGenerationError({ scope: "route", text: spaceCopy.fileTooLarge });
+  function applyRouteDrafts(items: ReviewItem[]) {
+    const drafts = new Map(items.map(item => [item.id, item]));
+    const next = { ...guide, stops: guide.stops.map(stop => {
+      const item = drafts.get(stop.id);
+      return item ? applyReviewedDraft(stop, item) : stop;
+    }) };
+    if (new Blob([JSON.stringify(next)]).size > MAX_GUIDE_FILE) {
+      setMessage(spaceCopy.fileTooLarge);
       return;
     }
-    setGuide(candidate);
-    if (!existing.length) setSelected(added[0].id);
+    setGuide(next);
     setRouteReview(null);
-    setGenerationError(null);
-    setRouteTab("stops");
-    setMessage(copy.aiDone);
+    setMessage(copy.draftsApplied);
   }
-
 
   const originalLanguage = <label>{assignment ? copy.language : copy.originalLanguage}
     <select className="tour-language-name" aria-label={assignment ? copy.language : copy.originalLanguage} disabled={busy || Boolean(Object.keys(guide.translations ?? {}).length)} value={guide.language}
@@ -635,7 +628,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
         </button>
       </li>)}
     </ol>
-    <button type="button" disabled={toolbarBusy || guide.stops.length >= MAX_STOPS} onClick={addStop}>{copy.add}</button>
+    <button type="button" disabled={toolbarBusy || guide.stops.length >= MAX_STOPS} onClick={() => addStop()}>{copy.add}</button>
   </>;
 
   const stopOverview = <>
@@ -798,7 +791,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
       mediaBusy={toolbarBusy} onChange={setGuide} onBusy={setLanguageBusy} renderAudio={postAudio}
       onSelect={setPostLanguage} onOpenLanguages={() => { setScope("route"); setRouteTab("translations"); }}>
       {scope === "script" && <>
-        <GuideScriptDraft key={stop.id} copy={copy} titled={Boolean(stop.title.trim())}
+        <GuideScriptDraft key={stop.id} copy={copy}
+          focus={plan.stopFacts && Object.hasOwn(plan.stopFacts, stop.id) ? plan.stopFacts[stop.id] : ""}
+          onFocus={facts => updatePlan({ stopFacts: { ...plan.stopFacts, [stop.id]: facts } })} titled={Boolean(stop.title.trim())}
           busy={toolbarBusy || showAssignment} generating={busy}
           wordCount={validScriptLength(plan.words) ? plan.words : DEFAULT_EXPLORE_PLAN.words}
           place={plan.place} level={guide.level} categories={plan.categories}
@@ -969,17 +964,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
                   disabled={toolbarBusy} selectStop={setSelected} placeStop={setStopPoint}
                   openStopMap={id => { openStop(id); setPostTab("map"); }} showRouteLine={Boolean(guide.showRouteLine)}
                   onLineChange={visible => updateGuide({ showRouteLine: visible ? true : undefined })} />
-                  : routeTab === "planning" ? <>
-                    <GuideRoutePlanning plan={plan} level={guide.level} capacity={availableSuggestionSlots(guide.stops, MAX_STOPS)}
-                      suggestions={routeSuggestions} requestedCount={routeReview?.count ?? 0}
-                      busy={toolbarBusy || showAssignment} generating={busy} copy={copy}
-                      onPlan={updatePlan} onLevel={level => updateGuide({ level })} onGenerate={suggestStops}
-                      onToggle={id => setRouteReview(review => review && ({
-                        ...review, items: review.items.map(item => item.id === id ? { ...item, selected: !item.selected } : item),
-                      }))}
-                      onAdd={addSuggestedStops} />
-                    {generationError?.scope === "route" && <p className="explore-language-feedback" role="alert">{generationError.text}</p>}
-                  </> : routeTab === "about" ? <RouteOverview guide={guide} plan={plan} languages={translationLanguages} copy={copy}
+                  : routeTab === "planning" ? <GuideRoutePlanning plan={plan} guide={guide} copy={copy}
+                    review={routeReview} onReview={setRouteReview} onApply={applyRouteDrafts} onBusy={setBusy}
+                    busy={toolbarBusy || showAssignment} onPlan={updatePlan} onLevel={level => updateGuide({ level })}
+                    onTitle={(id, title) => updateStop(id, { title })} onAdd={() => addStop(true)} /> : routeTab === "about" ? <RouteOverview guide={guide} plan={plan} languages={translationLanguages} copy={copy}
                     disabled={toolbarBusy} onChoose={chooseCover} onRemove={() => updateGuide({ coverImage: undefined })}
                     onEdit={() => setRouteTab("languages")} onPlan={() => setRouteTab("planning")} />
                   : routeTab === "languages" ? <>{originalLanguage}{coverFields}</> : routeTab === "stops" ? (

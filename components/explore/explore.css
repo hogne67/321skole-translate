@@ -84,6 +84,11 @@
 .explore-route-rail .explore-route-button { text-align: start; }
 .explore-route-rail .explore-stop-list,
 .explore-stop-overview { margin: 0; padding: 0; list-style: none; }
+.explore-authored-stops, .explore-authored-stop { display: grid; gap: .7rem; min-width: 0; }
+.explore-authored-stops > button { justify-self: start; }
+.explore-authored-stops :is(h3,h4,p) { margin: 0; }
+.explore-authored-stop { padding: .85rem; border: 1px solid var(--explore-border); border-radius: .7rem; }
+.explore-authored-stop details p { white-space: pre-line; }
 .explore-work-area { gap: .65rem; }
 .explore-tab-panel, .explore-stop-media { display: grid; gap: .8rem; min-width: 0; }
 .explore-image-gallery { display: grid; align-content: start; gap: .65rem; }

@@ -5,14 +5,14 @@ import { MAX_STOP_LOCATION, type ExploreCategory } from "@/lib/explore/generatio
 import type { ExploreCopy } from "./copy";
 
 export default function GuideScriptDraft({
-  copy, titled, busy, generating, wordCount, place, categories, level, error, onGenerate, onApply,
+  copy, focus, onFocus, titled, busy, generating, wordCount, place, categories, level, error, onGenerate, onApply,
 }: {
+  focus: string; onFocus: (value: string) => void;
   copy: ExploreCopy; titled: boolean; busy: boolean; generating: boolean; wordCount: number; error: string;
   place: string; categories: ExploreCategory[]; level: string;
   onGenerate: (focus: string, stopLocation: string) => Promise<string | null>; onApply: (text: string) => void;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
-  const [focus, setFocus] = useState("");
   const [draft, setDraft] = useState("");
   const [stopLocation, setStopLocation] = useState("");
   const context = [place.trim(), ...categories.map(category => copy.categoryLabels[category]),
@@ -32,8 +32,8 @@ export default function GuideScriptDraft({
       <label>{copy.scriptLocation}
         <input value={stopLocation} maxLength={MAX_STOP_LOCATION} onChange={event => setStopLocation(event.target.value)} />
       </label>
-      <label>{copy.scriptFocus}
-        <textarea rows={2} maxLength={650} value={focus} onChange={event => setFocus(event.target.value)} />
+      <label>{copy.stopFacts}
+        <textarea rows={2} maxLength={650} value={focus} onChange={event => onFocus(event.target.value)} />
       </label>
       <div className="explore-actions">
         <button type="button" className="explore-ai-action" disabled={busy || !titled} onClick={generate}>
