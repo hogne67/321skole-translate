@@ -569,3 +569,13 @@ Før tilbakeføring, kontroller at domenet fortsatt peker på dette bygget. Tilo
 ## Ønske til neste runde i Turbygger
 
 Læreren ønsker å kunne dra og slippe poster i venstrestolpen for å endre rekkefølgen. Vurder å gjenbruke dagens flytting med stabile post-ID-er. Valgt post bør forbli åpen, og postnummer, kartlinje, avspilling og utskrift bør følge den nye rekkefølgen. Behold flytteknappene for tastaturbruk. Dette er et forslag til senere arbeid.
+
+## Målt lydlengde i postene og ruteoversikten
+
+Etter godkjenning fra produkteier publiserte generatorsporet app `1c638349` fra en ren arbeidskopi med verifisert GitHub-master `11f390cb` og forrige grunnlag `5cc45cd9`. Vercel-bygg `dpl_K4oUkv13uhkH5orQkmgLvyLWVLz9` ble tilordnet bare `321school.com`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret.
+
+I lærerbyggeren og de delte manusfeltene for elever har målt varighet forrang per post og språk, også ved tomt manus. For resten brukes 115 ord per minutt. Summen avrundes etter at målt og beregnet tid er lagt sammen. Ved uleselig lyd uten manus vises ukjent varighet. Innebygd lyd måles på enheten. For opptak som mangler varighet i filhodet, prøver nettleseren å måle dekodede lyddata. Private Spaces-filer lastes ikke ned for målingen. Spilleren kan rapportere varigheten etter at brukeren åpner filen. Ingen varighetsdata lagres, og selve turformatet er uendret.
+
+60 turtester, målrettet TypeScript og ESLint bestod. Lokal Chrome med syntetisk lærer og emulatorer dekket lyd uten tekst, gjentatte lydspor, språkbytte, sletting og erstatning, endring av KI-manus, blandet total, ukjent lydlengde og mobilbredde. En lokal MP3 erstattet svaret fra tale-API-et. En prøve med WebM fra MediaRecorder avdekket avvik ved søk til siste tidsstempel. Ny prøve med dekodet lyd bestod. Ti WAV-filer ga 55 sekunder. Etter fjerning av siste lyd ble det 105 sekunder med manusanslag. En kortere fil ga 53 sekunder også etter lagring og gjenåpning, og den engelske tiden var fortsatt fem sekunder.
+
+På Vercel-kandidaten og domenet bestod ni HTTP-kontroller inkludert avvisninger uten innlogging, bygg-ID, JavaScript og CSS for lydtid og oversikt, Mitt innhold, bibliotek og Word- og PDF-ressurser. Gjenstående brukertest er egen innlogget tur på telefon. Ved tilbakeføring kontrolleres aktiv versjon først. Flytt bare `321school.com` tilbake til `dpl_EEqnfAW2NRRo7MCmi3RKXKkkmFUa` og kontroller bygg-ID og åpning av en lagret tur. Ingen migrering kreves.
