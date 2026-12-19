@@ -42,6 +42,7 @@ import GuideLanguagePicker from "./GuideLanguagePicker";
 import GuideRoutePlanning from "./GuideRoutePlanning";
 import { applyReviewedDraft, type ReviewItem, type RouteReview } from "@/lib/explore/routeManuscript";
 import GuideScriptDraft from "./GuideScriptDraft";
+import ManuscriptField from "./ManuscriptField";
 import { ExploreAudio, ExploreImage } from "./ExploreStopMedia";
 import { ExploreImageGallery } from "./ExploreImageGallery";
 import { ExploreRecorder } from "./ExploreRecorder";
@@ -544,7 +545,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
 
   const coverFields = <>
     <label>{copy.title}<input disabled={busy} maxLength={HEADING_FIELDS.title} value={guide.title} onChange={event => updateGuide({ title: event.target.value })} /></label>
-    <label>{copy.description}<textarea maxLength={HEADING_FIELDS.description} rows={3} value={guide.description} onChange={event => updateGuide({ description: event.target.value })} /></label>
+    <ManuscriptField label={copy.description} lang={guide.language} maxLength={HEADING_FIELDS.description}
+      rows={3} value={guide.description} onChange={event => updateGuide({ description: event.target.value })} />
   </>;
 
   const studentDetails = <>
@@ -602,10 +604,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
           <input dir="auto" maxLength={HEADING_FIELDS.title} value={guide.translations?.[coverLanguage]?.title ?? ""}
             onChange={event => updateTranslatedHeading(coverLanguage, { title: event.target.value })} />
         </label>
-        <label>{copy.translatedIntro}
-          <textarea dir="auto" rows={3} maxLength={HEADING_FIELDS.description} value={guide.translations?.[coverLanguage]?.description ?? ""}
-            onChange={event => updateTranslatedHeading(coverLanguage, { description: event.target.value })} />
-        </label>
+        <ManuscriptField label={copy.translatedIntro} lang={coverLanguage} rows={3} maxLength={HEADING_FIELDS.description}
+          value={guide.translations?.[coverLanguage]?.description ?? ""}
+          onChange={event => updateTranslatedHeading(coverLanguage, { description: event.target.value })} />
       </div>}
     </GuideLanguages>
   </>;
@@ -673,7 +674,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
 
   const originalScript = <>
     <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={event => updateStop(stop.id, { title: event.target.value })} /></label>
-    <label>{copy.text}<textarea maxLength={4000} rows={5} value={stop.text} onChange={event => updateStop(stop.id, { text: event.target.value })} /></label>
+    <ManuscriptField label={copy.text} lang={guide.language} maxLength={POST_FIELDS.text}
+      rows={5} value={stop.text} onChange={event => updateStop(stop.id, { text: event.target.value })} />
   </>;
 
   const originalClue = <>

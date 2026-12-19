@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
+import ManuscriptField from "./ManuscriptField";
 import { POST_FIELDS } from "@/lib/explore/localization";
 import { MAX_STOP_LOCATION, type ExploreCategory } from "@/lib/explore/generation";
 import type { ExploreCopy } from "./copy";
@@ -42,9 +43,8 @@ export default function GuideScriptDraft({
       </div>
       {error && <p className="explore-language-feedback" role="alert">{error}</p>}
       {draft && <>
-        <label>{copy.scriptDraft}
-          <textarea rows={5} maxLength={POST_FIELDS.text} dir="auto" value={draft} onChange={event => setDraft(event.target.value)} />
-        </label>
+        <ManuscriptField label={copy.scriptDraft} rows={5} maxLength={POST_FIELDS.text}
+          value={draft} onChange={event => setDraft(event.target.value)} />
         <p className="explore-language-caption">{copy.planReview}</p>
         <div className="explore-actions">
           <button type="button" disabled={busy || !draft.trim()} onClick={() => {

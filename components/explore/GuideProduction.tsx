@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import ManuscriptField, { ManuscriptCount } from "./ManuscriptField";
 import type { Guide } from "@/lib/explore/guide";
 import { guideLanguage, POST_FIELDS, updatePostTranslation } from "@/lib/explore/localization";
 import { tourLanguageName as languageName } from "@/lib/explore/languageNames";
@@ -142,16 +143,15 @@ export default function GuideProduction({ guide, languages, copy, busy, reviews,
                   <small>{languageName(guide.language)} · {copy.originalPost}</small>
                   <strong lang={guide.language} dir="auto">{stop.title || "–"}</strong>
                   <p lang={guide.language} dir="auto">{stop.text || "–"}</p>
+                  <ManuscriptCount value={stop.text} limit={POST_FIELDS.text} />
                 </div>
                 <div className="explore-language-form">
                   <label>{copy.translatedStop}
                     <input lang={reviewLanguage} dir="auto" value={variant?.title ?? ""} maxLength={POST_FIELDS.title}
                       onChange={event => update({ title: event.target.value })} />
                   </label>
-                  <label>{copy.translatedScript}
-                    <textarea lang={reviewLanguage} dir="auto" rows={5} value={variant?.text ?? ""} maxLength={POST_FIELDS.text}
-                      onChange={event => update({ text: event.target.value })} />
-                  </label>
+                  <ManuscriptField label={copy.translatedScript} lang={reviewLanguage} rows={5} value={variant?.text ?? ""}
+                    maxLength={POST_FIELDS.text} onChange={event => update({ text: event.target.value })} />
                   {variant?.generatedAudio && <small>{copy.trackUpdate}</small>}
                 </div>
               </div>

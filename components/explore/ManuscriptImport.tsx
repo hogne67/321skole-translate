@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { FileUp } from "lucide-react";
 import { HEADING_FIELDS, POST_FIELDS } from "@/lib/explore/localization";
-import { countWords } from "@/lib/writingStation/levels";
+import { ManuscriptCount } from "./ManuscriptField";
 import { divideManuscript, importIssue, MAX_SOURCE_TEXT, type ImportMode, type Manuscript, type ManuscriptPart } from "@/lib/explore/manuscriptImport";
 import { manuscriptCopy } from "./manuscriptCopy";
 import "./manuscriptImport.css";
@@ -54,10 +54,7 @@ export default function ManuscriptImport({ mode, capacity, onApply, onClose }: {
   }
 
   function counter(value: string, limit: number) {
-    const words = countWords(value);
-    return <small className="tour-import-length" data-exceeded={value.length > limit}>
-      {words} {words === 1 ? c.word : c.words} · {value.length} / {limit} {c.characters}
-    </small>;
+    return <ManuscriptCount className="tour-import-length" value={value} limit={limit} />;
   }
 
   useEffect(() => {

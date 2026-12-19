@@ -502,6 +502,19 @@
   font-weight: 450;
 }
 .explore-panel textarea { resize: vertical; }
+.explore-text-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: .65rem;
+}
+.explore-panel .explore-text-count {
+  color: var(--explore-muted);
+  font-size: .82rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
 .explore-panel .explore-choice { display: flex; align-items: center; gap: .5rem; }
 .explore-panel .explore-choice input { width: auto; }
 .explore-media img { max-width: 100%; max-height: 10rem; object-fit: contain; object-position: left; }

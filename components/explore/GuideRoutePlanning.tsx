@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useLocale } from "next-intl";
 import { Check, Sparkles } from "lucide-react";
+import ManuscriptField from "./ManuscriptField";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import { GUIDE_LEVELS, MAX_STOPS, type Guide } from "@/lib/explore/guide";
 import { EXPLORE_CATEGORIES, MAX_SCRIPT_WORDS, MIN_SCRIPT_WORDS, validScriptLength, type ExplorePlan } from "@/lib/explore/generation";
@@ -128,8 +129,8 @@ export default function GuideRoutePlanning({ plan, guide, copy, busy, review, on
         return <div key={item.id} className="explore-authored-stop">
           <h4>{index + 1}. {stop.title}</h4>
           {stop.text.trim() && <details><summary>{copy.currentScript}</summary><p dir="auto">{stop.text}</p></details>}
-          <label>{copy.scriptDraft}<textarea rows={4} maxLength={POST_FIELDS.text} value={item.text} dir="auto"
-            onChange={e => edit(item.id, { text: e.target.value })} /></label>
+          <ManuscriptField label={copy.scriptDraft} lang={guide.language} rows={4} maxLength={POST_FIELDS.text}
+            value={item.text} onChange={e => edit(item.id, { text: e.target.value })} />
           <label className="explore-choice"><input type="checkbox" checked={item.useText} onChange={e => edit(item.id, { useText: e.target.checked })} />
             {stop.text.trim() ? copy.replaceScript : copy.applyScriptDraft}</label>
           <label>{tasks.kinds[item.kind]}<textarea rows={2} maxLength={POST_FIELDS.clue} value={item.task} dir="auto"
