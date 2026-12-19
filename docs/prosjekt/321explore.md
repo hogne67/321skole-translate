@@ -517,3 +517,15 @@ Generatorsporet publiserte produksjonsbygg `dpl_9BjCQQmwLMFAiBwCBxqTX6rkKbhm` p�
 På Vercel-kandidaten og på domenet bestod ni HTTP-kontroller samt kontroller av Turbygger, Mitt innhold, biblioteket og de separat lastede Word- og PDF-ressursene. Domenet leverte bekreftet bygg-ID. Første opptelling av error/fatal viste ingen treff. Innlogget Word-import i lærerens egen produksjonstur gjenstår for produkteier.
 
 Ved tilbakeføring, kontroller først at skoleadressen peker på dette bygget. Tilordne deretter bare `321school.com` til forrige bygg `dpl_2WN5Ww6n1Bhx13a9QQo8dNizc9dr`. Lagrede poster kan brukes videre.
+
+## Tydelige postvalg og lengre innledning i Turbygger
+
+Generatorsporet tok utgangspunkt i verifisert GitHub-master `11f390cb` og publisert manusimport dokumentert i `aa295221`. App `8bbd548c`, Vercel `dpl_4GidHQcHYXmGBHdRbt9GLxtjZQTr`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret.
+
+Læreren skal se hvilke poster som følger med, velge alle eller fjerne alle valg uten å miste redigert tekst. Ved import til en ny tur eller en eksisterende tur vises antall, ord og tegn, samt felt og overskytende tegn ved avvisning. Innledningen kan inneholde opptil 4000 tegn. Den samme grensen brukes ved lesing, lagring og oversettelse. Lang innledning kan fordeles over flere sider i bok og elevhefte. Ingen endring i filtilgang eller deling. Lærere og elever kan lese lengre innledninger i guider de har tilgang til. Dokumentet behandles fortsatt på enheten.
+
+Alle 54 turtester bestod, sammen med målrettede TypeScript- og ESLint-kontroller. Lokal Chrome med syntetisk lærer og emulatorer dekket Word, PDF, innliming, avvisninger, valg av fem blant ti, alle og ingen, feltfokus etter bortvalg og mobilbredde på 390 piksler. Ti poster med 1499 tegn i innledningen ble lagret i Mitt innhold og åpnet igjen. 4000 tegn ble bevart i turfil og begge utskriftsvisninger. 4003 ga riktig melding. En første medietest fikk HTTP 503 i emulatoren. Ny prøve alene og samlet bestod, med uendrede bilder, lyd, plasseringer og oversettelser etter innhenting av en post i en lagret tur.
+
+På produksjonsbygget før og etter tilordning av bare `321school.com` bestod ni HTTP-kontroller, bygg-ID, importvalg, Mitt innhold, bibliotek og Word- og PDF-ressurser. Første opptelling av error/fatal viste ingen treff. Gjenstående brukertest er det opprinnelige Molde-manuset. Kopier ulagret tekst i gamle faner før ny innlasting.
+
+Ved tilbakeføring, kontroller aktiv versjon først. Forrige bygg `dpl_9BjCQQmwLMFAiBwCBxqTX6rkKbhm` kan avvise turer med innledning over 1000 tegn. Lag derfor et korrigerende bygg der ønskede grensesnittendringer reverseres, men grensen på 4000 tegn i `HEADING_FIELDS.description` beholdes. Kontroller åpning og lagring av en lang tur før ny tilordning av skoleadressen.
