@@ -14,8 +14,8 @@ const nb = {
   tooLarge: "Dokumentet er for stort. Del det opp, eller lim inn en kortere del.", tooManyPages: "Velg en PDF på opptil 150 sider.",
   tooMany: "Dokumentet har for mange overskrifter. Importer det i mindre deler.",
   none: "Velg minst én post.", capacity: "Velg færre poster for å få plass i turen.",
-  heading: "Gi turen en tittel på opptil 120 tegn og en innledning på opptil 1000 tegn.",
-  fields: "Hver valgt post trenger et navn på opptil 120 tegn. Del eller forkort manus over 4000 tegn.",
+  selectAll: "Velg alle", selectNone: "Fjern alle valg", included: "Valgt", goTo: "Gå til feltet", words: "ord", word: "ord",
+  required: "Fyll ut «{field}».", tooLong: "{field} har {count} tegn for mye.", characters: "tegn",
   guideSize: "Turen er for stor til å lagres. Velg færre poster eller forkort manusene.",
 };
 const en: typeof nb = {
@@ -32,8 +32,9 @@ const en: typeof nb = {
   unreadable: "Could not read the document. Try an unlocked file or paste your text.", empty: "No text found to import.",
   tooLarge: "The document is too large. Split it or paste a shorter section.", tooManyPages: "Choose a PDF with up to 150 pages.", tooMany: "Too many headings. Import smaller sections.",
   none: "Select at least one stop.", capacity: "Select fewer stops to fit the tour.",
-  heading: "Enter a tour title of up to 120 characters and an introduction of up to 1000 characters.",
-  fields: "Each selected stop needs a name of up to 120 characters. Split or shorten scripts over 4000 characters.", guideSize: "The tour is too large to save. Select fewer stops or shorten the scripts.",
+  selectAll: "Select all", selectNone: "Clear selection", included: "Selected", goTo: "Go to field", words: "words", word: "word",
+  required: "Complete {field}.", tooLong: "{field} exceeds the limit by {count} characters.", characters: "characters",
+  guideSize: "The tour is too large to save. Select fewer stops or shorten the scripts.",
 };
 const pt: typeof nb = {
   start: "Importar roteiro", startInfo: "Crie um passeio a partir de Word, PDF ou texto colado.", append: "Adicionar pontos de um roteiro",
@@ -49,7 +50,8 @@ const pt: typeof nb = {
   unreadable: "Não foi possível ler o documento. Tente um arquivo desbloqueado ou cole o texto.", empty: "Nenhum texto para importar.",
   tooLarge: "Documento muito grande. Divida-o ou cole uma parte menor.", tooManyPages: "Escolha um PDF de até 150 páginas.", tooMany: "Há títulos demais. Importe partes menores.",
   none: "Selecione pelo menos um ponto.", capacity: "Selecione menos pontos para caber no passeio.",
-  heading: "Insira um título de até 120 caracteres e uma introdução de até 1000 caracteres.",
-  fields: "Cada ponto selecionado precisa de um nome de até 120 caracteres. Divida ou reduza textos com mais de 4000 caracteres.", guideSize: "O passeio é muito grande para salvar. Selecione menos pontos ou reduza os textos.",
+  selectAll: "Selecionar todos", selectNone: "Limpar seleção", included: "Selecionado", goTo: "Ir para o campo", words: "palavras", word: "palavra",
+  required: "Preencha {field}.", tooLong: "{field} excede o limite em {count} caracteres.", characters: "caracteres",
+  guideSize: "O passeio é muito grande para salvar. Selecione menos pontos ou reduza os textos.",
 };
 export const manuscriptCopy = (locale: string) => locale === "nb" ? nb : locale === "pt" ? pt : en;

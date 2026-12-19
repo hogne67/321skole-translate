@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { FileUp } from "lucide-react";
+import { HEADING_FIELDS, POST_FIELDS } from "@/lib/explore/localization";
+import { countWords } from "@/lib/writingStation/levels";
 import { divideManuscript, importIssue, MAX_SOURCE_TEXT, type ImportMode, type Manuscript, type ManuscriptPart } from "@/lib/explore/manuscriptImport";
 import { manuscriptCopy } from "./manuscriptCopy";
 import "./manuscriptImport.css";
@@ -30,6 +32,33 @@ export default function ManuscriptImport({ mode, capacity, onApply, onClose }: {
   const selected = rows.filter(r => r.included);
   const draft = { title, introduction: intro, stops: selected };
   const issue = importIssue(mode, draft, capacity);
+  const invalidRow = issue && "index" in issue ? selected[issue.index] : null;
+  const invalidField = issue && "excess" in issue;
+  function issueMessage() {
+    if (!issue) return "";
+    if (!("excess" in issue)) return c[issue.kind];
+    const prefix = invalidRow ? c.stop + " " + (rows.indexOf(invalidRow) + 1) + " · " : "";
+    return (issue.excess ? c.tooLong : c.required)
+      .replace("{field}", prefix + c[issue.kind]).replace("{count}", String(issue.excess));
+  }
+
+  function focusInvalidField() {
+    const field = dialog.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    field?.focus({ preventScroll: true });
+    field?.scrollIntoView({ block: "center" });
+  }
+
+  function selectAll(included: boolean) {
+    setRows(current => current.map(item => ({ ...item, included })));
+    setError("");
+  }
+
+  function counter(value: string, limit: number) {
+    const words = countWords(value);
+    return <small className="tour-import-length" data-exceeded={value.length > limit}>
+      {words} {words === 1 ? c.word : c.words} · {value.length} / {limit} {c.characters}
+    </small>;
+  }
 
   useEffect(() => {
     const node = dialog.current!;
@@ -104,25 +133,46 @@ export default function ManuscriptImport({ mode, capacity, onApply, onClose }: {
             const file = e.target.files?.[0]; e.target.value = ""; if (file) void openFile(file);
           }}/>
         </div>
-        <label>{c.paste}<textarea rows={9} value={source} disabled={busy} placeholder={c.example} dir="auto"
+        <label><span>{c.paste}{counter(source, MAX_SOURCE_TEXT)}</span>
+          <textarea aria-label={c.paste} rows={9} value={source} disabled={busy} placeholder={c.example} dir="auto"
           onChange={e => { setSource(e.target.value); setError(""); }} /></label>
         {source.length > MAX_SOURCE_TEXT && <p role="alert">{c.tooLarge}</p>}
         {busy && <p role="status">{c.reading}</p>}
       </> : <>
         {mode === "new" ? <section className="tour-import-cover">
-          <label>{c.title}<input value={title} dir="auto" onChange={e => setTitle(e.target.value)} /></label>
-          <label>{c.intro}<textarea aria-label={c.intro} rows={3} value={intro} dir="auto" onChange={e => setIntro(e.target.value)} /></label>
+          <label><span>{c.title}{title.length >= HEADING_FIELDS.title && counter(title, HEADING_FIELDS.title)}</span>
+            <input value={title} aria-label={c.title} aria-invalid={issue?.kind === "title"} dir="auto" onChange={e => setTitle(e.target.value)} />
+          </label>
+          <label><span>{c.intro}{counter(intro, HEADING_FIELDS.description)}</span>
+            <textarea aria-label={c.intro} aria-invalid={issue?.kind === "intro"} rows={3} value={intro} dir="auto" onChange={e => setIntro(e.target.value)} />
+          </label>
         </section> : <>
           <p>{c.appendHelp}</p>
           {(intro || title) && <details><summary>{c.preface}</summary><strong dir="auto">{title}</strong><p dir="auto">{intro}</p>
             {intro && <button type="button" onClick={() => { setRows([row({ title, text: intro }), ...rows]); setIntro(""); }}>{c.useIntro}</button>}
           </details>}
         </>}
-        <p className="tour-import-count" aria-live="polite">{c.selected} · {selected.length} / {rows.length} <span>{c.free} · {capacity}</span></p>
-        {rows.map((r, i) => <section key={r.id} className="tour-import-stop" aria-label={c.stop + " " + (i + 1)}>
-          <header><h3>{c.stop} {i + 1}</h3><label><input type="checkbox" checked={r.included} onChange={e => edit(r.id, { included: e.target.checked })}/>{c.include}</label></header>
-          <label>{c.name}<input dir="auto" value={r.title} onChange={e => edit(r.id, { title: e.target.value })} /></label>
-          <label>{c.text}<textarea aria-label={c.text} dir="auto" rows={3} value={r.text} ref={el => { if (el) scripts.current.set(r.id, el); else scripts.current.delete(r.id); }}
+        <div className="tour-import-selection">
+          <div aria-live="polite">
+            <strong>{c.selected} · {selected.length} / {rows.length}</strong>
+            {(mode === "append" || rows.length > capacity) && <small>{c.free} · {capacity}</small>}
+          </div>
+          <button type="button" disabled={selected.length === rows.length} onClick={() => selectAll(true)}>{c.selectAll}</button>
+          <button type="button" disabled={!selected.length} onClick={() => selectAll(false)}>{c.selectNone}</button>
+        </div>
+        {rows.map((r, i) => <section key={r.id} className="tour-import-stop" data-selected={r.included} aria-label={c.stop + " " + (i + 1)}>
+          <header><h3>{c.stop} {i + 1}</h3>
+            <label className="tour-import-check">
+              <input type="checkbox" checked={r.included} aria-label={c.include + " · " + c.stop + " " + (i + 1)}
+                onChange={e => edit(r.id, { included: e.target.checked })} />
+              {r.included ? c.included : c.include}
+            </label>
+          </header>
+          <label><span>{c.name}{r.title.length >= POST_FIELDS.title && counter(r.title, POST_FIELDS.title)}</span>
+            <input dir="auto" value={r.title} aria-label={c.name} aria-invalid={invalidRow === r && issue?.kind === "name"} onChange={e => edit(r.id, { title: e.target.value })} />
+          </label>
+          <label><span>{c.text}{counter(r.text, POST_FIELDS.text)}</span>
+            <textarea aria-label={c.text} aria-invalid={invalidRow === r && issue?.kind === "text"} dir="auto" rows={3} value={r.text} ref={el => { if (el) scripts.current.set(r.id, el); else scripts.current.delete(r.id); }}
             onChange={e => edit(r.id, { text: e.target.value })} /></label>
           <div className="tour-import-tools">
             <button type="button" title={c.splitHelp} onClick={() => split(i)}>{c.split}</button>
@@ -130,13 +180,16 @@ export default function ManuscriptImport({ mode, capacity, onApply, onClose }: {
           </div>
         </section>)}
       </>}
-      {error && <p role="alert">{error}</p>}
-      {review && issue && <p role="status">{c[issue]}</p>}
       <footer>
+        {error && <p role="alert">{error}</p>}
+        {review && issue && <div className="tour-import-issue">
+          <span role="status">{issueMessage()}</span>
+          {invalidField && <button type="button" onClick={focusInvalidField}>{c.goTo}</button>}
+        </div>}
         <button type="button" onClick={onClose}>{c.cancel}</button>
         {review && <button type="button" onClick={() => { setError(""); setReview(false); }}>{c.back}</button>}
         {review ? <button type="button" className="tour-import-primary" disabled={!!issue} onClick={() => { try { onApply(draft); } catch (reason) { fail(reason); } }}>
-          {mode === "new" ? c.create : c.add}</button>
+          {mode === "new" ? c.create : c.add}<span aria-hidden="true">({selected.length})</span></button>
           : <button type="button" className="tour-import-primary" disabled={busy || !source.trim() || source.length > MAX_SOURCE_TEXT}
             onClick={() => { try { showReview(source); } catch (reason) { fail(reason); } }}>{c.review}</button>}
       </footer>

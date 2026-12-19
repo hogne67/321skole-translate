@@ -162,7 +162,7 @@
   .book-paper p { font-size: 12pt; line-height: 1.45; }
   .book-intro p { font-size: 14pt; }
   .book-stop { margin-top: 6mm; padding-top: 5mm; }
-  .book-intro, .book-stop:not(.book-flow), .book-photos, .book-row { break-inside: avoid; }
+  .book-intro:not([data-long=true]), .book-stop:not(.book-flow), .book-photos, .book-row { break-inside: avoid; }
   .book-paper h2, .book-paper h3, .book-meta { break-after: avoid; break-inside: avoid; }
 }
 
@@ -284,7 +284,7 @@
   .sheet-poster .sheet-task strong, .sheet-poster[data-compact] .sheet-route { font-size: .75rem; }
 }
 @media print {
-  .sheet-intro, .sheet-entry:not([data-long=true]), .sheet-activity, .sheet-reflect, .sheet-space, .sheet-person { break-inside: avoid; }
+  .sheet-intro:not([data-long=true]), .sheet-entry:not([data-long=true]), .sheet-activity, .sheet-reflect, .sheet-space, .sheet-person { break-inside: avoid; }
   .sheet-poster { min-height: 259mm; break-inside: avoid; }
   .sheet-poster .sheet-image { height: 0; flex: 1 0 0px; }
   .sheet-poster + .sheet-poster { break-before: page; }

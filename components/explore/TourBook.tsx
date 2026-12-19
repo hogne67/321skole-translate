@@ -139,7 +139,7 @@ function BookPages({ book, level, pictures }: { book: PrintableTour; level: stri
   const labels = outdoorCopy(book.language.split("-")[0]);
   const copy = exploreCopy(book.language.split("-")[0]);
   return <>
-    <header className="book-intro">
+    <header className="book-intro" data-long={book.introduction.text.length > 1000}>
       <div className="book-meta">
         <Route size={19} aria-hidden />
         {book.stops.length} {book.stops.length === 1 ? labels.stop : labels.stops}

@@ -46,19 +46,33 @@ export function divideManuscript(source: string): Manuscript {
   return { title, introduction: "", stops: [{ title, text: intro.join("\n").trim() }] };
 }
 
-export function importIssue(mode: ImportMode, draft: Manuscript, capacity: number) {
-  if (!draft.stops.length) return "none";
-  if (draft.stops.length > capacity) return "capacity";
-  if (mode === "new" && (!draft.title.trim() || draft.title.length > HEADING_FIELDS.title
-    || draft.introduction.length > HEADING_FIELDS.description)) return "heading";
-  if (draft.stops.some(s => !s.title.trim() || s.title.length > POST_FIELDS.title || s.text.length > POST_FIELDS.text)) return "fields";
+export type ImportIssue =
+  | { kind: "none" | "capacity" }
+  | { kind: "title" | "intro"; excess: number }
+  | { kind: "name" | "text"; index: number; excess: number };
+
+export function importIssue(mode: ImportMode, draft: Manuscript, capacity: number): ImportIssue | null {
+  if (!draft.stops.length) return { kind: "none" };
+  if (draft.stops.length > capacity) return { kind: "capacity" };
+  if (mode === "new") {
+    if (!draft.title.trim()) return { kind: "title", excess: 0 };
+    if (draft.title.length > HEADING_FIELDS.title) return { kind: "title", excess: draft.title.length - HEADING_FIELDS.title };
+    if (draft.introduction.length > HEADING_FIELDS.description) {
+      return { kind: "intro", excess: draft.introduction.length - HEADING_FIELDS.description };
+    }
+  }
+  for (const [index, stop] of draft.stops.entries()) {
+    if (!stop.title.trim()) return { kind: "name", index, excess: 0 };
+    if (stop.title.length > POST_FIELDS.title) return { kind: "name", index, excess: stop.title.length - POST_FIELDS.title };
+    if (stop.text.length > POST_FIELDS.text) return { kind: "text", index, excess: stop.text.length - POST_FIELDS.text };
+  }
   return null;
 }
 
 export function applyManuscript(guide: Guide, mode: ImportMode, draft: Manuscript): Guide {
   const existing = mode === "append" ? guide.stops : [];
   const issue = importIssue(mode, draft, MAX_STOPS - existing.length);
-  if (issue) throw new Error(issue);
+  if (issue) throw new Error(issue.kind);
   const imported = draft.stops.map(s => ({
     ...emptyStop(crypto.randomUUID()), title: s.title.trim(), text: s.text.trim(),
   }));

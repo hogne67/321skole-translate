@@ -1,7 +1,7 @@
 import { LANGUAGES } from "@/lib/languages";
 import type { Guide } from "./guide";
 
-export const HEADING_FIELDS = { title: 120, description: 1000 };
+export const HEADING_FIELDS = { title: 120, description: 4000 };
 export const POST_FIELDS = { title: 120, text: 4000, imageAlt: 250, clue: 600, answer: 300 };
 
 export type GuideHeading = Record<keyof typeof HEADING_FIELDS, string>;

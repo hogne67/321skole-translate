@@ -47,7 +47,7 @@ export default function TourSheets({ tour, poster, pictures, space, excluded }: 
   const title = <bdi lang={tour.title.language}>{tour.title.text || copy.untitled}</bdi>;
 
   return <>
-    {!poster && <header className="sheet-intro">
+    {!poster && <header className="sheet-intro" data-long={tour.introduction.text.length > 1000}>
       <div className="book-meta">{ui.workbook} · {tour.stops.length} {tour.stops.length === 1 ? ui.stop : ui.stops}</div>
       <h2>{title}</h2>
       {tour.introduction.text && <p lang={tour.introduction.language} dir="auto">{tour.introduction.text}</p>}

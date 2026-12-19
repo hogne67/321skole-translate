@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emptyGuide, emptyStop, MAX_STOPS } from "./guide";
+import { decodeGuide, emptyGuide, emptyStop, encodeGuide, MAX_STOPS } from "./guide";
 import { applyManuscript, divideManuscript, importIssue } from "./manuscriptImport";
 
 test("keeps introduction, wording and order across explicit and formatted headings", () => {
@@ -35,11 +35,26 @@ test("starting a tour replaces the placeholder, appending preserves existing sto
 
 test("limits reject the selection atomically without truncation", () => {
   const draft = divideManuscript("Tur\nPost 1: Kirka\n" + "a".repeat(4001));
-  assert.equal(importIssue("new", draft, 20), "fields");
+  assert.deepEqual(importIssue("new", draft, 20), { kind: "text", index: 0, excess: 1 });
   assert.equal(draft.stops[0].text.length, 4001);
   const guide = emptyGuide("nb");
   guide.stops = Array.from({ length: MAX_STOPS }, (_, i) => emptyStop("s-" + i));
   assert.throws(() => applyManuscript(guide, "append", draft), /capacity/);
   assert.equal(guide.stops.length, MAX_STOPS);
-  assert.equal(importIssue("append", { ...draft, stops: [] }, 2), "none");
+  assert.deepEqual(importIssue("append", { ...draft, stops: [] }, 2), { kind: "none" });
+});
+
+test("long introductions survive a ten-stop import and file roundtrip, with precise limits", () => {
+  const stops = Array.from({ length: 10 }, (_, index) => ({ title: "Post " + (index + 1), text: "Lytt." }));
+  const draft = { title: "Velkommen til Molde", introduction: "ø".repeat(4000), stops };
+  const tour = applyManuscript(emptyGuide("nb"), "new", draft);
+  assert.equal(tour.stops.length, 10);
+  assert.equal(decodeGuide(encodeGuide(tour)).description, draft.introduction);
+  const tooLong = { ...draft, introduction: draft.introduction + "123" };
+  assert.deepEqual(importIssue("new", tooLong, 20), { kind: "intro", excess: 3 });
+  assert.equal(importIssue("append", tooLong, 20), null);
+  assert.deepEqual(importIssue("new", { ...draft, title: " " }, 20), { kind: "title", excess: 0 });
+  assert.deepEqual(importIssue("new", { ...draft, title: "x".repeat(122) }, 20), { kind: "title", excess: 2 });
+  draft.stops[8].title = "";
+  assert.deepEqual(importIssue("new", draft, 20), { kind: "name", index: 8, excess: 0 });
 });

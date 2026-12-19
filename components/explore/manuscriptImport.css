@@ -14,6 +14,39 @@
 .tour-import button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; width: fit-content; font: inherit; font-weight: 650; cursor: pointer; border: 1px solid #9eb6aa; border-radius: .45rem; background: white; color: inherit; padding: .45rem .7rem; }
 .tour-import button.tour-import-primary { background: #195741; color: white; border-color: #195741; }
 .tour-import button:disabled { opacity: .5; cursor: default; }
-.tour-import-count, .tour-import small { color: #486556; }
-.tour-import-count span { margin-inline-start: .8rem; }
+.tour-import small { color: #486556; }
+.tour-import .tour-import-stop[data-selected=false] { background: #fff; border-color: #c5cfcb; }
+.tour-import .tour-import-stop[data-selected=true] { border-color: #73ab95; box-shadow: inset 4px 0 #207458; background: #f2faf6; }
+.tour-import .tour-import-check {
+  cursor: pointer; display: inline-flex; gap: .5rem; align-items: center; justify-content: center;
+  min-width: 6.8rem; min-height: 2.5rem; padding: .3rem .65rem;
+  font-weight: 700; border: 1px solid #849e91; border-radius: .55rem; background: white;
+}
+.tour-import [data-selected=true] .tour-import-check { background: #195741; border-color: #195741; color: white; }
+.tour-import .tour-import-check input[type=checkbox] {
+  appearance: auto; cursor: pointer; width: 1.2rem; height: 1.2rem; padding: 0; margin: 0;
+  flex: none; accent-color: white; background: white; border-radius: .15rem;
+}
+.tour-import .tour-import-check:focus-within { outline: 3px solid #146785; outline-offset: 3px; }
+.tour-import .tour-import-selection, .tour-import .tour-import-issue {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .5rem;
+}
+.tour-import-selection > div { margin-inline-end: auto; }
+.tour-import-selection small { display: block; }
+.tour-import .tour-import-issue, .tour-import footer [role=alert] {
+  width: 100%; color: #92280d; background: #fff3e8; padding: .5rem .75rem; border-radius: .5rem; box-sizing: border-box;
+}
+.tour-import-issue span { flex: 1 1 12rem; }
+.tour-import .tour-import-issue button { padding: .2rem .45rem; font-size: .9rem; color: #842a14; border-color: #c98e7f; }
+.tour-import label > span { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: .65rem; }
+.tour-import .tour-import-length { font-weight: 500; font-size: .82rem; }
+.tour-import .tour-import-length[data-exceeded=true] { color: #982f14; font-weight: 700; }
+.tour-import .tour-import-inner [aria-invalid=true] { border: 2px solid #ae4323; }
+.tour-import { scroll-padding-bottom: 9rem; }
+@media (max-width: 520px) {
+  .tour-import .tour-import-selection > div { width: 100%; }
+  .tour-import footer button, .tour-import .tour-import-selection button { font-size: .9rem; min-height: 2.5rem; }
+  .tour-import footer { padding-block: .4rem; gap: .35rem; }
+  .tour-import { scroll-padding-bottom: 13rem; }
+}
 .tour-import details p { white-space: pre-line; }
