@@ -31,6 +31,7 @@ import { manuscriptCopy } from "./manuscriptCopy";
 import { applyManuscript, type ImportMode } from "@/lib/explore/manuscriptImport";
 import { outdoorCopy } from "./outdoorCopy";
 import RouteOverview from "./RouteOverview";
+import AudioTiming from "./AudioTiming";
 import GuideViewer from "./GuideViewer";
 import { GuideStopCard } from "./GuideStopCard";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
@@ -674,7 +675,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
 
   const originalScript = <>
     <label>{copy.stopTitle}<input maxLength={120} value={stop.title} onChange={event => updateStop(stop.id, { title: event.target.value })} /></label>
-    <ManuscriptField script label={copy.text} lang={guide.language} maxLength={POST_FIELDS.text}
+    <ManuscriptField script audio={stop.audio} label={copy.text} lang={guide.language} maxLength={POST_FIELDS.text}
       rows={5} value={stop.text} onChange={event => updateStop(stop.id, { text: event.target.value })} />
   </>;
 
@@ -947,6 +948,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
         <Link className="explore-file" href={assignmentLink.href} target="_blank" rel="noopener">{spaceCopy.openAssignment}</Link>
       </div>}
       {editing ? (
+        <AudioTiming stops={guide.stops}>
         <fieldset className={"explore-editor explore-no-print" + (assignment ? "" : " explore-teacher-editor")} disabled={languageBusy || savingExample || draftBusy || busy}>
           {assignment ? <>
             <section className="explore-panel">
@@ -1032,6 +1034,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
             </section>}
           </>}
         </fieldset>
+        </AudioTiming>
       ) : (
         <GuideViewer guide={guide} copy={copy} initialLanguage={readingLanguage} onLanguage={setReadingLanguage} />
       )}

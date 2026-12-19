@@ -4,8 +4,9 @@ import { ImagePlus } from "lucide-react";
 import { IMAGE_TYPES, type Guide } from "@/lib/explore/guide";
 import type { ExplorePlan } from "@/lib/explore/generation";
 import { tourLanguageName } from "@/lib/explore/languageNames";
-import { NARRATION_WORDS_PER_MINUTE, routeManuscriptStats } from "@/lib/explore/manuscriptTiming";
-import { NarrationTime } from "./ManuscriptField";
+import { NARRATION_WORDS_PER_MINUTE, narrationSeconds, routeManuscriptStats, routeNarration } from "@/lib/explore/manuscriptTiming";
+import { NarrationTime, durationText } from "./ManuscriptField";
+import { useAudioDurations } from "./AudioTiming";
 import { manuscriptCopy } from "./manuscriptCopy";
 import { ExploreImage } from "./ExploreStopMedia";
 import type { ExploreCopy } from "./copy";
@@ -20,6 +21,10 @@ export default function RouteOverview({ guide, plan, languages, copy, disabled, 
   const [selection, setSelection] = useState(guide.language);
   const language = languages.includes(selection) ? selection : guide.language;
   const stats = routeManuscriptStats(guide, language);
+  const durations = useAudioDurations();
+  const timing = routeNarration(guide, language, durations);
+  const label = !timing.measured ? c.duration : timing.estimated ? c.combined : c.audioTime;
+  const pace = String(NARRATION_WORDS_PER_MINUTE);
   return <section className="explore-route-summary">
     <section className="explore-narration-summary" aria-label={c.narration}>
       <div className="explore-narration-header">
@@ -33,9 +38,17 @@ export default function RouteOverview({ guide, plan, languages, copy, disabled, 
         <div><dt>{c.withScript}</dt><dd>{stats.scripts} / {guide.stops.length}</dd></div>
         <div><dt>{c.scriptWords}</dt><dd>{stats.scriptWords.toLocaleString(locale)}</dd></div>
         <div><dt>{c.totalWords}</dt><dd>{stats.totalWords.toLocaleString(locale)}</dd></div>
-        <div><dt>{c.duration}</dt><dd><NarrationTime words={stats.scriptWords} /></dd></div>
+        <div><dt>{timing.pending ? c.combined : label}</dt><dd>{timing.pending ? c.measuring :
+          <NarrationTime seconds={timing.seconds} estimate={timing.estimated > 0} />}</dd></div>
       </dl>
-      <small>{c.pace.replace("{pace}", String(NARRATION_WORDS_PER_MINUTE))}</small>
+      {!timing.pending && <small className="explore-duration-details">
+        {timing.measured > 0 ? <>
+          <span>{c.measured} {timing.measured} / {guide.stops.length}
+            {timing.estimated > 0 && " · " + durationText(timing.recordedSeconds, locale)}</span>
+          {timing.estimated > 0 && <span>+ {c.fromScript} {durationText(narrationSeconds(timing.estimatedWords), locale)} ({c.rate.replace("{pace}", pace)})</span>}
+        </> : timing.estimated > 0 && <span>{c.pace.replace("{pace}", pace)}</span>}
+        {timing.unknown > 0 && <span>{c.unknown} ({timing.unknown}). {c.fallback}</span>}
+      </small>}
     </section>
     <div className="explore-summary-cover">
       {guide.coverImage ? <div className="explore-cover-picture"><ExploreImage source={guide.coverImage} alt="" /></div>

@@ -19,6 +19,9 @@ const nb = {
   scriptWords: "Ord i manus", totalWords: "Ord med innledning", duration: "Anslått opplesingstid",
   pace: "Tiden gjelder bare postmanus og er beregnet med {pace} ord i minuttet.",
   approx: "ca.", hour: "t", second: "sek",
+  audioTime: "Målt lydtid", track: "Lyd", combined: "Samlet opplesingstid", measuring: "Måler lyd …",
+  measured: "Poster med målt lyd", fromScript: "Anslag fra manus", rate: "{pace} ord/min",
+  unknown: "Ukjent lydlengde", fallback: "For lyd uten kjent varighet brukes manus der det finnes.",
   required: "Fyll ut «{field}».", tooLong: "{field} har {count} tegn for mye.", characters: "tegn",
   guideSize: "Turen er for stor til å lagres. Velg færre poster eller forkort manusene.",
 };
@@ -41,6 +44,9 @@ const en: typeof nb = {
   scriptWords: "Script words", totalWords: "Words incl. introduction", duration: "Estimated narration time",
   pace: "Time is based on stop scripts only, at {pace} words per minute.",
   approx: "approx.", hour: "h", second: "sec",
+  audioTime: "Measured audio duration", track: "Audio", combined: "Total narration time", measuring: "Measuring audio…",
+  measured: "Stops with measured audio", fromScript: "Script estimate", rate: "{pace} words/min",
+  unknown: "Unknown duration", fallback: "When audio duration is unknown, the script is used if available.",
   required: "Complete {field}.", tooLong: "{field} exceeds the limit by {count} characters.", characters: "characters",
   guideSize: "The tour is too large to save. Select fewer stops or shorten the scripts.",
 };
@@ -63,6 +69,9 @@ const pt: typeof nb = {
   scriptWords: "Palavras nos textos", totalWords: "Palavras com introdução", duration: "Tempo estimado de narração",
   pace: "O tempo considera apenas os textos dos pontos, a {pace} palavras por minuto.",
   approx: "aprox.", hour: "h", second: "s",
+  audioTime: "Duração medida do áudio", track: "Áudio", combined: "Tempo total de narração", measuring: "A medir o áudio…",
+  measured: "Pontos com áudio medido", fromScript: "Estimativa do texto", rate: "{pace} palavras/min",
+  unknown: "Duração desconhecida", fallback: "Quando a duração do áudio é desconhecida, usa-se o texto, se disponível.",
   required: "Preencha {field}.", tooLong: "{field} excede o limite em {count} caracteres.", characters: "caracteres",
   guideSize: "O passeio é muito grande para salvar. Selecione menos pontos ou reduza os textos.",
 };

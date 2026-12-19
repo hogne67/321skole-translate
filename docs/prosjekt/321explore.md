@@ -565,3 +565,7 @@ Etter godkjenning fra produkteier publiserte generatorsporet versjon `dea5f134` 
 Før publisering ble det gjentatt en lokal nettleserprøve med syntetisk lærer, lagring og gjenåpning av ti poster, redigering og innhenting av to nye poster. Tid og ordmengde stemte også etter språkbytte og ved ufullstendige oversettelser. På produksjonsbygget før og etter tilordning av domenet bestod ni HTTP-kontroller med bygg-ID og avvisninger uten innlogging, samt kontroller av opplesingstid og ruteoversikt i JavaScript og CSS, Mitt innhold, biblioteket og ressursene for Word og PDF. Produkteier kan prøve med sin egen Molde-tur.
 
 Før tilbakeføring, kontroller at domenet fortsatt peker på dette bygget. Tilordne bare `321school.com` til forrige bygg `dpl_13yut8QRuQJp8yptPgrGc5FLhAk9` og kontroller bygg-ID og åpning av en lagret tur. Ingen migrering kreves.
+
+## Ønske til neste runde i Turbygger
+
+Læreren ønsker å kunne dra og slippe poster i venstrestolpen for å endre rekkefølgen. Vurder å gjenbruke dagens flytting med stabile post-ID-er. Valgt post bør forbli åpen, og postnummer, kartlinje, avspilling og utskrift bør følge den nye rekkefølgen. Behold flytteknappene for tastaturbruk. Dette er et forslag til senere arbeid.

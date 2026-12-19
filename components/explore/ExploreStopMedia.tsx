@@ -6,6 +6,7 @@ import { auth } from "@/lib/firebase";
 import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
 import { fetchAuthenticatedFileBlob } from "@/lib/spaceFiles.client";
 import ProtectedSpaceImage from "@/components/ProtectedSpaceImage";
+import { useReportDuration } from "./AudioTiming";
 import type { ExploreCopy } from "./copy";
 
 export function ExploreImage({ source, alt }: { source: string; alt: string }) {
@@ -22,6 +23,7 @@ type AudioProps = {
 };
 
 function PrivateExploreAudio({ source, copy, ref, onPlay }: AudioProps) {
+  const report = useReportDuration();
   const audio = useRef<HTMLAudioElement>(null);
   const [objectUrl, setObjectUrl] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "error">("idle");
@@ -81,7 +83,8 @@ function PrivateExploreAudio({ source, copy, ref, onPlay }: AudioProps) {
   }));
 
   return objectUrl
-    ? <audio ref={audio} controls autoPlay preload="none" src={objectUrl} onPlay={onPlay} aria-label={copy.audio} />
+    ? <audio ref={audio} controls autoPlay preload="none" src={objectUrl} onPlay={onPlay} aria-label={copy.audio}
+        onDurationChange={event => report?.(source, event.currentTarget.duration)} />
     : <div className="explore-actions">
       <button type="button" disabled={state === "loading"} onClick={open}>{state === "loading" ? copy.loadingAudio : copy.playAudio}</button>
       {state === "error" && <small role="status">{copy.audioError}</small>}
@@ -89,6 +92,7 @@ function PrivateExploreAudio({ source, copy, ref, onPlay }: AudioProps) {
 }
 
 export function ExploreAudio({ source, copy, ref, onPlay }: AudioProps) {
+  const report = useReportDuration();
   const audio = useRef<HTMLAudioElement>(null);
   const privateSource = Boolean(privateSpaceFileUrlId(source));
   useImperativeHandle(privateSource ? undefined : ref, () => ({
@@ -98,5 +102,5 @@ export function ExploreAudio({ source, copy, ref, onPlay }: AudioProps) {
 
   return privateSource
     ? <PrivateExploreAudio key={source} source={source} copy={copy} ref={ref} onPlay={onPlay} />
-    : <audio ref={audio} controls preload="none" src={source} onPlay={onPlay} aria-label={copy.audio} />;
+    : <audio ref={audio} controls preload={report ? "metadata" : "none"} src={source} onPlay={onPlay} aria-label={copy.audio} />;
 }
