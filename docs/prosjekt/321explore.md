@@ -529,3 +529,13 @@ Alle 54 turtester bestod, sammen med målrettede TypeScript- og ESLint-kontrolle
 På produksjonsbygget før og etter tilordning av bare `321school.com` bestod ni HTTP-kontroller, bygg-ID, importvalg, Mitt innhold, bibliotek og Word- og PDF-ressurser. Første opptelling av error/fatal viste ingen treff. Gjenstående brukertest er det opprinnelige Molde-manuset. Kopier ulagret tekst i gamle faner før ny innlasting.
 
 Ved tilbakeføring, kontroller aktiv versjon først. Forrige bygg `dpl_9BjCQQmwLMFAiBwCBxqTX6rkKbhm` kan avvise turer med innledning over 1000 tegn. Lag derfor et korrigerende bygg der ønskede grensesnittendringer reverseres, men grensen på 4000 tegn i `HEADING_FIELDS.description` beholdes. Kontroller åpning og lagring av en lang tur før ny tilordning av skoleadressen.
+
+## Ord og tegn i Turbygger
+
+Generatorsporet bygde app `62345e31` i egen arbeidskopi fra verifisert GitHub-master `11f390cb` med siste Turbygger-grunnlag `cf050866`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Produkteier har bekreftet import av alle ti postene i Molde-turen med den publiserte importrettingen.
+
+Tellingen i import, originaltekst, oversettelser, gjennomgang og redigerbare KI-forslag skal følge det aktuelle feltet. Lærer og elev deler originalfeltene. Ordene telles etter mellomrom og linjeskift, mens antall tegn følger feltets lengdegrense. Feltet beholder navnet sitt for skjermlesere. Tellingen skjer på enheten og lagres ikke. Ingen endring av turformat, tilgang eller deling.
+
+54 turtester, målrettet TypeScript og ESLint bestod. Lokal Chrome med syntetiske data dekket språk- og postbytte, tom tekst, flere mellomrom, linjeskift, grensen på 4000 tegn, oversettelsesgjennomgang på 390 pikslers bredde og visning på norsk, engelsk og portugisisk. Enkeltforslag og fem samtidige manusforslag ble prøvd med simulerte KI-svar. Også Word, PDF, innliming, avvisninger og lagring og gjenåpning av ti poster bestod.
+
+Lokal levering. Tilbakeføring er å reversere `62345e31`. Eksisterende turer kan åpnes uten migrering.
