@@ -1,19 +1,20 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { ImagePlus } from "lucide-react";
+import { Clock3, Footprints, ImagePlus, Route } from "lucide-react";
 import { IMAGE_TYPES, type Guide } from "@/lib/explore/guide";
 import type { ExplorePlan } from "@/lib/explore/generation";
 import { tourLanguageName } from "@/lib/explore/languageNames";
-import { NARRATION_WORDS_PER_MINUTE, narrationSeconds, routeManuscriptStats, routeNarration } from "@/lib/explore/manuscriptTiming";
+import { NARRATION_WORDS_PER_MINUTE, WALKING_KMH, narrationSeconds, routeManuscriptStats, routeNarration, tourTiming } from "@/lib/explore/manuscriptTiming";
+import { walkingDistanceText, walkingMeters } from "@/lib/explore/walkingRoute";
 import { NarrationTime, durationText } from "./ManuscriptField";
 import { useAudioDurations } from "./AudioTiming";
 import { manuscriptCopy } from "./manuscriptCopy";
 import { ExploreImage } from "./ExploreStopMedia";
 import type { ExploreCopy } from "./copy";
 
-export default function RouteOverview({ guide, plan, languages, copy, disabled, onChoose, onRemove, onEdit, onPlan }: {
+export default function RouteOverview({ guide, plan, languages, copy, disabled, onChoose, onRemove, onEdit, onPlan, onMap }: {
   guide: Guide; plan: ExplorePlan; languages: string[]; copy: ExploreCopy; disabled: boolean;
-  onChoose: (file: File) => void; onRemove: () => void; onEdit: () => void; onPlan: () => void;
+  onChoose: (file: File) => void; onRemove: () => void; onEdit: () => void; onPlan: () => void; onMap: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const locale = useLocale();
@@ -23,6 +24,14 @@ export default function RouteOverview({ guide, plan, languages, copy, disabled, 
   const stats = routeManuscriptStats(guide, language);
   const durations = useAudioDurations();
   const timing = routeNarration(guide, language, durations);
+  const meters = useMemo(() => guide.walkingRoute?.length ? walkingMeters(guide.walkingRoute) : 0, [guide.walkingRoute]);
+  const trip = tourTiming(meters, timing);
+  const tripNote = timing.unresolved ? copy.tourTimingMissing :
+    !timing.pending && !timing.seconds ? copy.tourTimingOnlyWalking : copy.tourTimingNote;
+  function estimate(seconds: number) {
+    const rounded = seconds < 60 ? seconds : Math.round(seconds / 60) * 60;
+    return c.approx + " " + durationText(rounded, locale);
+  }
   const label = !timing.measured ? c.duration : timing.estimated ? c.combined : c.audioTime;
   const pace = String(NARRATION_WORDS_PER_MINUTE);
   return <section className="explore-route-summary">
@@ -49,6 +58,26 @@ export default function RouteOverview({ guide, plan, languages, copy, disabled, 
         </> : timing.estimated > 0 && <span>{c.pace.replace("{pace}", pace)}</span>}
         {timing.unknown > 0 && <span>{c.unknown} ({timing.unknown}). {c.fallback}</span>}
       </small>}
+      {trip ? <div className="explore-trip-timing" aria-live="polite" aria-atomic="true">
+        <dl>
+          <div>
+            <dt><Route size={15} aria-hidden />{copy.walkingLength}</dt>
+            <dd>{walkingDistanceText(meters, locale)}</dd>
+          </div>
+          <div>
+            <dt><Footprints size={15} aria-hidden />{copy.walkingTime}</dt>
+            <dd>{estimate(trip.walkingSeconds)}</dd>
+          </div>
+          <div className="explore-trip-total">
+            <dt><Clock3 size={15} aria-hidden />{copy.tourDuration}</dt>
+            <dd>{timing.pending ? c.measuring : trip.totalSeconds === null ? "—" : estimate(trip.totalSeconds)}</dd>
+          </div>
+        </dl>
+        <small>{tripNote.replace("{speed}", String(WALKING_KMH))}</small>
+      </div> : <div className="explore-trip-map">
+        <small>{copy.tourTimingMap}</small>
+        <button type="button" disabled={disabled} onClick={onMap}>{copy.goToMap}</button>
+      </div>}
     </section>
     <div className="explore-summary-cover">
       {guide.coverImage ? <div className="explore-cover-picture"><ExploreImage source={guide.coverImage} alt="" /></div>

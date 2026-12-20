@@ -998,7 +998,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
                     busy={toolbarBusy || showAssignment} onPlan={updatePlan} onLevel={level => updateGuide({ level })}
                     onTitle={(id, title) => updateStop(id, { title })} onAdd={() => addStop(true)} /> : routeTab === "about" ? <RouteOverview guide={guide} plan={plan} languages={translationLanguages} copy={copy}
                     disabled={toolbarBusy} onChoose={chooseCover} onRemove={() => updateGuide({ coverImage: undefined })}
-                    onEdit={() => setRouteTab("languages")} onPlan={() => setRouteTab("planning")} />
+                    onEdit={() => setRouteTab("languages")} onPlan={() => setRouteTab("planning")} onMap={() => setRouteTab("map")} />
                   : routeTab === "languages" ? <>{originalLanguage}{coverFields}</> : routeTab === "stops" ? (
                     <GuideProduction guide={guide} languages={translationLanguages} copy={copy} busy={toolbarBusy || showAssignment}
                       onBusy={setLanguageBusy} onChange={setGuide} reviews={reviews}

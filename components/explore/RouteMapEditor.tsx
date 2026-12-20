@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { Footprints, MoveRight } from "lucide-react";
 import { useLocale } from "next-intl";
 import { speechHeaders } from "@/lib/audio/headers.client";
-import { readWalkingRoute, walkingMeters } from "@/lib/explore/walkingRoute";
+import { readWalkingRoute, walkingDistanceText, walkingMeters } from "@/lib/explore/walkingRoute";
 import type { GuideStop, Point } from "@/lib/explore/guide";
 import type { ExploreCopy } from "./copy";
 import MapCoordinates from "./MapCoordinates";
@@ -33,8 +33,6 @@ export default function RouteMapEditor({
   const [problem, setProblem] = useState("");
   const placed = stops.length >= 2 && stops.every(item => item.point);
   const distance = walkingRoute?.length ? walkingMeters(walkingRoute) : 0;
-  const distanceLabel = distance < 1000 ? Math.round(distance) + " m"
-    : (distance / 1000).toLocaleString(locale, { maximumFractionDigits: 1 }) + " km";
   const panel = useRef<HTMLDivElement>(null);
   const [fitRequest, setFitRequest] = useState(0);
   const [searchCenter, setSearchCenter] = useState<{ point: Point; zoom: number } | null>(null);
@@ -116,7 +114,7 @@ export default function RouteMapEditor({
       </div>}
       {walkingRoute && <div className="explore-route-calculation">
         {walkingRoute.length ? <>
-          <strong role="status">{distanceLabel}</strong>
+          <strong role="status">{walkingDistanceText(distance, locale)}</strong>
           <small>{copy.walkingReview}</small>
         </> : <>
           <small>{placed ? copy.walkingNotice : copy.walkingMissing}</small>

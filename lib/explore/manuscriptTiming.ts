@@ -3,6 +3,7 @@ import type { Guide } from "./guide";
 
 // Same pace as the audio reading tool. Short stops have no minimum recording time.
 export const NARRATION_WORDS_PER_MINUTE = 115;
+export const WALKING_KMH = 4;
 
 // No entry means pending. null means the file could not be measured.
 export type AudioDurations = ReadonlyMap<string, number | null>;
@@ -18,6 +19,7 @@ export function routeNarration(guide: Guide, language: string, durations: AudioD
   let estimated = 0;
   let pending = 0;
   let unknown = 0;
+  let unresolved = 0;
   for (const stop of guide.stops) {
     const content = language === guide.language ? stop : stop.translations?.[language];
     if (!content) continue;
@@ -38,10 +40,20 @@ export function routeNarration(guide: Guide, language: string, durations: AudioD
     if (words) {
       estimated++;
       estimatedWords += words;
+    } else if (content.audio) {
+      unresolved++;
     }
   }
   const seconds = recordedSeconds + estimatedWords * 60 / NARRATION_WORDS_PER_MINUTE;
-  return { recordedSeconds, estimatedWords, measured, estimated, pending, unknown, seconds };
+  return { recordedSeconds, estimatedWords, measured, estimated, pending, unknown, unresolved, seconds };
+}
+
+// Use the full distance and audio precision until both durations have been added.
+export function tourTiming(meters: number, narration: ReturnType<typeof routeNarration>) {
+  if (!Number.isFinite(meters) || meters <= 0) return null;
+  const walkingSeconds = meters * 3.6 / WALKING_KMH;
+  const totalSeconds = narration.pending || narration.unresolved ? null : walkingSeconds + narration.seconds;
+  return { walkingSeconds, totalSeconds };
 }
 
 export function routeManuscriptStats(guide: Guide, language: string) {

@@ -54,6 +54,11 @@ export function walkingMeters(legs: string[]): number {
   return legs.reduce((sum, shape) => sum + legMeters(decodeWalkingLeg(shape)), 0);
 }
 
+export function walkingDistanceText(meters: number, locale: string) {
+  return Math.round(meters) < 1000 ? Math.max(1, Math.round(meters)) + " m"
+    : (meters / 1000).toLocaleString(locale, { maximumFractionDigits: 1 }) + " km";
+}
+
 function nearStop(stop: Point | null, endpoint: Coordinate) {
   return stop && Math.abs(stop.lat) <= 85 && Math.abs(stop.lng) <= 180
     && distanceMeters(stop, point(endpoint)) <= MAX_SNAP_METERS;
