@@ -768,3 +768,13 @@ I Turbygger deler elevhefte, postark, QR-kort og lærerark samme postutvalg så 
 117 turtester bestod med lokale emulatorer og syntetiske data. Avgrenset TypeScript, ESLint og differansekontroll bestod. I Chrome med syntetisk lærer ble post 7 og 3 valgt i motsatt rekkefølge. Utskriftene beholdt 3 før 7. Lærerarket fylte én A4-side for utvalget, to for alle ti. Kontrollerte åpen oppgave, riktig første alternativ, notater, språkbytte, tomt utvalg, elevhefte, delt postark, helt bokformat og skjermbredder fra 320 til 1300 piksler. Begge kortoppsettene ga to lesbare koder til de riktige postene ved avlesing av PDF. En mobiltilpasset gjestevisning åpnet post 7. Uten aktiv deling kunne læreren skrive ut fasiten, men QR-kort var sperret.
 
 Fysisk utskrift og skanning på telefon gjenstår. Tilbakeføring til `f38812eb` fjerner postvalg og lærerark og beholder QR-kort. Ingen lagrede turer må endres.
+
+## QR-kort, postvalg og lærerark · publisert på 321school.com
+
+Etter produkteiers godkjenning publiserte generatorsporet `e26dcf89` (app `5f173054`, inkludert QR-kort `5200c99c`) fra ren utgivelseskopi basert på bekreftet GitHub-master `11f390cb`. Produksjonsbygg `dpl_5KT1R8RHb6fSoYE4Ag8BtbAmTZBS` ble testet på egen adresse før bare `321school.com` ble flyttet. Gangrutebetaen beholder `EXPLORE_WALKING_ROUTER=valhalla-demo`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen migrering eller endring av tilgang.
+
+Læreren kan gå fra Mitt innhold til Utskrift, velge poster og bruke samme nummerering på QR-kort med fire eller åtte kort per A4, elevhefte, postark og lærerark. Bare lærerarket skriver ut hint, fasit og lærernotater. Postutvalg begrenser utskriften. En skannet kode gir fortsatt leseren tilgang til hele den delte turen.
+
+Alle 117 lokale turtester bestod. Prøvd med syntetisk lærer, ti poster, PDF-utskrifter, utvalg 3 og 7, fasit og avlesing av begge kortoppsettene. Alle 26 HTTP-kontroller bestod både før og etter domenebyttet, inkludert avvisninger. Verifiserte Turbygger, utskriftsressurser, Mitt innhold, bibliotek, Spaces og kart. Mobiltilpasset Chrome på domenet fikk forventet avvisning av en inaktiv lenke. Med lokalt simulerte guidesvar åpnet den publiserte visningen riktig post fra begge PDF-oppsettene. Sjekket også endret rekkefølge, fjernet post, bilde, lyd og hel tur. Ingen feil eller fatale hendelser i første loggkontroll. Ingen reelle turer eller elevdata ble brukt. Fysisk utskrift og skanning på telefon gjenstår.
+
+Ved behov kan `321school.com` etter kontroll av aktiv versjon flyttes tilbake til `dpl_2REp2osH14VQTvaxRAK1FfoK7jMB`. Forrige bygg støtter de samme postlenkene. Ingen lagrede data trenger å endres.
