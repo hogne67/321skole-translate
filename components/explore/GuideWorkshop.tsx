@@ -139,7 +139,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   const [manuscriptMode, setManuscriptMode] = useState<ImportMode | null>(null);
   const importCopy = manuscriptCopy(locale);
   const importField = useRef<HTMLInputElement>(null);
-  const [bookOpen, setBookOpen] = useState(Boolean(initialTour && action === "book"));
+  const [bookOpen, setBookOpen] = useState<"book" | "posterQr" | null>(initialTour && action === "book" ? "book" : null);
   const [readingLanguage, setReadingLanguage] = useState(guide.language);
   const [checksOpen, setChecksOpen] = useState(false);
   const [checkedWaypoint, setCheckedWaypoint] = useState<string>();
@@ -872,8 +872,18 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   </>;
   if (draftOwner && bookOpen) return (
     <TourBook guide={guide} language={readingLanguage} onLanguage={setReadingLanguage}
+      sharing={sharingOwner ? {
+        uid: sharingOwner, tour: accountTour, dirty, initialPosterQr: bookOpen === "posterQr",
+        open: () => {
+          setBookOpen(null);
+          if (action === "book") rememberTour(accountTour);
+          setEditing(true);
+          setScope("route");
+          setRouteTab("sharing");
+        },
+      } : undefined}
       onBack={() => {
-        setBookOpen(false);
+        setBookOpen(null);
         if (action === "book") rememberTour(accountTour);
       }} />
   );
@@ -913,7 +923,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
       {manuscriptDialog}
       {draftOwner ? <TourHeader title={guide.title.trim()} stops={guide.stops.length} languages={1 + translationLanguages.length}
         dirty={dirty} account={Boolean(accountTour)} saved={accountTour?.updatedAt ?? draft?.updatedAt} editing={editing} busy={toolbarBusy || showAssignment} sharing={showAssignment}
-        onNew={newTour} onPreview={togglePreview} onBook={() => setBookOpen(true)} onSave={() => persistDraft("account")} shareRef={assignmentTrigger}
+        onNew={newTour} onPreview={togglePreview} onBook={() => setBookOpen("book")} onSave={() => persistDraft("account")} shareRef={assignmentTrigger}
         onShare={() => { setDrafts(null); setShowAssignment(true); }}>
         <button type="button" disabled={toolbarBusy || showAssignment} onClick={newTour}><Plus size={17} aria-hidden />{ui.new}</button>
         <button type="button" disabled={toolbarBusy || showAssignment} onClick={() => persistDraft("local")}>
@@ -1019,6 +1029,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
                 {routeTab === "sharing" && sharingOwner ? <TourSharing
                   key={JSON.stringify([sharingOwner, accountTour?.id, accountTour?.revision])}
                   uid={sharingOwner} tour={accountTour} dirty={dirty} disabled={toolbarBusy || showAssignment}
+                  stops={guide.stops} onPosters={() => setBookOpen("posterQr")}
                   onSave={() => persistDraft("account")} onBusy={setBusy} />
                   : routeTab === "map" ? <RouteMapEditor stops={guide.stops} stop={stop} copy={copy}
                   initialWaypoint={checkedWaypoint} waypoints={guide.waypoints}

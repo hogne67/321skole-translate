@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
-import { CheckCircle2, Copy, Download, ExternalLink, Link2, Link2Off, Printer, RefreshCw, Save } from "lucide-react";
+import { CheckCircle2, Copy, Download, ExternalLink, Link2, Link2Off, Printer, QrCode, RefreshCw, Save } from "lucide-react";
 import type { TourSummary } from "@/lib/explore/cloudTours";
+import type { Guide } from "@/lib/explore/guide";
+import { tourQrData } from "@/lib/explore/tourQr.client";
 import { getTourShare, publishTourShare, stopTourShare, tourShareUrl, type TourShare } from "@/lib/explore/tourSharing.client";
 import { outdoorCopy } from "./outdoorCopy";
 import { tourSharingCopy } from "./tourSharingCopy";
@@ -13,13 +15,15 @@ import "./tourSharing.css";
 type Props = {
   uid: string;
   tour: TourSummary | null;
+  stops: Guide["stops"];
+  onPosters: () => void;
   dirty: boolean;
   disabled: boolean;
   onSave: () => void;
   onBusy: (busy: boolean) => void;
 };
 
-function SharedLink({ url, title }: { url: string; title?: string }) {
+function SharedLink({ url, title, stopNumber }: { url: string; title?: string; stopNumber?: number }) {
   const locale = useLocale();
   const ui = tourSharingCopy(locale);
   const input = useRef<HTMLInputElement>(null);
@@ -29,9 +33,7 @@ function SharedLink({ url, title }: { url: string; title?: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    import("qrcode").then(({ default: code }) => code.toDataURL(url, {
-      errorCorrectionLevel: "M", margin: 4, scale: 24,
-    })).then(data => { if (!cancelled) setQr(data); }, () => { if (!cancelled) setQr(""); });
+    tourQrData(url).then(data => { if (!cancelled) setQr(data); }, () => { if (!cancelled) setQr(""); });
     return () => { cancelled = true; };
   }, [url, retry]);
 
@@ -53,16 +55,16 @@ function SharedLink({ url, title }: { url: string; title?: string }) {
       </label>
       <div className="explore-actions">
         <button type="button" onClick={copy}><Copy size={16} aria-hidden />{ui.copy}</button>
-        <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden />{ui.open}</a>
+        <a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden />{stopNumber ? ui.openStop : ui.open}</a>
       </div>
       <p role="status">{notice}</p>
     </div>
     <div className="tour-link-qr">
       {qr ? <>
-        <img src={qr} alt={ui.qr} width={172} height={172} />
-        <a download="321school-qr.png" href={qr}><Download size={16} aria-hidden />{ui.download}</a>
-        <button type="button" onClick={() => window.print()}><Printer size={16} aria-hidden />{ui.print}</button>
-        {createPortal(<section className="tour-link-print" lang={locale}>
+        <img src={qr} alt={stopNumber ? `${ui.qr} · ${title}` : ui.qr} width={172} height={172} />
+        <a download={stopNumber ? `321school-qr-${stopNumber}.png` : "321school-qr.png"} href={qr}><Download size={16} aria-hidden />{ui.download}</a>
+        {!stopNumber && <button type="button" onClick={() => window.print()}><Printer size={16} aria-hidden />{ui.print}</button>}
+        {!stopNumber && createPortal(<section className="tour-link-print" lang={locale}>
           {title && <h1 dir="auto">{title}</h1>}
           <img src={qr} alt={ui.qr} />
           <p>{ui.scan}</p>
@@ -76,7 +78,34 @@ function SharedLink({ url, title }: { url: string; title?: string }) {
   </div>;
 }
 
-export default function TourSharing({ uid, tour, dirty, disabled, onSave, onBusy }: Props) {
+function StopLinks({ stops, token, onPosters, disabled }: Pick<Props, "stops" | "onPosters" | "disabled"> & { token: string }) {
+  const locale = useLocale();
+  const ui = tourSharingCopy(locale);
+  const [active, setActive] = useState<string>();
+  return <section className="tour-stop-links" aria-label={ui.stops}>
+    <header>
+      <h3>{ui.stops}</h3>
+      <button type="button" onClick={onPosters} disabled={disabled}><Printer size={16} aria-hidden />{ui.posters}</button>
+    </header>
+    <p>{ui.stopHint}</p>
+    <ol>
+      {stops.map(({ id, title }, index) => {
+        const expanded = active === id;
+        return <li key={id}>
+          <button type="button" className="tour-stop-toggle" aria-expanded={expanded}
+            onClick={() => setActive(expanded ? undefined : id)}>
+            <span>{index + 1}</span>
+            <bdi>{title}</bdi>
+            <span><QrCode size={17} aria-hidden />{expanded ? ui.hideQr : ui.showQr}</span>
+          </button>
+          {expanded && <SharedLink url={tourShareUrl(token, locale, id)} title={title} stopNumber={index + 1} />}
+        </li>;
+      })}
+    </ol>
+  </section>;
+}
+
+export default function TourSharing({ uid, tour, stops, onPosters, dirty, disabled, onSave, onBusy }: Props) {
   const locale = useLocale();
   const ui = tourSharingCopy(locale);
   const common = outdoorCopy(locale);
@@ -153,6 +182,9 @@ export default function TourSharing({ uid, tour, dirty, disabled, onSave, onBusy
           </button>
         </>}
       </div>}
+      {share && (upToDate && !dirty
+        ? <StopLinks key={share.token} stops={stops} token={share.token} onPosters={onPosters} disabled={disabled} />
+        : <p>{ui.pendingStops}</p>)}
       {share && <button type="button" className="tour-link-stop" disabled={disabled} onClick={() => change("stop")}>
         <Link2Off size={16} aria-hidden />{ui.stop}
       </button>}

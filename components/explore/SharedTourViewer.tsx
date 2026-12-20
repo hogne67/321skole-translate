@@ -2,11 +2,14 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocale } from "next-intl";
-import { MapPinned } from "lucide-react";
+import { ChevronRight, MapPinned } from "lucide-react";
 import type { Guide } from "@/lib/explore/guide";
+import { tourLanguageName } from "@/lib/explore/languageNames";
 import { loadSharedTour } from "@/lib/explore/sharedTour.client";
+import { parseTourFragment } from "@/lib/explore/tourSharing";
 import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
+import { GuideStopCard } from "./GuideStopCard";
 import GuideViewer from "./GuideViewer";
 import "./explore.css";
 import "./sharedTour.css";
@@ -14,18 +17,24 @@ import "./sharedTour.css";
 const labels = {
   nb: {
     loading: "Åpner turen …",
+    whole: "Vis hele turen",
+    missingStop: "Denne posten finnes ikke lenger i den delte turen.",
     missing: "Lenken er ugyldig eller delingen er stoppet. Be den som delte turen om en ny lenke.",
     failed: "Kunne ikke laste inn turen. Sjekk nettforbindelsen og prøv igjen.",
     retry: "Prøv igjen",
   },
   en: {
     loading: "Opening the tour…",
+    whole: "View full tour",
+    missingStop: "This stop is no longer part of the shared tour.",
     missing: "The link is invalid or the tour is no longer shared. Ask the person who shared it for a new link.",
     failed: "The tour could not be loaded. Check your connection and try again.",
     retry: "Try again",
   },
   pt: {
     loading: "Abrindo o roteiro…",
+    whole: "Ver roteiro completo",
+    missingStop: "Esta parada não faz mais parte do roteiro compartilhado.",
     missing: "O link é inválido ou o roteiro deixou de ser compartilhado. Peça um novo link a quem compartilhou o roteiro.",
     failed: "Não foi possível carregar o roteiro. Verifique sua conexão e tente novamente.",
     retry: "Tentar novamente",
@@ -44,7 +53,8 @@ function readFragment() {
 export default function SharedTourViewer() {
   const locale = useLocale();
   const ui = locale === "nb" ? labels.nb : locale === "pt" ? labels.pt : labels.en;
-  const token = useSyncExternalStore(watchFragment, readFragment, () => null);
+  const fragment = useSyncExternalStore(watchFragment, readFragment, () => null);
+  const link = fragment && parseTourFragment(fragment);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -58,19 +68,18 @@ export default function SharedTourViewer() {
 
   return <main className="explore shared-tour" lang={locale}>
     <h1><MapPinned size={20} aria-hidden />{outdoorCopy(locale).title}</h1>
-    {token === null ? <p role="status">{ui.loading}</p> : (
-      <Tour key={attempt + ":" + token} token={token} ui={ui} retry={() => setAttempt(value => value + 1)} />
-    )}
+    {fragment === null ? <p role="status">{ui.loading}</p> : link ? (
+      <Tour key={attempt + ":" + fragment} {...link} ui={ui} retry={() => setAttempt(value => value + 1)} />
+    ) : <p role="alert">{ui.missing}</p>}
   </main>;
 }
 
 type Result = { guide: Guide } | { error: "missing" | "failed" };
 
-function Tour({ token, ui, retry }: { token: string; ui: typeof labels.nb; retry: () => void }) {
+function Tour({ token, stopId, ui, retry }: { token: string; stopId?: string; ui: typeof labels.nb; retry: () => void }) {
   const locale = useLocale();
   const [result, setResult] = useState<Result | null>(null);
   useEffect(() => {
-    if (!token) return;
     const controller = new AbortController();
     const { signal } = controller;
     loadSharedTour(token, signal).then(
@@ -82,11 +91,36 @@ function Tour({ token, ui, retry }: { token: string; ui: typeof labels.nb; retry
     return () => controller.abort();
   }, [token]);
 
-  if (!token) return <p role="alert">{ui.missing}</p>;
   if (!result) return <p role="status">{ui.loading}</p>;
   if ("error" in result) return <>
     <p role="alert">{ui[result.error]}</p>
     {result.error === "failed" && <button type="button" onClick={retry}>{ui.retry}</button>}
   </>;
+  if (stopId) return <SharedStop guide={result.guide} stopId={stopId} token={token} ui={ui} />;
   return <GuideViewer guide={result.guide} copy={exploreCopy(locale)} />;
+}
+
+function SharedStop({ guide, stopId, token, ui }: { guide: Guide; stopId: string; token: string; ui: typeof labels.nb }) {
+  const copy = exploreCopy(useLocale());
+  const [language, setLanguage] = useState(guide.language);
+  const index = guide.stops.findIndex(stop => stop.id === stopId);
+  const stop = guide.stops[index];
+  const variants = Object.keys(guide.translations ?? {}).filter(code =>
+    stop?.translations?.[code] || stop?.tasks?.some(task => task.translations?.[code]));
+  const title = guide.translations?.[language]?.title.trim();
+
+  return <article className="explore-guide shared-stop">
+    <header>
+      <h2 lang={title ? language : guide.language} dir="auto">{title || guide.title}</h2>
+      <a className="explore-no-print" href={"#" + token}>{ui.whole}<ChevronRight size={17} aria-hidden /></a>
+    </header>
+    {variants.length > 0 && <label className="explore-view-language explore-no-print">{copy.guideLanguage}
+      <select className="tour-language-name" value={language} onChange={event => setLanguage(event.target.value)}>
+        {[guide.language, ...variants].map(code => <option key={code} value={code}>{tourLanguageName(code)}</option>)}
+      </select>
+    </label>}
+    {stop ? <ol className="explore-guide-stops" start={index + 1}>
+      <GuideStopCard stop={stop} number={index + 1} language={language} originalLanguage={guide.language} copy={copy} />
+    </ol> : <p role="alert">{ui.missingStop}</p>}
+  </article>;
 }

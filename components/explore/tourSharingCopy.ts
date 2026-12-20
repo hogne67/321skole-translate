@@ -1,5 +1,12 @@
 const nb = {
   tab: "Deling og QR",
+  stops: "QR-koder for poster",
+  stopHint: "Hver kode åpner én post. Den som skanner, kan også se hele turen.",
+  pendingStops: "Oppdater den delte turen for å vise QR-kodene for postene i denne versjonen.",
+  openStop: "Åpne post",
+  showQr: "Vis QR",
+  hideQr: "Skjul QR",
+  posters: "Postark med QR",
   off: "Ingen aktiv delingslenke",
   on: "Delingslenken er aktiv",
   access: "Alle med lenken eller QR-koden kan åpne turen uten innlogging og dele den videre.",
@@ -34,6 +41,13 @@ const nb = {
 
 const en: typeof nb = {
   tab: "Sharing and QR",
+  stops: "QR codes for stops",
+  stopHint: "Each code opens one stop. Anyone who scans it can also see the entire tour.",
+  pendingStops: "Save and update the shared tour to see the stop codes for this version.",
+  openStop: "Open stop",
+  showQr: "Show QR",
+  hideQr: "Hide QR",
+  posters: "Posters with QR codes",
   off: "No active sharing link",
   on: "Sharing link active",
   access: "Anyone with the link or QR code can open the tour without signing in and share it with others.",
@@ -68,6 +82,13 @@ const en: typeof nb = {
 
 const pt: typeof nb = {
   tab: "Compartilhar e QR",
+  stops: "Códigos QR por parada",
+  stopHint: "Cada código abre uma parada. Quem o escanear também pode ver todo o roteiro.",
+  pendingStops: "Salve e atualize o roteiro compartilhado para ver os códigos das paradas desta versão.",
+  openStop: "Abrir parada",
+  showQr: "Ver QR",
+  hideQr: "Ocultar QR",
+  posters: "Cartazes com QR",
   off: "Nenhum link ativo",
   on: "Link de compartilhamento ativo",
   access: "Qualquer pessoa com o link ou o código QR pode abrir o roteiro sem fazer login e compartilhá-lo com outras pessoas.",

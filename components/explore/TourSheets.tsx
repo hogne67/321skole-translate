@@ -3,6 +3,7 @@ import type { ResponseType } from "@/lib/explore/tasks";
 import { outdoorCopy } from "./outdoorCopy";
 import { exploreCopy } from "./copy";
 import { taskCopy } from "./taskCopy";
+import { posterQrCopy } from "./usePosterQr";
 
 export type AnswerSpace = "auto" | "lines" | "drawing" | "both";
 type Stop = PrintableTour["stops"][number];
@@ -38,8 +39,9 @@ export function PrintedQuestion({ task, space }: { task: PrintedTask; space?: An
   </div>;
 }
 
-export default function TourSheets({ tour, poster, pictures, space, excluded }: {
+export default function TourSheets({ tour, poster, pictures, space, excluded, codes }: {
   tour: PrintableTour; poster: boolean; pictures: boolean; space: AnswerSpace; excluded: string[];
+  codes?: ReadonlyMap<string, string>;
 }) {
   const locale = tour.language.split("-")[0];
   const ui = outdoorCopy(locale);
@@ -62,6 +64,11 @@ export default function TourSheets({ tour, poster, pictures, space, excluded }: 
       }];
       const groups = poster ? posterGroups(tasks) : [tasks];
       const Heading = poster ? "h2" : "h3";
+      const code = poster && codes?.get(stop.id);
+      const heading = <Heading>
+        <span>{index + 1}</span>
+        <b lang={stop.title.language} dir="auto">{stop.title.text || copy.stop}</b>
+      </Heading>;
       return groups.map((group, page) => {
         const size = group.reduce((n, t) => n + t.text.length + t.options.join("").length, 0);
         const compact = group.length > 1 || group[0].options.length > 0 || size > 175 ||
@@ -70,10 +77,13 @@ export default function TourSheets({ tour, poster, pictures, space, excluded }: 
         return <section key={stop.id + "-" + page} className={poster ? "sheet-poster" : "sheet-entry"}
           data-compact={poster && compact} data-long={!poster && long} data-dense={poster && size > 520}>
           {poster && <div className="sheet-route">{title}{groups.length > 1 && <span>{page + 1} / {groups.length}</span>}</div>}
-          <Heading>
-            <span>{index + 1}</span>
-            <b lang={stop.title.language} dir="auto">{stop.title.text || copy.stop}</b>
-          </Heading>
+          {code ? <div className="sheet-qr-heading">
+            {heading}
+            <figure>
+              <img src={code} alt={stop.title.text || copy.stop} loading="eager" />
+              <figcaption>{posterQrCopy(locale).caption}</figcaption>
+            </figure>
+          </div> : heading}
           {poster && pictures && <StopPhoto stop={stop} />}
           {stop.body.text && <p className="sheet-text" lang={stop.body.language} dir="auto">{stop.body.text}</p>}
           {group.map((task, i) => <div key={task.label} className="sheet-activity">

@@ -189,6 +189,21 @@
 .book-controls .print-hint { color: #425f56; margin-bottom: .8rem; }
 .book-options label { flex-wrap: wrap; max-width: 100%; }
 .book-options:empty { display: none; }
+.sheet-qr-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .8rem;
+  margin-top: .7rem;
+  color: #425f56;
+  font-size: .9rem;
+}
+.sheet-qr-notice button {
+  padding: .35rem 0;
+  color: var(--book-teal);
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
 
 .sheet-person, .sheet-space { display: flex; gap: 7mm; }
 .sheet-person { margin-top: 8mm; font-size: 11pt; font-weight: 650; }
@@ -239,6 +254,17 @@
   font: 700 6.15cqi/1.15 Georgia, serif;
 }
 .sheet-poster h2 b { min-width: 0; }
+.sheet-qr-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22cqi;
+  align-items: center;
+  gap: 3cqi;
+  padding: 2cqi 0;
+  break-inside: avoid;
+}
+.sheet-qr-heading figure { margin: 0; text-align: center; color: var(--book-teal); }
+.sheet-qr-heading img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.sheet-qr-heading figcaption { font: 650 2cqi/1.2 system-ui, sans-serif; text-wrap: balance; }
 .sheet-poster h2 span {
   flex: none;
   text-align: center;
@@ -272,6 +298,8 @@
 }
 @media screen and (max-width: 650px) {
   .book-options { row-gap: .2rem; }
+  .sheet-qr-heading { grid-template-columns: minmax(0, 1fr) 6rem; }
+  .sheet-qr-heading figcaption { font-size: .72rem; }
   .book-options label, .book-options select, .book-controls .book-back { min-height: 44px; }
   .book-options select { font-size: 1rem; }
   .print-formats { gap: .35rem; }

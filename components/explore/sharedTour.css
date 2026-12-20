@@ -27,3 +27,32 @@
 .explore.shared-tour > button {
   min-height: 44px;
 }
+.shared-tour .shared-stop > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1rem;
+}
+.shared-tour .shared-stop > header h2 {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  letter-spacing: -.02em;
+}
+.shared-stop > header a {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 44px;
+  color: var(--explore-green);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.shared-stop > .explore-view-language {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .7rem;
+}

@@ -1,12 +1,12 @@
 import { auth } from "@/lib/firebase";
 import type { TourSummary } from "./cloudTours";
-import type { TourShare } from "./tourSharing";
+import { tourShareFragment, type TourShare } from "./tourSharing";
 
 export type { TourShare };
 
-export function tourShareUrl(token: string, locale: string) {
+export function tourShareUrl(token: string, locale: string, stopId?: string) {
   // Fragments stay out of the page request, referrers and ordinary request logs.
-  return new URL(`/${locale}/tur#${token}`, window.location.origin).href;
+  return new URL(`/${locale}/tur#${tourShareFragment(token, stopId)}`, window.location.origin).href;
 }
 
 async function request(uid: string, method: string, params: Record<string, string>, signal?: AbortSignal) {
