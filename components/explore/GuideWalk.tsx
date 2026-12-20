@@ -57,6 +57,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
   const moved = useRef(false);
   const stopIndex = guide.stops.findIndex(item => item.id === selected);
   const stop = guide.stops[stopIndex];
+  const hasPhotos = !!(stop?.image || stop?.gallery?.length);
   const localized = stop?.translations?.[language];
   const content = localized ?? stop;
 
@@ -181,7 +182,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
     if (!start || start.id !== event.pointerId) return;
     if (moved.current && !cancel && viewport.current) {
       const ratio = (start.height + start.y - event.clientY) / viewport.current.clientHeight;
-      setSize(ratio > .60 ? "large" : ratio < .24 ? "small" : "medium");
+      setSize(ratio > (hasPhotos ? .67 : .60) ? "large" : ratio < (hasPhotos ? .30 : .24) ? "small" : "medium");
     }
     drag.current = null;
     sheet.current?.style.removeProperty("--drag-height");
@@ -210,7 +211,11 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
   const closeLabel = preview ? ui.end : copy.endWalk;
   const centerLabel = preview ? ui.center : copy.followMe;
   return <dialog ref={dialog} className="guide-walk explore-no-print" aria-labelledby={titleId}
-    onCancel={event => { event.preventDefault(); closeWalk(); }}>
+    onCancel={event => {
+      if (event.target !== event.currentTarget) return;
+      event.preventDefault();
+      closeWalk();
+    }}>
     <header className="walk-header">
       <div>
         <small>{preview ? ui.title + " · " + ui.simulation : copy.walk}</small>
@@ -274,7 +279,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
       <span role="status" className="sr-only">{stop && (copy.stop + " " + (stopIndex + 1) + " · " + (content.title || copy.stop))}</span>
       {gpsError && <p role="status" className="walk-status">{copy.locationError}</p>}
       {uncertain && !visited.has(uncertain.id) && <p role="status" className="walk-status">{copy.walkUncertain}</p>}
-      <section className="walk-sheet" ref={sheet} data-size={stop ? size : "empty"}>
+      <section className="walk-sheet" ref={sheet} data-size={stop ? size : "empty"} data-photos={hasPhotos}>
         {stop ? <button className="walk-handle" type="button" aria-controls={contentId} aria-expanded={size !== "small"}
           aria-label={(size === "large" ? copy.collapseStop : copy.expandStop) + " · " + (content.title || copy.stop)}
           onPointerDown={event => {
@@ -285,8 +290,15 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
           }}
           onPointerMove={moveSheet} onPointerUp={event => endDrag(event)}
           onPointerCancel={event => endDrag(event, true)} onLostPointerCapture={event => endDrag(event, true)}
+          onKeyDown={event => {
+            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+              event.preventDefault();
+              if (event.key === "ArrowUp") setSize(size === "small" ? "medium" : "large");
+              else setSize(size === "large" ? "medium" : "small");
+            }
+          }}
           onClick={event => {
-            if (!moved.current || event.detail === 0) setSize(size === "large" ? "small" : "large");
+            if (!moved.current || event.detail === 0) setSize(size === "small" ? "medium" : size === "medium" ? "large" : "small");
             moved.current = false;
           }}>
           <span className="walk-grip" aria-hidden="true" />
@@ -295,11 +307,11 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
           {size === "large" ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
         </button> : <p className="walk-wait" role="status">{preview ? (started ? ui.outside : ui.ready)
           : tracking ? position ? copy.walkWaiting : copy.locating : copy.mapView}</p>}
-        <div ref={body} className="walk-body" id={contentId} inert={!stop || size === "small"}>
-          <ArrivalPlayer copy={copy} ref={player} source={content?.audio} onPlay={() => {
+        <div ref={body} className="walk-body" inert={!stop}>
+          <ArrivalPlayer copy={copy} ref={player} source={content?.audio} compact={size === "small"} onPlay={() => {
             if (selected && selectedId.current === selected) arrivals.current.markPlaying(selected);
           }} />
-          {stop && <div key={stop.id} className="walk-content" lang={localized ? language : guide.language} dir="auto">
+          {stop && <div key={stop.id} id={contentId} className="walk-content" lang={localized ? language : guide.language} dir="auto">
             <GuideStopContent stop={stop} number={stopIndex + 1} language={language} originalLanguage={guide.language}
               copy={copy} walk={answerTask} />
             {answers.size > 0 && <small className="walk-answer-note">{copy.localAnswers}</small>}

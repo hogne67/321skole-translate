@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { LoaderCircle, Pause, Play } from "lucide-react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
@@ -16,12 +17,13 @@ export type ArrivalControls = {
   reset: () => void;
 };
 
-export function ArrivalPlayer({ copy, ref, onPlay, source }: {
-  copy: ExploreCopy; ref: Ref<ArrivalControls>; onPlay?: () => void; source?: string;
+export function ArrivalPlayer({ copy, ref, onPlay, source, compact = false }: {
+  copy: ExploreCopy; ref: Ref<ArrivalControls>; onPlay?: () => void; source?: string; compact?: boolean;
 }) {
   const element = useRef<HTMLAudioElement>(null);
   const resource = useRef<{ source: string; controller: AbortController; url?: string; ready: boolean } | null>(null);
   const [state, setState] = useState<"idle" | "loading" | "ready" | "blocked" | "error">("idle");
+  const [playing, setPlaying] = useState(false);
 
   function release() {
     const current = resource.current;
@@ -108,19 +110,28 @@ export function ArrivalPlayer({ copy, ref, onPlay, source }: {
     },
   }));
 
+  const buttonLabel = state === "loading" ? copy.loadingAudio : playing ? copy.pauseAudio : copy.playAudio;
+  const status = state === "loading" ? copy.loadingAudio : state === "blocked" ? copy.autoBlocked : state === "error" ? copy.audioError : "";
   return <div className="explore-arrival-audio">
-    <audio ref={element} controls preload="none" aria-label={copy.audio} hidden={state !== "ready" && (state !== "blocked" || !!source)}
+    <audio ref={element} controls preload="none" aria-label={copy.audio} hidden={compact || (state !== "ready" && (state !== "blocked" || !!source))}
+      onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
       onPlaying={event => {
         if (!resource.current?.ready || event.currentTarget.paused) return;
+        setPlaying(true);
         setState("ready");
         onPlay?.();
       }} />
-    {source && (state === "idle" || state === "error" || state === "blocked") && <button type="button" onClick={() => {
-      if (state === "error") release();
-      void play(source);
-    }}>{copy.playAudio}</button>}
-    {state === "loading" && <p role="status">{copy.loadingAudio}</p>}
-    {state === "blocked" && <p role="status">{copy.autoBlocked}</p>}
-    {state === "error" && <p role="status">{copy.audioError}</p>}
+    {source && (compact || state === "idle" || state === "error" || state === "blocked") && <button type="button"
+      className={compact ? "walk-quick-audio" : undefined} aria-label={buttonLabel} title={buttonLabel}
+      disabled={state === "loading"} onClick={() => {
+        if (compact && playing) element.current?.pause();
+        else {
+          if (state === "error") release();
+          void play(source);
+        }
+      }}>
+      {compact ? (state === "loading" ? <LoaderCircle size={19} /> : playing ? <Pause size={19} /> : <Play size={19} />) : copy.playAudio}
+    </button>}
+    {status && <p role="status" className={compact ? "sr-only" : undefined}>{status}</p>}
   </div>;
 }

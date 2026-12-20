@@ -4,7 +4,7 @@ import type { ReactNode, Ref } from "react";
 import { orderedStopImages, type GuideStop } from "@/lib/explore/guide";
 import { tourLanguageName } from "@/lib/explore/languageNames";
 import type { ExploreCopy } from "./copy";
-import { ExploreAudio, ExploreImage, type ExploreAudioControls } from "./ExploreStopMedia";
+import { ExploreAudio, type ExploreAudioControls } from "./ExploreStopMedia";
 import { completeTask, localizedTask, stopTasks, taskLabel, type StopTask } from "@/lib/explore/tasks";
 import { taskCopy } from "./taskCopy";
 import { GuideStopImages } from "./GuideStopImages";
@@ -39,15 +39,12 @@ export function GuideStopContent({ stop, number, language, originalLanguage, cop
   const localized = stop.translations?.[language];
   const content = localized ?? stop;
   const images = orderedStopImages(stop, content.imageAlt);
-  const firstImage = images[0];
 
   return <>
       {language !== originalLanguage && !localized && <p className="explore-eyebrow">
         {copy.originalPost} · <span className="tour-language-name">{tourLanguageName(originalLanguage)}</span>
       </p>}
-      {images.length > 1
-        ? <GuideStopImages key={imageOpening} images={images} copy={copy} />
-        : firstImage && <ExploreImage source={firstImage.source} alt={firstImage.alt} />}
+      {images.length > 0 && <GuideStopImages key={imageOpening} images={images} copy={copy} />}
       {!walk && content.audio && <ExploreAudio key={language} source={content.audio} copy={copy} onPlay={onPlay} ref={audioRef} />}
       {content.generatedAudio && <p className="explore-eyebrow">{copy.generatedVoice}</p>}
       {content.text && <p className="whitespace-pre-wrap">{content.text}</p>}
