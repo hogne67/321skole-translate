@@ -716,3 +716,13 @@ Lagring holder endringene private. «Oppdater delt tur» bytter versjon ved nest
 108 turtester bestod lokalt med syntetiske data og Firebase-emulatorer. Testet blant annet eier, elev, annen lærer, annen skole, deaktivert profil, avvist direkte fil- og dokumenttilgang, flerdelt guide, versjonskonflikter, oppdatering og tilbakekalling. TypeScript for berørte moduler og ESLint bestod. I lokal Chrome ble koden fra PNG og utskrift lest med egen QR-leser. En separat nettleserøkt uten innlogging viste bilde og spilte lyd. Sjekket også privat lagring, uendret kode etter oppdatering, avvist gammel lenke og bredder fra 320 til 1350 piksler.
 
 Prøve med fysisk telefon og produksjonsdomene gjenstår. Følg med på trafikk fra åpne lenker og eventuell opprydding etter feil ved sletting av frakoblede filer under `outdoor-tour-shares/`. Tilbakeføring til `d13940f4` fjerner visningen og endepunktene. Ved permanent stans må aktive delinger trekkes tilbake og tilhørende filer ryddes slik at gamle lenker ikke gjenåpnes ved en senere utrulling.
+
+## Deling og QR · publisert på 321school.com
+
+Etter produkteiers godkjenning publiserte generatorsporet `d5a80aec` (app `5540cce2`) fra ren arbeidskopi med verifisert GitHub-master `11f390cb` og siste Spaces-leveranse. Kun `321school.com` ble flyttet til Next.js-bygget `dpl_335wvWc54EDy62YFn5rxxmLoupMQ` etter prøve uten domenebytte. Gangrutebetaen er videreført med `EXPLORE_WALKING_ROUTER=valhalla-demo`. Uendrede Firestore-regler `20c45115` og Storage-regler `21498da8`. Ingen migrering.
+
+Lærer aktiverer selv deling av en lagret guide til alle med lenken, også besøkende uten konto. Først «Oppdater delt tur» bytter hvilken versjon samme lenke åpner. Stans bryter eksisterende QR-koder. Ingen reelle turer ble delt eller endret under publiseringen.
+
+108 lokale turtester bestod før utgivelsen. Alle 25 HTTP-kontroller bestod både før og etter domenebyttet, inkludert åpning av turvisningen på nb, en og pt og avvisning av anonyme administrasjonskall. Kontrollerte ressursene for QR, Mitt innhold, Turbygger, bibliotek, Spaces og kart. På 321school.com viste en ny Chrome-økt i mobilstørrelse feilmelding for en inaktiv prøvelenke uten å kreve innlogging. To lokalt simulerte guidesvar ble vist med samme adresse i produksjonsklienten. Ingen registrerte feil eller fatale hendelser i første loggkontroll. Skanning med fysisk telefon og oppdatering av egen tur i produksjon gjenstår.
+
+Forrige bygg er `dpl_D8LPbPTj2shDtM9MngguHMAf3JzZ`. Sjekk aktivt domene og aktive delinger før eventuell tilbakeføring. Den gamle versjonen har ingen åpen turvisning og rydder ikke delinger ved sletting av turer. Ved permanent stans må delinger og tilhørende filer ryddes separat.
