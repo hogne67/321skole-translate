@@ -738,3 +738,13 @@ Koden bruker eksisterende delingsnøkkel og fast post-ID i lenkefragmentet. Alle
 111 turtester, avgrenset TypeScript, ESLint og differansekontroll bestod. Lokal Chrome med syntetisk lærer og anonym leser bekreftet valgfri utskrift, avvisning ved manglende eller utdatert deling, kopiering, PNG, bilder, lyd, språkvalg og åpning av hele turen. Uavhengig leser dekodet riktig post fra alle seks PDF-sidene for fem poster, også ved delt oppgavesett. Testet flytting fra post 2 til 3, uendret lenke etter oppdatering, manglende post og stanset deling.
 
 Fysisk skanning på telefon fra trykt ark gjenstår. Vurder databruk ved mange skanninger av medietunge turer. Tilbakeføring til `fc72ef3a` krever ingen dataendringer. Den eldre leseren støtter bare lenker til hele turen. Behold støtte for postlenker ved tilbakeføring etter at slike ark er tatt i bruk.
+
+## QR-koder for poster · publisert på 321school.com
+
+Etter produkteiers godkjenning publiserte generatorsporet revisjon `68cad0d1` (app `10e09c98`) fra ren arbeidskopi basert på verifisert GitHub-master `11f390cb` og forrige leveranse `fc72ef3a`. Kun `321school.com` ble flyttet til produksjonsbygget `dpl_2REp2osH14VQTvaxRAK1FfoK7jMB` etter kontroll på egen adresse. Gangrutebetaen beholder `EXPLORE_WALKING_ROUTER=valhalla-demo`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen migrering.
+
+Læreren kan velge «Postark med QR» på den oppdaterte, delte turen eller «Ta med QR-koder» under Utskrift og Postark. Hver kode åpner én post i den delte guiden, og alle med koden kan også åpne hele turen uten innlogging. Eksisterende lenker til hele turen er uendret. Ingen reelle turer eller elevdata ble brukt i kontrollene.
+
+111 lokale turtester bestod før utgivelsen. De 25 HTTP-kontrollene bestod før og etter domenebyttet. Kontrollert ressursene for postark, Turbygger, bibliotek, Mitt innhold, Spaces og MapLibre. I mobiltilpasset Chrome på produksjonsdomenet ble inaktiv lenke avvist av tjenesten. Med lokalt simulerte guidesvar åpnet den publiserte visningen de fem riktige postene fra seks PDF-mål. Bekreftet også bilde og lyd, samme adresse ved omnummerering, hel tur og beskjed ved fjernet post. Ingen registrerte feil eller fatale hendelser i første loggkontroll. Fysisk skanning fra papir med egen tur gjenstår.
+
+Forrige bygg var `dpl_335wvWc54EDy62YFn5rxxmLoupMQ`. Sjekk domenet og bruk av postark før eventuell tilbakeføring. Forrige versjon kan fortsatt åpne hele turer, men gjenkjenner ikke postkodene. Behold støtte for utstedte postkoder ved rettelser.
