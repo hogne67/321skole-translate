@@ -758,3 +758,13 @@ Læreren velger fire (standard) eller åtte kort på stående A4 med stiplede kl
 113 turtester med syntetiske data, avgrenset TypeScript, ESLint og differansekontroll bestod. Chrome viste ti poster som tre A4-ark med fire per side og to ark med åtte per side. Alle 20 kodene fra de to PDF-ene ble lest uavhengig og samsvarte med postenes ID og rekkefølge. Sjekket restplasser, lange titler, språkvalg, smal skjerm, åpning av post 10 uten innlogging, bytte av utskriftsformat og sperre når deling er av eller stoppes i en annen fane.
 
 Skanning fra fysisk papir på telefon gjenstår. Tilbakeføring til `3ac5ea45` fjerner utskriftsvalget. Koder på tidligere utskrevne kort er vanlige postlenker og virker fortsatt så lenge turen er delt.
+
+## Postvalg og lærerark · lokal prøve
+
+Generatorsporet bygget app `5f173054` på den lokale QR-kortversjonen `f38812eb` fra verifisert GitHub-master `11f390cb`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen produksjonssetting, migrering eller ny tilgang.
+
+I Turbygger deler elevhefte, postark, QR-kort og lærerark samme postutvalg så lenge utskriftsdialogen er åpen. Opprinnelig rekkefølge, nummer, oppgavebokstaver og QR-mål beholdes. Tomt utvalg sperrer utskrift. Bokformat omfatter alltid hele turen. Lærerarket viser alle fullførte oppgaver på valgte poster, også når læreren har skjult en oppgave på postarket. Det skiller åpne oppgaver fra manglende fasit. Ved delutvalg vises opplesingstid når den er kjent. Samlet estimat med gange gjelder bare hele beregnede gangruter. Lærernotater finnes kun i dialogen og lærerutskriften. Elevutskrifter inneholder ikke fasit eller lærernotater. Adgangen til hint og svar i den digitale guiden er uendret.
+
+117 turtester bestod med lokale emulatorer og syntetiske data. Avgrenset TypeScript, ESLint og differansekontroll bestod. I Chrome med syntetisk lærer ble post 7 og 3 valgt i motsatt rekkefølge. Utskriftene beholdt 3 før 7. Lærerarket fylte én A4-side for utvalget, to for alle ti. Kontrollerte åpen oppgave, riktig første alternativ, notater, språkbytte, tomt utvalg, elevhefte, delt postark, helt bokformat og skjermbredder fra 320 til 1300 piksler. Begge kortoppsettene ga to lesbare koder til de riktige postene ved avlesing av PDF. En mobiltilpasset gjestevisning åpnet post 7. Uten aktiv deling kunne læreren skrive ut fasiten, men QR-kort var sperret.
+
+Fysisk utskrift og skanning på telefon gjenstår. Tilbakeføring til `f38812eb` fjerner postvalg og lærerark og beholder QR-kort. Ingen lagrede turer må endres.
