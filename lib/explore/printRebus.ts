@@ -32,9 +32,13 @@ export function printRebus(guide: Guide, tour: PrintableTour): RebusPrintState |
       continue;
     }
     // Skipped drafts still occupy their original task letter in the booklet.
-    const label = taskLabel(printed.number, stopTasks(stop).findIndex(task => task.id === clue.taskId));
-    const task = printed.tasks?.find(item => item.label === label);
-    if (!task) return { state: "incomplete" };
+    const tasks = stopTasks(stop);
+    const taskIndex = tasks.findIndex(task => task.id === clue.taskId);
+    const task = tasks[taskIndex];
+    const label = taskLabel(printed.number, taskIndex);
+    if (!task || (tour.format !== "collection" && !printed.tasks?.some(item => item.label === label))) {
+      return { state: "incomplete" };
+    }
     stops.push({ id: stop.id, title: printed.title, label, check: task.response === "check" && task.kind !== "choice" });
   }
   if (missing.length) return { state: "missing", stops: missing };

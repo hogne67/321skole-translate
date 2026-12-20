@@ -1,7 +1,7 @@
 import { completeTask, localizedTask, stopTasks, taskLabel, type ResponseType, type TaskType } from "./tasks";
 import { orderedStopImages, type Guide } from "./guide";
 
-export type PrintFormat = "book" | "workbook" | "poster" | "cards" | "teacher";
+export type PrintFormat = "book" | "workbook" | "poster" | "cards" | "collection" | "teacher";
 export type CardsPerSheet = 4 | 8;
 type PrintOptions = {
   format: PrintFormat; includeText: boolean; includeTasks?: boolean; selectedStopIds?: ReadonlySet<string>;
@@ -55,10 +55,14 @@ export function tourBook(guide: Guide, selected: string,
   const introduction = format === "book" || format === "workbook" ? field(guide.description, heading?.description) : field("");
   // Number before filtering. Print labels, QR destinations and the live guide must agree.
   const selection = guide.stops.map((stop, index) => ({ stop, number: index + 1 }))
-    .filter(({ stop }) => format === "book" || !selectedStopIds || selectedStopIds.has(stop.id));
+    .filter(({ stop }) => {
+      // The standalone sheet needs every clue even when reprinting a subset of QR cards.
+      if (format === "collection") return guide.rebus?.clues.some(clue => clue.stopId === stop.id);
+      return format === "book" || !selectedStopIds || selectedStopIds.has(stop.id);
+    });
   const stops = selection.map(({ stop, number }) => {
     const variant = stop.translations?.[language];
-    if (format === "cards") {
+    if (format === "cards" || format === "collection") {
       return { id: stop.id, number, title: field(stop.title, variant?.title), body: field(""), rows: [], tasks: [] };
     }
     const images = format === "teacher" ? [] : orderedStopImages(stop, variant?.imageAlt.trim() || stop.imageAlt);
@@ -92,7 +96,7 @@ export function tourBook(guide: Guide, selected: string,
     };
   });
 
-  return { title, introduction, stops, language, usesOriginal, excerpts, incompleteTasks };
+  return { format, title, introduction, stops, language, usesOriginal, excerpts, incompleteTasks };
 }
 
 export type PrintableTour = ReturnType<typeof tourBook>;

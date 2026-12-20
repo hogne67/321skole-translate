@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { emptyGuide, emptyStop, moveGuideStop, type Guide } from "./guide";
+import { updatePostTranslation } from "./localization";
 import { printRebus, teacherRebusKey } from "./printRebus";
 import type { Rebus } from "./rebus";
 import { blankTaskText, type StopTask } from "./tasks";
@@ -69,6 +70,45 @@ test("partial selection reports just the missing clue stops", () => {
   assert.deepEqual(printRebus(guide, book(guide, ["b"])), {
     state: "missing", stops: [{ id: "a", number: 1 }, { id: "c", number: 4 }],
   });
+});
+
+test("the standalone page includes every clue in route order without changing a QR card selection", () => {
+  const guide = puzzle();
+  const selectedStopIds = new Set(["b"]);
+  const options = { selectedStopIds, includeText: true, includeTasks: true };
+  guide.description = "Introduction";
+  guide.stops[0].text = "Narration";
+  guide.stops[0].image = "Private image";
+  guide.stops[1].title = "Unrelated stop";
+  const sheet = tourBook(guide, "nb", { format: "collection", ...options });
+  const result = printRebus(guide, sheet);
+  assert.ok(result?.state === "ready");
+  assert.deepEqual(result.page.stops.map(stop => stop.label), ["1B", "3A", "4A"]);
+  assert.deepEqual(sheet.stops.map(stop => stop.number), [1, 3, 4]);
+  assert.equal(sheet.incompleteTasks, false);
+  assert.doesNotMatch(JSON.stringify([sheet, result]), /solution|symbol|Skjult|Hemmelig|b å t|Gåte|Hva ser du|Introduction|Narration|Private image|Unrelated stop/);
+  const cards = tourBook(guide, "nb", { format: "cards", ...options });
+  assert.deepEqual(cards.stops.map(stop => stop.number), [3]);
+});
+
+test("standalone page keeps translated titles and original references even with no stops selected", () => {
+  const guide = updatePostTranslation(puzzle(), "a", "en", { title: "The lighthouse" });
+  const sheet = tourBook(guide, "en", { format: "collection", includeText: false, selectedStopIds: new Set() });
+  const result = printRebus(guide, sheet);
+  assert.ok(result?.state === "ready");
+  assert.deepEqual(result.page.stops[0].title, { text: "The lighthouse", language: "en" });
+  assert.equal(result.page.stops[0].label, "1B");
+  assert.equal(result.page.stops.length, 3);
+});
+
+test("a standalone page needs a complete puzzle even with an empty selection", () => {
+  const standalone = (guide: Guide) => printRebus(guide, tourBook(guide, "nb", {
+    format: "collection", includeText: false, selectedStopIds: new Set(),
+  }));
+  assert.equal(standalone(emptyGuide("nb")), null);
+  const guide = puzzle();
+  guide.rebus.clues = [];
+  assert.equal(standalone(guide)?.state, "incomplete");
 });
 
 test("no collection page for a normal tour, invalid draft or skipped clue task", () => {

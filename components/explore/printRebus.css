@@ -1,8 +1,8 @@
 .workbook-rebus {
-  break-before: page;
   break-inside: avoid;
   --clue-size: 15mm;
 }
+.book-paper[data-format=workbook] .workbook-rebus { break-before: page; }
 .workbook-rebus[data-dense=true] { --clue-size: 12mm; }
 .workbook-rebus .book-meta svg { flex: none; }
 .workbook-rebus .sheet-person { margin: 6mm 0; }
@@ -77,7 +77,7 @@
 .teacher-rebus small { display: block; color: #375350; }
 
 @media screen {
-  .workbook-rebus { margin-top: 3rem; padding-top: 2rem; border-top: 1px dashed #819593; }
+  .book-paper[data-format=workbook] .workbook-rebus { margin-top: 3rem; padding-top: 2rem; border-top: 1px dashed #819593; }
 }
 @media screen and (max-width: 640px) {
   .workbook-rebus[data-dense=true] .rebus-trail { grid-template-columns: minmax(0, 1fr); }

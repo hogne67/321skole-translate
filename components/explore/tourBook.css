@@ -389,7 +389,7 @@
 @media screen and (max-width: 650px) {
   .print-formats:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .print-formats:has(> :nth-child(4)) button { flex-direction: row; min-height: 44px; }
-  .print-formats > button:nth-child(5) { grid-column: 1 / -1; }
+  .print-formats > button:nth-child(5):last-child { grid-column: 1 / -1; }
   .print-stops-actions button { min-height: 44px; }
   .card-count button { min-height: 44px; }
 }
