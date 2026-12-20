@@ -116,8 +116,13 @@ test("one public tour link serves only the last published guide, survives update
   Object.assign(sample.stops[0], {
     title: "Ved brygga", text: "Hva hører du?", image: "data:image/png;base64,AAAA", point: { lat: 62.73, lng: 7.15 },
     audio: "data:audio/mpeg;base64," + "AAAA".repeat(PART_BYTES / 4),
-    tasks: [{ ...blankTaskText(), id: "sketch", kind: "draw", response: "drawing", prompt: "Tegn en båt." }],
+    tasks: [{ ...blankTaskText(), id: "sketch", kind: "draw", response: "drawing", prompt: "Tegn en båt." },
+      { ...blankTaskText(), id: "name", kind: "write", response: "lines", prompt: "Gi båten et navn." }],
   });
+  sample.rebus = {
+    kind: "word", solution: "Å", text: "I mål!", image: "data:image/jpeg;base64,AQID",
+    clues: [{ stopId: "start", taskId: "name", symbol: "Å", when: "answered" }],
+  };
   const original = updatePostTranslation(sample, "start", "en", { title: "On the pier", text: "What can you hear?" });
   const saved = await save(original, draft.revision);
   assert.ok(saved.bytes > PART_BYTES);

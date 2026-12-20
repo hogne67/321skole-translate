@@ -1,4 +1,5 @@
 import { completeTask } from "./tasks";
+import { rebusIssue } from "./rebusGame";
 import { decodeGuide, type Guide } from "./guide";
 import type { ExploreMediaOptions } from "./media";
 
@@ -42,7 +43,7 @@ export type ExploreReviewAction = "return" | "share" | "unshare";
 
 export function readRoomGuide(value: unknown, complete: boolean, media: "private" | "inline" | "mixed" = "private", mode: ExploreMode = "build"): Guide {
   const guide = decodeGuide(JSON.stringify(value), media === "mixed" ? media : media === "private");
-  if (complete && (!guide.title.trim() || guide.stops.some(({ title, text, clue, tasks, audio, image, gallery }) =>
+  if (complete && (!guide.title.trim() || rebusIssue(guide) || guide.stops.some(({ title, text, clue, tasks, audio, image, gallery }) =>
     !title.trim() || !(text.trim() || clue.trim() || tasks?.length || (mode === "walk" && (audio || image || gallery?.length)))
       || tasks?.some(task => !completeTask(task))))) {
     throw new Error("guide_incomplete");

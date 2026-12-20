@@ -72,7 +72,12 @@ test("two teachers can publish, independently copy with either placement, update
   guide.showRouteLine = true;
   guide.walkingRoute = ["_vzcvB_vjvJgEwQfEnK"];
   guide.waypoints = [{ id: "bus", point: { lat: 62.47, lng: 6.15 }, radiusMeters: 5, kind: "bus", note: "Ved skiltet" }];
-  guide.stops.push({ ...emptyStop("bjorn"), title: "Bjørn", point: { lat: 62.47, lng: 6.15 }, arrivalPolygon: polygon, audio: guide.stops[0].audio });
+  guide.stops.push({ ...emptyStop("bjorn"), title: "Bjørn", point: { lat: 62.47, lng: 6.15 }, arrivalPolygon: polygon, audio: guide.stops[0].audio,
+    tasks: [{ ...blankTaskText(), id: "q", kind: "action", response: "check", prompt: "Se etter spor." }] });
+  guide.rebus = {
+    kind: "code", solution: "3", text: "Du fant sporene!", image: "data:image/jpeg;base64,AQID",
+    clues: [{ stopId: "bjorn", taskId: "q", symbol: "3", when: "answered" }],
+  };
   guide = updatePostTranslation(guide, "start", "en", { ...EMPTY_POST_TRANSLATION, title: "Lynx", text: "Find a track.", audio: guide.stops[0].audio });
   original.guide = guide;
   const saved = await json<TourSummary>(await save(a, source, draft.revision, original));

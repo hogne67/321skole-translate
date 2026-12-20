@@ -1,5 +1,6 @@
 import { DEFAULT_EXPLORE_PLAN } from "./generation";
 import { completeTask } from "./tasks";
+import { rebusIssue } from "./rebusGame";
 import type { TourDocument, TourSummary } from "./cloudTours";
 
 export type Placement = "keep" | "local";
@@ -16,7 +17,7 @@ export function publicationDocument(source: TourDocument): TourDocument {
   const unfinished = guide.stops.some(stop => !stop.title.trim()
     || !(stop.text.trim() || stop.audio || stop.image || stop.gallery?.length || stop.clue.trim() || stop.tasks?.length)
     || stop.tasks?.some(task => !completeTask(task)));
-  if (!guide.title.trim() || unfinished) throw new Error("incomplete");
+  if (!guide.title.trim() || unfinished || rebusIssue(guide)) throw new Error("incomplete");
   return { guide, languages: source.languages, plan: { ...DEFAULT_EXPLORE_PLAN, categories: source.plan.categories }, reviews: {} };
 }
 

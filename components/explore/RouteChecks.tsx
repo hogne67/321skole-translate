@@ -7,6 +7,8 @@ import { tourLanguageName } from "@/lib/explore/languageNames";
 import { routeChecks, type CheckTarget } from "@/lib/explore/routeChecks";
 import { routeMapChecks } from "@/lib/explore/routeMapChecks";
 import { routeOverviewCopy } from "./routeOverviewCopy";
+import { rebusEditorCopy } from "./rebusEditorCopy";
+import { answerBookCopy } from "./answerBookCopy";
 import { waypointCopy, waypointLabel } from "./waypointCopy";
 import type { ExploreCopy } from "./copy";
 
@@ -33,7 +35,8 @@ export default function RouteChecks({ guide, language, reviews, copy, disabled, 
         }
         const index = guide.stops.findIndex(stop => stop.id === target.id);
         const title = index >= 0 ? (index + 1) + " · " + (guide.stops[index].title.trim() || copy.stop)
-          : target.tab === "map" ? copy.goToMap : target.tab === "translations" ? copy.translationsTab : copy.editCoverText;
+          : target.tab === "map" ? copy.goToMap : target.tab === "translations" ? copy.translationsTab
+          : target.tab === "ending" ? rebusEditorCopy(locale).open : copy.editCoverText;
         return <button key={target.id ?? target.tab} disabled={disabled} type="button"
           onClick={() => onOpen(target)}>{title}</button>;
       })}
@@ -58,7 +61,7 @@ export default function RouteChecks({ guide, language, reviews, copy, disabled, 
       </div>
       {findings.length > 0 && <ul>
         {findings.map(({ reason, links: targets }) => <li key={reason + ":" + targets[0].id + ":" + targets[1]?.id}>
-          <div>{ui[reason]}</div>{links(targets)}
+          <div>{reason === "unfinishedRebus" ? answerBookCopy(locale).unfinished : ui[reason]}</div>{links(targets)}
         </li>)}
       </ul>}
       {withoutAudio.length > 0 && <details key={language}>

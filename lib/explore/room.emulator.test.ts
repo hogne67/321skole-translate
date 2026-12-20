@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { emptyGuide } from "./guide";
+import { REBUS_SEGMENT } from "./media";
+import { blankTaskText } from "./tasks";
 import type { ExploreRoom, ExploreTask } from "./room";
 
 const project = process.env.GCLOUD_PROJECT ?? "";
@@ -72,8 +74,9 @@ test("Spaces lists a teacher walk for direct viewing without creating a pupil su
   assert.equal((await post(teacher, { ...create, instructions: " ".repeat(2401) })).status, 400);
   assert.equal((await post(teacher, { ...create, mode: "build", instructions: "" })).status, 400);
 
-  async function upload(purpose: "explore_example_image" | "explore_example_audio", type: string) {
-    const upload = await beginSpaceFileUpload(teacher.uid, { spaceId, activityId, purpose, segmentId: "start" }, type, 3);
+  async function upload(purpose: "explore_example_image" | "explore_example_audio", type: string, segmentId = "start", exampleRevision?: number) {
+    const scope = { spaceId, activityId, purpose, segmentId, ...(exampleRevision === undefined ? {} : { exampleRevision }) };
+    const upload = await beginSpaceFileUpload(teacher.uid, scope, type, 3);
     assert.equal(new URL(upload.uploadUrl).host, hosts[2]);
     const response = await fetch(upload.uploadUrl, { method: "PUT", headers: { "Content-Type": type }, body: new Uint8Array([1, 2, 3]) });
     assert.equal(response.status, 200);
@@ -125,13 +128,31 @@ test("Spaces lists a teacher walk for direct viewing without creating a pupil su
   assert.deepEqual((await get<ExploreTask>(pupil, detail)).activity.example, guide);
 
   const revised = { ...guide, description: "Ny innledning" };
+  const ending = await upload("explore_example_image", "image/png", REBUS_SEGMENT, 0);
+  revised.stops = [{ ...guide.stops[0], tasks: [
+    { ...blankTaskText(), id: "count", kind: "write", response: "lines", prompt: "Hvor mange fugler så du?" },
+  ] }];
+  revised.rebus = {
+    kind: "code", solution: "0", text: "I mål!", image: ending.url,
+    clues: [{ stopId: "start", taskId: "count", symbol: "0", when: "answered" }],
+  };
   const update = { action: "set_example", revision: 0, replace: true, example: revised, writeId: randomUUID() };
   assert.equal((await post(pupil, update)).status, 403);
+  const invalid = { ...revised, rebus: { ...revised.rebus, solution: "" } };
+  assert.equal((await post(teacher, { ...update, example: invalid })).status, 400);
+  const swapped = { ...revised, stops: [{ ...revised.stops[0], image: ending.url }], rebus: { ...revised.rebus, image: image.url } };
+  assert.equal((await post(teacher, { ...update, example: swapped })).status, 400);
   assert.equal((await post(teacher, update)).status, 200);
   assert.equal((await post(teacher, update)).status, 409);
   const updatedWalk = await get<ExploreTask>(pupil, detail);
   assert.equal(updatedWalk.activity.mode, "walk");
   assert.deepEqual(updatedWalk.activity.example, revised);
+  const picture = await readSpaceFile(pupil.uid, ending.id, null);
+  assert.equal(picture.status, 200);
+  assert.deepEqual([...new Uint8Array(await picture.arrayBuffer())], [1, 2, 3]);
+  for (const actor of [otherRoom, foreign]) await assert.rejects(readSpaceFile(actor.uid, ending.id, null), { status: 403 });
+  assert.equal((await post(teacher, { ...update, revision: 1, writeId: randomUUID(), example: guide })).status, 200);
+  await assert.rejects(readSpaceFile(pupil.uid, ending.id, null), { status: 404 });
 
   // Even a stray submission must not turn a walk into a review or a shared pupil guide.
   const stray = walk.collection("submissions").doc();
@@ -150,6 +171,8 @@ test("Spaces lists a teacher walk for direct viewing without creating a pupil su
   const oldTask = await get<ExploreTask>(pupil, "?activity=" + legacy.id);
   assert.equal(oldTask.activity.mode, "build");
   assert.ok(oldTask.ownId);
+  const studentRebus = { ...pupilGuide, rebus: { ...revised.rebus, image: undefined } };
+  assert.equal((await post(pupil, { activityId: legacy.id, action: "save", guide: studentRebus, revision: 0 })).status, 400);
   assert.equal((await post(pupil, { activityId: legacy.id, action: "save", guide: pupilGuide, revision: 0 })).status, 200);
   const withNote = { ...create, activityId: randomUUID(), example: pupilGuide, instructions: "Møt opp ved parken." };
   assert.equal((await post(teacher, withNote)).status, 201);

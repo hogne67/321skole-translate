@@ -7,7 +7,7 @@ const nb = {
   published: "Publisert i biblioteket", withdraw: "Trekk fra biblioteket", confirmWithdraw: "Vil du trekke turen fra biblioteket? Lærere beholder kopiene de allerede har lagret.",
   withdrawn: "Turen er trukket fra biblioteket.", more: "Vis flere turer", empty: "Det er ingen publiserte turer ennå.",
   loading: "Laster …", error: "Kunne ikke fullføre. Prøv igjen.", changed: "Turen er endret. Last inn på nytt for å bruke siste versjon.",
-  incomplete: "Gi turen og postene titler, og fullfør innholdet og oppgavene før publisering.",
+  incomplete: "Gi turen og postene titler. Fullfør innholdet, oppgavene og eventuell rebus før publisering.",
   access: "Logg inn som lærer for å bruke turbiblioteket.", retry: "Last inn på nytt", mine: "Din publisering", stops: "poster", placement: "Kart i kopien",
 };
 const en: typeof nb = {
@@ -19,7 +19,7 @@ const en: typeof nb = {
   published: "Published to the library", withdraw: "Withdraw from library", confirmWithdraw: "Withdraw this tour? Teachers keep any copies they have saved.",
   withdrawn: "Tour withdrawn from the library.", more: "Show more tours", empty: "No tours have been published yet.",
   loading: "Loading…", error: "Could not complete the request. Try again.", changed: "The tour has changed. Reload to use the latest version.",
-  incomplete: "Add a title to the tour and each stop, and complete the content and tasks before publishing.",
+  incomplete: "Add a title to the tour and each stop. Finish the content, tasks and any puzzle before publishing.",
   access: "Sign in as a teacher to use the tour library.", retry: "Reload", mine: "Published by you", stops: "stops", placement: "Map in your copy",
 };
 const pt: typeof nb = {
@@ -31,7 +31,7 @@ const pt: typeof nb = {
   published: "Publicado na biblioteca", withdraw: "Retirar da biblioteca", confirmWithdraw: "Retirar o roteiro? Os professores mantêm as cópias já salvas.",
   withdrawn: "Roteiro retirado da biblioteca.", more: "Ver mais roteiros", empty: "Ainda não há roteiros publicados.",
   loading: "Carregando…", error: "Não foi possível concluir. Tente novamente.", changed: "O roteiro mudou. Recarregue para usar a versão mais recente.",
-  incomplete: "Dê um título ao roteiro e a cada ponto e complete o conteúdo e as tarefas antes de publicar.",
+  incomplete: "Dê um título ao roteiro e a cada ponto. Conclua o conteúdo, as tarefas e o enigma, se houver, antes de publicar.",
   access: "Entre como professor para usar a biblioteca de roteiros.", retry: "Recarregar", mine: "Publicado por você", stops: "pontos", placement: "Mapa da cópia",
 };
 export const libraryTourCopy = (locale: string) => locale.startsWith("pt") ? pt : locale === "en" ? en : nb;

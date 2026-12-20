@@ -1,4 +1,5 @@
 import { readTasks, type StopTask } from "./tasks";
+import { readRebus, type Rebus } from "./rebus";
 import { readWalkingRoute } from "./walkingRoute";
 import { privateSpaceFileUrlId } from "@/lib/spaceFiles";
 import { MAX_ZONE_CORNERS, validArrivalPolygon } from "./arrivalPolygon";
@@ -64,6 +65,7 @@ export type Guide = {
   // Polyline6 per consecutive pair. An empty array means recalculation is needed.
   walkingRoute?: string[];
   coverImage?: string;
+  rebus?: Rebus;
   translations?: Record<string, GuideHeading>;
 };
 
@@ -233,10 +235,12 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
     };
   });
   const waypoints = readWaypoints(raw.waypoints, seen);
-  const cover = raw.coverImage === undefined ? "" : media(raw.coverImage, IMAGE_TYPES, MAX_COVER_IMAGE, mediaMode);
+  const readCover = (value: unknown) => media(value, IMAGE_TYPES, MAX_COVER_IMAGE, mediaMode);
+  const cover = raw.coverImage === undefined ? "" : readCover(raw.coverImage);
   if (raw.walkingRoute !== undefined && raw.showRouteLine !== true) throw new Error("Invalid walking route setting");
   return {
     ...(cover ? { coverImage: cover } : {}),
+    ...(raw.rebus === undefined ? {} : { rebus: readRebus(raw.rebus, stops, readCover) }),
     version: 1, ...readLocalizedFields(HEADING_FIELDS, raw), language, level, stops,
     ...(waypoints.length ? { waypoints } : {}),
     ...(raw.showRouteLine === true ? { showRouteLine: true } : {}),

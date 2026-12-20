@@ -19,6 +19,7 @@ type Props = {
   onPosters: () => void;
   dirty: boolean;
   disabled: boolean;
+  blockPublish?: boolean;
   onSave: () => void;
   onBusy: (busy: boolean) => void;
 };
@@ -105,7 +106,7 @@ function StopLinks({ stops, token, onPosters, disabled }: Pick<Props, "stops" | 
   </section>;
 }
 
-export default function TourSharing({ uid, tour, stops, onPosters, dirty, disabled, onSave, onBusy }: Props) {
+export default function TourSharing({ uid, tour, stops, onPosters, dirty, disabled, blockPublish, onSave, onBusy }: Props) {
   const locale = useLocale();
   const ui = tourSharingCopy(locale);
   const common = outdoorCopy(locale);
@@ -130,7 +131,7 @@ export default function TourSharing({ uid, tour, stops, onPosters, dirty, disabl
   }, [uid, source, attempt, ui]);
 
   async function change(action: "publish" | "stop") {
-    if (!tour || share === undefined || disabled || pending.current || (action === "publish" && mustSave)) return;
+    if (!tour || share === undefined || disabled || pending.current || (action === "publish" && (mustSave || blockPublish))) return;
     if (action === "stop" && (!share || !window.confirm(ui.confirm))) return;
     pending.current = true;
     onBusy(true);
@@ -176,7 +177,7 @@ export default function TourSharing({ uid, tour, stops, onPosters, dirty, disabl
           </button>
         </> : <>
           <p>{ui.notice}</p>
-          <button type="button" className="tour-link-primary" disabled={disabled} onClick={() => change("publish")}>
+          <button type="button" className="tour-link-primary" disabled={disabled || blockPublish} onClick={() => change("publish")}>
             {share ? <RefreshCw size={16} aria-hidden /> : <Link2 size={16} aria-hidden />}
             {share ? ui.update : ui.activate}
           </button>

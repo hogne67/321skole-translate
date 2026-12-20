@@ -7,6 +7,7 @@ export type ExploreMediaOptions = Record<ExploreMediaKind, boolean>;
 
 // The leading underscore cannot occur in a stop ID.
 export const COVER_SEGMENT = "_cover";
+export const REBUS_SEGMENT = "_rebus";
 
 // Guide stop IDs exclude underscores, so translated audio has a distinct segment.
 export function exploreMediaSegment(stopId: string, language?: string) {
@@ -19,6 +20,7 @@ export function exploreGallerySegment(stopId: string, imageId: string) {
 
 export function exploreMediaReference(guide: Guide | undefined, segment: string, kind: ExploreMediaKind) {
   if (segment === COVER_SEGMENT) return kind === "image" ? guide?.coverImage : undefined;
+  if (segment === REBUS_SEGMENT) return kind === "image" ? guide?.rebus?.image : undefined;
   const [stopId, language] = segment.split("_", 2);
   const stop = guide?.stops.find(item => item.id === stopId);
   if (segment !== exploreMediaSegment(stopId, language)) return undefined;
@@ -46,8 +48,9 @@ export function guideMedia(guide: Guide | undefined) {
       return id ? [{ ...file, id }] : [];
     });
   }) ?? [];
-  const cover = guide?.coverImage;
-  const id = cover && privateSpaceFileUrlId(cover);
-  if (id && cover) files.push({ id, url: cover, kind: "image", segmentId: COVER_SEGMENT });
+  for (const [segmentId, url] of [[COVER_SEGMENT, guide?.coverImage], [REBUS_SEGMENT, guide?.rebus?.image]] as const) {
+    const id = url && privateSpaceFileUrlId(url);
+    if (id && url) files.push({ id, url, kind: "image", segmentId });
+  }
   return files;
 }

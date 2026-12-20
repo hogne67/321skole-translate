@@ -269,6 +269,7 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
 
     if (action === "save" || action === "submit") {
       const guide = guideFrom(input.guide, action === "submit");
+      if (guide.rebus) fail(400, "invalid_input");
       const own = submissions.doc(exploreSubmissionId(spaceId, activityId, actor.uid));
       const status = action === "submit" ? "submitted" : "draft";
       const result = await db.runTransaction(async tx => {

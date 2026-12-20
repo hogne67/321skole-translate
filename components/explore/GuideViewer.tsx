@@ -13,6 +13,8 @@ import { tourLanguageName } from "@/lib/explore/languageNames";
 import type { ExploreCopy } from "./copy";
 import { ExploreImage, type ExploreAudioControls } from "./ExploreStopMedia";
 import { GuideStopCard } from "./GuideStopCard";
+import { GuideAnswersProvider } from "./GuideAnswers";
+import { GuideAnswerBook } from "./GuideAnswerBook";
 import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 
 import { GuideWalk } from "./GuideWalk";
@@ -22,10 +24,17 @@ import { useWaypointNotice } from "./WaypointNotice";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
-export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, previewPace, shared }: {
+type ViewerProps = {
   guide: Guide; copy: ExploreCopy; initialLanguage?: string; onLanguage?: (code: string) => void; previewPace?: number;
   shared?: SharedVisits;
-}) {
+};
+
+export default function GuideViewer(props: ViewerProps) {
+  const viewer = <Viewer {...props} />;
+  return props.shared ? viewer : <GuideAnswersProvider guide={props.guide}>{viewer}</GuideAnswersProvider>;
+}
+
+function Viewer({ guide, copy, initialLanguage, onLanguage, previewPace, shared }: ViewerProps) {
   const locale = useLocale();
   const ui = walkPreviewCopy(locale);
   const preview = useMemo(() => {
@@ -235,6 +244,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
             onClick={event => startWalk("silent", event.currentTarget)}><VolumeX size={18} aria-hidden />{copy.startWalkSilent}</button>}
         </div>}
       </header>
+      {!shared && <GuideAnswerBook guide={guide} language={language} onStop={focusStop} />}
       {shared && <SharedStopTools guide={guide} shared={shared} language={language} onStart={() => {
         pauseOtherStops("");
         arrivalPlayer.current?.pause();
@@ -303,6 +313,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
             pauseOtherStops(stop.id);
           }} />)}
       </ol>
+      <GuideAnswerBook guide={guide} language={language} onStop={focusStop} bottom />
     </article>
   );
 }

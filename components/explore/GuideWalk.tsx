@@ -10,7 +10,8 @@ import { walkPreviewCopy } from "./walkPreviewCopy";
 import type { Guide, GuideStop, Point } from "@/lib/explore/guide";
 import { nearestEnteredStop, type GuidePosition } from "@/lib/explore/arrival";
 import { WalkArrivals } from "@/lib/explore/walkArrivals";
-import { GuideAnswersProvider, useGuideAnswers } from "./GuideAnswers";
+import { useGuideAnswers } from "./GuideAnswers";
+import { GuideAnswerBook } from "./GuideAnswerBook";
 import type { ExploreCopy } from "./copy";
 import { GuideStopContent } from "./GuideStopCard";
 import { ScanStopButton, type SharedVisits } from "./SharedStopTools";
@@ -29,13 +30,7 @@ type WalkProps = {
   shared?: SharedVisits;
 };
 
-export function GuideWalk(props: WalkProps) {
-  // A shared walk uses the same answers as the overview and the individual QR stops.
-  if (props.shared) return <Walk {...props} />;
-  return <GuideAnswersProvider><Walk {...props} /></GuideAnswersProvider>;
-}
-
-function Walk({ guide, language, copy, onClose, preview, initialAudio, hasArrivalAudio, shared }: WalkProps) {
+export function GuideWalk({ guide, language, copy, onClose, preview, initialAudio, hasArrivalAudio, shared }: WalkProps) {
   const ui = walkPreviewCopy(useLocale());
   const waypoints = useWaypointNotice(guide.waypoints, guide.language);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -225,6 +220,8 @@ function Walk({ guide, language, copy, onClose, preview, initialAudio, hasArriva
       {stopCount > 0 && <span className="walk-visits" role="status">
         {copy.walkVisits.replace("{count}", String(visited.size)).replace("{total}", String(stopCount))}
       </span>}
+      <GuideAnswerBook guide={guide} language={language} compact
+        onStop={id => { chooseStop(id); setSize("large"); }} />
       <button type="button" aria-label={closeLabel} title={closeLabel} onClick={closeWalk}><X size={21} /></button>
     </header>
     {preview ? <WalkPreviewToolbar preview={preview} guide={guide} language={language} copy={copy} selected={selected}
@@ -314,6 +311,8 @@ function Walk({ guide, language, copy, onClose, preview, initialAudio, hasArriva
           {stop && <div key={stop.id} id={contentId} className="walk-content" lang={localized ? language : guide.language} dir="auto">
             <GuideStopContent stop={stop} number={stopIndex + 1} language={language} originalLanguage={guide.language}
               copy={copy} walk />
+            <GuideAnswerBook guide={guide} language={language} bottom
+              onStop={id => { chooseStop(id); setSize("large"); }} />
           </div>}
         </div>
       </section>

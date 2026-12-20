@@ -2,11 +2,13 @@
 
 import type { Ref } from "react";
 import { orderedStopImages, type GuideStop } from "@/lib/explore/guide";
+import { answerKey } from "@/lib/explore/guideAnswers";
 import { tourLanguageName } from "@/lib/explore/languageNames";
 import type { ExploreCopy } from "./copy";
 import { ExploreAudio, type ExploreAudioControls } from "./ExploreStopMedia";
 import { completeTask, localizedTask, stopTasks, taskLabel } from "@/lib/explore/tasks";
-import { GuideAnswerStatus, GuideTaskAnswer } from "./GuideAnswers";
+import { GuideAnswerStatus, GuideTaskAnswer, useGuideAnswers } from "./GuideAnswers";
+import { ClueFeedback } from "./GuideAnswerBook";
 import { taskCopy } from "./taskCopy";
 import { GuideStopImages } from "./GuideStopImages";
 import "./stopTasks.css";
@@ -40,6 +42,8 @@ export function GuideStopContent({ stop, number, language, originalLanguage, cop
   const localized = stop.translations?.[language];
   const content = localized ?? stop;
   const images = orderedStopImages(stop, content.imageAlt);
+  const session = useGuideAnswers();
+  const clue = session?.progress?.clues.get(stop.id);
 
   return <>
       {language !== originalLanguage && !localized && <p className="explore-eyebrow">
@@ -54,12 +58,14 @@ export function GuideStopContent({ stop, number, language, originalLanguage, cop
         if (!completeTask(text)) return null;
         const ui = taskCopy(text.language);
         const correct = task.correct === undefined ? "" : text.options[task.correct];
+        const reward = clue?.taskId === task.id ? clue : null;
         return <section className="explore-clue" key={task.id + language} lang={text.language} dir="auto">
           <h4>{taskLabel(number, index)} · {ui.kinds[task.kind]}</h4>
           <p className="whitespace-pre-wrap">{text.prompt}</p>
           <GuideTaskAnswer stopId={stop.id} task={task} text={text} copy={copy} />
+          {reward && <ClueFeedback clue={reward} triedChoice={task.kind === "choice" && !!session?.answers.has(answerKey(stop.id, task.id))} />}
           {text.hint && <details><summary>{ui.hint}</summary><p>{text.hint}</p></details>}
-          {(text.solution || correct) && <details><summary>{copy.showAnswer}</summary>
+          {(text.solution || correct) && (!reward || reward.symbol) && <details><summary>{copy.showAnswer}</summary>
             {correct && <p>{correct}</p>}{text.solution && <p>{text.solution}</p>}
           </details>}
         </section>;

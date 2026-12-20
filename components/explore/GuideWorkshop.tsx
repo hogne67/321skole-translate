@@ -27,6 +27,10 @@ import TourBook from "./TourBook";
 import TourSharing from "./TourSharing";
 import { tourSharingCopy } from "./tourSharingCopy";
 import StopTasks from "./StopTasks";
+import { rebusIssue, reconcileRebus } from "@/lib/explore/rebusGame";
+import { RebusEditor, RebusStopEditor } from "./RebusEditor";
+import { rebusEditorCopy } from "./rebusEditorCopy";
+import { answerBookCopy } from "./answerBookCopy";
 import StopNavigation from "./StopNavigation";
 import { stopTasks, withTasks } from "@/lib/explore/tasks";
 import TourStart, { DraftList } from "./TourStart";
@@ -115,14 +119,15 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     setDocument(current => {
       const next = typeof action === "function" ? action(current.guide) : action;
       return {
-        guide: reconcileRouteLine(current.guide, next),
+        guide: reconcileRouteLine(current.guide, next.stops !== current.guide.stops ? reconcileRebus(next) : next),
         reviews: next.stops === current.guide.stops ? current.reviews : reconcileReviews(current.guide, next, current.reviews),
       };
     });
   }, []);
   const [selected, setSelected] = useState(guide.stops[0].id);
   const [scope, setScope] = useState<"route" | "post">("route");
-  const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages" | "translations" | "sharing">(initialTour && action === "map" ? "map" : "about");
+  const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages" | "translations" | "ending" | "sharing">(initialTour && action === "map" ? "map" : "about");
+  const unfinishedRebus = Boolean(rebusIssue(guide));
   const [postTab, setPostTab] = useState<"script" | "translations" | "images" | "map" | "tasks">("script");
   const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState(() => initialTour?.languages ?? Object.keys(guide.translations ?? {}));
@@ -496,6 +501,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
 
   async function saveExample() {
     if (!exampleEdit || savingExample || languageBusy || mediaBusy || busy || micActive) return;
+    if (unfinishedRebus) { openEnding(); return; }
     setSavingExample(true);
     setMessage("");
     try {
@@ -596,7 +602,14 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     </label>;
   }
 
-  async function chooseCover(file: File) {
+  function openEnding() {
+    setShowAssignment(false);
+    setEditing(true);
+    openRoute();
+    setRouteTab("ending");
+  }
+
+  async function chooseCover(file: File, ending = false) {
     if (toolbarBusy) return;
     const currentDraft = draftGeneration.current;
     setMediaBusy(true);
@@ -604,11 +617,12 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     try {
       const coverImage = await readPhoto(file, true);
       if (draftGeneration.current !== currentDraft) return;
-      if (new Blob([JSON.stringify({ ...guide, coverImage })]).size > MAX_GUIDE_FILE) {
+      const patch = ending && guide.rebus ? { rebus: { ...guide.rebus, image: coverImage } } : { coverImage };
+      if (new Blob([JSON.stringify({ ...guide, ...patch })]).size > MAX_GUIDE_FILE) {
         setMessage(spaceCopy.fileTooLarge);
         return;
       }
-      updateGuide({ coverImage });
+      updateGuide(patch);
     } catch {
       setMessage(copy.imageUploadError);
     } finally {
@@ -973,7 +987,13 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
         <button type="button" disabled={toolbarBusy} onClick={toggleDrafts}>{copy.closeDrafts}</button>
         <DraftList items={drafts} busy={toolbarBusy} onOpen={restoreDraft} />
       </div>}
-      {!assignment && showAssignment && <ExploreAssignmentForm guide={guide} ownerUid={draftOwner}
+      {unfinishedRebus && !assignment && (showAssignment || !editing || routeTab === "sharing" || exampleEdit) &&
+        <div className="explore-actions explore-no-print" role="status">
+          <p>{answerBookCopy(locale).unfinished}</p>
+          <button type="button" disabled={toolbarBusy} onClick={openEnding}>{rebusEditorCopy(locale).open}</button>
+          {showAssignment && <button type="button" onClick={() => setShowAssignment(false)}>{spaceCopy.cancel}</button>}
+        </div>}
+      {!assignment && showAssignment && !unfinishedRebus && <ExploreAssignmentForm guide={guide} ownerUid={draftOwner}
         onCancel={() => { setShowAssignment(false); assignmentTrigger.current?.focus(); }}
         onCreated={(spaceId, activityId, existing = false) => {
           setAssignmentLink({ href: `/${locale}/321explore/spaces/${encodeURIComponent(spaceId)}?activity=${encodeURIComponent(activityId)}`, existing });
@@ -1024,11 +1044,14 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
               {!draftOwner && <h2>{guide.title.trim() || copy.untitled}</h2>}
               <EditorTabs label={copy.routeTabs}
                 tabs={{ about: copy.guideTab, languages: copy.postLanguageTab, translations: copy.translationsTab,
-                  stops: copy.postsTab, planning: copy.planTab, map: copy.positionTab, sharing: sharingOwner ? tourSharingCopy(locale).tab : null }}
+                  stops: copy.postsTab, planning: copy.planTab, map: copy.positionTab, ending: rebusEditorCopy(locale).tab,
+                  sharing: sharingOwner ? tourSharingCopy(locale).tab : null }}
                 active={routeTab} onChange={tab => { setCheckedWaypoint(undefined); setRouteTab(tab); }} disabled={toolbarBusy}>
-                {routeTab === "sharing" && sharingOwner ? <TourSharing
+                {routeTab === "ending" ? <RebusEditor guide={guide} onChange={setGuide} disabled={toolbarBusy}
+                  onChoose={file => chooseCover(file, true)} onOpenStop={id => { openStop(id); setPostTab("tasks"); }} />
+                : routeTab === "sharing" && sharingOwner ? <TourSharing
                   key={JSON.stringify([sharingOwner, accountTour?.id, accountTour?.revision])}
-                  uid={sharingOwner} tour={accountTour} dirty={dirty} disabled={toolbarBusy || showAssignment}
+                  uid={sharingOwner} tour={accountTour} dirty={dirty} disabled={toolbarBusy || showAssignment} blockPublish={unfinishedRebus}
                   stops={guide.stops} onPosters={() => setBookOpen("posterQr")}
                   onSave={() => persistDraft("account")} onBusy={setBusy} />
                   : routeTab === "map" ? <RouteMapEditor stops={guide.stops} stop={stop} copy={copy}
@@ -1077,7 +1100,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
                   disabled={toolbarBusy} onChoose={choosePhotos} onDescribe={editPhotoDescription} onRemove={removePhoto} onMove={movePhoto}
                   primaryDescriptionLanguage={translationLanguages.length > 0 ? languagePicker(copy.imageLanguage) : undefined} />}
                 {postTab === "map" && map}
-                {postTab === "tasks" && taskEditor}
+                {postTab === "tasks" && <>{taskEditor}
+                  <RebusStopEditor guide={guide} stop={stop} onChange={setGuide} onOpenEnding={openEnding} />
+                </>}
               </EditorTabs>}
             </section>}
           </>}

@@ -6,6 +6,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { openTour } from "@/lib/explore/cloudTours.client";
 import type { TourSummary } from "@/lib/explore/cloudTours";
 import type { Guide } from "@/lib/explore/guide";
+import { rebusIssue } from "@/lib/explore/rebusGame";
+import { answerBookCopy } from "./answerBookCopy";
 import ExploreAssignmentForm from "./ExploreAssignmentForm";
 import { outdoorCopy } from "./outdoorCopy";
 import { spaceExploreCopy } from "./spaceCopy";
@@ -35,12 +37,13 @@ export default function TourSpaceDialog({ uid, tour, onClose }: Props) {
     openTour(uid, tour.id, controller.signal).then(saved => {
       if (controller.signal.aborted) return;
       if (saved.summary.revision !== tour.revision) setError(share.changed);
+      else if (rebusIssue(saved.guide)) setError(answerBookCopy(locale).unfinished);
       else setGuide(saved.guide);
     }, error => {
       if (!controller.signal.aborted) setError(error instanceof Error && error.message === "conflict" ? share.changed : ui.loadFailed);
     });
     return () => controller.abort();
-  }, [uid, tour.id, tour.revision, share.changed, ui.loadFailed]);
+  }, [uid, tour.id, tour.revision, share.changed, ui.loadFailed, locale]);
 
   useEffect(() => {
     if (result) dialog.current?.querySelector("a")?.focus();

@@ -26,6 +26,16 @@ test("map checks group unplaced stops by current order and link each to its stab
   ]);
 });
 
+test("an unsolvable ending links to its own tab even when all tasks are complete", () => {
+  const guide = route({ ...stop("pier"), clue: "Spørsmål" });
+  guide.rebus = { kind: "word", solution: "Ø", text: "", clues: [] };
+  assert.deepEqual(routeChecks(guide, "nb", {}, clearMap).findings, [
+    { reason: "unfinishedRebus", links: [{ tab: "ending", language: "nb" }] },
+  ]);
+  guide.rebus.clues.push({ stopId: "pier", taskId: "legacy", symbol: "Ø", when: "answered" });
+  assert.deepEqual(routeChecks(guide, "nb", {}, clearMap).findings, []);
+});
+
 test("a missed zone and two overlapping pairs have independent map links", () => {
   const guide = route(stop("pier"), stop("park"), stop("hill"));
   const map = (id: string) => ({ id, tab: "map", language: "nb" });

@@ -99,7 +99,7 @@ function Tour({ token, stopId, ui, retry }: { token: string; stopId?: string; ui
     <p role="alert">{ui[result.error]}</p>
     {result.error === "failed" && <button type="button" onClick={retry}>{ui.retry}</button>}
   </>;
-  return <GuideAnswersProvider shared>
+  return <GuideAnswersProvider guide={result.guide}>
     <OpenTour guide={result.guide} stopId={stopId} token={token} ui={ui} />
   </GuideAnswersProvider>;
 }

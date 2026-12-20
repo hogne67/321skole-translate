@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useId, useState, type ReactNode } from "react";
-import type { GuideStop } from "@/lib/explore/guide";
+import type { Guide, GuideStop } from "@/lib/explore/guide";
+import { matchesRebus, rebusProgress } from "@/lib/explore/rebusGame";
 import type { StopTask, TaskText } from "@/lib/explore/tasks";
 import { answerKey, answerKind, stopAnswerCounts, updateAnswer, type GuideAnswers } from "@/lib/explore/guideAnswers";
 import type { ExploreCopy } from "./copy";
@@ -10,18 +11,27 @@ type Session = {
   answers: GuideAnswers;
   set: (key: string, value: string) => void;
   reset: () => void;
-  shared: boolean;
+  progress: ReturnType<typeof rebusProgress>;
+  solved: boolean;
+  solve: (value: string) => boolean;
 };
 
 const AnswerContext = createContext<Session | null>(null);
 
-// Mounted for one shared tour, or one standalone walk. Nothing goes into the guide data.
-export function GuideAnswersProvider({ children, shared = false }: { children: ReactNode; shared?: boolean }) {
+// One session for the guide, QR stops and walk. No player state goes into a saved tour.
+export function GuideAnswersProvider({ children, guide }: { children: ReactNode; guide: Guide }) {
   const [answers, setAnswers] = useState<GuideAnswers>(() => new Map());
+  const [solved, setSolved] = useState(false);
+  const progress = rebusProgress(guide, answers);
   return <AnswerContext.Provider value={{
-    answers, shared,
+    answers, progress, solved: solved && !!progress?.ready,
+    solve: value => {
+      if (!progress?.ready || !guide.rebus || !matchesRebus(guide.rebus, value)) return false;
+      setSolved(true);
+      return true;
+    },
     set: (key, value) => setAnswers(current => updateAnswer(current, key, value)),
-    reset: () => setAnswers(new Map()),
+    reset: () => { setAnswers(new Map()); setSolved(false); },
   }}>{children}</AnswerContext.Provider>;
 }
 
@@ -75,6 +85,6 @@ export function GuideAnswerStatus({ stop, language, original, copy, compact }: {
   </small>;
   if (!answered) return null;
   return <small className="walk-answer-note explore-no-print">
-    {session.shared ? copy.sharedAnswers : copy.localAnswers}
+    {copy.sharedAnswers}
   </small>;
 }

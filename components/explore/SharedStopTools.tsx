@@ -8,6 +8,7 @@ import { readStopCode } from "@/lib/explore/stopScan";
 import { tourShareFragment } from "@/lib/explore/tourSharing";
 import { exploreCopy } from "./copy";
 import { GuideAnswerStatus } from "./GuideAnswers";
+import { GuideAnswerBook } from "./GuideAnswerBook";
 import StopQrScanner from "./StopQrScanner";
 
 export type SharedVisits = {
@@ -88,6 +89,7 @@ export function SharedStopTools({ guide, language, shared, current, onStart }: {
         <ChevronDown size={17} aria-hidden />
         <progress max={total} value={count} aria-label={progress} aria-hidden />
       </button>
+      <GuideAnswerBook guide={guide} language={language} onStop={showStop} />
     </div>
     <div className="scan-list" hidden={!expanded} id={list}>
       <p>{ui.help}</p>

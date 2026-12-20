@@ -3,7 +3,7 @@ import { speechHeaders } from "@/lib/audio/headers.client";
 import { uploadPrivateSpaceFile } from "@/lib/spaceFiles.client";
 import { privateSpaceFileUrlId, type SpaceFileScope } from "@/lib/spaceFiles";
 import { MAX_COVER_IMAGE, type Guide } from "./guide";
-import { COVER_SEGMENT, exploreGallerySegment, exploreMediaKinds, exploreMediaSegment, type ExploreMediaKind } from "./media";
+import { COVER_SEGMENT, REBUS_SEGMENT, exploreGallerySegment, exploreMediaKinds, exploreMediaSegment, type ExploreMediaKind } from "./media";
 
 export async function normalizeExplorePhoto(file: Blob): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
@@ -62,7 +62,8 @@ export async function withExploreUploads<T>(
     if (!url.startsWith("data:")) return url;
     try {
       const source = await (await fetch(url)).blob();
-      const blob = example && kind === "image" && segmentId !== COVER_SEGMENT ? await normalizeExplorePhoto(source) : source;
+      const postPhoto = example && kind === "image" && segmentId !== COVER_SEGMENT && segmentId !== REBUS_SEGMENT;
+      const blob = postPhoto ? await normalizeExplorePhoto(source) : source;
       checkSession();
       const purpose = example ? `explore_example_${kind}` as const : `explore_${kind}` as const;
       const result = await uploadPrivateSpaceFile({ ...scope, segmentId, purpose }, blob);
@@ -75,6 +76,9 @@ export async function withExploreUploads<T>(
   }
   try {
     if (next.coverImage) next.coverImage = await upload(next.coverImage, "image", COVER_SEGMENT);
+    if (next.rebus?.image) {
+      next.rebus = { ...next.rebus, image: await upload(next.rebus.image, "image", REBUS_SEGMENT) };
+    }
     for (const stop of next.stops) {
       for (const kind of exploreMediaKinds) stop[kind] = await upload(stop[kind], kind, stop.id);
       if (stop.gallery?.length) {

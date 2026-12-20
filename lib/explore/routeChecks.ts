@@ -1,18 +1,19 @@
 import type { Guide } from "./guide";
+import { rebusIssue } from "./rebusGame";
 import { canReview, reviewKey, type Reviews } from "./reviews";
 import { completeTask, localizedTask, stopTasks } from "./tasks";
 import type { routeMapChecks } from "./routeMapChecks";
 
 type StopTab = "map" | "script" | "translations" | "tasks" | "images";
 export type CheckTarget =
-  | { tab: "languages" | "translations"; id?: never; language: string }
+  | { tab: "languages" | "translations" | "ending"; id?: never; language: string }
   | { tab: "map"; id?: never; waypointId?: string; language: string }
   | { tab: StopTab; id: string; waypointId?: never; language: string };
 
 export type CheckReason =
   | "routeTitle" | "emptyStop" | "stopTitle" | "position" | "recalculate" | "missed" | "missedWaypoint" | "overlap"
   | "coverTranslation" | "missingTranslation" | "partialTranslation" | "outdated"
-  | "unfinishedTask" | "originalTask";
+  | "unfinishedTask" | "originalTask" | "unfinishedRebus";
 
 export type Finding = { reason: CheckReason; links: CheckTarget[] };
 
@@ -33,6 +34,7 @@ export function routeChecks(guide: Guide, language: string, reviews: Reviews, ma
   }
 
   if (!guide.title.trim()) note("routeTitle", { tab: "languages", language: source });
+  if (rebusIssue(guide)) note("unfinishedRebus", { tab: "ending", language: source });
   if (guide.walkingRoute?.length === 0) note("recalculate", { tab: "map", language: source });
   const heading = guide.translations?.[language];
   if (translated && (!heading?.title.trim() || (guide.description.trim() && !heading.description.trim()))) {
