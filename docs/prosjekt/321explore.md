@@ -601,3 +601,13 @@ Turfil, Mitt innhold og Spaces lagrer etappene som valgfri `walkingRoute` i eksi
 71 turtester, målrettet TypeScript og ESLint bestod. Emulatorene dekket roller, avvisninger, begrensning og bibliotekskopier. Lokal Chrome med testlærer og ti syntetiske nåler i Molde ga ni reelle etapper på 3,7 km i ett kall. Alle linjene stemte etter lagring, gjenåpning, postkart, forhåndsvisning og mobil turmodus. Vanlig OpenFreeMap-kart ble også kontrollert. Simulerte feil, endret rekkefølge og manglende etapper ble prøvd separat. Ti HTTP-kontroller på kandidat og domene dekket bygg-ID, ressurser og avvisninger uten innlogging. Innlogget prøve på produksjon og befaring gjenstår.
 
 Ruteberegning er slått på bare for denne utrullingen med `--env EXPLORE_WALKING_ROUTER=valhalla-demo`. Ved ny leveranse må valget tas med dersom betaen skal fortsette. Før videre utrulling avklares kapasitet, behandling av koordinater og kontakt med driftsmiljøet som beskrevet i [Valhallas veiledning](https://valhalla.github.io/valhalla/start/introduction/). Ved tilbakeføring kontrolleres aktiv versjon før bare `321school.com` tilordnes `dpl_FsHBMLKX6DprFm39AKeRYf1b91rw`. Ingen migrering. Eldre bygg viser luftlinje og kan miste ganglinjen hvis en tur lagres om igjen.
+
+## Gangtid og samlet varighet i ruteoversikten · lokal prøve
+
+Generatorsporet testet app `fec7d6fa` på grunnlag av `e483a606` (gangrutebeta `daaa1579`, verifisert GitHub-master `11f390cb`). Firebase-regler uendret, Firestore `20c45115` og Storage `21498da8`. Produkteier valgte lokal forhåndsvisning. Ingen publisering.
+
+Læreren ser ganglengde fra lagrede etapper, gangtid ved 4 km/t og samlet tid med opplesing på valgt språk. Målt lyd har forrang. Øvrige manus anslås med 115 ord per minutt. Summen avrundes etter addisjon. Oppgaver og pauser kommer i tillegg. Ingen nye datafelt, rutekall eller endringer for elever, Spaces eller tilganger.
+
+74 turtester, målrettet TypeScript og ESLint bestod. Lokal Chrome med emulatorer, syntetisk lærer og ti testposter ga 3,7 km, ca. 56 min gange og 5 min 15 sek norsk opplesing, til sammen ca. 1 t 1 min. Delvis engelsk oversettelse ga 58 min. Kontrollerte språkbytte, måling, ukjent lyd, tur uten lyd, luftlinje, endret rekkefølge, lagring, gjenåpning og bredder fra 320 til 1280 px.
+
+Produkteier kan vurdere gangtempoet i prøven. Lokal tilbakeføring til `e483a606` krever ingen migrering. Behold `--env EXPLORE_WALKING_ROUTER=valhalla-demo` ved en eventuell senere publisering hvis betaen videreføres.
