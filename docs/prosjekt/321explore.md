@@ -850,3 +850,11 @@ Elevheftet får et eget siste A4-ark med oppgavenumre, postnavn, tomme spor og p
 Etter godkjenning fra produkteier publiserte generatorsporet `3fd8605d` (app `67c399de`, verifisert GitHub-master `11f390cb`) som `dpl_HbQ2ZciyHjidYi6LqFEnjNhP5Bet`. Kun `321school.com` ble flyttet. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen nye tilganger eller lagrede elevdata. Læreren kan ta med rebusfasit ved utskrift. Elevene får tomme ruter til spor og løsning.
 
 19 målrettede tester bestod på nytt. Lokal Chrome med produksjonsbyggets stiler og syntetiske turer bestod 17 PDF-prøver. Ved sju poster ga samlesiden fire sider mot tre uten, og bare lærerarket inneholdt fasiten. På både beskyttet bygg og aktivt domene bestod 26 HTTP-kontroller og kontroll av levert kode og stiler for utskriftsvalgene, Mitt innhold, deling, Spaces og bibliotek. Kartkomponenten ble bekreftet på domenet. Fysisk utskrift på brukerens skriver gjenstår. For å reversere kontrolleres aktivt bygg før domenet eventuelt settes tilbake til `dpl_DyQBpG2xqux6MwaQCeJ25vBPV6zF`. Ingen datamigrering kreves.
+
+## Samleside som eget utskriftsvalg · lokal prøve
+
+Generatorsporet, app `5956862e` fra `56446ee1` med verifisert GitHub-master `11f390cb`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen nye tilganger, elevdata eller lagringsendringer.
+
+Læreren kan skrive ut ett separat A4-ark med alle sporene i en ferdig rebus. Barn fyller ut tomme ruter på papir. Originale oppgavenumre og valgte språk beholdes. Tidligere postvalg i QR-kort, elevhefte og lærerark påvirker ikke arket og bevares ved retur. Vanlige turer skjuler valget. Uferdig rebus gir veiledning og sperrer bare separat utskrift av samlesiden.
+
+138 turtester med syntetiske data og lokale emulatorer, avgrenset TypeScript, ESLint og diffkontroll bestod. Chrome på 320 og 1260 piksler ga åtte separate PDF-er, alle på én A4-side uten oppgavetekst eller fasit, inkludert sju poster, 20 lange navn og kode 007. Kontrollert bytte fra ett valgt QR-kort og tilbake, norske, engelske og portugisiske kontroller og 14 PDF-prøver av elevhefte og lærerark. Faktisk papirprøve og publisering gjenstår. Kan reverseres ved å tilbakeføre `5956862e` uten migrering.
