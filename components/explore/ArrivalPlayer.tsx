@@ -109,13 +109,13 @@ export function ArrivalPlayer({ copy, ref, onPlay, source }: {
   }));
 
   return <div className="explore-arrival-audio">
-    <audio ref={element} controls preload="none" aria-label={copy.audio} hidden={state !== "ready" && state !== "blocked"}
-      onPlay={() => {
-        if (!resource.current?.ready) return;
+    <audio ref={element} controls preload="none" aria-label={copy.audio} hidden={state !== "ready" && (state !== "blocked" || !!source)}
+      onPlaying={event => {
+        if (!resource.current?.ready || event.currentTarget.paused) return;
         setState("ready");
         onPlay?.();
       }} />
-    {source && (state === "idle" || state === "error") && <button type="button" onClick={() => {
+    {source && (state === "idle" || state === "error" || state === "blocked") && <button type="button" onClick={() => {
       if (state === "error") release();
       void play(source);
     }}>{copy.playAudio}</button>}

@@ -1,12 +1,24 @@
-.explore .explore-start-walk:not(.explore-pin) {
+.explore-walk-starts {
+  display: flex;
+  gap: .5rem;
+  flex-wrap: wrap;
+  margin-top: .8rem;
+}
+.explore .explore-walk-starts button:not(.explore-pin) {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: .5rem;
   min-height: 44px;
-  margin-top: .7rem;
   padding-inline: 1rem;
+}
+.explore .explore-walk-starts button.explore-start-walk {
   background: var(--explore-green);
+  border-color: var(--explore-green);
   color: white;
+}
+@media (max-width: 26rem) {
+  .explore-walk-starts button { flex: 1 1 100%; }
 }
 body:has(dialog.guide-walk[open]) { overflow: hidden; }
 .walk-preview-entry {
@@ -61,6 +73,18 @@ dialog.guide-walk {
 }
 .walk-header div { min-width: 0; }
 .walk-header small { color: #d5eadb; }
+.walk-visits {
+  flex: none;
+  margin-inline-start: auto;
+  padding: .28rem .55rem;
+  background: #ffffff1f;
+  border: 1px solid #ffffff40;
+  border-radius: 2rem;
+  font-variant-numeric: tabular-nums;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.walk-header button { flex: none; }
 .guide-walk .walk-header h2 {
   margin: 0;
   color: inherit;
@@ -80,6 +104,9 @@ dialog.guide-walk {
   min-height: 44px;
 }
 .walk-toolbar { flex-wrap: wrap; border-bottom: 1px solid var(--explore-border); }
+@media (max-width: 32rem) {
+  .walk-sound span { display: none; }
+}
 .explore .guide-walk .walk-toolbar select {
   appearance: auto;
   box-sizing: border-box;
@@ -128,17 +155,30 @@ dialog.guide-walk {
   .walk-preview-controls .walk-skip { order: 0; flex-basis: 7rem; }
   .walk-preview-controls .walk-preview-sound span { display: none; }
 }
-.walk-map { flex: 1; min-height: 0; position: relative; }
-.explore .walk-map button.walk-center {
+.walk-map { flex: 1; min-height: 0; position: relative; container-type: size; }
+.walk-map-actions {
   position: absolute;
+  z-index: 4;
   inset-inline-start: .7rem;
   bottom: 1.75rem;
-  display: grid;
-  place-items: center;
-  width: 44px;
+  display: flex;
+  gap: .55rem;
+}
+.explore .walk-map .walk-map-actions button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .4rem;
+  min-width: 44px;
   height: 44px;
-  background: white;
+  padding: 0 .65rem;
   box-shadow: 0 1px 5px #163a2933;
+}
+@container (max-height: 240px) or (max-width: 310px) {
+  .walk-map-actions span { display: none; }
+}
+@container (max-height: 165px) {
+  .walk-map-actions { bottom: .35rem; }
 }
 .walk-map .explore-map-frame {
   height: 100%;

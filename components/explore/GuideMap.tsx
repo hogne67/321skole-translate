@@ -13,6 +13,7 @@ import type { ExploreCopy } from "./copy";
 import { exploreMapStyle, WORLD_STYLE_URL } from "./exploreMapStyle";
 import { waypointIcons } from "./waypointCopy";
 import "./waypointMap.css";
+import "./walkPins.css";
 
 type MapStatus = "loading" | "ready" | "unavailable" | "unsupported";
 
@@ -48,6 +49,11 @@ type Props = {
   position?: Point | null;
   simulatedPositionLabel?: string;
   highlighted?: string;
+  visited?: ReadonlySet<string>;
+  visitedLabel?: string;
+  following?: boolean;
+  onManualMove?: () => void;
+  showAllRequest?: number;
   centerRequest?: number;
   searchCenter?: { point: Point; zoom: number } | null;
   polygonDraft?: Point[] | null;
@@ -123,6 +129,7 @@ function WaypointPin({ map, item, selected, label, select, move }: {
 
 export default function GuideMap({
   stops, onPick, onStop, onMoveStop, showRouteLine, walkingRoute, fitRequest = 0, stopLabel, idle, unavailable, label, position, highlighted,
+  visited, visitedLabel, following, onManualMove, showAllRequest,
   waypoints, highlightedWaypoint, onWaypoint, onMoveWaypoint, waypointLabel,
   fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor, drawControls, simulatedPositionLabel,
 }: Props) {
@@ -131,8 +138,12 @@ export default function GuideMap({
   const map = useRef<MapLibreMap | null>(null);
   const fitted = useRef(false);
   const lastFitRequest = useRef(0);
+  const fit = showAllRequest ?? fitRequest;
+  const walking = visited !== undefined;
+  const stopPins = useRef<Array<{ id: string; element: HTMLElement; name?: string }>>([]);
   const locationMarker = useRef<Marker | null>(null);
   const lastCenterRequest = useRef(0);
+  const wasFollowing = useRef(false);
   const pick = useRef(onPick);
   const [status, setStatus] = useState<MapStatus>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -146,6 +157,22 @@ export default function GuideMap({
   useEffect(() => { radiusState.current = radiusEditor; }, [radiusEditor]);
 
   useEffect(() => { pick.current = onPick; }, [onPick]);
+
+  const manualMove = useEffectEvent(() => { if (following) onManualMove?.(); });
+  // The walk sheet takes up space in the flex layout, so the actual map
+  // container is the visible viewport, even after a sheet resize.
+  const keepFixInView = useEffectEvent(() => {
+    const instance = map.current;
+    if (!instance || !position || !locationMarker.current || !(following ?? simulatedPositionLabel) || instance.isMoving()) return;
+    const center: [number, number] = [position.lng, position.lat];
+    const { x, y } = instance.project(center);
+    const { clientWidth: w, clientHeight: h } = instance.getContainer();
+    // Leave room for ordinary GPS jitter without constantly moving the map.
+    const inset = simulatedPositionLabel ? .12 : .3;
+    if (x < inset * w || x > (1 - inset) * w || y < inset * h || y > (1 - inset) * h) {
+      instance.easeTo({ center, duration: 260 });
+    }
+  });
 
   // Waypoint portals attach to the map in their mount effects.
   useLayoutEffect(() => {
@@ -191,6 +218,12 @@ export default function GuideMap({
     }
     map.current = instance;
     fitted.current = false;
+    instance.on("movestart", event => {
+      // Camera calls and resizes have no input event. Panning, pinch zoom
+      // and the navigation buttons do, and should pause following.
+      if (event.originalEvent) manualMove();
+    });
+    instance.on("resize", () => keepFixInView());
     instance.on("error", () => setStatus("unavailable"));
     instance.on("sourcedata", event => {
       if (event.tile && event.sourceDataType === "content"
@@ -208,6 +241,18 @@ export default function GuideMap({
     };
   }, [fullscreenPanel, mapCopy.expandMap, mapCopy.exitMap, onFullscreen, showDrawControls]);
 
+  // Keep marker elements and their keyboard focus when a visit is recorded.
+  const updateWalkPins = useEffectEvent(() => {
+    if (!visited) return;
+    for (const { id, element, name } of stopPins.current) {
+      const seen = visited.has(id);
+      element.dataset.visited = String(seen);
+      element.setAttribute("aria-current", String(id === highlighted));
+      if (name) element.setAttribute("aria-label", seen && visitedLabel ? name + " · " + visitedLabel : name);
+    }
+  });
+  useEffect(() => { updateWalkPins(); }, [visited, visitedLabel, highlighted]);
+
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
@@ -218,29 +263,38 @@ export default function GuideMap({
       const element = document.createElement(onStop ? "button" : "span");
       element.className = onMoveStop ? "explore-pin explore-draggable-pin" : "explore-pin";
       element.textContent = String(index + 1);
-      if (element instanceof HTMLButtonElement && onStop && stopLabel) {
+      const name = onStop && stopLabel?.(stop, index + 1);
+      if (element instanceof HTMLButtonElement && onStop && name) {
         element.type = "button";
-        element.setAttribute("aria-label", stopLabel(stop, index + 1));
+        element.setAttribute("aria-label", name);
         element.addEventListener("click", event => {
           event.stopPropagation();
           if (!event.defaultPrevented) onStop(stop.id);
         });
       }
-      const marker = new Marker({ element, draggable: Boolean(onMoveStop) }).setLngLat(coordinates).addTo(instance);
+      // Lift the number clear of the blue dot when both coordinates coincide.
+      const marker = new Marker({
+        element, draggable: Boolean(onMoveStop), anchor: walking ? "bottom" : "center", offset: walking ? [0, -10] : [0, 0],
+      }).setLngLat(coordinates).addTo(instance);
       if (onMoveStop) marker.on("dragend", () => {
         const { lat, lng } = marker.getLngLat().wrap();
         const next = checkedPoint(lat, lng);
         if (next) onMoveStop(stop.id, next);
         else marker.setLngLat(coordinates);
       });
-      return [marker];
+      return [{ marker, id: stop.id, element, name }];
     });
-    return () => { markers.forEach((marker) => marker.remove()); };
-  }, [stops, onStop, onMoveStop, stopLabel]);
+    stopPins.current = markers;
+    updateWalkPins();
+    return () => {
+      stopPins.current = [];
+      markers.forEach(({ marker }) => marker.remove());
+    };
+  }, [stops, onStop, onMoveStop, stopLabel, walking]);
 
   useEffect(() => {
     const instance = map.current;
-    if (!instance || (fitted.current && lastFitRequest.current === fitRequest)) return;
+    if (!instance || (fitted.current && lastFitRequest.current === fit)) return;
     const bounds = new LngLatBounds();
     for (const stop of stops) {
       if (!stop.point) continue;
@@ -250,10 +304,19 @@ export default function GuideMap({
     for (const item of waypoints ?? []) bounds.extend([item.point.lng, item.point.lat]);
     if (bounds.isEmpty()) return;
     if (walkingRoute) for (const segment of segments) for (const coordinate of segment) bounds.extend(coordinate);
-    instance.fitBounds(bounds, { padding: { left: 42, right: 62, top: 42, bottom: 42 }, maxZoom: 15, duration: 0 });
+    if (walking) instance.resize();
+    const { clientHeight: height, clientWidth: width } = instance.getContainer();
+    // Keep the pins above the walk controls, even on a small screen.
+    const padding = walking
+      ? {
+          left: height < 190 ? Math.min(136, width * .4) : 46, right: 76,
+          top: Math.min(56, height * .4), bottom: Math.min(92, height * .4),
+        }
+      : { left: 42, right: 62, top: 42, bottom: 42 };
+    instance.fitBounds(bounds, { padding, maxZoom: 15, duration: 0 });
     fitted.current = true;
-    lastFitRequest.current = fitRequest;
-  }, [stops, fitRequest, segments, walkingRoute, waypoints]);
+    lastFitRequest.current = fit;
+  }, [stops, fit, segments, walkingRoute, waypoints, walking]);
 
   const editingWaypoint = radiusEditor && highlightedWaypoint ? waypoints?.find(item => item.id === highlightedWaypoint) : undefined;
   useEffect(() => {
@@ -465,17 +528,14 @@ export default function GuideMap({
       element.setAttribute("aria-label", simulatedPositionLabel ?? mapCopy.yourLocation);
       locationMarker.current = new Marker({ element }).setLngLat(coordinates).addTo(instance);
     }
-    if (firstFix || lastCenterRequest.current !== centerRequest) {
+    const resume = following && !wasFollowing.current;
+    wasFollowing.current = !!following;
+    if (following === false) return;
+    if (firstFix || resume || lastCenterRequest.current !== centerRequest) {
       lastCenterRequest.current = centerRequest;
       instance.jumpTo({ center: coordinates, zoom: Math.min(instance.getMaxZoom(), Math.max(instance.getZoom(), 15)) });
-    } else if (simulatedPositionLabel && !instance.isMoving()) {
-      const { x, y } = instance.project(coordinates);
-      const { clientWidth: w, clientHeight: h } = instance.getContainer();
-      if (x < .12 * w || x > .88 * w || y < .12 * h || y > .88 * h) {
-        instance.easeTo({ center: coordinates, duration: 260 });
-      }
-    }
-  }, [position, centerRequest, mapCopy.yourLocation, simulatedPositionLabel]);
+    } else keepFixInView();
+  }, [position, centerRequest, mapCopy.yourLocation, simulatedPositionLabel, following]);
 
   const mapUnavailable = status === "unavailable" || status === "unsupported";
   const message = mapUnavailable ? unavailable : status === "loading" ? mapCopy.loadingWorldMap : idle;

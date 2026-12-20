@@ -1,0 +1,45 @@
+.walk-map .explore-pin[data-visited] {
+  --pin-color: var(--explore-green);
+  box-sizing: border-box;
+  padding: 0;
+  font-size: .95rem;
+  background: var(--pin-color);
+  box-shadow: 0 1px 5px #152b3655;
+}
+.walk-map .explore-pin[data-visited]::before {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: calc(50% - 7px);
+  border: 7px solid transparent;
+  border-top: 12px solid var(--pin-color);
+  filter: drop-shadow(0 2px 0 white);
+  pointer-events: none;
+}
+.walk-map .explore-pin[data-visited="true"] { --pin-color: #596770; }
+.walk-map .explore-pin[data-visited="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: white;
+  color: var(--pin-color);
+  box-shadow: 0 0 0 1px var(--pin-color);
+  font: bold 13px/1 system-ui, sans-serif;
+}
+.walk-map .explore-pin[data-visited][aria-current="true"] {
+  --pin-color: #6434a2;
+  z-index: 2;
+  box-shadow: 0 0 0 3px var(--pin-color), 0 0 0 6px #ffffffb3;
+}
+.walk-map .explore-pin[data-visited]:focus-visible {
+  z-index: 3;
+  outline: 3px solid #111827;
+  outline-offset: 4px;
+}
+.walk-map .explore-map .explore-current-pin { z-index: 3; }

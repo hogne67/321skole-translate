@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Footprints, Map as MapIcon } from "lucide-react";
+import { Footprints, Map as MapIcon, Volume2, VolumeX } from "lucide-react";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { buildWalkPreview } from "@/lib/explore/walkPreviewPath";
@@ -23,16 +24,16 @@ const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, previewPace }: {
   guide: Guide; copy: ExploreCopy; initialLanguage?: string; onLanguage?: (code: string) => void; previewPace?: number;
 }) {
-  const ui = walkPreviewCopy(useLocale());
+  const locale = useLocale();
+  const ui = walkPreviewCopy(locale);
   const preview = useMemo(() => {
     if (previewPace === undefined) return;
     const path = buildWalkPreview(guide);
     return path ? { path, pace: previewPace } : undefined;
   }, [guide, previewPace]);
   const [selected, setSelected] = useState(initialLanguage ?? guide.language);
-  const walkTrigger = useRef<HTMLButtonElement>(null);
-  const previewTrigger = useRef<HTMLButtonElement>(null);
-  const [walking, setWalking] = useState<"live" | "preview" | null>(null);
+  const walkTrigger = useRef<HTMLButtonElement | null>(null);
+  const [walking, setWalking] = useState<"live" | "silent" | "preview" | null>(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [mapInView, setMapInView] = useState<boolean>();
   const [fullscreen, setFullscreen] = useState(false);
@@ -55,6 +56,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
   const heading = translation ?? guide;
   const waypoints = useWaypointNotice(guide.waypoints, guide.language);
   const showMap = !!guide.waypoints?.length || guide.stops.some(stop => stop.point);
+  const hasArrivalAudio = guide.stops.some(stop => stop.point && (stop.translations?.[language] ?? stop).audio);
   const entered = position && nearestEnteredStop(guide.stops, position);
   const uncertain = position && !entered && nearestEnteredStop(guide.stops, { ...position, accuracy: 0 });
 
@@ -145,11 +147,14 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
     setMapOpen(false);
   }
 
-  function startWalk(mode: "live" | "preview") {
+  function startWalk(mode: "live" | "silent" | "preview", trigger: HTMLButtonElement) {
+    walkTrigger.current = trigger;
     closeMap();
     arrivalPlayer.current?.reset();
     pauseOtherStops("");
-    setWalking(mode);
+    // Mount and prime the walk player within the tap, before the first GPS callback.
+    if (mode === "live") flushSync(() => setWalking(mode));
+    else setWalking(mode);
   }
 
   function goToMap() {
@@ -198,13 +203,13 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
           </select>
         </label>
       )}
-      {walking && <GuideWalk guide={guide} language={language} copy={copy} preview={walking === "preview" ? preview : undefined} onClose={() => {
-        const trigger = walking === "preview" ? previewTrigger : walkTrigger;
+      {walking && <GuideWalk guide={guide} language={language} copy={copy} initialAudio={walking !== "silent"}
+        hasArrivalAudio={hasArrivalAudio} preview={walking === "preview" ? preview : undefined} onClose={() => {
         setWalking(null);
-        requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+        requestAnimationFrame(() => walkTrigger.current?.focus({ preventScroll: true }));
       }} />}
       {previewPace !== undefined && <div className="walk-preview-entry explore-no-print">
-        <button type="button" ref={previewTrigger} disabled={!preview} aria-haspopup="dialog" onClick={() => startWalk("preview")}>
+        <button type="button" disabled={!preview} aria-haspopup="dialog" onClick={event => startWalk("preview", event.currentTarget)}>
           <Footprints size={18} aria-hidden />{ui.title}
         </button>
         <small>{preview ? ui.simulation + " · " + (preview.path.walking ? copy.walkingLine : copy.directLine)
@@ -215,8 +220,14 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
         <p className="explore-eyebrow">{copy.level} · {guide.level}</p>
         <h2>{heading.title.trim() || copy.untitled}</h2>
         {heading.description && <p>{heading.description}</p>}
-        {showMap && <button type="button" ref={walkTrigger} className="explore-start-walk explore-no-print" aria-haspopup="dialog"
-          onClick={() => startWalk("live")}><MapIcon size={18} aria-hidden />{copy.startWalk}</button>}
+        {showMap && <div className="explore-walk-starts explore-no-print" lang={locale} dir="auto">
+          <button type="button" className="explore-start-walk" aria-haspopup="dialog"
+            onClick={event => startWalk(hasArrivalAudio ? "live" : "silent", event.currentTarget)}>
+            {hasArrivalAudio ? <><Volume2 size={18} aria-hidden />{copy.startWalkAudio}</> : <><MapIcon size={18} aria-hidden />{copy.startWalk}</>}
+          </button>
+          {hasArrivalAudio && <button type="button" aria-haspopup="dialog"
+            onClick={event => startWalk("silent", event.currentTarget)}><VolumeX size={18} aria-hidden />{copy.startWalkSilent}</button>}
+        </div>}
       </header>
       {(showMap || guide.stops.length > 1) && !fullscreen && <nav className="explore-guide-jump explore-no-print" aria-label={copy.routeOverview}>
         {showMap && <button type="button" onClick={mapOpen && mapInView ? closeMap : goToMap}>
