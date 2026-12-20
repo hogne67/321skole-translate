@@ -13,6 +13,8 @@ import { WalkArrivals } from "@/lib/explore/walkArrivals";
 import type { StopTask, TaskText } from "@/lib/explore/tasks";
 import type { ExploreCopy } from "./copy";
 import { GuideStopContent } from "./GuideStopCard";
+import { ScanStopButton, type SharedVisits } from "./SharedStopTools";
+import { withVisit } from "@/lib/explore/stopScan";
 import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 import { useGuidePositionWatch } from "./useGuidePositionWatch";
 import { useWaypointNotice } from "./WaypointNotice";
@@ -21,9 +23,10 @@ import "./guideWalk.css";
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 type SheetSize = "small" | "medium" | "large";
 
-export function GuideWalk({ guide, language, copy, onClose, preview, initialAudio, hasArrivalAudio }: {
+export function GuideWalk({ guide, language, copy, onClose, preview, initialAudio, hasArrivalAudio, shared }: {
   guide: Guide; language: string; copy: ExploreCopy; onClose: () => void; preview?: WalkPreview;
   initialAudio: boolean; hasArrivalAudio: boolean;
+  shared?: SharedVisits;
 }) {
   const ui = walkPreviewCopy(useLocale());
   const waypoints = useWaypointNotice(guide.waypoints, guide.language);
@@ -47,8 +50,9 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
   const [selected, setSelected] = useState("");
   const selectedId = useRef("");
   const arrivals = useRef(new WalkArrivals());
-  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set());
-  const stopCount = guide.stops.filter(item => item.point).length;
+  const [localVisits, setVisited] = useState<ReadonlySet<string>>(() => new Set());
+  const visited = shared?.visited ?? localVisits;
+  const stopCount = shared ? guide.stops.length : guide.stops.filter(item => item.point).length;
   const uncertain = !preview && position && position.accuracy > 0 && !nearestEnteredStop(guide.stops, position)
     ? nearestEnteredStop(guide.stops, { ...position, accuracy: 0 }) : null;
   const [size, setSize] = useState<SheetSize>("medium");
@@ -87,7 +91,8 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
     if (!arrival) return;
     const { stop, first } = arrival;
     if (first) {
-      setVisited(previous => previous.has(stop.id) ? previous : new Set(previous).add(stop.id));
+      if (shared) shared.visit(stop.id);
+      else setVisited(previous => withVisit(previous, stop.id));
       activate(stop);
     }
     // On return, leave open tasks alone. Only retry unheard audio on the current stop.
@@ -140,6 +145,14 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
   const pinLabel = useCallback((item: GuideStop, number: number) => copy.mapOpenStop
     .replace("{number}", String(number))
     .replace("{title}", () => (item.translations?.[language] ?? item).title || copy.stop), [copy, language]);
+
+  function chooseStop(id: string) {
+    const item = guide.stops.find(candidate => candidate.id === id);
+    if (!item) return;
+    setFollowing(false);
+    activate(item);
+    if (item.point) setMapTarget({ point: item.point, zoom: 16 });
+  }
 
   function toggleLocation() {
     waypoints.reset();
@@ -234,18 +247,17 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
         if (resumeTrack.current && content?.audio) player.current?.play(content.audio);
         resumeTrack.current = false;
       }} /> : <div className="walk-toolbar">
-      <select aria-label={copy.walkChoose} value={selected} onChange={event => {
-        const item = guide.stops.find(candidate => candidate.id === event.target.value);
-        if (!item) return;
-        setFollowing(false);
-        activate(item);
-        if (item.point) setMapTarget({ point: item.point, zoom: 16 });
-      }}>
+      <select aria-label={copy.walkChoose} value={selected} onChange={event => chooseStop(event.target.value)}>
         <option value="" disabled>{copy.walkChoose}</option>
         {guide.stops.map((item, i) => <option key={item.id} value={item.id}>
           {visited.has(item.id) ? "✓ " : ""}{i + 1} · {(item.translations?.[language] ?? item).title || copy.stop}
         </option>)}
       </select>
+      {shared && <ScanStopButton guide={guide} shared={shared} compact onStart={pauseTrack} onScan={id => {
+        shared.visit(id);
+        chooseStop(id);
+        setSize("large");
+      }} />}
       <button type="button" aria-pressed={tracking} title={tracking ? copy.hideLocation : copy.location}
         aria-label={tracking ? copy.hideLocation : copy.location} onClick={toggleLocation}>
         {tracking ? <MapPin size={18} /> : <MapPinOff size={18} />}GPS

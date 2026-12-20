@@ -1,0 +1,81 @@
+body:has(.stop-qr-scanner[open]) { overflow: hidden; }
+dialog.stop-qr-scanner {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: min(27rem, 94vw);
+  max-height: 94dvh;
+  margin: auto;
+  padding: .7rem 1rem 1.2rem;
+  border: 0;
+  border-radius: 1.2rem;
+  background: white;
+  color: var(--explore-ink);
+  overscroll-behavior: contain;
+  text-align: center;
+  box-shadow: 0 1rem 4rem #06221b40;
+}
+.stop-qr-scanner::backdrop { background: #041b16b8; }
+.stop-qr-heading, .stop-qr-scanner .stop-qr-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+}
+.stop-qr-heading { justify-content: space-between; margin-bottom: .7rem; }
+.stop-qr-scanner .stop-qr-heading h2 {
+  margin: 0;
+  text-align: start;
+  font-size: 1.15rem;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+  color: var(--explore-green);
+}
+.stop-qr-heading svg { flex: none; }
+.explore .stop-qr-scanner button.stop-qr-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+.stop-qr-camera {
+  position: relative;
+  overflow: hidden;
+  margin-inline: auto;
+  width: min(100%, max(10rem, 94dvh - 13rem));
+  aspect-ratio: 1;
+  border-radius: .9rem;
+  background: #112c25;
+}
+.stop-qr-camera video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stop-qr-camera::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border: 2px solid white;
+  border-radius: .8rem;
+  box-shadow: 0 0 0 10rem #041b1655, 0 0 .2rem #041b16aa inset;
+}
+.stop-qr-scanner > svg { margin-inline: auto; color: var(--explore-muted); }
+.stop-qr-scanner .stop-qr-status {
+  margin: .85rem 0 .35rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.stop-qr-scanner:not([data-state=ready],[data-state=starting]) .stop-qr-status { color: #894300; }
+.stop-qr-scanner .stop-qr-hint {
+  margin: 0;
+  color: var(--explore-muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.explore .stop-qr-scanner button.stop-qr-retry {
+  margin-top: 1rem;
+  min-height: 44px;
+  color: white;
+  background: var(--explore-green);
+  border-color: var(--explore-green);
+}

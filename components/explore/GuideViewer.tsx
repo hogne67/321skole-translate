@@ -16,13 +16,15 @@ import { GuideStopCard } from "./GuideStopCard";
 import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 
 import { GuideWalk } from "./GuideWalk";
+import { SharedStopTools, type SharedVisits } from "./SharedStopTools";
 import { useGuidePositionWatch } from "./useGuidePositionWatch";
 import { useWaypointNotice } from "./WaypointNotice";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
-export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, previewPace }: {
+export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, previewPace, shared }: {
   guide: Guide; copy: ExploreCopy; initialLanguage?: string; onLanguage?: (code: string) => void; previewPace?: number;
+  shared?: SharedVisits;
 }) {
   const locale = useLocale();
   const ui = walkPreviewCopy(locale);
@@ -85,6 +87,10 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
 
   useGuidePositionWatch(tracking, next => {
     waypoints.accept(next);
+    if (shared) {
+      const arrival = nearestEnteredStop(guide.stops, next);
+      if (arrival) shared.visit(arrival.id);
+    }
     setPosition(next);
     setLocationError(false);
     if (automatic) playArrival(next);
@@ -203,7 +209,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
           </select>
         </label>
       )}
-      {walking && <GuideWalk guide={guide} language={language} copy={copy} initialAudio={walking !== "silent"}
+      {walking && <GuideWalk guide={guide} language={language} copy={copy} initialAudio={walking !== "silent"} shared={shared}
         hasArrivalAudio={hasArrivalAudio} preview={walking === "preview" ? preview : undefined} onClose={() => {
         setWalking(null);
         requestAnimationFrame(() => walkTrigger.current?.focus({ preventScroll: true }));
@@ -229,6 +235,10 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
             onClick={event => startWalk("silent", event.currentTarget)}><VolumeX size={18} aria-hidden />{copy.startWalkSilent}</button>}
         </div>}
       </header>
+      {shared && <SharedStopTools guide={guide} shared={shared} language={language} onStart={() => {
+        pauseOtherStops("");
+        arrivalPlayer.current?.pause();
+      }} />}
       {(showMap || guide.stops.length > 1) && !fullscreen && <nav className="explore-guide-jump explore-no-print" aria-label={copy.routeOverview}>
         {showMap && <button type="button" onClick={mapOpen && mapInView ? closeMap : goToMap}>
           <MapIcon size={18} aria-hidden />
@@ -241,7 +251,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
         }}>
           <option value="" disabled>{copy.jumpToStop}</option>
           {guide.stops.map((stop, index) => <option key={stop.id} value={stop.id}>
-            {index + 1} · {(stop.translations?.[language] ?? stop).title.trim() || copy.stop}
+            {shared?.visited.has(stop.id) ? "✓ " : ""}{index + 1} · {(stop.translations?.[language] ?? stop).title.trim() || copy.stop}
           </option>)}
         </select>}
       </nav>}
@@ -264,6 +274,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
         {mapOpen && <>
           {waypoints.notice}
           <GuideMap stops={guide.stops} {...waypoints.mapProps} showRouteLine={guide.showRouteLine} walkingRoute={guide.walkingRoute} position={position} centerRequest={centerRequest} highlighted={entered?.id} onStop={openStop} stopLabel={stopLabel}
+            visited={shared?.visited} visitedLabel={copy.visited}
             fullscreenPanel={panel} onFullscreen={setFullscreen} mapCopy={copy}
             label={copy.mapLabel} idle={copy.mapView} unavailable={copy.mapViewError} />
           {entered ? <p role="status">{copy.arrival.replace("{title}", () => (entered.translations?.[language] ?? entered).title.trim() || copy.stop)}</p>
