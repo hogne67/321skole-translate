@@ -1,14 +1,14 @@
 import { distanceMeters, stopRadius } from "./arrival";
 import { polygonIncludesPosition, polygonRing, segmentsIntersect } from "./arrivalPolygon";
-import type { Guide, GuideStop, Point } from "./guide";
+import type { Guide, GuideStop, GuideWaypoint, Point } from "./guide";
 import { routeSegments } from "./routeMap";
 
 type Placed = GuideStop & { point: Point };
 
 // Rings and walking legs already unwrap at the date line. Shift the entire path
 // to the zone's copy of the world, so a distant edge cannot cut across the map.
-function touchesZone(stop: Placed, path?: number[][]) {
-  if (!path) return false;
+function touchesZone(stop: Pick<Placed, "point" | "arrivalPolygon" | "radiusMeters">, path?: number[][]) {
+  if (!path?.length) return false;
   const polygon = stop.arrivalPolygon;
   const center = polygon?.[0] ?? stop.point;
   const shift = 360 * Math.round((center.lng - path[0][0]) / 360);
@@ -47,6 +47,12 @@ function touchesZone(stop: Placed, path?: number[][]) {
   return false;
 }
 
+// A waypoint is not tied to a stop or a leg. Keep snapped legs separate so
+// a gap between them never counts as a visit.
+export function waypointTouchesRoute(item: GuideWaypoint, legs: number[][][]) {
+  return legs.some(leg => touchesZone(item, leg));
+}
+
 function zonesOverlap(a: Placed, b: Placed): boolean {
   if (a.arrivalPolygon) {
     // One zone may be entirely inside the other without their edges crossing.
@@ -74,5 +80,8 @@ export function routeMapChecks(guide: Guide) {
       missed.push(stop.id);
     }
   }
-  return { overlaps, missed };
+  const missedWaypoints = legs.length && guide.waypoints
+    ? guide.waypoints.filter(item => !waypointTouchesRoute(item, legs)).map(item => item.id)
+    : [];
+  return { overlaps, missed, missedWaypoints };
 }

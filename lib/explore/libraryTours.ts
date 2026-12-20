@@ -30,5 +30,6 @@ export function placeLibraryCopy(document: TourDocument, placement: Placement): 
   });
   const guide = { ...document.guide, stops };
   delete guide.walkingRoute;
+  delete guide.waypoints;
   return { ...document, guide };
 }

@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide, moveGuideStop, orderedStopImages } from "./guide";
-import { arrivalRing, distanceMeters, nearestEnteredStop, radiusRing, stopRadius } from "./arrival";
+import {
+  checkedPoint, decodeGuide, emptyGuide, emptyStop, encodeGuide, moveGuideStop, orderedStopImages,
+  MAX_WAYPOINTS, MAX_WAYPOINT_NOTE, WAYPOINT_KINDS,
+} from "./guide";
+import { arrivalRing, distanceMeters, nearestEnteredStop, radiusRing, stopRadius, waypointEntries } from "./arrival";
+import { readTour } from "./cloudTours";
+import { placeLibraryCopy, publicationDocument } from "./libraryTours";
 import { exploreGallerySegment, exploreMediaReference, guideMedia } from "./media";
+import { readRoomGuide } from "./room";
 import { reconcileRouteLine, routeSegments } from "./routeMap";
 
 test("walking paths survive tour files, Spaces and ordinary edits but never follow a changed pin or order", () => {
@@ -75,17 +81,77 @@ test("radius defaults on older guides and persists with a stop in files and Spac
   const guide = emptyGuide("nb");
   guide.stops[0].point = checkedPoint(62.47, 6.16);
   assert.equal(stopRadius(decodeGuide(encodeGuide(guide)).stops[0]), 30);
-  guide.stops[0].radiusMeters = 75;
-  assert.equal(decodeGuide(encodeGuide(guide)).stops[0].radiusMeters, 75);
-  assert.equal(decodeGuide(JSON.stringify(guide), true).stops[0].radiusMeters, 75);
-  for (const radiusMeters of [0, 201, 30.5, null, "30"]) {
+  for (const radiusMeters of [5, 14, 75, 200]) {
+    guide.stops[0].radiusMeters = radiusMeters;
+    assert.equal(decodeGuide(encodeGuide(guide)).stops[0].radiusMeters, radiusMeters);
+    assert.equal(decodeGuide(JSON.stringify(guide), true).stops[0].radiusMeters, radiusMeters);
+  }
+  for (const radiusMeters of [0, 4, 201, 30.5, null, "30"]) {
     assert.throws(() => decodeGuide(JSON.stringify({ ...guide, stops: [{ ...guide.stops[0], radiusMeters }] })), /Invalid stop radius/);
   }
+});
+
+test("waypoints survive tour files, private saves, Spaces and library copies that keep locations", () => {
+  const guide = emptyGuide("nb");
+  guide.title = "Tur";
+  const point = { lat: 62.47, lng: 6.16 };
+  Object.assign(guide.stops[0], { title: "Fjorden", text: "Se.", point, radiusMeters: 5 });
+  guide.stops.push({ ...emptyStop("end"), title: "Havna", text: "Lytt.", point: { ...point, lng: 6.17 } });
+  guide.showRouteLine = true;
+  const withPins = { ...guide, waypoints: WAYPOINT_KINDS.map((kind, i) => ({
+    id: "way-" + i, kind, point: { ...point, lng: 6.161 }, radiusMeters: 5, note: i ? "" : "Se etter gangfeltet.",
+  })) };
+  const saved = readTour(new TextEncoder().encode(JSON.stringify({ guide: withPins, languages: [] })));
+  const published = publicationDocument(saved);
+  for (const restored of [decodeGuide(encodeGuide(withPins)), saved.guide, readRoomGuide(withPins, true),
+    placeLibraryCopy(published, "keep").guide]) {
+    assert.deepEqual(restored, withPins);
+    assert.deepEqual(routeSegments(restored.stops), routeSegments(guide.stops));
+  }
+  assert.equal(placeLibraryCopy(published, "local").guide.waypoints, undefined);
+  assert.deepEqual(published.guide.waypoints, withPins.waypoints);
+  assert.deepEqual(moveGuideStop(withPins, "end", 0).waypoints, withPins.waypoints);
+});
+
+test("waypoints are optional, bounded and validated on import", () => {
+  const guide = emptyGuide("nb");
+  const pin = { id: "bus-1", kind: "bus", point: { lat: 62.47, lng: 6.16 }, radiusMeters: 200, note: "a".repeat(MAX_WAYPOINT_NOTE) };
+  const read = (waypoints: unknown) => decodeGuide(JSON.stringify({ ...guide, waypoints }));
+  assert.deepEqual(read([]), guide);
+  assert.equal(encodeGuide({ ...guide, waypoints: [] }), encodeGuide(guide));
+  const full = Array.from({ length: MAX_WAYPOINTS }, (_, i) => ({ ...pin, id: String(i) }));
+  assert.deepEqual(read(full).waypoints, full);
+  for (const invalid of [null, pin, [null], [pin, pin], [...full, pin]]) assert.throws(() => read(invalid));
+  for (const patch of [
+    { id: "" }, { id: "start" }, { id: "bad/id" }, { kind: "unknown" }, { note: null }, { note: pin.note + "a" },
+    { point: null }, { point: { lat: 86, lng: 6 } }, { point: { lat: 60, lng: "6" } },
+    { radiusMeters: 4 }, { radiusMeters: 201 }, { radiusMeters: 10.5 }, { radiusMeters: undefined },
+  ]) assert.throws(() => read([{ ...pin, ...patch }]));
+});
+
+test("waypoint notices handle overlapping zones, GPS uncertainty and re-entry independently of stops", () => {
+  const point = { lat: 62.47, lng: 6.16 };
+  const waypoints = WAYPOINT_KINDS.map(kind => ({ id: kind, kind, point, radiusMeters: 5, note: "" }));
+  const inside = new Set<string>();
+  const visit = (accuracy: number, lat = point.lat) => waypointEntries(waypoints, { ...point, lat, accuracy }, inside);
+  for (const poor of [-1, NaN, 6]) assert.deepEqual(visit(poor), []);
+  assert.deepEqual(visit(5), WAYPOINT_KINDS);
+  assert.deepEqual(visit(0), []);
+  assert.deepEqual(visit(20, 62.47008), []);
+  assert.deepEqual(visit(4), []);
+  assert.deepEqual(visit(12, 62.471), []);
+  assert.deepEqual(visit(0), WAYPOINT_KINDS);
+  assert.deepEqual(visit(0, 62.47005), []);
+  assert.deepEqual(visit(0), WAYPOINT_KINDS);
 });
 
 test("arrival uses the radius in meters, GPS accuracy and the closest overlapping stop", () => {
   const point = { lat: 62.47, lng: 6.16 };
   const close = { ...emptyStop("close"), point };
+  const small = { ...close, radiusMeters: 5 };
+  assert.equal(nearestEnteredStop([small], { ...point, accuracy: 5 }), small);
+  assert.equal(nearestEnteredStop([small], { ...point, accuracy: 6 }), null);
+  assert.equal(nearestEnteredStop([small], { ...point, lat: 62.47005, accuracy: 1 }), null);
   const wide = { ...emptyStop("wide"), point: { lat: point.lat + 0.0005, lng: point.lng }, radiusMeters: 100 };
   assert.equal(nearestEnteredStop([wide, close], { ...point, accuracy: 8 })?.id, "close");
   assert.equal(nearestEnteredStop([wide, close], { ...point, accuracy: 40 })?.id, "wide");

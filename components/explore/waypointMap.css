@@ -1,0 +1,43 @@
+.explore-map .maplibregl-canvas-container { isolation: isolate; }
+.explore-waypoint-anchor { z-index: 1; }
+.explore-waypoint-anchor:has(> span) { pointer-events: none; z-index: 0; }
+.explore-waypoint-anchor:has(:focus-visible) { z-index: 3; }
+
+.explore .explore-map .explore-waypoint-anchor .explore-waypoint-pin {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid white;
+  border-radius: 9px;
+  color: #462800;
+  background: #ffc14c;
+  box-shadow: 0 0 0 1px #804105, 0 2px 5px #49230047;
+}
+.explore .explore-map .explore-waypoint-anchor button.explore-waypoint-pin {
+  cursor: pointer;
+}
+.explore .explore-map .maplibregl-marker-draggable button.explore-waypoint-pin { cursor: grab; }
+.explore .explore-map .maplibregl-marker-draggable button.explore-waypoint-pin:active { cursor: grabbing; }
+.explore .explore-map .explore-waypoint-pin:is(:focus-visible, [aria-pressed="true"]) {
+  color: white;
+  background: #8b4300;
+  box-shadow: 0 0 0 3px #ffc14c, 0 2px 7px #49230066;
+}
+
+.explore-map .explore-radius-handle { z-index: 4; }
+.explore-map .explore-waypoint-handle { background: #a34f00; box-shadow: 0 0 0 2px #a34f00; }
+.explore-map .explore-radius-handle::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 1px);
+  height: 2px;
+  width: max(0px, calc(var(--handle-gap, 0px) - 12px));
+  transform-origin: left center;
+  transform: rotate(var(--handle-direction, 0rad)) translateX(12px);
+  background: inherit;
+  pointer-events: none;
+}

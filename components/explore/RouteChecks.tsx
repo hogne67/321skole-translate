@@ -7,13 +7,16 @@ import { tourLanguageName } from "@/lib/explore/languageNames";
 import { routeChecks, type CheckTarget } from "@/lib/explore/routeChecks";
 import { routeMapChecks } from "@/lib/explore/routeMapChecks";
 import { routeOverviewCopy } from "./routeOverviewCopy";
+import { waypointCopy, waypointLabel } from "./waypointCopy";
 import type { ExploreCopy } from "./copy";
 
 export default function RouteChecks({ guide, language, reviews, copy, disabled, open, onToggle, onOpen }: {
   guide: Guide; language: string; reviews: Reviews; copy: ExploreCopy; disabled: boolean;
   open: boolean; onToggle: (open: boolean) => void; onOpen: (target: CheckTarget) => void;
 }) {
-  const ui = routeOverviewCopy(useLocale());
+  const locale = useLocale();
+  const ui = routeOverviewCopy(locale);
+  const waypointUI = waypointCopy(locale);
   const map = useMemo(() => routeMapChecks(guide), [guide]);
   const { positions, finished, tasks, findings, withoutAudio, withoutImages } = routeChecks(guide, language, reviews, map);
   const total = guide.stops.length;
@@ -22,6 +25,12 @@ export default function RouteChecks({ guide, language, reviews, copy, disabled, 
   function links(targets: CheckTarget[]) {
     return <div className="route-check-links">
       {targets.map(target => {
+        if (target.tab === "map" && target.waypointId) {
+          const waypoint = guide.waypoints?.find(item => item.id === target.waypointId);
+          if (waypoint) return <button key={waypoint.id} disabled={disabled} type="button" onClick={() => onOpen(target)}>
+            {waypointLabel(waypoint, waypointUI)}
+          </button>;
+        }
         const index = guide.stops.findIndex(stop => stop.id === target.id);
         const title = index >= 0 ? (index + 1) + " · " + (guide.stops[index].title.trim() || copy.stop)
           : target.tab === "map" ? copy.goToMap : target.tab === "translations" ? copy.translationsTab : copy.editCoverText;

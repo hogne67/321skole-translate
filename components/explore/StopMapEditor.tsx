@@ -1,10 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useLocale } from "next-intl";
+import { waypointCopy, waypointLabel } from "./waypointCopy";
 import { useRef, useState } from "react";
 import { stopRadius } from "@/lib/explore/arrival";
+import { circleView } from "@/lib/explore/routeMap";
 import { MAX_ZONE_CORNERS, validArrivalPolygon } from "@/lib/explore/arrivalPolygon";
-import type { GuideStop, Point } from "@/lib/explore/guide";
+import type { GuideStop, GuideWaypoint, Point } from "@/lib/explore/guide";
+import { RadiusControl } from "./RadiusControl";
 import MapCoordinates from "./MapCoordinates";
 import MapPlaceSearch from "./MapPlaceSearch";
 import type { ExploreCopy } from "./copy";
@@ -13,9 +17,10 @@ const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
 type PolygonDraft = { anchor: Point | null; corners: Point[] };
 
-export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadius, changePolygon, showRouteLine, walkingRoute }: {
+export default function StopMapEditor({ stop, stops, waypoints, copy, placeStop, changeRadius, changePolygon, showRouteLine, walkingRoute }: {
   stop: GuideStop;
   stops: GuideStop[];
+  waypoints?: GuideWaypoint[];
   showRouteLine?: boolean;
   walkingRoute?: string[];
   copy: ExploreCopy;
@@ -24,7 +29,9 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
   changePolygon: (polygon: Point[] | undefined) => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  const [searchCenter, setSearchCenter] = useState<{ point: Point; zoom: number } | null>(null);
+  const ui = waypointCopy(useLocale());
+  const [searchCenter, setSearchCenter] = useState<{ point: Point; zoom: number } | null>(() =>
+    stop.point && !stop.arrivalPolygon ? circleView(stop.point, stopRadius(stop)) : null);
   const [draft, setDraft] = useState<PolygonDraft | null>(null);
   const [invalid, setInvalid] = useState(false);
   const radius = stopRadius(stop);
@@ -67,11 +74,13 @@ export default function StopMapEditor({ stop, stops, copy, placeStop, changeRadi
       <MapCoordinates key={JSON.stringify(stop.point)} compact point={stop.point} copy={copy} onChange={point => {
         if (!point) return;
         placeStop(point);
-        setSearchCenter({ point, zoom: 16 });
+        setSearchCenter(stop.arrivalPolygon ? { point, zoom: 16 } : circleView(point, radius));
       }} />
       <MapPlaceSearch copy={copy} onSelect={(point, zoom) => setSearchCenter({ point, zoom })} />
     </div>
-    <GuideMap stops={stops} showRouteLine={showRouteLine} walkingRoute={walkingRoute} onPick={pick} label={copy.mapLabel} highlighted={stop.id} mapCopy={copy}
+    {circle && <RadiusControl meters={radius} onChange={changeRadius} />}
+    <GuideMap stops={stops} waypoints={waypoints} waypointLabel={item => waypointLabel(item, ui)}
+      showRouteLine={showRouteLine} walkingRoute={walkingRoute} onPick={pick} label={copy.mapLabel} highlighted={stop.id} mapCopy={copy}
       idle={vertices ? undefined : circle ? copy.dragRadius : copy.place}
       unavailable={copy.mapError} fullscreenPanel={panel}
       searchCenter={searchCenter} polygonDraft={vertices}

@@ -71,6 +71,7 @@ test("two teachers can publish, independently copy with either placement, update
   const polygon = [{ lat: 62.471, lng: 6.149 }, { lat: 62.471, lng: 6.151 }, { lat: 62.469, lng: 6.15 }];
   guide.showRouteLine = true;
   guide.walkingRoute = ["_vzcvB_vjvJgEwQfEnK"];
+  guide.waypoints = [{ id: "bus", point: { lat: 62.47, lng: 6.15 }, radiusMeters: 5, kind: "bus", note: "Ved skiltet" }];
   guide.stops.push({ ...emptyStop("bjorn"), title: "Bjørn", point: { lat: 62.47, lng: 6.15 }, arrivalPolygon: polygon, audio: guide.stops[0].audio });
   guide = updatePostTranslation(guide, "start", "en", { ...EMPTY_POST_TRANSLATION, title: "Lynx", text: "Find a track.", audio: guide.stops[0].audio });
   original.guide = guide;
@@ -95,6 +96,7 @@ test("two teachers can publish, independently copy with either placement, update
   const relocated = await fetchCopy(local);
   const expected = structuredClone(guide);
   delete expected.walkingRoute;
+  delete expected.waypoints;
   for (const stop of expected.stops) {
     stop.point = null; delete stop.radiusMeters; delete stop.arrivalPolygon;
   }

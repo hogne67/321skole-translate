@@ -1,24 +1,43 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Circle, Pentagon } from "lucide-react";
 import { FullscreenControl, LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl, type GeoJSONSource, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { checkedPoint, MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type Point } from "@/lib/explore/guide";
+import { checkedPoint, MAX_STOP_RADIUS, MIN_STOP_RADIUS, type GuideStop, type GuideWaypoint, type Point } from "@/lib/explore/guide";
 import { arrivalRing, distanceMeters, radiusRing } from "@/lib/explore/arrival";
 import { polygonRing } from "@/lib/explore/arrivalPolygon";
 import { routeSegments } from "@/lib/explore/routeMap";
 import type { ExploreCopy } from "./copy";
 import { exploreMapStyle, WORLD_STYLE_URL } from "./exploreMapStyle";
+import { waypointIcons } from "./waypointCopy";
+import "./waypointMap.css";
 
 type MapStatus = "loading" | "ready" | "unavailable" | "unsupported";
+
+// Keep the handle reachable even when a 5 m circle fits underneath the pin.
+// The offset is in screen pixels only; the marker coordinates stay on the ring.
+function alignRadiusHandle(map: MapLibreMap, marker: Marker, center: Point) {
+  const origin = map.project([center.lng, center.lat]);
+  const delta = map.project(marker.getLngLat()).sub(origin);
+  const gap = Math.max(0, 36 - delta.mag());
+  const angle = Math.atan2(delta.y, delta.x);
+  marker.setOffset([gap * Math.cos(angle), gap * Math.sin(angle)]);
+  marker.getElement().style.setProperty("--handle-gap", gap + "px");
+  marker.getElement().style.setProperty("--handle-direction", (angle + Math.PI) + "rad");
+}
 
 type Props = {
   stops: GuideStop[];
   onPick?: (point: Point) => void;
   onStop?: (id: string) => void;
   onMoveStop?: (id: string, point: Point) => void;
+  waypoints?: GuideWaypoint[];
+  highlightedWaypoint?: string;
+  onWaypoint?: (id: string) => void;
+  onMoveWaypoint?: (id: string, point: Point) => void;
+  waypointLabel?: (item: GuideWaypoint) => string;
   showRouteLine?: boolean;
   walkingRoute?: string[];
   fitRequest?: number;
@@ -41,8 +60,70 @@ type Props = {
     | "loadingWorldMap" | "retryMap" | "drawCircle" | "drawPolygon" | "zoneTools">;
 };
 
+// Keep one marker per id. Updating a note, moving by keyboard or playing back the
+// route must not recreate the button and lose its focus or an ongoing drag.
+function WaypointPin({ map, item, selected, label, select, move }: {
+  map: RefObject<MapLibreMap | null>;
+  item: GuideWaypoint;
+  selected: boolean;
+  label: string;
+  select: Props["onWaypoint"];
+  move: Props["onMoveWaypoint"];
+}) {
+  const [marker] = useState(() => new Marker({
+    element: document.createElement("div"), className: "explore-waypoint-anchor",
+  }));
+  const draggable = Boolean(select && move);
+  const Icon = waypointIcons[item.kind];
+  const saveMove = useEffectEvent(() => {
+    const { lat, lng } = marker.getLngLat().wrap();
+    const point = checkedPoint(lat, lng);
+    if (point && move) move(item.id, point);
+    else marker.setLngLat([item.point.lng, item.point.lat]);
+  });
+  useEffect(() => {
+    marker.setLngLat([item.point.lng, item.point.lat]);
+  }, [marker, item.point.lng, item.point.lat]);
+  useEffect(() => {
+    if (!map.current) return;
+    marker.addTo(map.current);
+    const finish = () => saveMove();
+    marker.on("dragend", finish);
+    return () => {
+      marker.off("dragend", finish);
+      marker.remove();
+    };
+  }, [marker, map]);
+  useEffect(() => {
+    marker.setDraggable(draggable);
+  }, [marker, draggable]);
+
+  const icon = <Icon size={18} strokeWidth={2.4} aria-hidden />;
+  return createPortal(select
+    ? <button className="explore-waypoint-pin" data-kind={item.kind} type="button" title={label}
+        aria-label={label} aria-pressed={selected} onClick={event => {
+          event.stopPropagation();
+          if (!event.defaultPrevented) select(item.id);
+        }} onKeyDown={event => {
+          if (!map.current || !move) return;
+          const dx = Number(event.key === "ArrowRight") - Number(event.key === "ArrowLeft");
+          const dy = Number(event.key === "ArrowDown") - Number(event.key === "ArrowUp");
+          if (!dx && !dy) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const { x, y } = map.current.project(marker.getLngLat());
+          const step = event.shiftKey ? 10 : 1;
+          const { lat, lng } = map.current.unproject([x + dx * step, y + dy * step]).wrap();
+          const point = checkedPoint(lat, lng);
+          if (point) move(item.id, point);
+        }}>{icon}</button>
+    : <span className="explore-waypoint-pin" data-kind={item.kind} role="img" aria-label={label}>{icon}</span>,
+  marker.getElement());
+}
+
 export default function GuideMap({
   stops, onPick, onStop, onMoveStop, showRouteLine, walkingRoute, fitRequest = 0, stopLabel, idle, unavailable, label, position, highlighted,
+  waypoints, highlightedWaypoint, onWaypoint, onMoveWaypoint, waypointLabel,
   fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor, drawControls, simulatedPositionLabel,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -66,7 +147,8 @@ export default function GuideMap({
 
   useEffect(() => { pick.current = onPick; }, [onPick]);
 
-  useEffect(() => {
+  // Waypoint portals attach to the map in their mount effects.
+  useLayoutEffect(() => {
     if (!container.current) return;
     let instance: MapLibreMap;
     try {
@@ -129,13 +211,10 @@ export default function GuideMap({
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
-    const bounds = new LngLatBounds();
     const markers = stops.flatMap((stop, index) => {
       const { point } = stop;
       if (!point) return [];
       const coordinates: [number, number] = [point.lng, point.lat];
-      bounds.extend(coordinates);
-      for (const [lng, lat] of arrivalRing(stop)) bounds.extend([lng, lat]);
       const element = document.createElement(onStop ? "button" : "span");
       element.className = onMoveStop ? "explore-pin explore-draggable-pin" : "explore-pin";
       element.textContent = String(index + 1);
@@ -156,15 +235,27 @@ export default function GuideMap({
       });
       return [marker];
     });
-    if ((!fitted.current || lastFitRequest.current !== fitRequest) && !bounds.isEmpty()) {
-      if (walkingRoute) for (const segment of segments) for (const coordinate of segment) bounds.extend(coordinate);
-      instance.fitBounds(bounds, { padding: { left: 42, right: 62, top: 42, bottom: 42 }, maxZoom: 15, duration: 0 });
-      fitted.current = true;
-      lastFitRequest.current = fitRequest;
-    }
     return () => { markers.forEach((marker) => marker.remove()); };
-  }, [stops, onStop, onMoveStop, stopLabel, fitRequest, segments, walkingRoute]);
+  }, [stops, onStop, onMoveStop, stopLabel]);
 
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || (fitted.current && lastFitRequest.current === fitRequest)) return;
+    const bounds = new LngLatBounds();
+    for (const stop of stops) {
+      if (!stop.point) continue;
+      bounds.extend([stop.point.lng, stop.point.lat]);
+      for (const [lng, lat] of arrivalRing(stop)) bounds.extend([lng, lat]);
+    }
+    for (const item of waypoints ?? []) bounds.extend([item.point.lng, item.point.lat]);
+    if (bounds.isEmpty()) return;
+    if (walkingRoute) for (const segment of segments) for (const coordinate of segment) bounds.extend(coordinate);
+    instance.fitBounds(bounds, { padding: { left: 42, right: 62, top: 42, bottom: 42 }, maxZoom: 15, duration: 0 });
+    fitted.current = true;
+    lastFitRequest.current = fitRequest;
+  }, [stops, fitRequest, segments, walkingRoute, waypoints]);
+
+  const editingWaypoint = radiusEditor && highlightedWaypoint ? waypoints?.find(item => item.id === highlightedWaypoint) : undefined;
   useEffect(() => {
     const instance = map.current;
     if (!instance) return;
@@ -172,8 +263,13 @@ export default function GuideMap({
       const features = stops.flatMap(stop => stop.point && !(polygonDraft && stop.id === highlighted) ? [{
         type: "Feature" as const,
         geometry: { type: "Polygon" as const, coordinates: [arrivalRing(stop)] },
-        properties: { highlighted: stop.id === highlighted },
+        properties: { highlighted: stop.id === highlighted, waypoint: false },
       }] : []);
+      if (editingWaypoint) features.push({
+        type: "Feature",
+        geometry: { type: "Polygon", coordinates: [radiusRing(editingWaypoint.point, editingWaypoint.radiusMeters)] },
+        properties: { highlighted: true, waypoint: true },
+      });
       instance.getSource<GeoJSONSource>("arrival-areas")?.setData({ type: "FeatureCollection", features });
       instance.getSource<GeoJSONSource>("route-line")?.setData({
         type: "FeatureCollection",
@@ -201,7 +297,7 @@ export default function GuideMap({
     drawAreas();
     instance.on("style.load", drawAreas);
     return () => { instance.off("style.load", drawAreas); };
-  }, [stops, highlighted, polygonDraft, segments]);
+  }, [stops, highlighted, polygonDraft, segments, editingWaypoint]);
 
   useEffect(() => {
     const instance = map.current;
@@ -264,12 +360,13 @@ export default function GuideMap({
 
   const radiusLabel = radiusEditor?.label;
   const radiusPoint = radiusEditor?.point;
+  const waypointHandle = Boolean(editingWaypoint);
   useEffect(() => {
     const instance = map.current;
     const editor = radiusState.current;
     if (!instance || !radiusPoint || !radiusLabel || !editor) return;
     const element = document.createElement("span");
-    element.className = "explore-radius-handle";
+    element.className = waypointHandle ? "explore-radius-handle explore-waypoint-handle" : "explore-radius-handle";
     element.tabIndex = 0;
     element.setAttribute("role", "slider");
     element.setAttribute("aria-label", radiusLabel);
@@ -282,9 +379,9 @@ export default function GuideMap({
       let meters: number;
       switch (event.key) {
         case "ArrowRight":
-        case "ArrowUp": meters = current.meters + 5; break;
+        case "ArrowUp": meters = current.meters + (event.shiftKey ? 5 : 1); break;
         case "ArrowLeft":
-        case "ArrowDown": meters = current.meters - 5; break;
+        case "ArrowDown": meters = current.meters - (event.shiftKey ? 5 : 1); break;
         case "Home": meters = MIN_STOP_RADIUS; break;
         case "End": meters = MAX_STOP_RADIUS; break;
         default: return;
@@ -297,8 +394,21 @@ export default function GuideMap({
     const [lng, lat] = radiusRing(radiusPoint, editor.meters)[12];
     const marker = new Marker({ element, draggable: true }).setLngLat([lng, lat]).addTo(instance);
     radiusMarker.current = marker;
+    const align = () => {
+      if (!draggingRadius.current) alignRadiusHandle(instance, marker, radiusPoint);
+    };
+    instance.on("move", align);
     const updateRadius = () => {
-      const edge = marker.getLngLat().wrap();
+      let edge = marker.getLngLat().wrap();
+      // Dragging towards or across the pin must reach the minimum even
+      // when the handle has a visual offset.
+      const offset = marker.getOffset();
+      if (offset.mag()) {
+        const origin = instance.project([radiusPoint.lng, radiusPoint.lat]);
+        const delta = instance.project(marker.getLngLat()).add(offset).sub(origin);
+        const scale = Math.max(0, 1 - offset.mag() / delta.mag());
+        edge = instance.unproject(origin.add(delta.mult(scale))).wrap();
+      }
       const meters = Math.round(distanceMeters(radiusPoint, { lat: edge.lat, lng: edge.lng }));
       const clamped = Math.max(MIN_STOP_RADIUS, Math.min(MAX_STOP_RADIUS, meters));
       if (radiusState.current?.meters !== clamped) radiusState.current?.onChange(clamped);
@@ -310,15 +420,21 @@ export default function GuideMap({
       draggingRadius.current = false;
       const [nextLng, nextLat] = radiusRing(radiusPoint, updateRadius())[12];
       marker.setLngLat([nextLng, nextLat]);
+      align();
     });
-    return () => { draggingRadius.current = false; radiusMarker.current = null; marker.remove(); };
-  }, [radiusPoint, radiusLabel]);
+    return () => {
+      instance.off("move", align);
+      draggingRadius.current = false;
+      radiusMarker.current = null;
+      marker.remove();
+    };
+  }, [radiusPoint, radiusLabel, waypointHandle]);
 
   const radiusMeters = radiusEditor?.meters;
   const radiusHint = radiusEditor?.hint;
   useEffect(() => {
     const marker = radiusMarker.current;
-    if (!marker || !radiusPoint || radiusMeters === undefined) return;
+    if (!map.current || !marker || !radiusPoint || radiusMeters === undefined) return;
     const handle = marker.getElement();
     const value = radiusMeters + " m";
     handle.setAttribute("aria-valuenow", String(radiusMeters));
@@ -327,8 +443,9 @@ export default function GuideMap({
     if (!draggingRadius.current) {
       const [lng, lat] = radiusRing(radiusPoint, radiusMeters)[12];
       marker.setLngLat([lng, lat]);
+      alignRadiusHandle(map.current, marker, radiusPoint);
     }
-  }, [radiusPoint, radiusMeters, radiusHint]);
+  }, [radiusPoint, radiusMeters, radiusHint, radiusLabel, waypointHandle]);
 
   useEffect(() => {
     const instance = map.current;
@@ -366,6 +483,8 @@ export default function GuideMap({
   return (
     <div className="explore-map-frame">
       <div ref={container} className="explore-map" role="region" aria-label={label} />
+      {waypoints?.map(item => <WaypointPin key={item.id} map={map} item={item} selected={item.id === highlightedWaypoint}
+        label={waypointLabel?.(item) ?? (item.note || item.kind)} select={onWaypoint} move={onMoveWaypoint} />)}
       {drawControls && drawContainer && createPortal(<div role="group" aria-label={mapCopy.zoneTools}>
         <button type="button" aria-label={mapCopy.drawCircle} title={mapCopy.drawCircle}
           aria-pressed={drawControls.shape === "circle"} onClick={drawControls.onCircle}>

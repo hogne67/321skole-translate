@@ -14,6 +14,7 @@ import type { ExploreCopy } from "./copy";
 import { GuideStopContent } from "./GuideStopCard";
 import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 import { useGuidePositionWatch } from "./useGuidePositionWatch";
+import { useWaypointNotice } from "./WaypointNotice";
 import "./guideWalk.css";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
@@ -23,6 +24,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview }: {
   guide: Guide; language: string; copy: ExploreCopy; onClose: () => void; preview?: WalkPreview;
 }) {
   const ui = walkPreviewCopy(useLocale());
+  const waypoints = useWaypointNotice(guide.waypoints, guide.language);
   const dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<ArrivalControls>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -75,6 +77,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview }: {
 
   function acceptPosition(next: GuidePosition) {
     setPosition(next);
+    waypoints.accept(next);
     setGpsError(false);
     const entered = nearestEnteredStop(guide.stops, next);
     if (entered) {
@@ -89,12 +92,14 @@ export function GuideWalk({ guide, language, copy, onClose, preview }: {
   }
 
   useGuidePositionWatch(!preview && tracking, acceptPosition, denied => {
+    waypoints.reset();
     setGpsError(true);
     setPosition(null);
     if (denied) setTracking(false);
   });
 
   function seek(next: GuidePosition, restart: boolean) {
+    waypoints.reset();
     player.current?.reset();
     if (autoAudio) player.current?.enable();
     resumeTrack.current = false;
@@ -123,6 +128,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview }: {
     .replace("{title}", () => (item.translations?.[language] ?? item).title || copy.stop), [copy, language]);
 
   function toggleLocation() {
+    waypoints.reset();
     lastZone.current = "";
     setGpsError(false);
     setPosition(null);
@@ -214,12 +220,13 @@ export function GuideWalk({ guide, language, copy, onClose, preview }: {
     </div>}
     <div className="walk-viewport" ref={viewport}>
       <div className="walk-map">
-        <GuideMap stops={guide.stops} showRouteLine={!!preview || guide.showRouteLine} walkingRoute={guide.walkingRoute}
+        <GuideMap stops={guide.stops} {...waypoints.mapProps} showRouteLine={!!preview || guide.showRouteLine} walkingRoute={guide.walkingRoute}
           position={position} simulatedPositionLabel={preview ? ui.position : undefined} centerRequest={centerRequest} searchCenter={mapTarget} highlighted={selected}
           onStop={openPin} stopLabel={pinLabel} mapCopy={copy} label={copy.mapLabel} unavailable={copy.mapViewError} />
         {position && <button type="button" className="walk-center" title={centerLabel} aria-label={centerLabel}
           onClick={() => setCenterRequest(value => value + 1)}><Crosshair size={20} aria-hidden /></button>}
       </div>
+      {waypoints.notice}
       <span role="status" className="sr-only">{stop && (copy.stop + " " + (stopIndex + 1) + " · " + (content.title || copy.stop))}</span>
       {gpsError && <p role="status" className="walk-status">{copy.locationError}</p>}
       <section className="walk-sheet" ref={sheet} data-size={stop ? size : "empty"}>

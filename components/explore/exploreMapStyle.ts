@@ -9,10 +9,12 @@ const guideLayers: LayerSpecification[] = [
     "line-color": "#185648", "line-width": 3,
   } },
   { id: "arrival-fill", type: "fill", source: "arrival-areas", paint: {
-    "fill-color": ["case", ["get", "highlighted"], "#147a55", "#245a74"], "fill-opacity": 0.24,
+    "fill-color": ["case", ["get", "waypoint"], "#ffaf20", ["get", "highlighted"], "#147a55", "#245a74"],
+    "fill-opacity": 0.24,
   } },
   { id: "arrival-border", type: "line", source: "arrival-areas", paint: {
-    "line-color": ["case", ["get", "highlighted"], "#147a55", "#245a74"], "line-width": 2,
+    "line-color": ["case", ["get", "waypoint"], "#a34f00", ["get", "highlighted"], "#147a55", "#245a74"],
+    "line-width": 2,
   } },
   { id: "draft-line", type: "line", source: "polygon-draft", filter: ["==", "edge", "drawn"],
     paint: { "line-color": "#197950", "line-width": 3 } },

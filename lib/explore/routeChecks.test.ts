@@ -6,7 +6,7 @@ import { markReviews, reconcileReviews } from "./reviews";
 import { routeChecks } from "./routeChecks";
 import { blankTaskText } from "./tasks";
 
-const clearMap = { overlaps: [], missed: [] };
+const clearMap = { overlaps: [], missed: [], missedWaypoints: [] };
 const stop = (id: string): GuideStop => ({ ...emptyStop(id), title: id, text: "Se!", point: { lat: 62, lng: 7 } });
 const route = (...stops: GuideStop[]): Guide => ({
   ...emptyGuide("nb"), title: "Turen", translations: { en: { title: "The tour", description: "" } }, stops,
@@ -30,13 +30,28 @@ test("a missed zone and two overlapping pairs have independent map links", () =>
   const guide = route(stop("pier"), stop("park"), stop("hill"));
   const map = (id: string) => ({ id, tab: "map", language: "nb" });
   const checks = routeChecks(guide, "nb", {}, {
-    missed: ["park"], overlaps: [["pier", "park"], ["park", "hill"]],
+    missed: ["park"], overlaps: [["pier", "park"], ["park", "hill"]], missedWaypoints: [],
   });
   assert.deepEqual(checks.findings, [
     { reason: "missed", links: [map("park")] },
     { reason: "overlap", links: [map("pier"), map("park")] },
     { reason: "overlap", links: [map("park"), map("hill")] },
   ]);
+});
+
+test("missed waypoints link to the route map without changing stop counts or media checks", () => {
+  const guide = route(stop("pier"));
+  guide.waypoints = [
+    { id: "bus", kind: "bus", note: "", radiusMeters: 10, point: { lat: 62.1, lng: 7 } },
+    { id: "bridge", kind: "overpass", note: "Bruk broen.", radiusMeters: 5, point: { lat: 62, lng: 7.1 } },
+  ];
+  const checks = routeChecks(guide, "nb", {}, { ...clearMap, missedWaypoints: ["bus", "bridge"] });
+  assert.equal(checks.positions, 1);
+  assert.equal(checks.withoutAudio.length, 1);
+  assert.equal(checks.withoutImages.length, 1);
+  assert.deepEqual(checks.findings, [{ reason: "missedWaypoint", links: [
+    { waypointId: "bus", tab: "map", language: "nb" }, { waypointId: "bridge", tab: "map", language: "nb" },
+  ] }]);
 });
 
 test("empty titles and stops lead to the source editor, including media-only stops for Spaces", () => {

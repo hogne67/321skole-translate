@@ -5,11 +5,12 @@ import type { routeMapChecks } from "./routeMapChecks";
 
 type StopTab = "map" | "script" | "translations" | "tasks" | "images";
 export type CheckTarget =
-  | { tab: "map" | "languages" | "translations"; id?: never; language: string }
-  | { tab: StopTab; id: string; language: string };
+  | { tab: "languages" | "translations"; id?: never; language: string }
+  | { tab: "map"; id?: never; waypointId?: string; language: string }
+  | { tab: StopTab; id: string; waypointId?: never; language: string };
 
 export type CheckReason =
-  | "routeTitle" | "emptyStop" | "stopTitle" | "position" | "recalculate" | "missed" | "overlap"
+  | "routeTitle" | "emptyStop" | "stopTitle" | "position" | "recalculate" | "missed" | "missedWaypoint" | "overlap"
   | "coverTranslation" | "missingTranslation" | "partialTranslation" | "outdated"
   | "unfinishedTask" | "originalTask";
 
@@ -66,6 +67,7 @@ export function routeChecks(guide: Guide, language: string, reviews: Reviews, ma
     }
   }
   for (const id of map.missed) note("missed", { id, tab: "map", language });
+  for (const waypointId of map.missedWaypoints) note("missedWaypoint", { waypointId, tab: "map", language });
   for (const [reason, links] of grouped) findings.push({ reason, links });
   for (const pair of map.overlaps) {
     findings.push({ reason: "overlap", links: pair.map(id => ({ id, tab: "map", language })) });

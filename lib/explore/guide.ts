@@ -6,8 +6,11 @@ import { guideLanguage, HEADING_FIELDS, POST_FIELDS, readLocalizedFields, type G
 
 export const GUIDE_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 export const MAX_STOPS = 20;
+export const WAYPOINT_KINDS = ["crossing", "underpass", "overpass", "bus", "info"] as const;
+export const MAX_WAYPOINTS = 40;
+export const MAX_WAYPOINT_NOTE = 180;
 export const DEFAULT_STOP_RADIUS = 30;
-export const MIN_STOP_RADIUS = 15;
+export const MIN_STOP_RADIUS = 5;
 export const MAX_STOP_RADIUS = 200;
 export const MAX_GUIDE_FILE = 24 * 1024 * 1024;
 // One catalogue page includes up to 24 covers. Keep their combined size bounded.
@@ -20,6 +23,14 @@ export const IMAGE_TYPES = "image/jpeg,image/png,image/webp";
 export const AUDIO_TYPES = "audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/webm";
 
 export type Point = { lat: number; lng: number };
+export type WaypointKind = (typeof WAYPOINT_KINDS)[number];
+export type GuideWaypoint = {
+  id: string;
+  kind: WaypointKind;
+  point: Point;
+  radiusMeters: number;
+  note: string;
+};
 export type GuideImage = { id: string; source: string; alt: string };
 export type GuideStop = {
   id: string;
@@ -47,6 +58,8 @@ export type Guide = {
   language: string;
   level: (typeof GUIDE_LEVELS)[number];
   stops: GuideStop[];
+  // Map notices are independent of stop order and never define a walking leg.
+  waypoints?: GuideWaypoint[];
   showRouteLine?: true;
   // Polyline6 per consecutive pair. An empty array means recalculation is needed.
   walkingRoute?: string[];
@@ -95,6 +108,40 @@ function record(value: unknown): Record<string, unknown> {
 function field(value: unknown, max: number) {
   if (typeof value !== "string" || value.length > max) throw new Error("Invalid guide field");
   return value;
+}
+
+function readPinId(value: unknown, seen: Set<string>, label: string) {
+  const id = field(value, 64);
+  if (!/^[a-z0-9-]+$/i.test(id) || seen.has(id)) throw new Error("Invalid " + label + " identifier");
+  seen.add(id);
+  return id;
+}
+
+function readPoint(value: unknown, label: string) {
+  const coords = record(value);
+  const point = typeof coords.lat === "number" && typeof coords.lng === "number"
+    ? checkedPoint(coords.lat, coords.lng) : null;
+  if (!point) throw new Error("Invalid " + label + " coordinates");
+  return point;
+}
+
+function validRadius(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= MIN_STOP_RADIUS && value <= MAX_STOP_RADIUS;
+}
+
+function readWaypoints(input: unknown, seen: Set<string>): GuideWaypoint[] {
+  if (input === undefined) return [];
+  if (!Array.isArray(input) || input.length > MAX_WAYPOINTS) throw new Error("Invalid waypoints");
+  return input.map(value => {
+    const item = record(value);
+    const id = readPinId(item.id, seen, "waypoint");
+    const kind = WAYPOINT_KINDS.find(candidate => candidate === item.kind);
+    if (!kind || !validRadius(item.radiusMeters)) throw new Error("Invalid waypoint");
+    return {
+      id, kind, point: readPoint(item.point, "waypoint"), radiusMeters: item.radiusMeters,
+      note: field(item.note, MAX_WAYPOINT_NOTE),
+    };
+  });
 }
 
 function media(value: unknown, types: string, maxBytes: number, mode: boolean | "mixed") {
@@ -148,31 +195,16 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
   const seen = new Set<string>();
   const stops = raw.stops.map((input: unknown): GuideStop => {
     const stop = record(input);
-    const id = field(stop.id, 64);
-    if (!/^[a-z0-9-]+$/i.test(id) || seen.has(id)) throw new Error("Invalid stop identifier");
-    seen.add(id);
-    let point = null;
-    if (stop.point !== null) {
-      const coords = record(stop.point);
-      point = typeof coords.lat === "number" && typeof coords.lng === "number"
-        ? checkedPoint(coords.lat, coords.lng) : null;
-      if (!point) throw new Error("Invalid stop coordinates");
-    }
+    const id = readPinId(stop.id, seen, "stop");
+    const point = stop.point === null ? null : readPoint(stop.point, "stop");
     const radius = stop.radiusMeters;
-    if (radius !== undefined && (typeof radius !== "number" || !Number.isInteger(radius)
-      || radius < MIN_STOP_RADIUS || radius > MAX_STOP_RADIUS)) throw new Error("Invalid stop radius");
+    if (radius !== undefined && !validRadius(radius)) throw new Error("Invalid stop radius");
     let arrivalPolygon: Point[] | undefined;
     if (stop.arrivalPolygon !== undefined) {
       if (!point || !Array.isArray(stop.arrivalPolygon) || stop.arrivalPolygon.length > MAX_ZONE_CORNERS) {
         throw new Error("Invalid arrival polygon");
       }
-      arrivalPolygon = stop.arrivalPolygon.map(vertex => {
-        const value = record(vertex);
-        const checked = typeof value.lat === "number" && typeof value.lng === "number"
-          ? checkedPoint(value.lat, value.lng) : null;
-        if (!checked) throw new Error("Invalid polygon coordinates");
-        return checked;
-      });
+      arrivalPolygon = stop.arrivalPolygon.map(vertex => readPoint(vertex, "polygon"));
       if (!validArrivalPolygon(arrivalPolygon)) throw new Error("Invalid arrival polygon");
     }
     const readAudio = (item: Record<string, unknown>) => {
@@ -200,11 +232,13 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
       ...(Object.keys(variants).length ? { translations: variants } : {}),
     };
   });
+  const waypoints = readWaypoints(raw.waypoints, seen);
   const cover = raw.coverImage === undefined ? "" : media(raw.coverImage, IMAGE_TYPES, MAX_COVER_IMAGE, mediaMode);
   if (raw.walkingRoute !== undefined && raw.showRouteLine !== true) throw new Error("Invalid walking route setting");
   return {
     ...(cover ? { coverImage: cover } : {}),
     version: 1, ...readLocalizedFields(HEADING_FIELDS, raw), language, level, stops,
+    ...(waypoints.length ? { waypoints } : {}),
     ...(raw.showRouteLine === true ? { showRouteLine: true } : {}),
     ...(raw.walkingRoute === undefined ? {} : { walkingRoute: readWalkingRoute(raw.walkingRoute, stops.map(stop => stop.point)) }),
     ...(Object.keys(translations).length ? { translations } : {}),
@@ -212,7 +246,8 @@ export function decodeGuide(json: string, mediaMode: boolean | "mixed" = false):
 }
 
 export function encodeGuide(guide: Guide) {
-  const json = JSON.stringify(guide);
+  const json = JSON.stringify(Array.isArray(guide.waypoints) && !guide.waypoints.length
+    ? { ...guide, waypoints: undefined } : guide);
   if (new TextEncoder().encode(json).byteLength > MAX_GUIDE_FILE) throw new Error("Guide is too large");
   decodeGuide(json);
   return json;

@@ -1,5 +1,12 @@
-import type { Guide, GuideStop } from "./guide";
+import type { Guide, GuideStop, Point } from "./guide";
 import { decodeWalkingLeg } from "./walkingRoute";
+
+// Aim for a 75 px radius in MapLibre's 512 px Web Mercator tiles. Keep
+// the handle visible even on a narrow screen or with a large saved zone.
+export function circleView(point: Point, meters: number) {
+  const latitudeScale = Math.cos(point.lat * Math.PI / 180);
+  return { point, zoom: Math.min(19, Math.log2(40_075_017 * latitudeScale * 75 / (512 * meters))) };
+}
 
 export function sameRoutePoints(before: GuideStop[], after: GuideStop[]) {
   return before.length === after.length && before.every(({ id, point }, i) =>

@@ -16,6 +16,7 @@ import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 
 import { GuideWalk } from "./GuideWalk";
 import { useGuidePositionWatch } from "./useGuidePositionWatch";
+import { useWaypointNotice } from "./WaypointNotice";
 
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 
@@ -52,7 +53,8 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
   const translation = guide.translations?.[selected];
   const language = translation ? selected : guide.language;
   const heading = translation ?? guide;
-  const showMap = guide.stops.some(stop => stop.point);
+  const waypoints = useWaypointNotice(guide.waypoints, guide.language);
+  const showMap = !!guide.waypoints?.length || guide.stops.some(stop => stop.point);
   const entered = position && nearestEnteredStop(guide.stops, position);
   const uncertain = position && !entered && nearestEnteredStop(guide.stops, { ...position, accuracy: 0 });
 
@@ -80,10 +82,12 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
   }
 
   useGuidePositionWatch(tracking, next => {
+    waypoints.accept(next);
     setPosition(next);
     setLocationError(false);
     if (automatic) playArrival(next);
   }, denied => {
+    waypoints.reset();
     setLocationError(true);
     setPosition(null);
     if (denied) {
@@ -100,6 +104,7 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
   }
 
   function stopLocation() {
+    waypoints.reset();
     setTracking(false);
     setAutomatic(false);
     setPosition(null);
@@ -246,7 +251,8 @@ export default function GuideViewer({ guide, copy, initialLanguage, onLanguage, 
           </>}
         </div>
         {mapOpen && <>
-          <GuideMap stops={guide.stops} showRouteLine={guide.showRouteLine} walkingRoute={guide.walkingRoute} position={position} centerRequest={centerRequest} highlighted={entered?.id} onStop={openStop} stopLabel={stopLabel}
+          {waypoints.notice}
+          <GuideMap stops={guide.stops} {...waypoints.mapProps} showRouteLine={guide.showRouteLine} walkingRoute={guide.walkingRoute} position={position} centerRequest={centerRequest} highlighted={entered?.id} onStop={openStop} stopLabel={stopLabel}
             fullscreenPanel={panel} onFullscreen={setFullscreen} mapCopy={copy}
             label={copy.mapLabel} idle={copy.mapView} unavailable={copy.mapViewError} />
           {entered ? <p role="status">{copy.arrival.replace("{title}", () => (entered.translations?.[language] ?? entered).title.trim() || copy.stop)}</p>

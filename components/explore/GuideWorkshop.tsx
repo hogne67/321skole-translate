@@ -140,6 +140,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   const [bookOpen, setBookOpen] = useState(Boolean(initialTour && action === "book"));
   const [readingLanguage, setReadingLanguage] = useState(guide.language);
   const [checksOpen, setChecksOpen] = useState(false);
+  const [checkedWaypoint, setCheckedWaypoint] = useState<string>();
   const editorRef = useRef<HTMLFieldSetElement>(null);
   const [editing, setEditing] = useState(!initialTour || action !== "preview");
   const [mapOpen, setMapOpen] = useState(false);
@@ -227,6 +228,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     setDraft(openedDraft);
     setReadingLanguage(next.language);
     setChecksOpen(false);
+    setCheckedWaypoint(undefined);
     rememberTour(null);
     setPlan(nextPlan);
     setRouteReview(null);
@@ -353,6 +355,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
       setPostTab(target.tab);
     } else {
       if (target.tab === "translations") setCoverSelection(target.language);
+      setCheckedWaypoint(target.tab === "map" ? target.waypointId : undefined);
       setRouteTab(target.tab);
     }
     requestAnimationFrame(() => {
@@ -841,7 +844,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
       <button type="button" onClick={() => setMapOpen(open => !open)}>{mapOpen ? copy.hideMap : copy.showMap}</button>
       {mapOpen && <GuideMap stops={guide.stops} onPick={placeStop} label={copy.mapLabel}
         idle={copy.place} unavailable={copy.mapError} highlighted={stop.id} mapCopy={copy} />}
-    </> : <StopMapEditor key={stop.id} stop={stop} stops={guide.stops} copy={copy}
+    </> : <StopMapEditor key={stop.id} stop={stop} stops={guide.stops} waypoints={guide.waypoints} copy={copy}
       showRouteLine={guide.showRouteLine} walkingRoute={guide.walkingRoute} placeStop={placeStop}
       changeRadius={radiusMeters => updateStop(stop.id, { radiusMeters })}
       changePolygon={arrivalPolygon => updateStop(stop.id, { arrivalPolygon, point: stop.point ?? arrivalPolygon?.[0] ?? null })} />}
@@ -1008,8 +1011,10 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
               {!draftOwner && <h2>{guide.title.trim() || copy.untitled}</h2>}
               <EditorTabs label={copy.routeTabs}
                 tabs={{ about: copy.guideTab, languages: copy.postLanguageTab, translations: copy.translationsTab, stops: copy.postsTab, planning: copy.planTab, map: copy.positionTab }}
-                active={routeTab} onChange={setRouteTab} disabled={toolbarBusy}>
+                active={routeTab} onChange={tab => { setCheckedWaypoint(undefined); setRouteTab(tab); }} disabled={toolbarBusy}>
                 {routeTab === "map" ? <RouteMapEditor stops={guide.stops} stop={stop} copy={copy}
+                  initialWaypoint={checkedWaypoint} waypoints={guide.waypoints}
+                  onWaypoints={waypoints => updateGuide({ waypoints: waypoints.length ? waypoints : undefined })}
                   disabled={toolbarBusy} selectStop={setSelected} placeStop={setStopPoint}
                   openStopMap={id => { openStop(id); setPostTab("map"); }} showRouteLine={Boolean(guide.showRouteLine)}
                   walkingRoute={guide.walkingRoute} onBusy={setBusy}

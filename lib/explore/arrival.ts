@@ -1,4 +1,4 @@
-import { DEFAULT_STOP_RADIUS, type GuideStop, type Point } from "./guide";
+import { DEFAULT_STOP_RADIUS, type GuideStop, type GuideWaypoint, type Point } from "./guide";
 import { polygonIncludesPosition, polygonRing } from "./arrivalPolygon";
 
 const METERS_PER_RADIAN = 6_371_008.8;
@@ -6,7 +6,7 @@ const RADIANS_PER_DEGREE = Math.PI / 180;
 
 export type GuidePosition = Point & { accuracy: number };
 
-export function stopRadius(stop: GuideStop) {
+export function stopRadius(stop: Pick<GuideStop, "radiusMeters">) {
   return stop.radiusMeters ?? DEFAULT_STOP_RADIUS;
 }
 
@@ -38,6 +38,23 @@ export function nearestEnteredStop(stops: GuideStop[], position: GuidePosition) 
 export function arrivalRing(stop: GuideStop) {
   if (!stop.point) return [];
   return stop.arrivalPolygon ? polygonRing(stop.arrivalPolygon) : radiusRing(stop.point, stopRadius(stop));
+}
+
+// Test each sample, not just the last position rendered by the map. A fast
+// rehearsal tick can cross a whole circle. Overlapping notices can arrive together.
+export function waypointEntries(items: GuideWaypoint[], position: GuidePosition, inside: Set<string>) {
+  const entries: string[] = [];
+  if (!Number.isFinite(position.accuracy) || position.accuracy < 0) return entries;
+  for (const item of items) {
+    const distance = distanceMeters(item.point, position);
+    if (distance > item.radiusMeters && (position.accuracy <= item.radiusMeters || distance > item.radiusMeters + position.accuracy)) {
+      inside.delete(item.id);
+    } else if (distance <= item.radiusMeters && position.accuracy <= item.radiusMeters && !inside.has(item.id)) {
+      inside.add(item.id);
+      entries.push(item.id);
+    }
+  }
+  return entries;
 }
 
 export function radiusRing(center: Point, meters: number) {

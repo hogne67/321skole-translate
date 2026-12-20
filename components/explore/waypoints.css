@@ -1,0 +1,83 @@
+.explore .explore-route-map-actions button.tour-waypoint-open,
+.tour-waypoint-row button, .tour-waypoint-fields label span, .tour-radius {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+}
+.explore .explore-route-map-actions button.tour-waypoint-open {
+  color: #744007;
+  background: #fff7e3;
+  border-color: #e6b66b;
+}
+.tour-waypoint-open span {
+  background: #ffe1a7;
+  min-width: 1.4rem;
+  border-radius: 1rem;
+  font-size: .78rem;
+}
+.tour-waypoint-tools, .tour-waypoint-notice {
+  color: #5a3308;
+  border: 1px solid #e7b963;
+  border-radius: .75rem;
+  background: #fff8e9;
+  padding: .75rem;
+  min-width: 0;
+}
+.tour-waypoint-tools { display: grid; gap: .55rem; }
+.tour-waypoint-row, .tour-waypoint-fields { display: flex; gap: .55rem; flex-wrap: wrap; align-items: center; }
+.explore .tour-waypoint-row select { flex: 1 1 10rem; width: 0; }
+.tour-waypoint-fields { align-items: end; }
+.tour-waypoint-fields label { min-width: 0; flex: 1 1 18rem; }
+.tour-waypoint-fields input { box-sizing: border-box; }
+.tour-waypoint-fields label:first-child { flex: 0 1 12rem; }
+.tour-waypoint-fields label span { justify-content: start; }
+.tour-waypoint-tools strong { flex: 1 1 18rem; font-size: .91rem; align-self: center; }
+.tour-waypoint-tools small { font-size: .85rem; }
+.explore .tour-waypoint-tools button.tour-waypoint-remove { color: #922e16; background: white; border-color: #dfb5a7; }
+.tour-radius { justify-content: start; flex-wrap: wrap; font-size: .9rem; font-weight: 600; }
+.tour-radius output { min-width: 3.2rem; text-align: center; font-variant-numeric: tabular-nums; }
+.explore .tour-radius button:not(.explore-pin) { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; }
+.tour-radius small { color: #784309; font-weight: 500; font-size: .85rem; flex: 1 1 16rem; }
+.tour-waypoint-notice {
+  display: flex;
+  align-items: start;
+  gap: .65rem;
+  box-sizing: border-box;
+  padding: .55rem;
+  font-size: .95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.tour-waypoint-message { display: flex; gap: .55rem; }
+.tour-waypoint-message + .tour-waypoint-message { border-top: 1px solid #edd299; margin-top: .45rem; padding-top: .45rem; }
+.tour-waypoint-message > svg { flex: none; margin-top: .15rem; color: #8b4300; }
+.tour-waypoint-notice [role=status] { min-width: 0; align-self: center; overflow: auto; max-height: 22dvh; }
+.explore .tour-waypoint-notice button:not(.explore-pin) {
+  margin-inline-start: auto;
+  padding: 0;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  height: 2.25rem;
+  width: 2.25rem;
+}
+.explore .tour-waypoint-notice button:hover { background: #ffe7b9; }
+.walk-viewport .tour-waypoint-notice {
+  position: absolute;
+  z-index: 3;
+  top: .6rem;
+  inset-inline-start: .6rem;
+  width: min(26rem, calc(100% - 4.5rem));
+  box-shadow: 0 2px 10px #542d0033;
+}
+@media (max-width: 40rem) {
+  .tour-waypoint-fields label:first-child { flex-grow: 1; }
+  .tour-waypoint-tools { padding: .55rem; }
+  .tour-waypoint-row button, .explore .tour-radius button:not(.explore-pin) { min-height: 40px; }
+  .explore .tour-radius button:not(.explore-pin) { width: 40px; }
+  .tour-waypoint-notice { gap: .35rem; padding: .35rem; }
+}

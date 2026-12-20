@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emptyGuide, emptyStop, type GuideStop } from "./guide";
+import { emptyGuide, emptyStop, type GuideStop, type GuideWaypoint } from "./guide";
 import { routeMapChecks } from "./routeMapChecks";
 import { readWalkingRoute } from "./walkingRoute";
 
@@ -18,9 +18,9 @@ function check(stops: GuideStop[], legs?: string[]) {
 
 test("overlaps include non-neighbours once, skip unplaced stops and respect individual radii", () => {
   const stops = [stop("a", 0), emptyStop("empty"), stop("b", 500), stop("c", -600)];
-  assert.deepEqual(check(stops), { overlaps: [["a", "b"]], missed: [] });
+  assert.deepEqual(check(stops), { overlaps: [["a", "b"]], missed: [], missedWaypoints: [] });
   stops[0].radiusMeters = 40;
-  assert.deepEqual(check(stops, []), { overlaps: [["a", "b"], ["a", "c"]], missed: [] });
+  assert.deepEqual(check(stops, []), { overlaps: [["a", "b"], ["a", "c"]], missed: [], missedWaypoints: [] });
 });
 
 test("a circle can touch a polygon edge without touching a vertex, or contain either zone", () => {
@@ -53,6 +53,22 @@ const shortIn = "?n}@?g^"; // -1000 to -500
 const longIn = "?n}@?w|A"; // -1000 to +500
 const shortOut = "?g^?g^"; // +500 to +1000
 const longOut = "?f^?w|A"; // -500 to +1000
+
+test("waypoint zones use their own radius and can touch any leg but not the gap between them", () => {
+  const marker = (id: string, x: number, y = 0): GuideWaypoint => ({
+    id, kind: "underpass", point: point(x, y), radiusMeters: 5, note: "",
+  });
+  const waypoints = [marker("gap", 0), marker("near", -750, 44), marker("far", 750, 46), marker("end", 1000)];
+  const guide = { ...emptyGuide("nb"), stops: [west, middle, east], waypoints, showRouteLine: true as const };
+  const walkingRoute = [shortIn, shortOut];
+  assert.deepEqual(routeMapChecks({ ...guide, walkingRoute }), {
+    overlaps: [], missed: ["middle"], missedWaypoints: ["gap", "far"],
+  });
+  waypoints[2].radiusMeters = 6;
+  assert.deepEqual(routeMapChecks({ ...guide, walkingRoute: [longIn, shortOut] }).missedWaypoints, []);
+  assert.deepEqual(routeMapChecks(guide).missedWaypoints, []);
+  assert.deepEqual(routeMapChecks({ ...guide, walkingRoute: [] }).missedWaypoints, []);
+});
 
 test("either adjacent leg can visit a circle between vertices, but a gap is not a path", () => {
   const stops = [west, middle, east];
