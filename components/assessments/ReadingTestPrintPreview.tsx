@@ -6,6 +6,7 @@ import { Printer, X } from "lucide-react";
 import ReadingTestWorksheet from "./ReadingTestWorksheet";
 import { automaticReadingPrintLayout, orderedPrintTasks, printReadingTest, type ReadingTestPrintContent, type ReadingTestPrintLayout } from "@/lib/readingTests/print";
 import { getReadingTestPrintCopy } from "@/lib/readingTests/printCopy";
+import { getGrammarEditorCopy } from "@/lib/grammarTests/editorCopy";
 import { getListeningCopy } from "@/lib/listeningTests/copy";
 import "./readingTestPrint.css";
 
@@ -80,7 +81,7 @@ export default function ReadingTestPrintPreview({ content, locale, initiallyOpen
   const panel = open && ready ? (
         <div id={id} className="reading-test-print-panel">
           <div className="reading-test-print-toolbar">
-            <div><h2>{copy.title}</h2><p>{content.modality === "grammar" ? "Skriv ut elevark og separat fasit med forklaringer." : isListening ? listenCopy.check : copy.description}</p></div>
+            <div><h2>{copy.title}</h2><p>{content.modality === "grammar" ? getGrammarEditorCopy(locale).printHelp : isListening ? listenCopy.check : copy.description}</p></div>
             <button type="button" className="reading-test-print-button" onClick={() => { setOpen(false); toggle.current?.focus(); }}><X size={16} aria-hidden="true" />{copy.close}</button>
             <label>{copy.mode}<select value={mode} disabled={printing} onChange={event => setMode(event.target.value === "key" ? "key" : "learner")}><option value="learner">{copy.learner}</option><option value="key">{isListening ? listenCopy.teacherPrint : copy.key}</option></select></label>
             {hasSource && <label>{copy.layout}<select value={layout} disabled={printing || mode === "key"} aria-describedby={`${id}-layout-help`} onChange={event => setLayout(event.target.value === "new_page" ? "new_page" : event.target.value === "after_text" ? "after_text" : "auto")}><option value="auto">{copy.automatic}</option><option value="after_text">{copy.afterText}</option><option value="new_page">{copy.newPage}</option></select></label>}
