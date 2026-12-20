@@ -836,3 +836,11 @@ Alle 131 turtester med syntetiske data og avgrenset TypeScript bestod. Lærerpr�
 Mobiltilpasset Chrome mot publisert kode brukte simulert kamera og lokalt simulerte delingssvar. Alle sju koder ble lest fra begge A4-oppsett med fire og åtte kort per ark. Én gjenlesing stoppet på fast avstand. Ny prøve av de samme 14 trykkfeltene med varierende avstand bestod. FYRTÅRN beholdt to R-er, ga ingen ekstra spor ved gjentatt skanning og låste opp tekst og bilde etter alle sju spor og riktig ord. Prøvd feil svar, nytt forsøk, gjenbesøk, ny innlasting, tallkode 007 og vanlig tur. Ingen GPS eller innsending i prøven. Fysisk telefon og papir gjenstår.
 
 Ved behov kan `321school.com` etter kontroll av aktiv versjon flyttes tilbake til `dpl_7U2sF3x3rdAqH3bxo2a89bYZQqaM`. Bevar nye rebusturer før eventuell tilbakeføring. Eldre app kan utelate rebusfeltet ved ny lagring.
+
+## Samleside og rebusfasit · lokal prøve
+
+Generatorsporet, app `67c399de` fra `0fef8bd7` og verifisert GitHub-master `11f390cb`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen endring i tilgang, lagring, deling eller datamodell. Utskriften bruker turens oppgaver og eksisterende rebus. Elevsvar skrives på papir.
+
+Elevheftet får et eget siste A4-ark med oppgavenumre, postnavn, tomme spor og plass til ord eller tallkode. Rebusfasiten på lærerarket viser løsning, tegn per oppgave og når sporet gis. Begge valg er på som standard og kan slås av hver for seg. Uferdig rebus eller manglende spor gir beskjed og vanlig utskrift. Manglende poster kan legges tilbake i utvalget. Postene beholder opprinnelige oppgavenumre. Lange navn forkortes visuelt på samlesiden.
+
+135 turtester med syntetiske data og lokale emulatorer, avgrenset TypeScript, ESLint og diffkontroll bestod. Etter justering for 20 poster bestod 17 PDF-prøver i Chrome, inkludert FYRTÅRN, tallkode 007, vanlig tur, bortvalgte poster, av/på og 320 piksler bred visning. Kontrollert én ekstra A4-side også ved 20 lange postnavn, fasit bare i lærerutskrift og riktige oppgavenumre etter flytting. Fysisk papirprøve og andre nettlesere gjenstår. Ikke publisert. Kan reverseres ved å tilbakeføre appendringen `67c399de` uten datamigrering.
