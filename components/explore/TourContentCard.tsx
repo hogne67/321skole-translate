@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LockKeyhole, MapPinned } from "lucide-react";
 import PublishTour from "./PublishTour";
+import TourSpaceDialog from "./TourSpaceDialog";
 import { deleteTour } from "@/lib/explore/cloudTours.client";
 import type { TourSummary } from "@/lib/explore/cloudTours";
 import { outdoorCopy } from "./outdoorCopy";
@@ -19,6 +20,7 @@ export default function TourContentCard({ tour, uid, onDeleted }: {
   const ui = outdoorCopy(locale);
   const t = useTranslations("content");
   const [busy, setBusy] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [failed, setFailed] = useState(false);
   const title = tour.title || exploreCopy(locale).untitled;
   const href = `/${locale}/321explore?view=builder&tour=${encodeURIComponent(tour.id)}`;
@@ -52,10 +54,12 @@ export default function TourContentCard({ tour, uid, onDeleted }: {
       <Link href={href + "&action=preview"} className={actionClass}>{t("actions.open")}</Link>
       <Link href={href} className={actionClass}>{ui.edit}</Link>
       <Link href={href + "&action=book"} className={actionClass}>{ui.print}</Link>
-      <Link href={href + "&action=share"} className={actionClass}>{ui.share}</Link>
+      <button type="button" className={actionClass} aria-haspopup="dialog" disabled={busy}
+        onClick={() => setSharing(true)}>{ui.share}</button>
       <PublishTour uid={uid} tour={tour} locale={locale} buttonClass={actionClass} />
       <button type="button" className={actionClass} disabled={busy} onClick={remove}>{ui.remove}</button>
     </div>
+    {sharing && <TourSpaceDialog key={uid + tour.revision} uid={uid} tour={tour} onClose={() => setSharing(false)} />}
     {failed && <p role="alert" className="mt-2 text-sm text-red-800">{ui.removeFailed}</p>}
   </article>;
 }

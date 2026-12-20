@@ -10,7 +10,7 @@ import { deleteSpaceFile, removeDetachedExploreExample } from "@/lib/spaceFiles.
 import { exploreReadOnly, exploreRoomRole, exploreSubmissionId } from "./access.server";
 import { guideMedia, type ExploreMediaOptions } from "./media";
 import type { Guide } from "./guide";
-import { readRoomGuide, reviewStatus, type ExploreRoom, type ExploreSubmission, type ExploreSummary, type ExploreTask } from "./room";
+import { readRoomGuide, reviewStatus, type ExploreMode, type ExploreRoom, type ExploreSubmission, type ExploreSummary, type ExploreTask } from "./room";
 
 class ExploreRoomError extends Error {
   constructor(readonly status: number, code: string) { super(code); }
@@ -49,13 +49,21 @@ async function readBody(req: Request) {
   catch { return fail(400, "invalid_input"); }
 }
 
-function text(value: unknown, limit: number) {
-  if (typeof value !== "string" || value.length > limit || !value.trim()) fail(400, "invalid_input");
+function text(value: unknown, limit: number, optional = false) {
+  if (optional && value === undefined) return "";
+  if (typeof value !== "string" || value.length > limit || (!optional && !value.trim())) fail(400, "invalid_input");
   return value.trim();
 }
 
-function guideFrom(value: unknown, complete: boolean) {
-  try { return readRoomGuide(value, complete); }
+// Older tasks can have a teacher example AND student work. Never infer the mode from the example.
+function activityMode(value: unknown): ExploreMode {
+  if (value === undefined || value === "build") return "build";
+  if (value === "walk") return "walk";
+  return fail(400, "invalid_input");
+}
+
+function guideFrom(value: unknown, complete: boolean, mode: ExploreMode = "build") {
+  try { return readRoomGuide(value, complete, "private", mode); }
   catch (error) {
     const code = error instanceof Error && ["guide_media", "guide_incomplete"].includes(error.message) ? error.message : "invalid_input";
     return fail(400, code);
@@ -137,25 +145,46 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
       const { role, title, readOnly } = await requireRoom(db, spaceId, actor);
       const room = { role, title, readOnly };
       if (!activityId) {
-        const fields = role === "teacher" ? ["title", "example.title", "exampleRevision"] : ["title"];
+        const fields = ["title", "mode", "createdAt", "instructions"];
+        if (role === "teacher") fields.push("example.title", "exampleRevision");
         const items = await activities.orderBy("createdAt", "desc").select(...fields).get();
-        return reply({ ...room, activities: items.docs.map(doc => ({
-          id: doc.id, title: doc.get("title"),
-          ...(role === "teacher" ? { example: { title: doc.get("example.title") ?? null, revision: doc.get("exampleRevision") ?? 0 } } : {}),
-        })) } satisfies ExploreRoom);
+        return reply({ ...room, activities: items.docs.map(doc => {
+          const mode = activityMode(doc.get("mode"));
+          const created = doc.get("createdAt");
+          return {
+            id: doc.id, title: doc.get("title"), mode,
+            createdAtMs: typeof created === "number" ? created : created?.toMillis() ?? 0,
+            ...(mode === "walk" && doc.get("instructions") ? { instructions: doc.get("instructions") } : {}),
+            ...(role === "teacher" && mode === "build" ? { example: {
+              title: doc.get("example.title") ?? null, revision: doc.get("exampleRevision") ?? 0,
+            } } : {}),
+          };
+        }) } satisfies ExploreRoom);
       }
       const activityRef = activities.doc(activityId);
+      const activity = await activityRef.get();
+      if (!activity.exists) fail(404, "not_found");
+      const mode = activityMode(activity.get("mode"));
+      const exampleWriteId = role === "teacher" ? activity.get("exampleWriteId") : undefined;
+      const detail = { ...room, ...(role === "teacher" ? { exampleRevision: activity.get("exampleRevision") ?? 0 } : {}),
+        ...(exampleWriteId ? { exampleWriteId } : {}), activity: {
+          id: activity.id, title: activity.get("title"), instructions: activity.get("instructions"), mode,
+          example: activity.get("example") ?? null, media: activityMedia(activity),
+        },
+      };
+      if (mode === "walk") {
+        if (subId || !detail.activity.example) fail(404, "not_found");
+        return reply({ ...detail, own: null, ownId: null, visible: [], review: null } satisfies ExploreTask);
+      }
       const subs = activityRef.collection("submissions");
       const ownId = exploreSubmissionId(spaceId, activityId, actor.uid);
-      const [activity, own, visible, review, drafts] = await Promise.all([
-        activityRef.get(),
+      const [own, visible, review, drafts] = await Promise.all([
         room.role === "student" ? subs.doc(ownId).get() : null,
         subId ? null : subs.where("status", "in", room.role === "teacher" ? ["submitted", "shared"] : ["shared"])
           .select("guide.title", "status", ...(room.role === "teacher" ? ["displayName"] : [])).get(),
         subId ? subs.doc(subId).get() : null,
         !subId && role === "teacher" ? subs.where("status", "==", "draft").select("displayName").get() : null,
       ]);
-      if (!activity.exists) fail(404, "not_found");
       if (review && (!review.exists || !["submitted", "shared"].includes(review.get("status"))
         || (room.role === "student" && review.get("status") !== "shared"))) fail(404, "not_found");
       if (own?.exists && own.get("ownerUid") !== actor.uid) fail(403, "forbidden");
@@ -171,11 +200,7 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         if (visibleIds.has(doc.id)) continue;
         summaries.push({ id: doc.id, status: "draft", displayName: doc.get("displayName") });
       }
-      const exampleWriteId = role === "teacher" ? activity.get("exampleWriteId") as string | undefined : undefined;
-      return reply({ ...room, ...(role === "teacher" ? { exampleRevision: activity.get("exampleRevision") ?? 0 } : {}),
-        ...(exampleWriteId ? { exampleWriteId } : {}), activity: {
-        id: activity.id, title: activity.get("title"), instructions: activity.get("instructions"), example: activity.get("example") ?? null, media: activityMedia(activity),
-      }, own: subId ? null : submission(own), ownId: !subId && role === "student" ? ownId : null, visible: summaries,
+      return reply({ ...detail, own: subId ? null : submission(own), ownId: !subId && role === "student" ? ownId : null, visible: summaries,
         review: review?.exists ? (room.role === "teacher" ? submission(review) : { guide: review.get("guide"), status: "shared", revision: 0 }) : null,
       } satisfies ExploreTask);
     }
@@ -183,9 +208,11 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
     const input = await readBody(req);
     const { action, activityId, subId, revision } = input;
     if (action === "create") {
+      const mode = activityMode(input.mode);
       const title = text(input.title, 120);
-      const instructions = text(input.instructions, 2400);
-      const example = input.example == null ? null : guideFrom(input.example, true);
+      const instructions = text(input.instructions, 2400, mode === "walk");
+      const example = input.example == null ? null : guideFrom(input.example, true, mode);
+      if (mode === "walk" && !example) fail(400, "guide_incomplete");
       if (activityId !== undefined && !validId(activityId)) fail(400, "invalid_input");
       const ref = activityId ? activities.doc(activityId) : activities.doc();
       await db.runTransaction(async tx => {
@@ -196,7 +223,11 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         if (example) {
           await validateMedia(tx, db, example, { spaceId, activityId: ref.id, uid: actor.uid }, { image: true, audio: true });
         }
-        tx.create(ref, { title, instructions, example, allowImage: input.allowImage === true, allowAudio: input.allowAudio === true, createdAt: FieldValue.serverTimestamp() });
+        tx.create(ref, { title, mode, instructions, example,
+          allowImage: mode === "build" && input.allowImage === true,
+          allowAudio: mode === "build" && input.allowAudio === true,
+          createdAt: FieldValue.serverTimestamp(),
+        });
       });
       return reply({ id: ref.id }, 201);
     }
@@ -204,7 +235,6 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
     if (action === "set_example" || action === "remove_example") {
       const { writeId, replace } = input;
       if (!validId(activityId) || !validRevision(revision) || !validId(writeId)) fail(400, "invalid_input");
-      const guide = action === "set_example" ? guideFrom(input.example, true) : null;
       const ref = activities.doc(activityId);
       const result = await db.runTransaction(async tx => {
         const room = await requireRoom(db, spaceId, actor, tx);
@@ -212,6 +242,9 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         if (room.readOnly) fail(409, "room_closed");
         const activity = await tx.get(ref);
         if (!activity.exists) fail(404, "not_found");
+        const mode = activityMode(activity.get("mode"));
+        if (mode === "walk" && action === "remove_example") fail(409, "guide_required");
+        const guide = action === "set_example" ? guideFrom(input.example, true, mode) : null;
         const current = activity.get("example") as Guide | null | undefined;
         if ((activity.get("exampleRevision") ?? 0) !== revision || (guide && current && replace !== true)) {
           fail(409, "revision_conflict");
@@ -244,6 +277,7 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
         if (room.readOnly) fail(409, "room_closed");
         const [activity, prior] = await Promise.all([tx.get(activityRef), tx.get(own)]);
         if (!activity.exists) fail(404, "not_found");
+        if (activityMode(activity.get("mode")) !== "build") fail(403, "forbidden");
         if (prior.exists && prior.get("ownerUid") !== actor.uid) fail(403, "forbidden");
         if ((prior.get("revision") ?? 0) !== revision || (prior.exists && prior.get("status") !== "draft")) fail(409, "revision_conflict");
         const removed = await validateMedia(tx, db, guide, { spaceId, activityId, uid: actor.uid, submission: prior }, activityMedia(activity));
@@ -263,7 +297,7 @@ export async function exploreRoomRequest(req: Request, spaceId: string): Promise
       if (room.role !== "teacher") fail(403, "forbidden");
       if (room.readOnly) fail(409, "room_closed");
       const [activity, prior] = await Promise.all([tx.get(activityRef), tx.get(ref)]);
-      if (!activity.exists || !prior.exists) fail(404, "not_found");
+      if (!activity.exists || !prior.exists || activityMode(activity.get("mode")) !== "build") fail(404, "not_found");
       const status = reviewStatus(prior.get("status"), action);
       if (!status || prior.get("revision") !== revision) fail(409, "revision_conflict");
       tx.update(ref, { status, revision: revision + 1, updatedAt: FieldValue.serverTimestamp() });

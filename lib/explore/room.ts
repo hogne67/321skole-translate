@@ -3,9 +3,11 @@ import { decodeGuide, type Guide } from "./guide";
 import type { ExploreMediaOptions } from "./media";
 
 export type ExploreDestination = { id: string; title: string };
+export type ExploreMode = "walk" | "build";
 
 export type ExploreActivity = {
   id: string;
+  mode: ExploreMode;
   title: string;
   instructions: string;
   example: Guide | null;
@@ -22,7 +24,9 @@ export type ExploreRoom = {
   readOnly: boolean;
   activities: ExploreActivityChoice[];
 };
-export type ExploreActivityChoice = Pick<ExploreActivity, "id" | "title"> & {
+export type ExploreActivityChoice = Pick<ExploreActivity, "id" | "title" | "mode"> & {
+  createdAtMs: number;
+  instructions?: string;
   example?: { title: string | null; revision: number };
 };
 export type ExploreTask = Omit<ExploreRoom, "activities"> & {
@@ -36,10 +40,11 @@ export type ExploreTask = Omit<ExploreRoom, "activities"> & {
 };
 export type ExploreReviewAction = "return" | "share" | "unshare";
 
-export function readRoomGuide(value: unknown, complete: boolean, media: "private" | "inline" | "mixed" = "private"): Guide {
+export function readRoomGuide(value: unknown, complete: boolean, media: "private" | "inline" | "mixed" = "private", mode: ExploreMode = "build"): Guide {
   const guide = decodeGuide(JSON.stringify(value), media === "mixed" ? media : media === "private");
-  if (complete && (!guide.title.trim() || guide.stops.some(({ title, text, clue, tasks }) =>
-    !title.trim() || !(text.trim() || clue.trim() || tasks?.length) || tasks?.some(task => !completeTask(task))))) {
+  if (complete && (!guide.title.trim() || guide.stops.some(({ title, text, clue, tasks, audio, image, gallery }) =>
+    !title.trim() || !(text.trim() || clue.trim() || tasks?.length || (mode === "walk" && (audio || image || gallery?.length)))
+      || tasks?.some(task => !completeTask(task))))) {
     throw new Error("guide_incomplete");
   }
   return guide;

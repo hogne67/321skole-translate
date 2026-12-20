@@ -960,7 +960,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
         <button type="button" disabled={toolbarBusy} onClick={toggleDrafts}>{copy.closeDrafts}</button>
         <DraftList items={drafts} busy={toolbarBusy} onOpen={restoreDraft} />
       </div>}
-      {!assignment && showAssignment && <ExploreAssignmentForm guide={guide}
+      {!assignment && showAssignment && <ExploreAssignmentForm guide={guide} ownerUid={draftOwner}
         onCancel={() => { setShowAssignment(false); assignmentTrigger.current?.focus(); }}
         onCreated={(spaceId, activityId, existing = false) => {
           setAssignmentLink({ href: `/${locale}/321explore/spaces/${encodeURIComponent(spaceId)}?activity=${encodeURIComponent(activityId)}`, existing });

@@ -1,10 +1,8 @@
 // app/(app)/student/spaces/[spaceId]/page.tsx
 "use client";
 
-import { ExploreSpaceLink } from "@/components/explore/ExploreSpaceLink";
-
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, ChevronDown, MessageSquare } from "lucide-react";
+import { ArrowRight, ChevronDown, MapPinned, MessageSquare } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -24,6 +22,9 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import type { SpaceDoc } from "@/lib/spacesClient";
+import { isParentSpaceKind } from "@/lib/spaceSharing";
+import type { ExploreActivityChoice } from "@/lib/explore/room";
+import { tourListCopy, useStudentTours } from "./useStudentTours";
 import { useUserProfile } from "@/lib/useUserProfile";
 import { saveLastStudentSpaceId } from "@/lib/studentLastSpace";
 import { getStudentSpaceMembership } from "@/lib/studentSpaceMembership";
@@ -188,6 +189,7 @@ type WritingActivityDoc = {
 
 type SpaceTaskItem =
   | { kind: "assignment"; id: string; data: AssignmentDoc }
+  | { kind: "tour"; id: string; data: ExploreActivityChoice }
   | { kind: "writing"; id: string; data: WritingActivityDoc };
 
 function assignmentSnippet(d: AssignmentDoc) {
@@ -198,6 +200,7 @@ function assignmentSnippet(d: AssignmentDoc) {
 }
 
 function isArchivedTask(task: SpaceTaskItem) {
+  if (task.kind === "tour") return false;
   return String(task.data.status ?? "").toLowerCase() === "archived" ||
     (task.kind === "assignment" && task.data.archived === true);
 }
@@ -329,6 +332,9 @@ export default function StudentSpaceDetailPage() {
   const [loadedIdentity, setLoadedIdentity] = useState<{ uid: string; spaceId: string; participantId: string } | null>(null);
   const currentParticipantId = loadedIdentity?.uid === uid && loadedIdentity.spaceId === spaceId
     ? loadedIdentity.participantId : null;
+  const tours = useStudentTours(currentParticipantId && space && !err && !missing && !space.deletedAt &&
+    !isSpaceRoomArchived(space) && !("kind" in space && isParentSpaceKind(space.kind)) ? loadedIdentity : null);
+  const tourLabels = tourListCopy(locale);
 
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [archiveMsg, setArchiveMsg] = useState<string | null>(null);
@@ -690,6 +696,7 @@ export default function StudentSpaceDetailPage() {
     const items: SpaceTaskItem[] = [
       ...sortedAssignments.map((assignment) => ({ kind: "assignment" as const, ...assignment })),
       ...sortedWritingActivities.map((activity) => ({ kind: "writing" as const, ...activity })),
+      ...tours.activities.map(data => ({ kind: "tour" as const, id: data.id, data })),
     ];
 
     items.sort((a, b) => {
@@ -707,7 +714,8 @@ export default function StudentSpaceDetailPage() {
         if (time - now < 48 * 60 * 60 * 1000) return 1;
         return 2;
       };
-      const dateOf = (item: SpaceTaskItem) => toMillisAny(item.data.updatedAt || item.data.assignedAt || item.data.createdAt);
+      const dateOf = (item: SpaceTaskItem) => item.kind === "tour" ? toMillisAny(item.data.createdAtMs)
+        : toMillisAny(item.data.updatedAt || item.data.assignedAt || item.data.createdAt);
 
       const sa = score(a);
       const sb = score(b);
@@ -721,7 +729,7 @@ export default function StudentSpaceDetailPage() {
       (isArchivedTask(task) ? archivedTasks : activeTasks).push(task);
     }
     return { activeTasks, archivedTasks };
-  }, [sortedAssignments, sortedWritingActivities]);
+  }, [sortedAssignments, sortedWritingActivities, tours.activities]);
 
   const latestByAssignment = useMemo(() => {
     const m = new Map<string, SpaceSubRow>();
@@ -873,10 +881,16 @@ export default function StudentSpaceDetailPage() {
   const roomArchived = isSpaceRoomArchived(space);
   const roomReadOnly = roomArchived || isSpaceRoomClosed(space);
   const historyTasks = roomArchived && currentParticipantId ? [...activeTasks, ...archivedTasks].filter((task) =>
-    task.kind === "writing" ? latestWritingByActivity.has(task.id) : latestByAssignment.has(task.id)) : [];
+    task.kind === "writing" ? latestWritingByActivity.has(task.id) :
+      task.kind === "assignment" && latestByAssignment.has(task.id)) : [];
+  const taskError = [assignErr, writingErr].filter(Boolean).join("\n") ||
+    (roomArchived && historyTasks.length === 0 && !currentParticipantId ? subsErr : null);
+  // A failed lesson listener must not hide tours loaded independently from the room API.
   const studentTasks = roomArchived ? historyTasks : activeTasks;
+  const visibleTasks = taskError ? studentTasks.filter(task => task.kind === "tour") : studentTasks;
 
   function renderTask(task: SpaceTaskItem) {
+    const tour = task.kind === "tour" ? task.data : null;
     const writing = task.kind === "writing" ? task.data : null;
     const lesson = task.kind === "assignment" ? task.data : null;
     const title = safeString(task.data.title) ?? t(writing ? "writingStation.fallbackTitle" : "all.untitled");
@@ -894,12 +908,14 @@ export default function StudentSpaceDetailPage() {
           }
         : null;
     const taskPath = `/student/spaces/${encodeURIComponent(spaceId)}/${writing ? "writing" : "assignments"}/${encodeURIComponent(task.id)}`;
-    const href = mine ? `${taskPath}?sid=${encodeURIComponent(mine.id)}` : taskPath;
+    const href = tour ? `/321explore/spaces/${encodeURIComponent(spaceId)}?activity=${encodeURIComponent(task.id)}`
+      : mine ? `${taskPath}?sid=${encodeURIComponent(mine.id)}` : taskPath;
     const workLoaded = writing ? writingSubs.has(task.id) : nestedSubs.has(task.id) && !subsLoading && !subsErr;
     const canWork = !roomReadOnly && !isArchivedTask(task) && !mine?.studentArchived &&
       Boolean(currentParticipantId && (latest || workLoaded));
-    const action = allMessages(getStudentTaskActionKey(latest?.taskStatus ?? "todo", latest?.hasTeacherMessage ?? false, canWork));
-    const note = lesson ? safeString(lesson.studentMessage) : null;
+    const action = tour ? (tour.mode === "walk" && !roomReadOnly ? tourLabels.start : tourLabels.open)
+      : allMessages(getStudentTaskActionKey(latest?.taskStatus ?? "todo", latest?.hasTeacherMessage ?? false, canWork));
+    const note = tour?.mode === "walk" ? safeString(tour.instructions) : safeString(lesson?.studentMessage);
     const snippet = lesson ? assignmentSnippet(lesson) : null;
     const deadline = !roomArchived && lesson ? fmtDueDate(lesson.dueAt) : null;
     const writingMeta = writing ? [
@@ -913,11 +929,16 @@ export default function StudentSpaceDetailPage() {
     return (
       <article key={`${task.kind}-${task.id}`} className={taskCardClass}>
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 basis-64">
+          <div className={tour ? "min-w-0 flex-1 basis-44" : "min-w-0 flex-1 basis-64"}>
             <h3 className="m-0 break-words text-lg font-semibold text-slate-950">{title}</h3>
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               {writing ? <span className="text-xs font-medium text-slate-600">{t("all.typeWriting")}</span> : null}
-              {status ? (
+              {tour ? (
+                <span className="inline-flex items-center gap-1.5 text-sm text-slate-600">
+                  <MapPinned aria-hidden="true" className="h-4 w-4 text-emerald-800" />
+                  {tour.mode === "walk" ? tourLabels.walk : tourLabels.build}
+                </span>
+              ) : status ? (
                 <StatusPill status={status.value} label={roomArchived && status.value === "draft" ? t("all.notSubmitted") : status.label} hint={status.hint} />
               ) : (
                 <span className="text-sm text-slate-600">{t("all.notSubmitted")}</span>
@@ -930,7 +951,7 @@ export default function StudentSpaceDetailPage() {
               ) : null}
             </div>
           </div>
-          <Link href={href} className={openTaskClass}>
+          <Link href={href} prefetch={tour ? false : undefined} className={openTaskClass}>
             {action}
             <span className="sr-only"> {title}</span>
             <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
@@ -985,8 +1006,6 @@ export default function StudentSpaceDetailPage() {
     );
   }
 
-  const taskError = [assignErr, writingErr].filter(Boolean).join("\n");
-
   return (
     <div className="mx-auto box-border w-full max-w-5xl min-w-0 space-y-4">
       <header className="space-y-3 rounded-2xl border border-solid border-slate-200 bg-white p-4 shadow-sm sm:p-5">
@@ -1014,17 +1033,23 @@ export default function StudentSpaceDetailPage() {
         </p>
       ) : null}
 
-      {currentParticipantId && <ExploreSpaceLink locale={locale} spaceId={spaceId} />}
       <section aria-labelledby="room-tasks-heading" className="space-y-3">
         <h2 id="room-tasks-heading" className="m-0 text-xl font-semibold text-slate-950">{t(roomArchived ? "history.title" : "all.title")}</h2>
-        {taskError || (roomArchived && historyTasks.length === 0 && !currentParticipantId && subsErr) ? (
-          <p role="alert" className="m-0 whitespace-pre-wrap rounded-xl bg-red-50 p-3 text-sm text-red-700">{taskError || subsErr}</p>
-        ) : roomArchived && historyTasks.length === 0 && (subsLoading || !currentParticipantId) ? (
+        {tours.failed && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+            {tourLabels.failed}
+            <button type="button" className={secondaryAction} onClick={tours.retry}>{tourLabels.retry}</button>
+          </div>
+        )}
+        {taskError && (
+          <p role="alert" className="m-0 whitespace-pre-wrap rounded-xl bg-red-50 p-3 text-sm text-red-700">{taskError}</p>
+        )}
+        {visibleTasks.length > 0 ? (
+          <div className="grid min-w-0 gap-3">{visibleTasks.map(renderTask)}</div>
+        ) : taskError || tours.failed ? null : (roomArchived ? subsLoading || !currentParticipantId : tours.loading) ? (
           <p role="status" className="m-0 text-sm text-slate-600">{t("loading")}</p>
-        ) : studentTasks.length === 0 ? (
-          <p className="m-0 rounded-xl border border-solid border-slate-200 bg-white p-4 text-sm text-slate-600">{t(roomArchived ? "history.empty" : "all.none")}</p>
         ) : (
-          <div className="grid min-w-0 gap-3">{studentTasks.map(renderTask)}</div>
+          <p className="m-0 rounded-xl border border-solid border-slate-200 bg-white p-4 text-sm text-slate-600">{t(roomArchived ? "history.empty" : "all.none")}</p>
         )}
       </section>
 

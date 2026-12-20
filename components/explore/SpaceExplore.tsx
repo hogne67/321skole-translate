@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +16,7 @@ import { outdoorCopy } from "./outdoorCopy";
 import GuideWorkshop from "./GuideWorkshop";
 import { exploreCopy } from "./copy";
 import { spaceExploreCopy } from "./spaceCopy";
+import { tourShareCopy } from "./tourShareCopy";
 import "./explore.css";
 
 type Props = { spaceId: string; activityId?: string; subId?: string; editExample?: boolean };
@@ -27,6 +29,7 @@ function SpaceGuide({ guide }: { guide: Guide }) {
 function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
   const locale = useLocale();
   const copy = spaceExploreCopy(locale);
+  const share = tourShareCopy(locale);
   const router = useRouter();
   const base = `/${locale}/321explore/spaces/${spaceId}`;
   const api = `/api/explore/spaces/${spaceId}`;
@@ -46,7 +49,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
     if (["unauthenticated", "forbidden", "not_found"].includes(code)) return copy.noAccess;
     if (code === "revision_conflict") return copy.conflict;
     if (code === "room_closed") return copy.closed;
-    if (code === "guide_incomplete") return copy.invalidGuide;
+    if (code === "guide_incomplete") return task?.activity.mode === "walk" ? share.invalid : copy.invalidGuide;
     if (code === "guide_media" || code === "media_upload") return copy.mediaSaveError;
     return copy.unavailable;
   }
@@ -138,7 +141,7 @@ function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
       backHref: taskLink(task.activity.id),
       persist: async guide => {
         try {
-          const candidate = readRoomGuide(guide, true, "mixed");
+          const candidate = readRoomGuide(guide, true, "mixed", task.activity.mode);
           await attachExploreExample(spaceId, task.activity.id, candidate, revision, true);
           router.push(taskLink(task.activity.id));
         } catch (error) {
@@ -151,6 +154,26 @@ function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
     ? data.readOnly ? copy.closed : !teacher || !task || subId ? copy.noAccess : copy.noExampleToEdit
     : "";
 
+  if (task?.activity.mode === "walk") {
+    const { activity } = task;
+    return (
+      <main className="explore explore-space-walk">
+        <nav className="explore-toolbar explore-no-print">
+          <Link className="explore-file" href={roomLink}>
+            <ArrowLeft size={16} aria-hidden />{copy.backRoom}
+          </Link>
+          {canManageExample && <Link className="explore-file" href={`${taskLink(activity.id)}&edit=guide`}>{copy.editExample}</Link>}
+        </nav>
+        <h1 dir="auto" className={activity.title === activity.example?.title.trim() ? "sr-only" : "explore-walk-task-title"}>
+          {activity.title}
+        </h1>
+        {activity.instructions && <p className="explore-walk-note" dir="auto">{activity.instructions}</p>}
+        {(editBlocked || task.readOnly) && <p role="status">{editBlocked || copy.closed}</p>}
+        {activity.example ? <SpaceGuide guide={activity.example} /> : <p role="alert">{copy.unavailable}</p>}
+      </main>
+    );
+  }
+
   return (
     <main className="explore">
       <header className="explore-header explore-no-print">
@@ -159,8 +182,8 @@ function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
           <h1>{subId && task?.review ? copy.pupil : task?.activity.title ?? copy.heading}</h1>
           {task && !subId && <p className="whitespace-pre-wrap">{task.activity.instructions}</p>}
         </div>
-        {data && <Link className="explore-file" href={subId && activityId ? taskLink(activityId) : task ? base : roomLink}>
-          {subId ? copy.backTask : task ? copy.backTasks : copy.backRoom}
+        {data && <Link className="explore-file" href={subId && activityId ? taskLink(activityId) : task && teacher ? base : roomLink}>
+          {subId ? copy.backTask : task && teacher ? copy.backTasks : copy.backRoom}
         </Link>}
       </header>
       <p className="explore-status explore-no-print" role="status">{message || editBlocked || (!data ? copy.loading : data.readOnly ? copy.closed : "")}</p>
@@ -170,7 +193,9 @@ function SpaceExploreRoom({ spaceId, activityId, subId, editExample }: Props) {
         <section className="explore-panel">
           <h2>{copy.heading}</h2>
           {collection.length ? <ul className="explore-space-links">
-            {collection.map(item => <li key={item.id}><Link href={taskLink(item.id)}>{item.title}</Link></li>)}
+            {collection.map(item => <li key={item.id}><Link href={taskLink(item.id)}>{item.title}</Link>
+              {item.mode === "walk" && <small>{share.walk}</small>}
+            </li>)}
           </ul> : <p>{copy.empty}</p>}
         </section>
       </div>}

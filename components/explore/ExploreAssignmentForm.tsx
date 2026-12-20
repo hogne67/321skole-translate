@@ -2,23 +2,35 @@
 
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLocale } from "next-intl";
+import { auth } from "@/lib/firebase";
 import { MAX_GUIDE_FILE, type Guide } from "@/lib/explore/guide";
 import { readRoomGuide, type ExploreActivityChoice, type ExploreDestination, type ExploreRoom } from "@/lib/explore/room";
 import { attachExploreExample, createExploreAssignment, roomRequest } from "@/lib/explore/room.client";
 import { spaceExploreCopy } from "./spaceCopy";
+import { outdoorCopy } from "./outdoorCopy";
+import { tourShareCopy } from "./tourShareCopy";
+import "./tourSpaceDialog.css";
 
-type Props = { onCreated: (spaceId: string, activityId: string, existing?: boolean) => void } & (
+type Props = {
+  onCreated: (spaceId: string, activityId: string, existing?: boolean) => void;
+  onSavingChange?: (saving: boolean) => void;
+  ownerUid?: string;
+} & (
   { spaceId: string; guide?: never; onCancel?: never } |
   { spaceId?: never; guide: Guide; onCancel: () => void }
 );
 
-export default function ExploreAssignmentForm({ spaceId, guide, onCancel, onCreated }: Props) {
+export default function ExploreAssignmentForm({ spaceId, guide, onCancel, onCreated, onSavingChange, ownerUid }: Props) {
   const locale = useLocale();
   const copy = spaceExploreCopy(locale);
+  const share = tourShareCopy(locale);
+  const shareLabel = outdoorCopy(locale).share;
   const headingId = useId();
   const [rooms, setRooms] = useState<ExploreDestination[] | null>(null);
   const [roomId, setRoomId] = useState("");
-  const [existing, setExisting] = useState(false);
+  const [kind, setKind] = useState(guide ? "walk" : "new");
+  const walk = kind === "walk";
+  const existing = kind === "existing";
   const [roomActivities, setRoomActivities] = useState<{ roomId: string; items: ExploreActivityChoice[] } | null>(null);
   const [activityId, setActivityId] = useState("");
   const [replace, setReplace] = useState(false);
@@ -58,7 +70,7 @@ export default function ExploreAssignmentForm({ spaceId, guide, onCancel, onCrea
         setMessage(room.readOnly ? copy.closed : copy.noAccess);
         return;
       }
-      setRoomActivities({ roomId, items: room.activities.filter(activity => activity.example) });
+      setRoomActivities({ roomId, items: room.activities.filter(activity => activity.mode !== "walk" && activity.example) });
     }, () => {
       if (!abort.signal.aborted) setMessage(copy.unavailable);
     });
@@ -98,21 +110,27 @@ export default function ExploreAssignmentForm({ spaceId, guide, onCancel, onCrea
     if (!destination || pending.current || reading || (existing && (!selected || (replacing && !replace)))) return;
     pending.current = true;
     setSaving(true);
+    onSavingChange?.(true);
     setMessage("");
     try {
-      const example = guide ? readRoomGuide(guide, true, "inline") : attached;
+      if (ownerUid && auth.currentUser?.uid !== ownerUid) throw new Error("unauthenticated");
+      const mode = walk ? "walk" : "build";
+      const example = guide ? readRoomGuide(guide, true, "inline", mode) : attached;
       if (existing && example && selected) {
         const updated = await attachExploreExample(destination, activityId, example, selected.revision, replace);
         onCreated(destination, updated.id, true);
       } else {
-        const newId = ids.current.get(destination) ?? crypto.randomUUID();
-        ids.current.set(destination, newId);
-        const created = await createExploreAssignment(destination, newId, example, { title, instructions, allowImage, allowAudio });
+        const key = mode + ":" + destination;
+        const newId = ids.current.get(key) ?? crypto.randomUUID();
+        ids.current.set(key, newId);
+        const created = await createExploreAssignment(destination, newId, example, {
+          mode, title: title.trim(), instructions: instructions.trim(), allowImage: !walk && allowImage, allowAudio: !walk && allowAudio,
+        });
         onCreated(destination, created.id);
       }
     } catch (error) {
       const code = error instanceof Error ? error.message : "";
-      if (code === "guide_incomplete") setMessage(copy.invalidGuide);
+      if (code === "guide_incomplete") setMessage(walk ? share.invalid : copy.invalidGuide);
       else if (code === "room_closed") setMessage(copy.closed);
       else if (code === "revision_conflict") {
         if (existing) {
@@ -127,21 +145,23 @@ export default function ExploreAssignmentForm({ spaceId, guide, onCancel, onCrea
     } finally {
       pending.current = false;
       setSaving(false);
+      onSavingChange?.(false);
     }
   }
 
   return (
-    <form className="explore-panel explore-no-print" aria-labelledby={headingId} aria-busy={saving || reading} onSubmit={submit}>
-      <h2 id={headingId}>{existing ? copy.attachExisting : copy.create}</h2>
+    <form className="explore-panel explore-no-print tour-space-assignment" aria-labelledby={headingId} aria-busy={saving || reading} onSubmit={submit}>
+      <h2 id={headingId}>{walk ? shareLabel : existing ? copy.attachExisting : copy.create}</h2>
       {direct && <>
-        <p><strong>{guide?.title.trim() || copy.unnamedExample}</strong> {copy.exampleAttached}</p>
+        {walk ? <p>{share.hint}</p> : <p><strong dir="auto">{guide?.title.trim() || copy.unnamedExample}</strong> {copy.exampleAttached}</p>}
         {rooms?.length ? <label>{copy.chooseRoom}<select required disabled={saving} value={roomId} onChange={event => { setRoomId(event.target.value); resetActivity(); }}>
           <option value="">{copy.chooseRoom}</option>
           {rooms.map(room => <option key={room.id} value={room.id}>{room.title}</option>)}
         </select></label> : !message && <p role="status">{rooms ? copy.noRooms : copy.loadingRooms}</p>}
-        {Boolean(rooms?.length) && <label>{copy.assignmentType}<select disabled={saving} value={existing ? "existing" : "new"}
-          onChange={event => { setExisting(event.target.value === "existing"); resetActivity(); }}>
-          <option value="new">{copy.newAssignment}</option>
+        {Boolean(rooms?.length) && <label>{copy.assignmentType}<select disabled={saving} value={kind}
+          onChange={event => { setKind(event.target.value); resetActivity(); }}>
+          <option value="walk">{share.walk}</option>
+          <option value="new">{share.build}</option>
           <option value="existing">{copy.existingAssignment}</option>
         </select></label>}
         {existing && roomId && (activities?.length ? <label>{copy.chooseAssignment}<select required disabled={saving} value={activityId}
@@ -156,17 +176,19 @@ export default function ExploreAssignmentForm({ spaceId, guide, onCancel, onCrea
         </div>}
       </>}
       {!existing && (!direct || Boolean(rooms?.length)) && <>
-        <label>{copy.title}<input required disabled={saving} maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
-        <label>{copy.instructions}<textarea required disabled={saving} rows={4} maxLength={2400} value={instructions} onChange={event => setInstructions(event.target.value)} /></label>
-        <label className="explore-choice"><input type="checkbox" disabled={saving} checked={allowImage} onChange={event => setAllowImage(event.target.checked)} />{copy.allowImage}</label>
-        <label className="explore-choice"><input type="checkbox" disabled={saving} checked={allowAudio} onChange={event => setAllowAudio(event.target.checked)} />{copy.allowAudio}</label>
+        <label>{copy.title}<input required pattern=".*\S.*" disabled={saving} maxLength={120} value={title} onChange={event => setTitle(event.target.value)} /></label>
+        <label>{walk ? share.note : copy.instructions}<textarea required={!walk} disabled={saving} rows={walk ? 2 : 4} maxLength={2400} value={instructions} onChange={event => setInstructions(event.target.value)} /></label>
+        {!walk && <>
+          <label className="explore-choice"><input type="checkbox" disabled={saving} checked={allowImage} onChange={event => setAllowImage(event.target.checked)} />{copy.allowImage}</label>
+          <label className="explore-choice"><input type="checkbox" disabled={saving} checked={allowAudio} onChange={event => setAllowAudio(event.target.checked)} />{copy.allowAudio}</label>
+        </>}
         {!direct && <label>{copy.attach}<input type="file" accept=".json,application/json" disabled={saving || reading} onChange={importExample} /></label>}
         {!direct && attached && <div className="explore-actions"><span>{attached.title}</span><button type="button" disabled={saving} onClick={() => setAttached(null)}>{copy.remove}</button></div>}
       </>}
       <div className="explore-actions">
         {(!direct || Boolean(rooms?.length)) && <button type="submit"
           disabled={saving || reading || (direct && !roomId) || (existing && (!selected || (replacing && !replace)))}>
-          {existing ? saving ? copy.attachingExample : copy.attachExisting : saving ? copy.assigning : copy.create}
+          {existing ? saving ? copy.attachingExample : copy.attachExisting : saving ? copy.assigning : walk ? shareLabel : copy.create}
         </button>}
         {onCancel && <button type="button" disabled={saving} onClick={onCancel}>{copy.cancel}</button>}
       </div>
