@@ -726,3 +726,15 @@ Lærer aktiverer selv deling av en lagret guide til alle med lenken, også besø
 108 lokale turtester bestod før utgivelsen. Alle 25 HTTP-kontroller bestod både før og etter domenebyttet, inkludert åpning av turvisningen på nb, en og pt og avvisning av anonyme administrasjonskall. Kontrollerte ressursene for QR, Mitt innhold, Turbygger, bibliotek, Spaces og kart. På 321school.com viste en ny Chrome-økt i mobilstørrelse feilmelding for en inaktiv prøvelenke uten å kreve innlogging. To lokalt simulerte guidesvar ble vist med samme adresse i produksjonsklienten. Ingen registrerte feil eller fatale hendelser i første loggkontroll. Skanning med fysisk telefon og oppdatering av egen tur i produksjon gjenstår.
 
 Forrige bygg er `dpl_D8LPbPTj2shDtM9MngguHMAf3JzZ`. Sjekk aktivt domene og aktive delinger før eventuell tilbakeføring. Den gamle versjonen har ingen åpen turvisning og rydder ikke delinger ved sletting av turer. Ved permanent stans må delinger og tilhørende filer ryddes separat.
+
+## QR-kode per post og på postark · lokal prøve
+
+Generatorsporet har lagt inn app `10e09c98` i egen arbeidskopi fra verifisert GitHub-master `11f390cb`, ført frem til publisert QR-grunnlag `fc72ef3a`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen nye endepunkter, migrering eller produksjonssetting.
+
+Læreren kan vise, kopiere, åpne og laste ned koder for enkeltposter i «Deling og QR» når det delte innholdet er oppdatert. «Postark med QR» åpner utskriftsvalgene. I vanlig utskrift er «Ta med QR-koder» av som standard. Appen aktiverer aldri deling fra utskriften og sjekker status på nytt før utskriftsdialogen åpnes. Ark som tilhører samme post, har samme kode.
+
+Koden bruker eksisterende delingsnøkkel og fast post-ID i lenkefragmentet. Alle med koden kan åpne hele den delte guiden. Mobilvisningen henter den delte guiden ved åpning, viser den valgte posten og starter uten posisjonsforespørsel eller automatisk lyd. Slettet post gir beskjed. Å stoppe deling bryter både postlenkene og lenken til hele turen. Private lærerutkast og Spaces er uendret.
+
+111 turtester, avgrenset TypeScript, ESLint og differansekontroll bestod. Lokal Chrome med syntetisk lærer og anonym leser bekreftet valgfri utskrift, avvisning ved manglende eller utdatert deling, kopiering, PNG, bilder, lyd, språkvalg og åpning av hele turen. Uavhengig leser dekodet riktig post fra alle seks PDF-sidene for fem poster, også ved delt oppgavesett. Testet flytting fra post 2 til 3, uendret lenke etter oppdatering, manglende post og stanset deling.
+
+Fysisk skanning på telefon fra trykt ark gjenstår. Vurder databruk ved mange skanninger av medietunge turer. Tilbakeføring til `fc72ef3a` krever ingen dataendringer. Den eldre leseren støtter bare lenker til hele turen. Behold støtte for postlenker ved tilbakeføring etter at slike ark er tatt i bruk.
