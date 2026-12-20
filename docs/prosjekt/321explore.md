@@ -623,3 +623,13 @@ Opplesing følger avspillerens valg av originalpost ved manglende oversettelse. 
 92 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Chrome med syntetiske data dekket snarveier, endret rekkefølge, ufullstendige oversettelser, manglende lydlengde, ugyldig tidsvalg, tilbakestilling, lagring og gjenåpning samt bredder 320–1280 px. Prøven med 10 poster på 3,7 km, 20 min oppgaver og 10 min pause viste ca. 1 t 31 min på norsk og 1 t 33 min på engelsk. De tre tilsiktede merknadene var én uferdig oppgave, en sone utenfor gangveien og et overlappende sonepar.
 
 Feltprøve og «Prøvegå turen» gjenstår. Kartkontrollen vurderer geometri, ikke faktisk GPS-nøyaktighet eller fremkommelighet. Tilbakeføring til `4af9d7f9` krever ingen migrering. Lagring i eldre versjon kan fjerne tidsvalgene.
+
+## Prøvegå turen · lokal prøve
+
+Generatorsporet videreførte `49cbacb4` i egen arbeidskopi fra verifisert GitHub-master `11f390cb`. App `159dcbba` er lokal etter produkteiers valg. Ingen publisering. Firebase-regler er uendret, Firestore `20c45115` og Storage `21498da8`.
+
+I lærerens forhåndsvisning kan «Prøvegå turen» simulere bevegelse langs lagrede gangetapper. Luftlinje merkes tydelig når det ikke er valgt gangrute. Minst to ulike steder og plassering på samtlige poster kreves. Ved utdatert gangrute bes læreren beregne på nytt. Gangtempo fra lærerens plan kan spilles av i 1×, 5×, 10×, 25× eller 50× hastighet. Lyd spilles i vanlig tempo. Pause, fortsett, hopp, omstart og avslutning skal fungere med eksisterende turpanel og soner. Simuleringen er lokal, uten GPS, nye rutekall eller lagring av bevegelse og svar. Vanlige kartfliser og eksisterende mediekilder lastes som i turmodus. Ingen endring i elevflyt, tilganger eller lagret turformat.
+
+98 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Lokal Chrome med syntetisk lærer og ti testposter langs 3,7 km i Molde åpnet alle ti i rekkefølge og startet alle ti lydsignaler i 50× fart, uten kall til GPS eller rutetjenesten. Egen prøve med OpenFreeMap bekreftet bakgrunnskart og markør. Kontrollerte også smal polygonsone, sone utenfor gangveien, språkbytte, post uten lyd, oppgaver, pause og gjenopptak av lyd, hopp i begge retninger, omstart, avslutning, avviste ruter og bredder fra 320 til 1280 px. Ordinær turmodus ble kontrollert med simulert posisjonstilgang.
+
+Prøven bruker ideell posisjonsnøyaktighet og erstatter ikke feltprøve. Ved høy fart kan neste post avbryte et langt lydspor som i turmodus. Lokal tilbakeføring til `49cbacb4` krever ingen migrering.
