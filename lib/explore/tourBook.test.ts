@@ -4,6 +4,33 @@ import { emptyGuide, emptyStop } from "./guide";
 import { updatePostTranslation } from "./localization";
 import { qrCardSheets, tourBook } from "./tourBook";
 
+test("the same selection keeps route order and numbering on every handout but leaves the book intact", () => {
+  const guide = emptyGuide("nb");
+  guide.stops = Array.from({ length: 10 }, (_, i) => ({
+    ...emptyStop("s" + (i + 1)), title: "Sted " + (i + 1), text: "Lang tekst. ".repeat(30),
+    clue: "Hva ser du?", answer: "Privat fasit",
+  }));
+  const selectedStopIds = new Set(["s7", "s3", "removed"]);
+  const selection = { selectedStopIds, includeText: true };
+  for (const format of ["workbook", "poster", "cards", "teacher"] as const) {
+    const sheet = tourBook(guide, "nb", { format, ...selection });
+    assert.deepEqual(sheet.stops.map(s => s.number), [3, 7]);
+    assert.deepEqual(sheet.excerpts, format === "poster" ? [3, 7] : []);
+    assert.doesNotMatch(JSON.stringify(sheet), /Privat fasit|Sted 8/);
+    if (format === "cards") {
+      for (const size of [4, 8] as const) {
+        assert.deepEqual(qrCardSheets(sheet.stops, size).flat().map(s => [s.number, s.id]), [[3, "s3"], [7, "s7"]]);
+      }
+    } else {
+      assert.deepEqual(sheet.stops.map(s => s.tasks?.[0].label), ["3A", "7A"]);
+    }
+    const empty = tourBook(guide, "nb", { format, includeText: true, selectedStopIds: new Set() });
+    assert.equal(empty.stops.length, 0);
+    assert.deepEqual(empty.excerpts, []);
+  }
+  assert.equal(tourBook(guide, "nb", { format: "book", ...selection }).stops.length, 10);
+});
+
 test("QR cards fit 4 or 8 stops per page and keep numbering on partial and full final sheets", () => {
   for (const count of [1, 4, 8, 10, 16, 20]) {
     const guide = emptyGuide("nb");
@@ -37,6 +64,7 @@ test("QR cards use only titles in the chosen language, falling back per stop", (
   translated.stops.push({ ...emptyStop("b"), title: "Havna" });
   const mixed = tourBook(translated, "en", options);
   assert.equal(mixed.usesOriginal, true);
+  assert.equal(tourBook(translated, "en", { ...options, selectedStopIds: new Set(["a"]) }).usesOriginal, false);
   assert.deepEqual(mixed.stops.map(stop => stop.title), [
     { text: "The square", language: "en" }, { text: "Havna", language: "nb" },
   ]);
@@ -55,7 +83,7 @@ test("book follows route order, includes the introduction and excludes player an
   assert.equal(book.title.text, guide.title);
   assert.equal(book.introduction.text, guide.description);
   assert.deepEqual(book.stops.map(s => s.id), ["b", "a"]);
-  assert.deepEqual(Object.keys(book.stops[0]).sort(), ["body", "id", "rows", "title"]);
+  assert.deepEqual(Object.keys(book.stops[0]).sort(), ["body", "id", "number", "rows", "title"]);
   assert.equal(book.usesOriginal, false);
 });
 

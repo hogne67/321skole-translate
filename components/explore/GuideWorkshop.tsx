@@ -871,7 +871,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     <input hidden ref={importField} type="file" accept=".json,application/json" disabled={toolbarBusy} onChange={openGuide} />
   </>;
   if (draftOwner && bookOpen) return (
-    <TourBook guide={guide} language={readingLanguage} onLanguage={setReadingLanguage}
+    <TourBook guide={guide} language={readingLanguage} onLanguage={setReadingLanguage} timing={plan.timing}
       sharing={sharingOwner ? {
         uid: sharingOwner, tour: accountTour, dirty, initialPosterQr: bookOpen === "posterQr",
         open: () => {

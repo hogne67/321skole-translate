@@ -1,0 +1,104 @@
+.teacher-sheet {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.teacher-mark {
+  color: var(--book-teal);
+  font-size: .82rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.book-paper .teacher-sheet h2 { margin: .25em 0; font-size: 1.65em; }
+.teacher-summary {
+  display: flex;
+  gap: .4em 1em;
+  flex-wrap: wrap;
+  color: #375350;
+  font-size: .95em;
+}
+.teacher-summary span + span {
+  border-left: 1px solid #82a199;
+  padding-left: 1em;
+}
+.teacher-sheet aside {
+  margin: 1em 0;
+  border-left: .22em solid var(--book-teal);
+  padding: .5em .9em;
+  background: #f0f6f2;
+  white-space: pre-line;
+}
+.teacher-stop {
+  margin-top: 1.1em;
+  border-top: 1.5px solid var(--book-teal);
+  padding-top: .65em;
+}
+.teacher-sheet .teacher-stop h3 {
+  margin: 0;
+  align-items: center;
+  font-size: 1.2em;
+  gap: .55em;
+}
+.teacher-sheet .teacher-stop h3 span { font-size: .8em; }
+.teacher-task {
+  display: grid;
+  grid-template-columns: 7.8em minmax(0, 1fr);
+  gap: .4em 1em;
+  margin-top: .7em;
+}
+.teacher-task + .teacher-task {
+  border-top: 1px solid #cad7d3;
+  padding-top: .7em;
+}
+.teacher-task h4 {
+  margin: 0;
+  color: var(--book-teal);
+  font-size: .92em;
+  font-weight: 600;
+}
+.teacher-task h4 strong { font-size: 1.08em; font-weight: 800; margin-right: .2em; }
+.teacher-prompt { font-weight: 650; }
+.teacher-prompt, .teacher-answer bdi, .teacher-hint bdi { white-space: pre-line; }
+.teacher-task ol {
+  display: flex;
+  gap: .1em 1em;
+  flex-wrap: wrap;
+  margin: .3em 0;
+  padding: 0;
+  font-size: .95em;
+  list-style: none;
+}
+.teacher-answer, .teacher-hint, .teacher-status { margin-top: .25em; }
+.teacher-answer {
+  border-left: 2px solid var(--book-teal);
+  padding-left: .6em;
+  font-weight: 600;
+}
+.teacher-task strong { font-weight: 750; }
+.teacher-answer strong { color: var(--book-teal); }
+.teacher-hint, .teacher-status[data-open=true] {
+  font-size: .94em;
+  color: #485c5b;
+}
+.teacher-status[data-open=true] { font-style: italic; }
+.teacher-status[data-open=false] { color: #874400; font-weight: 650; }
+
+@media screen and (max-width: 650px) {
+  .teacher-task { grid-template-columns: minmax(0, 1fr); gap: .2em; }
+  .teacher-summary span + span { padding-left: 0; border: 0; }
+}
+
+@media print {
+  .teacher-sheet { font-size: 10.5pt; line-height: 1.32; }
+  .book-paper .teacher-sheet h2 { font-size: 17pt; }
+  .teacher-sheet .teacher-stop h3 { font-size: 13pt; }
+  .teacher-sheet header, .teacher-sheet aside, .teacher-task { break-inside: avoid; }
+  .teacher-stop h3 { break-after: avoid; }
+  /* Page margins repeat without adding another page to short answer keys. */
+  :root:has(.teacher-sheet) { --teacher-footer: "Teacher sheet • Answer key"; }
+  :root:has(.teacher-sheet[lang=nb]) { --teacher-footer: "Lærerark • Fasit"; }
+  :root:has(.teacher-sheet[lang=pt]) { --teacher-footer: "Folha do professor • Gabarito"; }
+  @page tour-book {
+    @bottom-left { content: var(--teacher-footer, none); color: #375350; font: bold 8pt sans-serif; }
+  }
+}

@@ -55,18 +55,18 @@ export default function TourSheets({ tour, poster, pictures, space, excluded, co
       {tour.introduction.text && <p lang={tour.introduction.language} dir="auto">{tour.introduction.text}</p>}
       <div className="sheet-person"><span>{ui.name}</span><span>{ui.date}</span></div>
     </header>}
-    {tour.stops.map((stop, index) => {
+    {tour.stops.map(stop => {
       const available = stop.tasks ?? [];
       const selection = poster ? available.filter(task => !excluded.includes(task.label)) : available;
       const tasks: PrintedTask[] = selection.length ? selection : available.length ? available : [{
-        label: (index + 1) + "A", kind: "observe", language: locale,
+        label: stop.number + "A", kind: "observe", language: locale,
         response: "both", text: ui.observation, options: [],
       }];
       const groups = poster ? posterGroups(tasks) : [tasks];
       const Heading = poster ? "h2" : "h3";
       const code = poster && codes?.get(stop.id);
       const heading = <Heading>
-        <span>{index + 1}</span>
+        <span>{stop.number}</span>
         <b lang={stop.title.language} dir="auto">{stop.title.text || copy.stop}</b>
       </Heading>;
       return groups.map((group, page) => {

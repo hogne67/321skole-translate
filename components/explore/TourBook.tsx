@@ -2,8 +2,15 @@
 
 import { useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, BookOpen, NotebookPen, FileText, Printer, QrCode, Route } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, ClipboardCheck, NotebookPen, FileText, Printer, QrCode, Route } from "lucide-react";
 import type { Guide } from "@/lib/explore/guide";
+import type { TourTimingOptions } from "@/lib/explore/tourTimingOptions";
+import { routeNarration, tourTiming } from "@/lib/explore/manuscriptTiming";
+import { walkingMeters } from "@/lib/explore/walkingRoute";
+import AudioTiming, { useAudioDurations } from "./AudioTiming";
+import { durationText } from "./ManuscriptField";
+import { manuscriptCopy } from "./manuscriptCopy";
+import TeacherSheet from "./TeacherSheet";
 import { guideLanguage } from "@/lib/explore/localization";
 import { taskCopy } from "./taskCopy";
 import TourSheets, { PrintedQuestion, type AnswerSpace } from "./TourSheets";
@@ -14,9 +21,10 @@ import { tourSharingCopy } from "./tourSharingCopy";
 import { usePosterQr, type PosterSharing } from "./usePosterQr";
 import "./tourBook.css";
 
-export default function TourBook({ guide, language, onLanguage, onBack, sharing }: {
+export default function TourBook({ guide, language, onLanguage, onBack, sharing, timing }: {
   guide: Guide; language: string; onLanguage: (code: string) => void; onBack: () => void;
   sharing?: PosterSharing;
+  timing?: TourTimingOptions;
 }) {
   const locale = useLocale();
   const ui = outdoorCopy(locale);
@@ -27,10 +35,13 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
   const [space, setSpace] = useState<AnswerSpace>("auto");
   const [includeTasks, setIncludeTasks] = useState(false);
   const [excluded, setExcluded] = useState<string[]>([]);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(guide.stops.map(stop => stop.id)));
+  const [notes, setNotes] = useState("");
   const [showText, setShowText] = useState({ workbook: false, poster: true });
   const cards = format === "cards";
-  const includeText = format === "book" || (format !== "cards" && showText[format]);
-  const book = tourBook(guide, language, { format, includeText, includeTasks });
+  const sheets = format === "workbook" || format === "poster";
+  const includeText = format === "book" || (sheets && showText[format]);
+  const book = tourBook(guide, language, { format, includeText, includeTasks, selectedStopIds: selected });
   const pages = cards ? qrCardSheets(book.stops, perSheet) : [];
   const multi = book.stops.filter(stop => (stop.tasks?.length ?? 0) > 1);
   const split = format === "poster" && multi.some(stop =>
@@ -40,6 +51,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
     { key: "workbook", icon: NotebookPen, hint: ui.workbookHint },
     { key: "poster", icon: FileText, hint: ui.posterHint },
     { key: "cards", icon: QrCode, hint: ui.cardsHint },
+    { key: "teacher", icon: ClipboardCheck, hint: ui.teacherHint },
   ] as const;
   const languages = [guide.language, ...Object.keys(guide.translations ?? {})];
   const paper = useRef<HTMLElement>(null);
@@ -48,7 +60,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
   const [error, setError] = useState(false);
   const hasImages = book.stops.some(stop => stop.rows.length > 0);
   const qr = usePosterQr(sharing, guide.stops, locale);
-  const canPrint = !preparing && qr.canPrint && (!cards || !!qr.codes);
+  const canPrint = book.stops.length > 0 && !preparing && qr.canPrint && (!cards || !!qr.codes);
 
   function selectFormat(key: PrintFormat) {
     if (key === format) return;
@@ -82,13 +94,15 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
         </button>
       </div>
       <div className="print-formats" role="group" aria-label={ui.print}>
-        {formats.map(({ key, icon: Icon }) => key === "cards" && !sharing ? null : <button type="button" key={key}
+        {formats.map(({ key, icon: Icon }) => (key === "cards" || key === "teacher") && !sharing ? null : <button type="button" key={key}
           aria-pressed={format === key} disabled={preparing}
           onClick={() => selectFormat(key)}>
           <Icon size={19} aria-hidden />{ui[key]}
         </button>)}
       </div>
       <p className="print-hint">{formats.find(item => item.key === format)?.hint}</p>
+      {format !== "book" && <StopPicker guide={guide} language={book.language} disabled={preparing}
+        selected={selected} onChange={setSelected} />}
       <div className="book-options">
         {cards && <div className="card-count" role="group" aria-label={ui.perSheet}>
           <span>{ui.perSheet}</span>
@@ -112,7 +126,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
           <input type="checkbox" checked={includeTasks} disabled={preparing} onChange={e => setIncludeTasks(e.target.checked)} />
           {tasksUI.printTasks}
         </label>}
-        {(format === "poster" || format === "workbook") && <label>
+        {sheets && <label>
           <input type="checkbox" checked={includeText} disabled={preparing}
             onChange={event => setShowText({ ...showText, [format]: event.target.checked })} />
           {ui.withText}
@@ -131,6 +145,11 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
           </select>
         </label>}
       </div>
+      {format === "teacher" && <label className="print-teacher-notes">
+        <span>{ui.teacherNotes}</span>
+        <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} disabled={preparing} dir="auto" />
+        <small>{ui.printOnly}</small>
+      </label>}
       {(cards || format === "poster") && sharing && qr.enabled && <div className="sheet-qr-notice" role="status">
         <span>{qr.message}</span>
         {qr.manage && <button type="button" onClick={sharing.open}>{tourSharingCopy(locale).tab}</button>}
@@ -154,21 +173,85 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
           </fieldset>;
         })}
       </details>}
+      {!book.stops.length && <p role="status">{ui.noStops}</p>}
       {split && <p role="status">{tasksUI.split}</p>}
       {book.incompleteTasks && <p role="alert">{tasksUI.skipped}</p>}
-      {(format === "poster" || format === "workbook") && book.stops.some(stop => !stop.tasks?.length) && <p role="status">{ui.missingTask}</p>}
+      {sheets && book.stops.some(stop => !stop.tasks?.length) && <p role="status">{ui.missingTask}</p>}
       {book.excerpts.length > 0 && <p role="status">{ui.excerpt.replace("{numbers}", book.excerpts.join(", "))}</p>}
       {book.usesOriginal && <p role="status">{ui.partial}</p>}
       {error && <p role="alert">{cards ? ui.cardError : ui.imageError}</p>}
     </header>
     <article ref={paper} className="book-paper" data-format={format} lang={book.language}>
-      {cards ? qr.codes && <QrCardPages pages={pages} perSheet={perSheet} codes={qr.codes} />
-        : format !== "book"
-        ? <TourSheets tour={book} poster={format === "poster"} pictures={pictures} space={space} excluded={excluded}
-            codes={qr.codes} />
-        : <BookPages book={book} level={guide.level} pictures={pictures} />}
+      {cards && qr.codes && <QrCardPages pages={pages} perSheet={perSheet} codes={qr.codes} />}
+      {format === "teacher" && sharing && book.stops.length > 0 && (
+        <AudioTiming stops={guide.stops}>
+          <TeacherPrint guide={guide} tour={book} notes={notes} selected={selected} options={timing} />
+        </AudioTiming>
+      )}
+      {sheets && book.stops.length > 0 && <TourSheets tour={book} poster={format === "poster"} pictures={pictures}
+        space={space} excluded={excluded} codes={qr.codes} />}
+      {format === "book" && <BookPages book={book} level={guide.level} pictures={pictures} />}
     </article>
   </main>;
+}
+
+function StopPicker({ guide, language, selected, onChange, disabled }: {
+  guide: Guide; language: string; selected: ReadonlySet<string>; onChange: (ids: Set<string>) => void; disabled: boolean;
+}) {
+  const locale = useLocale();
+  const ui = outdoorCopy(locale);
+  const fallback = exploreCopy(locale).stop;
+  const count = ui.stopCount.replace("{count}", String(selected.size)).replace("{total}", String(guide.stops.length));
+  return <details className="print-stops">
+    <summary>
+      {ui.selectStops}
+      <span role="status">{count}</span>
+      <ChevronDown size={18} aria-hidden />
+    </summary>
+    <div className="print-stops-actions">
+      <button type="button" disabled={disabled || selected.size === guide.stops.length}
+        onClick={() => onChange(new Set(guide.stops.map(stop => stop.id)))}>{ui.selectAll}</button>
+      <button type="button" disabled={disabled || !selected.size} onClick={() => onChange(new Set())}>{ui.selectNone}</button>
+    </div>
+    <div className="print-stops-list">
+      {guide.stops.map((stop, i) => {
+        const translated = stop.translations?.[language]?.title.trim();
+        const checked = selected.has(stop.id);
+        return <label key={stop.id}>
+          <input type="checkbox" checked={checked} disabled={disabled} onChange={event => {
+            const next = new Set(selected);
+            if (event.target.checked) next.add(stop.id);
+            else next.delete(stop.id);
+            onChange(next);
+          }} />
+          <span>{i + 1}</span>
+          <bdi lang={translated ? language : guide.language}>{translated || stop.title.trim() || fallback}</bdi>
+        </label>;
+      })}
+    </div>
+    <p>{ui.orderHint}</p>
+  </details>;
+}
+
+function TeacherPrint({ guide, tour, notes, selected, options }: {
+  guide: Guide; tour: PrintableTour; notes: string; selected: ReadonlySet<string>; options?: TourTimingOptions;
+}) {
+  const locale = useLocale();
+  const ui = outdoorCopy(locale);
+  const durations = useAudioDurations();
+  const stops = guide.stops.filter(stop => selected.has(stop.id));
+  const narration = routeNarration({ ...guide, stops }, tour.language, durations);
+  // A subset has no known walking route. Breaks and task time belong to the whole tour.
+  const trip = guide.walkingRoute?.length && stops.length === guide.stops.length
+    ? tourTiming(walkingMeters(guide.walkingRoute), narration, options) : null;
+  let timing: string | undefined;
+  if (trip?.totalSeconds) {
+    timing = ui.tourTime + " · " + durationText(trip.totalSeconds, locale);
+  } else if (narration.seconds && !narration.pending && !narration.unresolved) {
+    const prefix = narration.estimated ? manuscriptCopy(locale).approx + " " : "";
+    timing = ui.readingTime + " · " + prefix + durationText(narration.seconds, locale);
+  }
+  return <TeacherSheet guide={guide} tour={tour} notes={notes.trim()} timing={timing} />;
 }
 
 function QrCardPages({ pages, perSheet, codes }: {

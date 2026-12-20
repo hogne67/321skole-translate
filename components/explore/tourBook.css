@@ -187,6 +187,86 @@
   background: #e6f3ed;
 }
 .book-controls .print-hint { color: #425f56; margin-bottom: .8rem; }
+.book-paper:empty { display: none; }
+.print-stops {
+  margin-block: .8rem;
+  border: 1px solid #b9ccc5;
+  border-radius: .7rem;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.print-stops summary {
+  display: flex;
+  gap: .7rem;
+  align-items: center;
+  padding: .7rem .85rem;
+  list-style: none;
+  color: var(--book-teal);
+  cursor: pointer;
+  font-weight: 750;
+}
+.print-stops summary::-webkit-details-marker { display: none; }
+.print-stops summary span {
+  margin-left: auto;
+  padding: .3rem .6rem;
+  background: #e6f3ed;
+  border-radius: 1rem;
+  font-size: .82rem;
+  font-weight: 650;
+}
+.print-stops[open] summary svg { transform: rotate(180deg); }
+.print-stops-actions, .print-stops-list {
+  margin: 0 .8rem;
+  gap: .4rem;
+}
+.print-stops-actions { display: flex; flex-wrap: wrap; margin-bottom: .6rem; }
+.print-stops-actions button {
+  color: var(--book-teal);
+  border: 1px solid #aac4ba;
+  padding: .5rem .7rem;
+  border-radius: .5rem;
+  font-size: .86rem;
+}
+.print-stops-actions button:disabled { cursor: default; opacity: .5; }
+.print-stops-actions button:not(:disabled):hover { background: #eef6f1; }
+.print-stops-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
+.print-stops-list label {
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid #d3dfdb;
+  border-radius: .5rem;
+  padding: .5rem .65rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.print-stops-list label:has(:checked) { background: #edf7f2; border-color: #9abab1; }
+.print-stops-list input[type=checkbox] {
+  flex: none;
+  appearance: auto;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--book-teal);
+  margin: 0;
+  padding: 0;
+}
+.print-stops-list span { color: var(--book-teal); min-width: 1.4em; text-align: center; font-weight: 750; }
+.print-stops-list bdi { min-width: 0; }
+.book-controls .print-stops p { margin: .7rem .85rem .9rem; color: #425f56; font-size: .85rem; }
+.book-controls .print-teacher-notes {
+  display: grid;
+  gap: .3rem;
+  margin-block: 1rem;
+}
+.print-teacher-notes textarea {
+  width: 100%;
+  border-radius: .55rem;
+  border: 1px solid #aac4ba;
+  padding: .65rem;
+  background: white;
+  font: 400 1rem/1.45 system-ui, sans-serif;
+  resize: vertical;
+}
+.print-teacher-notes small { color: #425f56; font-size: .83rem; font-weight: 450; }
 .book-options label { flex-wrap: wrap; max-width: 100%; }
 .book-options:empty { display: none; }
 .sheet-qr-notice {
@@ -309,6 +389,8 @@
 @media screen and (max-width: 650px) {
   .print-formats:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .print-formats:has(> :nth-child(4)) button { flex-direction: row; min-height: 44px; }
+  .print-formats > button:nth-child(5) { grid-column: 1 / -1; }
+  .print-stops-actions button { min-height: 44px; }
   .card-count button { min-height: 44px; }
 }
 @media print {
