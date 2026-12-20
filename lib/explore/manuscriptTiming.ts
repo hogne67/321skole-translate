@@ -1,9 +1,9 @@
 import { countWords } from "@/lib/writingStation/levels";
 import type { Guide } from "./guide";
+import { DEFAULT_TOUR_TIMING, isTourTimingOptions } from "./tourTimingOptions";
 
 // Same pace as the audio reading tool. Short stops have no minimum recording time.
 export const NARRATION_WORDS_PER_MINUTE = 115;
-export const WALKING_KMH = 4;
 
 // No entry means pending. null means the file could not be measured.
 export type AudioDurations = ReadonlyMap<string, number | null>;
@@ -20,9 +20,12 @@ export function routeNarration(guide: Guide, language: string, durations: AudioD
   let pending = 0;
   let unknown = 0;
   let unresolved = 0;
+  let fallbackCount = 0;
   for (const stop of guide.stops) {
-    const content = language === guide.language ? stop : stop.translations?.[language];
-    if (!content) continue;
+    // The player falls back for the whole stop, never for individual fields.
+    const translation = stop.translations?.[language];
+    if (language !== guide.language && !translation) fallbackCount++;
+    const content = translation ?? stop;
     if (content.audio) {
       const seconds = durations.get(content.audio);
       if (seconds === undefined) {
@@ -45,14 +48,15 @@ export function routeNarration(guide: Guide, language: string, durations: AudioD
     }
   }
   const seconds = recordedSeconds + estimatedWords * 60 / NARRATION_WORDS_PER_MINUTE;
-  return { recordedSeconds, estimatedWords, measured, estimated, pending, unknown, unresolved, seconds };
+  return { recordedSeconds, estimatedWords, measured, estimated, pending, unknown, unresolved, fallbackCount, seconds };
 }
 
-// Use the full distance and audio precision until both durations have been added.
-export function tourTiming(meters: number, narration: ReturnType<typeof routeNarration>) {
-  if (!Number.isFinite(meters) || meters <= 0) return null;
-  const walkingSeconds = meters * 3.6 / WALKING_KMH;
-  const totalSeconds = narration.pending || narration.unresolved ? null : walkingSeconds + narration.seconds;
+// Task and break estimates apply once to the whole route. Round only for display.
+export function tourTiming(meters: number, narration: ReturnType<typeof routeNarration>, options = DEFAULT_TOUR_TIMING) {
+  if (!Number.isFinite(meters) || meters <= 0 || !isTourTimingOptions(options)) return null;
+  const walkingSeconds = meters * 3.6 / options.walkingKmh;
+  const extraSeconds = (options.taskMinutes + options.breakMinutes) * 60;
+  const totalSeconds = narration.pending || narration.unresolved ? null : walkingSeconds + narration.seconds + extraSeconds;
   return { walkingSeconds, totalSeconds };
 }
 

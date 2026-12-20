@@ -3,6 +3,7 @@ import test from "node:test";
 import { emptyGuide, emptyStop } from "./guide";
 import { updatePostTranslation } from "./localization";
 import { narrationSeconds, routeManuscriptStats, routeNarration, tourTiming } from "./manuscriptTiming";
+import { DEFAULT_TOUR_TIMING, isTourTimingOptions } from "./tourTimingOptions";
 import { walkingMeters, walkingDistanceText } from "./walkingRoute";
 
 test("estimates narration at 115 words per minute without a minimum for short stops", () => {
@@ -50,7 +51,8 @@ test("measured files replace estimates and count even without scripts", () => {
   const durations = new Map([["a", 2.4], ["b", 3.4]]);
   const mixed = routeNarration(guide, "nb", durations);
   assert.deepEqual(mixed, {
-    recordedSeconds: 5.8, estimatedWords: 115, measured: 2, estimated: 1, pending: 0, unknown: 0, unresolved: 0, seconds: 65.8,
+    recordedSeconds: 5.8, estimatedWords: 115, measured: 2, estimated: 1, pending: 0, unknown: 0, unresolved: 0,
+    fallbackCount: 0, seconds: 65.8,
   });
   assert.equal(routeManuscriptStats(guide, "nb").scriptWords, 230);
   guide.stops[2].audio = "a";
@@ -68,7 +70,7 @@ test("duration follows the selected language and the current audio, including ed
   const durations = new Map([["source", 10], ["en-track", 37]]);
   assert.equal(routeNarration(translated, "nb", durations).seconds, 10);
   assert.equal(routeNarration(translated, "en", durations).seconds, 37);
-  assert.equal(routeNarration(translated, "pt", durations).seconds, 0);
+  assert.equal(routeNarration(translated, "pt", durations).seconds, 10);
   const edited = updatePostTranslation(translated, "start", "en", { text: "listen ".repeat(230) });
   assert.equal(routeNarration(edited, "en", durations).seconds, 120);
   const replaced = updatePostTranslation(edited, "start", "en", { audio: "other" });
@@ -93,7 +95,7 @@ test("failed audio measurements fall back to text and flag unknown durations", (
   assert.equal(stats.seconds, 60);
 });
 
-test("walking time uses the stored path, adds only the selected language and keeps precision until display", () => {
+test("walking time uses the stored path and the player's fallback language without changing translated word counts", () => {
   const guide = emptyGuide("nb");
   guide.description = "intro ".repeat(115);
   guide.stops = [
@@ -108,11 +110,56 @@ test("walking time uses the stored path, adds only the selected language and kee
   assert.equal(walkingDistanceText(3714, "nb"), "3,7 km");
   assert.equal(walkingDistanceText(3714, "en"), "3.7 km");
   const nb = tourTiming(meters, routeNarration(translated, "nb", tracks))!;
-  const en = tourTiming(meters, routeNarration(translated, "en", tracks))!;
+  const narration = routeNarration(translated, "en", tracks);
+  const en = tourTiming(meters, narration)!;
+  assert.equal(narration.fallbackCount, 2);
+  assert.equal(narration.estimatedWords, 345);
+  assert.equal(narration.recordedSeconds, 3.2);
+  assert.equal(routeManuscriptStats(translated, "en").scriptWords, 230);
   assert.ok(Math.abs(nb.walkingSeconds - 403.97) < .01);
   assert.equal(en.walkingSeconds, nb.walkingSeconds);
   assert.equal(nb.totalSeconds, nb.walkingSeconds + 75.5);
-  assert.equal(en.totalSeconds, en.walkingSeconds + 120);
+  assert.equal(en.totalSeconds, en.walkingSeconds + 183.2);
+});
+
+test("a partial translation object never borrows individual fields from the original stop", () => {
+  const guide = emptyGuide("nb");
+  guide.stops[0].text = "ord ".repeat(115);
+  guide.stops[0].audio = "norwegian";
+  const translated = updatePostTranslation(guide, "start", "en", { title: "The harbour" });
+  const narration = routeNarration(translated, "en", new Map());
+  assert.equal(narration.fallbackCount, 0);
+  assert.equal(narration.pending, 0);
+  assert.equal(narration.seconds, 0);
+});
+
+test("custom walking speed and whole-route time allowances preserve fractional distances and durations", () => {
+  const guide = emptyGuide("nb");
+  guide.stops = [{ ...emptyStop("a"), audio: "recording" }, { ...emptyStop("b"), text: "Lytt" }];
+  const timing = routeNarration(guide, "nb", new Map([["recording", 4.75]]));
+  const options = { walkingKmh: 3.5, taskMinutes: 20, breakMinutes: 10 };
+  const trip = tourTiming(3714.6, timing, options)!;
+  const walk = 3714.6 * 3.6 / 3.5;
+  assert.equal(trip.walkingSeconds, walk);
+  assert.ok(Math.abs(trip.totalSeconds! - (walk + 4.75 + 60 / 115 + 1800)) < 1e-9);
+  assert.equal(tourTiming(0, timing, options), null);
+});
+
+test("only whole minutes per allowance and half-step walking speeds within bounds are accepted", () => {
+  const timing = routeNarration(emptyGuide("nb"), "nb", new Map());
+  assert.deepEqual(tourTiming(1000, timing, { walkingKmh: 1, taskMinutes: 600, breakMinutes: 600 }),
+    { walkingSeconds: 3600, totalSeconds: 75600 });
+  assert.equal(tourTiming(1000, timing, { ...DEFAULT_TOUR_TIMING, walkingKmh: 8 })?.totalSeconds, 450);
+  for (const speed of [0.5, 3.2, 8.5, NaN, Infinity]) {
+    assert.equal(tourTiming(1000, timing, { ...DEFAULT_TOUR_TIMING, walkingKmh: speed }), null);
+  }
+  for (const minutes of [-1, 1.5, 601, NaN, Infinity]) {
+    assert.equal(tourTiming(1000, timing, { ...DEFAULT_TOUR_TIMING, taskMinutes: minutes }), null);
+    assert.equal(tourTiming(1000, timing, { ...DEFAULT_TOUR_TIMING, breakMinutes: minutes }), null);
+  }
+  for (const invalid of [null, {}, [], { ...DEFAULT_TOUR_TIMING, walkingKmh: "4" }, { ...DEFAULT_TOUR_TIMING, extra: 3 }]) {
+    assert.equal(isTourTimingOptions(invalid), false);
+  }
 });
 
 test("no route has no trip duration, and a walking-only tour still has a duration", () => {
@@ -129,6 +176,8 @@ test("a pending or unmeasurable recording cannot silently shorten the trip", () 
   const trip = (durations: Map<string, number | null>) => tourTiming(1000, routeNarration(guide, "nb", durations));
   assert.deepEqual(trip(new Map()), { walkingSeconds: 900, totalSeconds: null });
   assert.equal(trip(unavailable)?.totalSeconds, null);
+  assert.equal(tourTiming(1000, routeNarration(guide, "en", unavailable),
+    { walkingKmh: 5, taskMinutes: 10, breakMinutes: 5 })?.totalSeconds, null);
   guide.stops[0].text = "ord ".repeat(115);
   assert.equal(trip(unavailable)?.totalSeconds, 960);
   assert.equal(trip(new Map([["track", 37]]))?.totalSeconds, 937);

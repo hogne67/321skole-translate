@@ -27,7 +27,7 @@ function onSegment(a: XY, b: XY, point: XY) {
     && point[1] >= Math.min(a[1], b[1]) && point[1] <= Math.max(a[1], b[1]);
 }
 
-function intersects(a: XY, b: XY, c: XY, d: XY) {
+export function segmentsIntersect(a: XY, b: XY, c: XY, d: XY) {
   return (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0)
     || onSegment(a, b, c) || onSegment(a, b, d) || onSegment(c, d, a) || onSegment(c, d, b);
 }
@@ -44,7 +44,7 @@ export function validArrivalPolygon(points: Point[]) {
     area += a[0] * b[1] - b[0] * a[1];
     for (let j = i + 2; j < vertices.length; j++) {
       if (i === 0 && j === vertices.length - 1) continue;
-      if (intersects(a, b, vertices[j], vertices[(j + 1) % vertices.length])) return false;
+      if (segmentsIntersect(a, b, vertices[j], vertices[(j + 1) % vertices.length])) return false;
     }
   }
   return Math.abs(area) > 1;

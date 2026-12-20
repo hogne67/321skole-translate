@@ -1,31 +1,43 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useLocale } from "next-intl";
 import { Clock3, Footprints, ImagePlus, Route } from "lucide-react";
 import { IMAGE_TYPES, type Guide } from "@/lib/explore/guide";
 import type { ExplorePlan } from "@/lib/explore/generation";
 import { tourLanguageName } from "@/lib/explore/languageNames";
-import { NARRATION_WORDS_PER_MINUTE, WALKING_KMH, narrationSeconds, routeManuscriptStats, routeNarration, tourTiming } from "@/lib/explore/manuscriptTiming";
+import { NARRATION_WORDS_PER_MINUTE, narrationSeconds, routeManuscriptStats, routeNarration, tourTiming } from "@/lib/explore/manuscriptTiming";
+import { DEFAULT_TOUR_TIMING, type TourTimingOptions } from "@/lib/explore/tourTimingOptions";
+import type { Reviews } from "@/lib/explore/reviews";
+import type { CheckTarget } from "@/lib/explore/routeChecks";
 import { walkingDistanceText, walkingMeters } from "@/lib/explore/walkingRoute";
 import { NarrationTime, durationText } from "./ManuscriptField";
 import { useAudioDurations } from "./AudioTiming";
 import { manuscriptCopy } from "./manuscriptCopy";
 import { ExploreImage } from "./ExploreStopMedia";
 import type { ExploreCopy } from "./copy";
+import RouteChecks from "./RouteChecks";
+import RouteTimingOptions from "./RouteTimingOptions";
+import { routeOverviewCopy } from "./routeOverviewCopy";
+import "./routeOverview.css";
 
-export default function RouteOverview({ guide, plan, languages, copy, disabled, onChoose, onRemove, onEdit, onPlan, onMap }: {
+export default function RouteOverview({ guide, plan, languages, copy, disabled, onChoose, onRemove, onEdit, onPlan, onMap,
+  selection, onLanguage, reviews, checksOpen, onChecksOpen, onOpenCheck, onTiming, temporary }: {
   guide: Guide; plan: ExplorePlan; languages: string[]; copy: ExploreCopy; disabled: boolean;
+  selection: string; onLanguage: (language: string) => void; reviews: Reviews;
+  checksOpen: boolean; onChecksOpen: (open: boolean) => void; onOpenCheck: (target: CheckTarget) => void;
+  onTiming: (timing: TourTimingOptions) => void; temporary: boolean;
   onChoose: (file: File) => void; onRemove: () => void; onEdit: () => void; onPlan: () => void; onMap: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const locale = useLocale();
   const c = manuscriptCopy(locale);
-  const [selection, setSelection] = useState(guide.language);
+  const ui = routeOverviewCopy(locale);
   const language = languages.includes(selection) ? selection : guide.language;
   const stats = routeManuscriptStats(guide, language);
   const durations = useAudioDurations();
   const timing = routeNarration(guide, language, durations);
   const meters = useMemo(() => guide.walkingRoute?.length ? walkingMeters(guide.walkingRoute) : 0, [guide.walkingRoute]);
-  const trip = tourTiming(meters, timing);
+  const options = plan.timing ?? DEFAULT_TOUR_TIMING;
+  const trip = tourTiming(meters, timing, options);
   const tripNote = timing.unresolved ? copy.tourTimingMissing :
     !timing.pending && !timing.seconds ? copy.tourTimingOnlyWalking : copy.tourTimingNote;
   function estimate(seconds: number) {
@@ -39,7 +51,7 @@ export default function RouteOverview({ guide, plan, languages, copy, disabled, 
       <div className="explore-narration-header">
         <h3>{c.narration}</h3>
         {languages.length > 0 && <select className="tour-language-name" aria-label={c.statsLanguage}
-          value={language} onChange={event => setSelection(event.target.value)}>
+          value={language} onChange={event => onLanguage(event.target.value)}>
           {[guide.language, ...languages].map(code => <option key={code} value={code}>{tourLanguageName(code)}</option>)}
         </select>}
       </div>
@@ -58,6 +70,9 @@ export default function RouteOverview({ guide, plan, languages, copy, disabled, 
         </> : timing.estimated > 0 && <span>{c.pace.replace("{pace}", pace)}</span>}
         {timing.unknown > 0 && <span>{c.unknown} ({timing.unknown}). {c.fallback}</span>}
       </small>}
+      {timing.fallbackCount > 0 && <small className="route-fallback tour-language-name">
+        {ui.fallback} ({tourLanguageName(guide.language)}) · {timing.fallbackCount} / {guide.stops.length}
+      </small>}
       {trip ? <div className="explore-trip-timing" aria-live="polite" aria-atomic="true">
         <dl>
           <div>
@@ -73,12 +88,15 @@ export default function RouteOverview({ guide, plan, languages, copy, disabled, 
             <dd>{timing.pending ? c.measuring : trip.totalSeconds === null ? "—" : estimate(trip.totalSeconds)}</dd>
           </div>
         </dl>
-        <small>{tripNote.replace("{speed}", String(WALKING_KMH))}</small>
+        <small>{tripNote.replace("{speed}", options.walkingKmh.toLocaleString(locale))}</small>
       </div> : <div className="explore-trip-map">
-        <small>{copy.tourTimingMap}</small>
+        <small>{guide.walkingRoute?.length === 0 ? copy.walkingRefresh : copy.tourTimingMap}</small>
         <button type="button" disabled={disabled} onClick={onMap}>{copy.goToMap}</button>
       </div>}
+      <RouteTimingOptions timing={options} onChange={onTiming} disabled={disabled} temporary={temporary} />
     </section>
+    <RouteChecks guide={guide} language={language} reviews={reviews} copy={copy}
+      open={checksOpen} onToggle={onChecksOpen} disabled={disabled} onOpen={onOpenCheck} />
     <div className="explore-summary-cover">
       {guide.coverImage ? <div className="explore-cover-picture"><ExploreImage source={guide.coverImage} alt="" /></div>
         : <button type="button" className="explore-cover-empty" disabled={disabled} onClick={() => input.current?.click()}>

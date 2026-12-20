@@ -33,6 +33,7 @@ import { manuscriptCopy } from "./manuscriptCopy";
 import { applyManuscript, type ImportMode } from "@/lib/explore/manuscriptImport";
 import { outdoorCopy } from "./outdoorCopy";
 import RouteOverview from "./RouteOverview";
+import type { CheckTarget } from "@/lib/explore/routeChecks";
 import AudioTiming from "./AudioTiming";
 import GuideViewer from "./GuideViewer";
 import { GuideStopCard } from "./GuideStopCard";
@@ -137,6 +138,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   const importField = useRef<HTMLInputElement>(null);
   const [bookOpen, setBookOpen] = useState(Boolean(initialTour && action === "book"));
   const [readingLanguage, setReadingLanguage] = useState(guide.language);
+  const [checksOpen, setChecksOpen] = useState(false);
+  const editorRef = useRef<HTMLFieldSetElement>(null);
   const [editing, setEditing] = useState(!initialTour || action !== "preview");
   const [mapOpen, setMapOpen] = useState(false);
   const [message, setMessage] = useState("");
@@ -222,6 +225,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     setPostLanguage("");
     setDraft(openedDraft);
     setReadingLanguage(next.language);
+    setChecksOpen(false);
     rememberTour(null);
     setPlan(nextPlan);
     setRouteReview(null);
@@ -339,6 +343,22 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
     setSelected(stopId);
     setPreviewingStop(false);
     setScope("post");
+  }
+
+  function openCheck(target: CheckTarget) {
+    if (target.id !== undefined) {
+      openStop(target.id);
+      setPostLanguage(target.language);
+      setPostTab(target.tab);
+    } else {
+      if (target.tab === "translations") setCoverSelection(target.language);
+      setRouteTab(target.tab);
+    }
+    requestAnimationFrame(() => {
+      const tab = editorRef.current?.querySelector<HTMLElement>(".explore-work-area [role=tab][aria-selected=true]");
+      tab?.focus({ preventScroll: true });
+      tab?.scrollIntoView({ block: "center" });
+    });
   }
 
   function removeStop(stopId: string) {
@@ -927,7 +947,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
         </div>
       </>}
       <p className="explore-status explore-no-print" role="status">{dirty && message === ui.stored ? "" : message}</p>
-      {editing && !assignment && guide.walkingRoute?.length === 0 && (scope !== "route" || routeTab !== "map") &&
+      {editing && !assignment && guide.walkingRoute?.length === 0 && (scope !== "route" || (routeTab !== "map" && routeTab !== "about")) &&
         <button type="button" className="explore-no-print" disabled={toolbarBusy} onClick={() => {
           openRoute();
           setRouteTab("map");
@@ -948,7 +968,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
       </div>}
       {editing ? (
         <AudioTiming stops={guide.stops}>
-        <fieldset className={"explore-editor explore-no-print" + (assignment ? "" : " explore-teacher-editor")} disabled={languageBusy || savingExample || draftBusy || busy}>
+        <fieldset ref={editorRef} className={"explore-editor explore-no-print" + (assignment ? "" : " explore-teacher-editor")} disabled={languageBusy || savingExample || draftBusy || busy}>
           {assignment ? <>
             <section className="explore-panel">
               <h2>{copy.details}</h2>
@@ -997,6 +1017,9 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
                     review={routeReview} onReview={setRouteReview} onApply={applyRouteDrafts} onBusy={setBusy}
                     busy={toolbarBusy || showAssignment} onPlan={updatePlan} onLevel={level => updateGuide({ level })}
                     onTitle={(id, title) => updateStop(id, { title })} onAdd={() => addStop(true)} /> : routeTab === "about" ? <RouteOverview guide={guide} plan={plan} languages={translationLanguages} copy={copy}
+                    selection={readingLanguage} onLanguage={setReadingLanguage} reviews={reviews}
+                    checksOpen={checksOpen} onChecksOpen={setChecksOpen} onOpenCheck={openCheck}
+                    temporary={!draftOwner} onTiming={timing => setPlan(current => ({ ...current, timing }))}
                     disabled={toolbarBusy} onChoose={chooseCover} onRemove={() => updateGuide({ coverImage: undefined })}
                     onEdit={() => setRouteTab("languages")} onPlan={() => setRouteTab("planning")} onMap={() => setRouteTab("map")} />
                   : routeTab === "languages" ? <>{originalLanguage}{coverFields}</> : routeTab === "stops" ? (

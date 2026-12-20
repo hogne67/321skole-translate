@@ -5,6 +5,7 @@ import { MAX_TOUR_BYTES, PART_BYTES, partCount, readTour, validTourId } from "./
 import { DEFAULT_EXPLORE_PLAN } from "./generation";
 import { EMPTY_POST_TRANSLATION, updatePostTranslation } from "./localization";
 import { reviewKey } from "./reviews";
+import { publicationDocument } from "./libraryTours";
 
 function pack(value: unknown) {
   return new TextEncoder().encode(JSON.stringify(value));
@@ -27,6 +28,18 @@ test("private tour restores reviewed translations, original and translated audio
     plan, reviews: { [key]: "reviewed", other: "changed" }, owner: "other" }));
   assert.deepEqual(restored, { guide, languages: ["en", "it"], reviews: { [key]: "reviewed" }, plan });
   assert.equal(orderedStopImages(restored.guide.stops[0])[0].alt, "Fjorden");
+});
+
+test("the teacher's time budget survives saving but stays out of shared guides and library copies", () => {
+  const guide = emptyGuide("nb");
+  guide.title = "Tur";
+  Object.assign(guide.stops[0], { title: "Post", text: "Se." });
+  const timing = { walkingKmh: 3.5, taskMinutes: 20, breakMinutes: 10 };
+  const restored = readTour(pack({ guide, languages: [], plan: { timing } }));
+  assert.deepEqual(restored.plan.timing, timing);
+  assert.equal("timing" in restored.guide, false);
+  assert.equal(publicationDocument(restored).plan.timing, undefined);
+  assert.equal(readTour(pack({ guide, languages: [], plan: { timing: { ...timing, walkingKmh: 0 } } })).plan.timing, undefined);
 });
 
 test("incomplete teacher tours can be saved but invalid and externally referenced media cannot", () => {
