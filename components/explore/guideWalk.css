@@ -301,17 +301,6 @@ dialog.guide-walk {
 .walk-content :is(h4,p,.explore-guide-photos,.explore-clue) { margin: 0; }
 .walk-content .explore-clue p { margin-block: .4rem; }
 .walk-content .explore-clue summary { min-height: 44px; align-content: center; }
-.walk-choices { border: 0; margin: 0; padding: 0; }
-.explore .walk-content :is(.walk-choices label,.walk-check) {
-  display: flex;
-  gap: .55rem;
-  align-items: center;
-  min-height: 44px;
-}
-.explore .walk-content input:is([type=checkbox],[type=radio]) { appearance: auto; width: 1.1rem; height: 1.1rem; flex: none; }
-.walk-answer { display: grid; gap: .3rem; }
-.walk-answer textarea { font: inherit; width: 100%; box-sizing: border-box; }
-.walk-answer-note { color: var(--explore-muted); }
 @media (max-height: 460px) and (orientation: landscape) {
   .guide-walk .walk-header, .guide-walk .walk-toolbar { padding-block: .1rem; }
   .guide-walk .walk-header small { display: none; }

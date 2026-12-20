@@ -13,6 +13,7 @@ import type { ExploreAudioControls } from "./ExploreStopMedia";
 import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
 import { GuideStopCard } from "./GuideStopCard";
+import { GuideAnswersProvider } from "./GuideAnswers";
 import GuideViewer from "./GuideViewer";
 import "./explore.css";
 import "./sharedTour.css";
@@ -98,7 +99,9 @@ function Tour({ token, stopId, ui, retry }: { token: string; stopId?: string; ui
     <p role="alert">{ui[result.error]}</p>
     {result.error === "failed" && <button type="button" onClick={retry}>{ui.retry}</button>}
   </>;
-  return <OpenTour guide={result.guide} stopId={stopId} token={token} ui={ui} />;
+  return <GuideAnswersProvider shared>
+    <OpenTour guide={result.guide} stopId={stopId} token={token} ui={ui} />
+  </GuideAnswersProvider>;
 }
 
 // Keep a single loaded guide through hash navigation. No visit history is written to storage.

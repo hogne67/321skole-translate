@@ -10,7 +10,7 @@ import { walkPreviewCopy } from "./walkPreviewCopy";
 import type { Guide, GuideStop, Point } from "@/lib/explore/guide";
 import { nearestEnteredStop, type GuidePosition } from "@/lib/explore/arrival";
 import { WalkArrivals } from "@/lib/explore/walkArrivals";
-import type { StopTask, TaskText } from "@/lib/explore/tasks";
+import { GuideAnswersProvider, useGuideAnswers } from "./GuideAnswers";
 import type { ExploreCopy } from "./copy";
 import { GuideStopContent } from "./GuideStopCard";
 import { ScanStopButton, type SharedVisits } from "./SharedStopTools";
@@ -23,11 +23,19 @@ import "./guideWalk.css";
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 type SheetSize = "small" | "medium" | "large";
 
-export function GuideWalk({ guide, language, copy, onClose, preview, initialAudio, hasArrivalAudio, shared }: {
+type WalkProps = {
   guide: Guide; language: string; copy: ExploreCopy; onClose: () => void; preview?: WalkPreview;
   initialAudio: boolean; hasArrivalAudio: boolean;
   shared?: SharedVisits;
-}) {
+};
+
+export function GuideWalk(props: WalkProps) {
+  // A shared walk uses the same answers as the overview and the individual QR stops.
+  if (props.shared) return <Walk {...props} />;
+  return <GuideAnswersProvider><Walk {...props} /></GuideAnswersProvider>;
+}
+
+function Walk({ guide, language, copy, onClose, preview, initialAudio, hasArrivalAudio, shared }: WalkProps) {
   const ui = walkPreviewCopy(useLocale());
   const waypoints = useWaypointNotice(guide.waypoints, guide.language);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -56,7 +64,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
   const uncertain = !preview && position && position.accuracy > 0 && !nearestEnteredStop(guide.stops, position)
     ? nearestEnteredStop(guide.stops, { ...position, accuracy: 0 }) : null;
   const [size, setSize] = useState<SheetSize>("medium");
-  const [answers, setAnswers] = useState(new Map<string, string>());
+  const session = useGuideAnswers();
   const drag = useRef<{ y: number; height: number; id: number } | null>(null);
   const moved = useRef(false);
   const stopIndex = guide.stops.findIndex(item => item.id === selected);
@@ -121,7 +129,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
     setSelected("");
     setStarted(true);
     if (restart) {
-      setAnswers(new Map());
+      session?.reset();
       setVisited(new Set());
     }
     setFollowing(true);
@@ -199,26 +207,6 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
     }
     drag.current = null;
     sheet.current?.style.removeProperty("--drag-height");
-  }
-
-  function answerTask(task: StopTask, text: TaskText) {
-    const key = JSON.stringify([selected, task.id]);
-    const answer = answers.get(key) ?? "";
-    const update = (value: string) => setAnswers(previous => new Map(previous).set(key, value));
-    if (text.options.length) return <fieldset className="walk-choices" aria-label={text.prompt}>
-      {text.options.map((option, index) => <label key={index}>
-        <input type="radio" name={key} checked={answer === String(index)} onChange={() => update(String(index))} />
-        {option}
-      </label>)}
-    </fieldset>;
-    if (task.response === "check") return <label className="walk-check">
-      <input type="checkbox" checked={answer === "done"} onChange={event => update(event.target.checked ? "done" : "")} />
-      {copy.walkDone}
-    </label>;
-    if (["lines", "grid", "both"].includes(task.response)) return <label className="walk-answer">{copy.walkAnswer}
-      <textarea rows={2} maxLength={2400} value={answer} onChange={event => update(event.target.value)} />
-    </label>;
-    return null;
   }
 
   const closeLabel = preview ? ui.end : copy.endWalk;
@@ -325,8 +313,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
           }} />
           {stop && <div key={stop.id} id={contentId} className="walk-content" lang={localized ? language : guide.language} dir="auto">
             <GuideStopContent stop={stop} number={stopIndex + 1} language={language} originalLanguage={guide.language}
-              copy={copy} walk={answerTask} />
-            {answers.size > 0 && <small className="walk-answer-note">{copy.localAnswers}</small>}
+              copy={copy} walk />
           </div>}
         </div>
       </section>

@@ -7,6 +7,7 @@ import type { Guide } from "@/lib/explore/guide";
 import { readStopCode } from "@/lib/explore/stopScan";
 import { tourShareFragment } from "@/lib/explore/tourSharing";
 import { exploreCopy } from "./copy";
+import { GuideAnswerStatus } from "./GuideAnswers";
 import StopQrScanner from "./StopQrScanner";
 
 export type SharedVisits = {
@@ -98,7 +99,10 @@ export function SharedStopTools({ guide, language, shared, current, onStart }: {
             <button type="button" data-visited={seen} aria-current={current === stop.id ? "step" : undefined}
               onClick={() => showStop(stop.id)}>
               <span className="explore-number">{index + 1}</span>
-              <bdi lang={translated ? language : guide.language}>{translated || stop.title.trim() || copy.stop}</bdi>
+              <span>
+                <bdi lang={translated ? language : guide.language}>{translated || stop.title.trim() || copy.stop}</bdi>
+                {expanded && <GuideAnswerStatus stop={stop} language={language} original={guide.language} copy={copy} compact />}
+              </span>
               <span className="scan-check" role="img" aria-label={seen ? copy.visited : ui.remaining}>
                 {seen && <Check size={15} strokeWidth={3} aria-hidden />}
               </span>

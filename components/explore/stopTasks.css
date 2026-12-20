@@ -46,8 +46,60 @@
 }
 .stop-task-fields .explore-actions { justify-content: space-between; }
 .explore-clue summary { cursor: pointer; }
+.walk-choices {
+  display: grid;
+  gap: .4rem;
+  min-inline-size: 0;
+  margin: .65rem 0;
+  padding: 0;
+  border: 0;
+}
+.explore .explore-clue :is(.walk-choices label, .walk-check) {
+  display: flex;
+  gap: .65rem;
+  align-items: center;
+  min-height: 46px;
+  padding: .55rem .7rem;
+  background: white;
+  border: 1px solid #bdd1c3;
+  border-radius: .65rem;
+  cursor: pointer;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.explore .explore-clue :is(.walk-choices label, .walk-check):has(input:checked) {
+  border-color: var(--explore-green);
+  background: #ddf2e8;
+}
+.walk-check { margin: .65rem 0; }
+.explore .explore-clue input:is([type=checkbox],[type=radio]) {
+  appearance: auto;
+  accent-color: var(--explore-green);
+  width: 1.2rem;
+  height: 1.2rem;
+  flex: none;
+  margin: 0;
+}
+.walk-answer { display: grid; gap: .3rem; margin-top: .65rem; font-weight: 600; }
+.explore .walk-answer textarea {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  font-size: max(1rem, 16px);
+  font-weight: 400;
+  padding: .65rem;
+  background: white;
+  border: 1px solid #90ae9d;
+  border-radius: .6rem;
+  resize: vertical;
+}
+.walk-answer-note, .guide-answer-count { display: block; color: var(--explore-muted); font-weight: 450; }
+.walk-answer-note { margin-top: .6rem; font-size: .85rem; }
 .guide-task-options { list-style: upper-alpha; margin: .5rem 0; padding-inline-start: 1.65rem; }
 .guide-task-options li { padding: .22rem .2rem; }
+@media screen {
+  .walk-choices + .guide-task-options { display: none; }
+}
 @media (max-width: 540px) {
   .stop-task-fields { padding: .75rem; }
   .stop-task-bar { flex-wrap: wrap; }

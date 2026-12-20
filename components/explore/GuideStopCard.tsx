@@ -1,11 +1,12 @@
 "use client";
 
-import type { ReactNode, Ref } from "react";
+import type { Ref } from "react";
 import { orderedStopImages, type GuideStop } from "@/lib/explore/guide";
 import { tourLanguageName } from "@/lib/explore/languageNames";
 import type { ExploreCopy } from "./copy";
 import { ExploreAudio, type ExploreAudioControls } from "./ExploreStopMedia";
-import { completeTask, localizedTask, stopTasks, taskLabel, type StopTask } from "@/lib/explore/tasks";
+import { completeTask, localizedTask, stopTasks, taskLabel } from "@/lib/explore/tasks";
+import { GuideAnswerStatus, GuideTaskAnswer } from "./GuideAnswers";
 import { taskCopy } from "./taskCopy";
 import { GuideStopImages } from "./GuideStopImages";
 import "./stopTasks.css";
@@ -34,7 +35,7 @@ export function GuideStopCard({ cardRef, ...props }: ContentProps & { cardRef?: 
 }
 
 export function GuideStopContent({ stop, number, language, originalLanguage, copy, audioRef, onPlay, imageOpening, walk }: ContentProps & {
-  walk?: (task: StopTask, text: ReturnType<typeof localizedTask>) => ReactNode;
+  walk?: boolean;
 }) {
   const localized = stop.translations?.[language];
   const content = localized ?? stop;
@@ -56,14 +57,13 @@ export function GuideStopContent({ stop, number, language, originalLanguage, cop
         return <section className="explore-clue" key={task.id + language} lang={text.language} dir="auto">
           <h4>{taskLabel(number, index)} · {ui.kinds[task.kind]}</h4>
           <p className="whitespace-pre-wrap">{text.prompt}</p>
-          {walk ? walk(task, text) : text.options.length > 0 && <ol className="guide-task-options">
-            {text.options.map((option, i) => <li key={i}>{option}</li>)}
-          </ol>}
+          <GuideTaskAnswer stopId={stop.id} task={task} text={text} copy={copy} />
           {text.hint && <details><summary>{ui.hint}</summary><p>{text.hint}</p></details>}
           {(text.solution || correct) && <details><summary>{copy.showAnswer}</summary>
             {correct && <p>{correct}</p>}{text.solution && <p>{text.solution}</p>}
           </details>}
         </section>;
       })}
+      <GuideAnswerStatus stop={stop} language={language} original={originalLanguage} copy={copy} />
   </>;
 }
