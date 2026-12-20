@@ -24,6 +24,8 @@ import { DEFAULT_EXPLORE_PLAN, readGeneratedStops, validScriptLength, type Explo
 import type { ExploreMediaOptions } from "@/lib/explore/media";
 import TourHeader from "./TourHeader";
 import TourBook from "./TourBook";
+import TourSharing from "./TourSharing";
+import { tourSharingCopy } from "./tourSharingCopy";
 import StopTasks from "./StopTasks";
 import StopNavigation from "./StopNavigation";
 import { stopTasks, withTasks } from "@/lib/explore/tasks";
@@ -120,7 +122,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   }, []);
   const [selected, setSelected] = useState(guide.stops[0].id);
   const [scope, setScope] = useState<"route" | "post">("route");
-  const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages" | "translations">(initialTour && action === "map" ? "map" : "about");
+  const [routeTab, setRouteTab] = useState<"about" | "stops" | "planning" | "map" | "languages" | "translations" | "sharing">(initialTour && action === "map" ? "map" : "about");
   const [postTab, setPostTab] = useState<"script" | "translations" | "images" | "map" | "tasks">("script");
   const [previewingStop, setPreviewingStop] = useState(false);
   const [plannedLanguages, setPlannedLanguages] = useState(() => initialTour?.languages ?? Object.keys(guide.translations ?? {}));
@@ -167,6 +169,7 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
   const translationTarget = original ? translationLanguages[0] ?? guide.language : target;
   const previewLanguage = postTab === "script" ? guide.language : postTab === "translations" ? translationTarget : target;
   const toolbarBusy = busy || mediaBusy || micActive || languageBusy || draftBusy || savingExample;
+  const sharingOwner = !assignment && !exampleEdit ? draftOwner : undefined;
   const dirty = Boolean(draftOwner && (savedSnapshot.guide !== guide || savedSnapshot.languages !== plannedLanguages || savedSnapshot.plan !== plan || savedSnapshot.reviews !== reviews));
 
   useEffect(() => {
@@ -1010,9 +1013,14 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
             {scope === "route" ? <section className="explore-panel explore-work-area">
               {!draftOwner && <h2>{guide.title.trim() || copy.untitled}</h2>}
               <EditorTabs label={copy.routeTabs}
-                tabs={{ about: copy.guideTab, languages: copy.postLanguageTab, translations: copy.translationsTab, stops: copy.postsTab, planning: copy.planTab, map: copy.positionTab }}
+                tabs={{ about: copy.guideTab, languages: copy.postLanguageTab, translations: copy.translationsTab,
+                  stops: copy.postsTab, planning: copy.planTab, map: copy.positionTab, sharing: sharingOwner ? tourSharingCopy(locale).tab : null }}
                 active={routeTab} onChange={tab => { setCheckedWaypoint(undefined); setRouteTab(tab); }} disabled={toolbarBusy}>
-                {routeTab === "map" ? <RouteMapEditor stops={guide.stops} stop={stop} copy={copy}
+                {routeTab === "sharing" && sharingOwner ? <TourSharing
+                  key={JSON.stringify([sharingOwner, accountTour?.id, accountTour?.revision])}
+                  uid={sharingOwner} tour={accountTour} dirty={dirty} disabled={toolbarBusy || showAssignment}
+                  onSave={() => persistDraft("account")} onBusy={setBusy} />
+                  : routeTab === "map" ? <RouteMapEditor stops={guide.stops} stop={stop} copy={copy}
                   initialWaypoint={checkedWaypoint} waypoints={guide.waypoints}
                   onWaypoints={waypoints => updateGuide({ waypoints: waypoints.length ? waypoints : undefined })}
                   disabled={toolbarBusy} selectStop={setSelected} placeStop={setStopPoint}

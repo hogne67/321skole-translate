@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { tourStoragePaths } from "@/lib/explore/tourStorage";
+import { discardShareFile, shareRef } from "@/lib/explore/tourSharing.server";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { MAX_TOUR_BYTES, PART_BYTES, partCount, readTour, validTourId, type TourSummary } from "@/lib/explore/cloudTours";
@@ -66,8 +67,16 @@ async function handle(req: Request) {
       if (query.get("revision") !== prior.revision) return conflict();
       if (req.method === "DELETE") {
         if (query.size !== 2) return invalid();
-        // The immutable file belongs exclusively to this revision, never to a Space.
-        await ref.delete({ lastUpdateTime: snapshot.updateTime });
+        // Retire the link atomically with the original. Copies in Spaces and
+        // the teacher library have independent lifetimes and are left alone.
+        const link = shareRef(db, actor.uid, id);
+        const sharedRevision = await db.runTransaction(async tx => {
+          const share = await tx.get(link);
+          tx.delete(ref, { lastUpdateTime: snapshot.updateTime });
+          if (share.exists) tx.delete(link);
+          return share.get("revision") as string | undefined;
+        });
+        if (sharedRevision) await discardShareFile(sharedRevision);
         await remove(prior.revision);
         return reply({ deleted: true });
       }

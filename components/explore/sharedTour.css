@@ -1,0 +1,29 @@
+.explore.shared-tour {
+  max-width: 52rem;
+  padding-inline: clamp(.75rem, 3vw, 2rem);
+}
+.explore.shared-tour > h1 {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0 0 1rem;
+  color: var(--explore-green);
+  font-size: 1rem;
+  letter-spacing: normal;
+}
+.shared-tour > .explore-guide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shared-tour .explore-guide > header {
+  padding-block: 0;
+}
+.shared-tour .explore-guide > header .explore-cover-picture {
+  max-width: 100%;
+}
+.shared-tour .explore-guide-stops {
+  margin: 0;
+  padding: 0;
+}
+.explore.shared-tour > button {
+  min-height: 44px;
+}

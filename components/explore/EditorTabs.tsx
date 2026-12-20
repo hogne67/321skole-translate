@@ -4,14 +4,14 @@ import { useId } from "react";
 
 export default function EditorTabs<T extends string>({ label, tabs, active, disabled, onChange, children }: {
   label: string;
-  tabs: Record<T, string>;
+  tabs: Record<T, string | null>;
   active: T;
   disabled: boolean;
   onChange: (tab: T) => void;
   children: React.ReactNode;
 }) {
   const id = useId();
-  const names = Object.keys(tabs) as T[];
+  const names = (Object.keys(tabs) as T[]).filter(name => tabs[name] !== null);
   return <>
     <div className="explore-tabs" role="tablist" aria-label={label} onKeyDown={event => {
       const { key } = event;
