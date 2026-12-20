@@ -5,6 +5,8 @@ import type { Guide } from "@/lib/explore/guide";
 import { guideLanguage } from "@/lib/explore/localization";
 import { teacherSheet, type TeacherTask } from "@/lib/explore/teacherSheet";
 import type { PrintableTour } from "@/lib/explore/tourBook";
+import type { RebusPage } from "@/lib/explore/printRebus";
+import { TeacherRebus } from "./PrintRebus";
 import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
 import { taskCopy } from "./taskCopy";
@@ -54,8 +56,8 @@ function Question({ task, language, locale }: { task: TeacherTask; language: str
   </div>;
 }
 
-export default function TeacherSheet({ guide, tour, notes, timing }: {
-  guide: Guide; tour: PrintableTour; notes: string; timing?: string;
+export default function TeacherSheet({ guide, tour, notes, timing, rebusPage }: {
+  guide: Guide; tour: PrintableTour; notes: string; timing?: string; rebusPage?: RebusPage;
 }) {
   const locale = useLocale();
   const ui = labels[locale === "nb" ? "nb" : locale === "pt" ? "pt" : "en"];
@@ -72,6 +74,7 @@ export default function TeacherSheet({ guide, tour, notes, timing }: {
         {timing && <span>{timing}</span>}
       </div>
     </header>
+    {rebusPage && guide.rebus && <TeacherRebus puzzle={guide.rebus} page={rebusPage} locale={locale} />}
     {notes.trim() && <aside>
       <strong>{ui.notes}</strong>
       <div dir="auto">{notes.trim()}</div>

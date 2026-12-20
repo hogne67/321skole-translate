@@ -1,0 +1,98 @@
+.workbook-rebus {
+  break-before: page;
+  break-inside: avoid;
+  --clue-size: 15mm;
+}
+.workbook-rebus[data-dense=true] { --clue-size: 12mm; }
+.workbook-rebus .book-meta svg { flex: none; }
+.workbook-rebus .sheet-person { margin: 6mm 0; }
+.book-paper .workbook-rebus p {
+  margin: 2mm 0 0;
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 11.5pt;
+  line-height: 1.35;
+}
+.rebus-trail, .teacher-rebus ul {
+  display: grid;
+  padding: 0;
+  margin: 4mm 0 0;
+  list-style: none;
+}
+.rebus-trail { column-gap: 8mm; }
+.workbook-rebus[data-dense=true] .rebus-trail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rebus-trail li {
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  padding: 2mm 0;
+  border-top: 1px solid #adbfba;
+  min-width: 0;
+  font-size: 12pt;
+}
+.rebus-trail strong { color: var(--book-teal); width: 10mm; flex: none; }
+.rebus-trail bdi {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.25;
+}
+.workbook-rebus i {
+  display: block;
+  width: var(--clue-size);
+  height: var(--clue-size);
+  border: 1.2pt solid #43665e;
+  border-radius: 2mm;
+}
+.rebus-trail i { flex: none; margin-left: auto; }
+.rebus-solve {
+  margin-top: 6mm;
+  border-top: 2pt solid var(--book-teal);
+  padding-top: 5mm;
+}
+.book-paper .rebus-solve h3, .book-paper .teacher-rebus h3 {
+  align-items: center;
+  color: var(--book-teal);
+  gap: 2.5mm;
+}
+.rebus-blanks { display: flex; flex-wrap: wrap; gap: 3mm; margin-top: 5mm; }
+.rebus-blanks i { border-color: var(--book-ink); border-width: 1.5pt; }
+.teacher-rebus {
+  break-inside: avoid;
+  padding: 1em;
+  border: 1.2pt solid var(--book-teal);
+  border-radius: .5em;
+  margin-top: 1em;
+}
+.book-paper .teacher-rebus h3 { font-size: 1.05em; margin-bottom: .4em; }
+.teacher-rebus strong { margin-left: .5em; font-size: 1.2em; letter-spacing: .05em; }
+.teacher-rebus ul {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+  gap: .5em 1em;
+  margin-top: .6em;
+}
+.teacher-rebus li { border-top: 1px solid #adbfba; padding-top: .35em; }
+.teacher-rebus li div { font-weight: 700; }
+.teacher-rebus small { display: block; color: #375350; }
+
+@media screen {
+  .workbook-rebus { margin-top: 3rem; padding-top: 2rem; border-top: 1px dashed #819593; }
+}
+@media screen and (max-width: 640px) {
+  .workbook-rebus[data-dense=true] .rebus-trail { grid-template-columns: minmax(0, 1fr); }
+  .workbook-rebus { --clue-size: 12mm; }
+}
+@media print {
+  .workbook-rebus .book-meta { font-size: 10pt; line-height: 1.3; }
+  .book-paper .workbook-rebus h2 { font-size: 23pt; line-height: 1.15; }
+  .workbook-rebus .sheet-person { margin: 4mm 0; }
+  .rebus-trail li { padding: 1.5mm 0; }
+  .rebus-blanks i { width: 14.5mm; height: 14.5mm; }
+  /* Leave room on A4 for ten rows of clues, a long title and two rows of answer boxes. */
+  .workbook-rebus[data-dense=true] { --clue-size: 10.5mm; }
+  .workbook-rebus[data-dense=true] .rebus-trail li { padding: 1mm 0; font-size: 11pt; }
+  .workbook-rebus[data-dense=true] .rebus-solve { padding-top: 3mm; margin-top: 4mm; }
+  .workbook-rebus[data-dense=true] .rebus-blanks { display: grid; grid-template-columns: repeat(10, 1fr); }
+  .workbook-rebus[data-dense=true] .rebus-blanks i { width: 13mm; height: 13mm; }
+}

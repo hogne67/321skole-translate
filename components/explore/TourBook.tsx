@@ -11,6 +11,8 @@ import AudioTiming, { useAudioDurations } from "./AudioTiming";
 import { durationText } from "./ManuscriptField";
 import { manuscriptCopy } from "./manuscriptCopy";
 import TeacherSheet from "./TeacherSheet";
+import { printRebus, type RebusPage } from "@/lib/explore/printRebus";
+import { printRebusCopy, WorkbookRebus } from "./PrintRebus";
 import { guideLanguage } from "@/lib/explore/localization";
 import { taskCopy } from "./taskCopy";
 import TourSheets, { PrintedQuestion, type AnswerSpace } from "./TourSheets";
@@ -38,10 +40,15 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(guide.stops.map(stop => stop.id)));
   const [notes, setNotes] = useState("");
   const [showText, setShowText] = useState({ workbook: false, poster: true });
+  const [showRebus, setShowRebus] = useState({ workbook: true, teacher: true });
   const cards = format === "cards";
   const sheets = format === "workbook" || format === "poster";
   const includeText = format === "book" || (sheets && showText[format]);
   const book = tourBook(guide, language, { format, includeText, includeTasks, selectedStopIds: selected });
+  const rebusFormat = format === "workbook" || format === "teacher" ? format : null;
+  const rebus = rebusFormat && printRebus(guide, book);
+  const rebusUI = printRebusCopy(locale);
+  const rebusPage = rebusFormat && showRebus[rebusFormat] && rebus?.state === "ready" ? rebus.page : undefined;
   const pages = cards ? qrCardSheets(book.stops, perSheet) : [];
   const multi = book.stops.filter(stop => (stop.tasks?.length ?? 0) > 1);
   const split = format === "poster" && multi.some(stop =>
@@ -131,6 +138,11 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
             onChange={event => setShowText({ ...showText, [format]: event.target.checked })} />
           {ui.withText}
         </label>}
+        {rebusFormat && rebus?.state === "ready" && <label className="rebus-print-toggle">
+          <input type="checkbox" checked={showRebus[rebusFormat]} disabled={preparing}
+            onChange={event => setShowRebus({ ...showRebus, [rebusFormat]: event.target.checked })} />
+          {rebusFormat === "workbook" ? rebusUI.sheet : rebusUI.key}
+        </label>}
         {format === "poster" && sharing && <label>
           <input type="checkbox" checked={qr.enabled} disabled={preparing}
             onChange={event => { setError(false); qr.toggle(event.target.checked); }} />
@@ -145,6 +157,14 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
           </select>
         </label>}
       </div>
+      {rebus?.state === "incomplete" && <p role="status">{rebusUI.incomplete}</p>}
+      {rebus?.state === "missing" && <div className="sheet-qr-notice rebus-print-missing" role="status">
+        <span>{rebusUI.missing.replace("{numbers}", rebus.stops.map(stop => stop.number).join(", "))}</span>
+        <button type="button" disabled={preparing} onClick={() => {
+          setSelected(new Set([...selected, ...rebus.stops.map(stop => stop.id)]));
+          if (rebusFormat) setShowRebus({ ...showRebus, [rebusFormat]: true });
+        }}>{rebusUI.restore}</button>
+      </div>}
       {format === "teacher" && <label className="print-teacher-notes">
         <span>{ui.teacherNotes}</span>
         <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} disabled={preparing} dir="auto" />
@@ -185,11 +205,12 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
       {cards && qr.codes && <QrCardPages pages={pages} perSheet={perSheet} codes={qr.codes} />}
       {format === "teacher" && sharing && book.stops.length > 0 && (
         <AudioTiming stops={guide.stops}>
-          <TeacherPrint guide={guide} tour={book} notes={notes} selected={selected} options={timing} />
+          <TeacherPrint guide={guide} tour={book} notes={notes} selected={selected} options={timing} rebusPage={rebusPage} />
         </AudioTiming>
       )}
       {sheets && book.stops.length > 0 && <TourSheets tour={book} poster={format === "poster"} pictures={pictures}
         space={space} excluded={excluded} codes={qr.codes} />}
+      {format === "workbook" && rebusPage && <WorkbookRebus page={rebusPage} title={book.title} language={book.language} />}
       {format === "book" && <BookPages book={book} level={guide.level} pictures={pictures} />}
     </article>
   </main>;
@@ -233,8 +254,9 @@ function StopPicker({ guide, language, selected, onChange, disabled }: {
   </details>;
 }
 
-function TeacherPrint({ guide, tour, notes, selected, options }: {
+function TeacherPrint({ guide, tour, notes, selected, options, rebusPage }: {
   guide: Guide; tour: PrintableTour; notes: string; selected: ReadonlySet<string>; options?: TourTimingOptions;
+  rebusPage?: RebusPage;
 }) {
   const locale = useLocale();
   const ui = outdoorCopy(locale);
@@ -251,7 +273,7 @@ function TeacherPrint({ guide, tour, notes, selected, options }: {
     const prefix = narration.estimated ? manuscriptCopy(locale).approx + " " : "";
     timing = ui.readingTime + " · " + prefix + durationText(narration.seconds, locale);
   }
-  return <TeacherSheet guide={guide} tour={tour} notes={notes.trim()} timing={timing} />;
+  return <TeacherSheet guide={guide} tour={tour} notes={notes.trim()} timing={timing} rebusPage={rebusPage} />;
 }
 
 function QrCardPages({ pages, perSheet, codes }: {
