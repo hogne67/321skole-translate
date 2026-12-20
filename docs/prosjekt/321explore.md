@@ -748,3 +748,13 @@ Læreren kan velge «Postark med QR» på den oppdaterte, delte turen eller «Ta
 111 lokale turtester bestod før utgivelsen. De 25 HTTP-kontrollene bestod før og etter domenebyttet. Kontrollert ressursene for postark, Turbygger, bibliotek, Mitt innhold, Spaces og MapLibre. I mobiltilpasset Chrome på produksjonsdomenet ble inaktiv lenke avvist av tjenesten. Med lokalt simulerte guidesvar åpnet den publiserte visningen de fem riktige postene fra seks PDF-mål. Bekreftet også bilde og lyd, samme adresse ved omnummerering, hel tur og beskjed ved fjernet post. Ingen registrerte feil eller fatale hendelser i første loggkontroll. Fysisk skanning fra papir med egen tur gjenstår.
 
 Forrige bygg var `dpl_335wvWc54EDy62YFn5rxxmLoupMQ`. Sjekk domenet og bruk av postark før eventuell tilbakeføring. Forrige versjon kan fortsatt åpne hele turer, men gjenkjenner ikke postkodene. Behold støtte for utstedte postkoder ved rettelser.
+
+## QR-kort · lokal prøve
+
+Generatorsporet har lagt inn «QR-kort» som eget utskriftsvalg i app `5200c99c`. Egen arbeidskopi fra verifisert GitHub-master `11f390cb` med publisert versjon til og med `3ac5ea45`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen migrering eller produksjonssetting.
+
+Læreren velger fire (standard) eller åtte kort på stående A4 med stiplede klippelinjer. Hver post får ett kort med riktig nummer, tittel på valgt språk og den samme QR-koden som på postarket. Manglende oversatt tittel gir originaltittelen. Utskriften sjekker aktiv og oppdatert deling, også rett før utskrift. Kortene gir alle med koden samme tilgang til hele turen som ved skanning fra postark.
+
+113 turtester med syntetiske data, avgrenset TypeScript, ESLint og differansekontroll bestod. Chrome viste ti poster som tre A4-ark med fire per side og to ark med åtte per side. Alle 20 kodene fra de to PDF-ene ble lest uavhengig og samsvarte med postenes ID og rekkefølge. Sjekket restplasser, lange titler, språkvalg, smal skjerm, åpning av post 10 uten innlogging, bytte av utskriftsformat og sperre når deling er av eller stoppes i en annen fane.
+
+Skanning fra fysisk papir på telefon gjenstår. Tilbakeføring til `3ac5ea45` fjerner utskriftsvalget. Koder på tidligere utskrevne kort er vanlige postlenker og virker fortsatt så lenge turen er delt.
