@@ -645,3 +645,13 @@ Lærere og elever kan åpne beskjedene fra kartet. Turmodus og prøvegang viser 
 103 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Lokal Chrome med syntetiske data dekket plassering, flytting, sletting, tastatur, radius, kartkontroll med snarvei, gjenåpning, manuell visning, simulert GPS med avvisning og ny ankomst samt bredder 320–1280 px. Prøvegangen i Molde viste fem typer veipunkter, ti poster og ti lydstarter ved 50× uten GPS eller rutekall. OpenFreeMap ble også kontrollert. Reell GPS med liten radius og plassering i forhold til faktiske kryssinger krever feltprøve.
 
 Ved lokal tilbakeføring til `2becac0f` må nye turer bevares i originalversjon. Eldre bygg kan miste veipunktene ved ny lagring og avviser fagposter med radius under 15 m. Det er ingen datamigrering eller regelendring.
+
+## Samlet publisering av tidsbruk, kartkontroll, prøvegang og veipunkter
+
+Etter produkteiers godkjenning publiserte generatorsporet revisjon `1a67ef1f` (siste appendring `208e100d`) fra en ren arbeidskopi på verifisert GitHub-master `11f390cb` med tidligere leveranser. Forskjellen fra forrige produksjonsrevisjon `daaa1579` gjelder bare Turbygger og tilhørende prosjektdokumentasjon. Kun `321school.com` ble flyttet til Vercel-bygg `dpl_BLV1LfxhnHMoeEM2KQdHZ2cW9svC`. Eksisterende gangrutebeta ble videreført med `EXPLORE_WALKING_ROUTER=valhalla-demo` for dette bygget. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret.
+
+Lærere kan sjekke ruten, tilpasse tidsanslag og simulere turen uten GPS. Tidstilpasningene følger lærerens private plan. Veipunkter med beskjeder og ankomstsoner ned til 5 m følger guiden til lærer og elev i Spaces. Ingen nye tilganger eller lagring av elevposisjoner. Bruk nyåpnede faner ved redigering.
+
+Alle 103 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Vercel fullførte produksjonsbygget. Ti HTTP-kontroller på både kandidat og domene bekreftet bygg-ID, aktuelle sider og avvisning uten innlogging. Leveransen av JavaScript og stiler for de nye funksjonene ble kontrollert på begge. Kartmodulen med veipunkter og begge radiushåndtakene ble også kontrollert på domenet. Innlogget feltprøve på produksjon, særlig med små soner, gjenstår.
+
+Ved behov for tilbakeføring må aktivt bygg kontrolleres før kun `321school.com` tilordnes `dpl_7ks6bvfGUFTi9UeE45QtT2VM7tsW`. Eldre bygg kan miste tidsvalg og veipunkter ved ny lagring og avviser poster med radius under 15 m. Bevar nye turer og prioriter en kompatibel rettelse dersom slike turer finnes.
