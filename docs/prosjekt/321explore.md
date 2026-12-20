@@ -655,3 +655,13 @@ Lærere kan sjekke ruten, tilpasse tidsanslag og simulere turen uten GPS. Tidsti
 Alle 103 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Vercel fullførte produksjonsbygget. Ti HTTP-kontroller på både kandidat og domene bekreftet bygg-ID, aktuelle sider og avvisning uten innlogging. Leveransen av JavaScript og stiler for de nye funksjonene ble kontrollert på begge. Kartmodulen med veipunkter og begge radiushåndtakene ble også kontrollert på domenet. Innlogget feltprøve på produksjon, særlig med små soner, gjenstår.
 
 Ved behov for tilbakeføring må aktivt bygg kontrolleres før kun `321school.com` tilordnes `dpl_7ks6bvfGUFTi9UeE45QtT2VM7tsW`. Eldre bygg kan miste tidsvalg og veipunkter ved ny lagring og avviser poster med radius under 15 m. Bevar nye turer og prioriter en kompatibel rettelse dersom slike turer finnes.
+
+## Turmodus med kartfølging, besøkte poster og lyd · lokal prøve
+
+Generatorsporet tok verifisert GitHub-master `11f390cb` frem til den publiserte Turbygger-koden med leveringsnotat `7c0617f2` i egen arbeidskopi. App `41efb2b2` er lokal. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret.
+
+Lærere og elever kan starte turen med eller uten automatisk lyd når valgt språk har lyd på en kartpost. Kartet følger posisjonen frem til brukeren utforsker kartet selv. «Følg meg» gjenopptar følgingen. «Vis alle poster» viser hele ruten. Ved bekreftet ankomst får posten en hake. Aktiv post er lilla, besøkte poster er grå og øvrige poster grønne. Et manuelt oppslag registrerer ingen ankomst. Telleren utelater veipunkter og poster uten plassering. Dårlig GPS-nøyaktighet forklares ved posten. Lyd regnes som startet først ved faktisk avspilling. Gjenbesøk overtar ikke en åpen oppgave.
+
+Post-ID-er for besøk og avspilling finnes bare i minnet frem til turmodus avsluttes. Prøvegang har egen økt. Ingen ny lagring eller deling av GPS-posisjoner, ingen endringer i elevsvar, tilgang, turformat eller databaseregler.
+
+106 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Chrome med syntetisk posisjon og lyd bekreftet ti ankomster og ti lydstarter på en testtur i Molde med OpenFreeMap. Kontrollerte også fri rekkefølge uten rutestrek, manuelle oppslag, post uten lyd, svak og avvist GPS, gjenbesøk etter fullført avspilling, blokkert avspilling med nytt forsøk, kartbevegelser, lydvalg, veipunkter, språkbytte, prøvegang med hopp og omstart, samt skjermbredder 320–1280 px. Reell GPS og automatisk lyd på telefon i felt gjenstår. Tilbakeføring til `7c0617f2` krever ingen datamigrering.
