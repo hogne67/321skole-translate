@@ -694,3 +694,13 @@ Generatorsporet, app `c048fa94` fra `bd581396` (publisert mobilkode `c08ff8a9`) 
 - 107 turtester og 23 private filtester bestod i lokale Firebase-emulatorer. Filtestene brukte en egen testkopi med lokale porter og tilpassede importstier. Testet blant annet rom- og skolegrenser, uinnlogget, stengt rom, ufullstendige guider, avviste elevendringer og kollisjon ved redigering. Målrettet TypeScript, ESLint og Git-kontroll bestod.
 - Lokal Chrome-prøve med syntetisk lærer og elev og reelle komponenter i en isolert testside. Delte en femposterstur med beskjed, åpnet guiden direkte fra elevlista ved siden av en vanlig oppgave, så bilde, spilte av lyd, returnerte til rommet og åpnet et eldre byggeoppdrag. Kontrollerte også bredder 320–1180 px, avbryt og delingsvalg i byggeren. Innlogget test på produksjonsdomenet gjenstår.
 - Lokal tilbakeføring til `bd581396` krever ingen migrering. Etter eventuell produksjonssetting vil en eldre app tolke turer med `walk` som byggeoppdrag. Behold derfor lesing og skrivevern for disse aktivitetene ved en eventuell tilbakeføring etter reell bruk.
+
+## Gå turen fra Spaces · publisert på 321school.com
+
+Etter produkteiers godkjenning publiserte generatorsporet `0f6364e5` (appkode `c048fa94`) fra egen arbeidskopi med verifisert GitHub-master `11f390cb` og forrige mobilversjon `c08ff8a9`. Kun `321school.com` ble tilordnet produksjonsbygget `dpl_D8LPbPTj2shDtM9MngguHMAf3JzZ`. Gangrutebetaen ble videreført med `EXPLORE_WALKING_ROUTER=valhalla-demo`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret.
+
+Læreren kan dele «Gå turen» fra Mitt innhold og Turbygger. Eleven åpner rommets kopi fra «Start tur» i oppgavelista. Varsle om oppdatering av en allerede åpen romside ved behov. Eldre oppdrag, elevutkast, innleveringer og private originaler ble ikke endret. Ingen migrering, offentlige lenker eller QR-koder. Ingen reelle turer ble delt under kontrollen.
+
+107 turtester og 23 filtester bestod på versjonen før publisering. Gjentatt lokal nettleserprøve med testkontoer bekreftet blant annet elevkort, direkte åpning, beskjed, bilde, lyd og eldre byggeoppdrag. Før og etter domenebyttet bestod 18 HTTP-kontroller, inkludert ni avvisninger uten innlogging. Bekreftet ressursene for Mitt innhold, elevrom, direkte guide, Turbygger og bibliotek, og MapLibre-komponenten på domenet. Ingen registrerte feil eller fatale hendelser i første loggkontroll. Innlogget feltprøve med lærerens egen tur gjenstår.
+
+Tidligere bygg er `dpl_3yBszYfj332MSuWuSpcNVapb2RxF`. Kontroller aktivt domene og bruk av nye turoppdrag før eventuell tilbakeføring. Ved reell bruk av `walk` må en kompatibel rettelse beholde visning og skrivevern. Den eldre appen tolker slike aktiviteter som byggeoppdrag.
