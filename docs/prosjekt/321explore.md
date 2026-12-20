@@ -633,3 +633,15 @@ I lærerens forhåndsvisning kan «Prøvegå turen» simulere bevegelse langs la
 98 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Lokal Chrome med syntetisk lærer og ti testposter langs 3,7 km i Molde åpnet alle ti i rekkefølge og startet alle ti lydsignaler i 50× fart, uten kall til GPS eller rutetjenesten. Egen prøve med OpenFreeMap bekreftet bakgrunnskart og markør. Kontrollerte også smal polygonsone, sone utenfor gangveien, språkbytte, post uten lyd, oppgaver, pause og gjenopptak av lyd, hopp i begge retninger, omstart, avslutning, avviste ruter og bredder fra 320 til 1280 px. Ordinær turmodus ble kontrollert med simulert posisjonstilgang.
 
 Prøven bruker ideell posisjonsnøyaktighet og erstatter ikke feltprøve. Ved høy fart kan neste post avbryte et langt lydspor som i turmodus. Lokal tilbakeføring til `49cbacb4` krever ingen migrering.
+
+## Veipunkter og små ankomstsoner · lokal prøve
+
+Generatorsporet videreførte `2becac0f` i en egen arbeidskopi fra verifisert GitHub-master `11f390cb`. App `208e100d` er kun lokal. Firebase-reglene er uendret, Firestore `20c45115` og Storage `21498da8`.
+
+I Ruteoversikt → Kart kan læreren plassere inntil 40 gule veipunkter for veikryssing, undergang, overgang, busstopp eller annen informasjon. Valgfri beskjed på opptil 180 tegn vises som skrevet på alle språk. Plassering, type, radius og tekst følger turen i Mitt innhold, turfil, Spaces og bibliotek. Ved «Plasser postene selv» fjernes også veipunktene. De inngår ikke i postnummerering, tidsberegning, KI eller forespørselen om gangrute. «Sjekk turen» viser veipunkter som ligger utenfor beregnede gangetapper.
+
+Lærere og elever kan åpne beskjedene fra kartet. Turmodus og prøvegang viser dem ved ankomst uten å bytte fagpost eller avbryte lyd. Ingen ny lagring av brukerposisjon. Sirklene kan justeres fra 5 til 200 m med 30 m som standard. Små soner kan utebli ved svak GPS-nøyaktighet. Beskjeder er ment som orientering og gir ingen bekreftelse på at en kryssing er trygg.
+
+103 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Lokal Chrome med syntetiske data dekket plassering, flytting, sletting, tastatur, radius, kartkontroll med snarvei, gjenåpning, manuell visning, simulert GPS med avvisning og ny ankomst samt bredder 320–1280 px. Prøvegangen i Molde viste fem typer veipunkter, ti poster og ti lydstarter ved 50× uten GPS eller rutekall. OpenFreeMap ble også kontrollert. Reell GPS med liten radius og plassering i forhold til faktiske kryssinger krever feltprøve.
+
+Ved lokal tilbakeføring til `2becac0f` må nye turer bevares i originalversjon. Eldre bygg kan miste veipunktene ved ny lagring og avviser fagposter med radius under 15 m. Det er ingen datamigrering eller regelendring.
