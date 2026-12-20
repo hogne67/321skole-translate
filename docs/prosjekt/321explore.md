@@ -704,3 +704,15 @@ Læreren kan dele «Gå turen» fra Mitt innhold og Turbygger. Eleven åpner rom
 107 turtester og 23 filtester bestod på versjonen før publisering. Gjentatt lokal nettleserprøve med testkontoer bekreftet blant annet elevkort, direkte åpning, beskjed, bilde, lyd og eldre byggeoppdrag. Før og etter domenebyttet bestod 18 HTTP-kontroller, inkludert ni avvisninger uten innlogging. Bekreftet ressursene for Mitt innhold, elevrom, direkte guide, Turbygger og bibliotek, og MapLibre-komponenten på domenet. Ingen registrerte feil eller fatale hendelser i første loggkontroll. Innlogget feltprøve med lærerens egen tur gjenstår.
 
 Tidligere bygg er `dpl_3yBszYfj332MSuWuSpcNVapb2RxF`. Kontroller aktivt domene og bruk av nye turoppdrag før eventuell tilbakeføring. Ved reell bruk av `walk` må en kompatibel rettelse beholde visning og skrivevern. Den eldre appen tolker slike aktiviteter som byggeoppdrag.
+
+## Deling og QR · lokal prøve
+
+Generatorsporet har lagt til fanen «Deling og QR» i ruteoversikten i app `5540cce2`. Arbeidskopien bygger på verifisert GitHub-master `11f390cb` med Spaces-leveransen til og med `d13940f4`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen migrering eller produksjonssetting.
+
+Læreren aktiverer deling for en lagret tur i Mitt innhold. Alle med lenken eller QR-koden kan åpne og videredele guiden uten innlogging. En tilfeldig nøkkel i lenkefragmentet viser til en aktiv deling i `outdoorTourShares`. Tjenesten leverer en egen lagret versjon av guiden med kartpunkter, bilder, lyd og oppgaver. Planleggingsnotater, redigeringsstatus og elevdata fra Spaces følger ikke med. Læreren må sjekke innholdet før deling.
+
+Lagring holder endringene private. «Oppdater delt tur» bytter versjon ved neste åpning med samme lenke og QR-kode. «Stopp deling» eller sletting av originalen trekker tilbake lenken. En ny aktivering gir ny nøkkel. Allerede hentet innhold kan ikke trekkes tilbake. Kopier i Spaces og biblioteket påvirkes ikke.
+
+108 turtester bestod lokalt med syntetiske data og Firebase-emulatorer. Testet blant annet eier, elev, annen lærer, annen skole, deaktivert profil, avvist direkte fil- og dokumenttilgang, flerdelt guide, versjonskonflikter, oppdatering og tilbakekalling. TypeScript for berørte moduler og ESLint bestod. I lokal Chrome ble koden fra PNG og utskrift lest med egen QR-leser. En separat nettleserøkt uten innlogging viste bilde og spilte lyd. Sjekket også privat lagring, uendret kode etter oppdatering, avvist gammel lenke og bredder fra 320 til 1350 piksler.
+
+Prøve med fysisk telefon og produksjonsdomene gjenstår. Følg med på trafikk fra åpne lenker og eventuell opprydding etter feil ved sletting av frakoblede filer under `outdoor-tour-shares/`. Tilbakeføring til `d13940f4` fjerner visningen og endepunktene. Ved permanent stans må aktive delinger trekkes tilbake og tilhørende filer ryddes slik at gamle lenker ikke gjenåpnes ved en senere utrulling.
