@@ -2,12 +2,12 @@
 
 import { useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, BookOpen, NotebookPen, FileText, Printer, Route } from "lucide-react";
+import { ArrowLeft, BookOpen, NotebookPen, FileText, Printer, QrCode, Route } from "lucide-react";
 import type { Guide } from "@/lib/explore/guide";
 import { guideLanguage } from "@/lib/explore/localization";
 import { taskCopy } from "./taskCopy";
 import TourSheets, { PrintedQuestion, type AnswerSpace } from "./TourSheets";
-import { posterGroups, tourBook, type PrintableTour, type PrintFormat } from "@/lib/explore/tourBook";
+import { posterGroups, qrCardSheets, tourBook, type CardsPerSheet, type PrintableTour, type PrintFormat } from "@/lib/explore/tourBook";
 import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
 import { tourSharingCopy } from "./tourSharingCopy";
@@ -23,12 +23,15 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
   const tasksUI = taskCopy(locale);
   const copy = exploreCopy(locale);
   const [format, setFormat] = useState<PrintFormat>(sharing?.initialPosterQr ? "poster" : "book");
+  const [perSheet, setPerSheet] = useState<CardsPerSheet>(4);
   const [space, setSpace] = useState<AnswerSpace>("auto");
   const [includeTasks, setIncludeTasks] = useState(false);
   const [excluded, setExcluded] = useState<string[]>([]);
   const [showText, setShowText] = useState({ workbook: false, poster: true });
-  const includeText = format === "book" || showText[format];
+  const cards = format === "cards";
+  const includeText = format === "book" || (format !== "cards" && showText[format]);
   const book = tourBook(guide, language, { format, includeText, includeTasks });
+  const pages = cards ? qrCardSheets(book.stops, perSheet) : [];
   const multi = book.stops.filter(stop => (stop.tasks?.length ?? 0) > 1);
   const split = format === "poster" && multi.some(stop =>
     posterGroups((stop.tasks ?? []).filter(task => !excluded.includes(task.label))).length > 1);
@@ -36,6 +39,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
     { key: "book", icon: BookOpen, hint: ui.bookHint },
     { key: "workbook", icon: NotebookPen, hint: ui.workbookHint },
     { key: "poster", icon: FileText, hint: ui.posterHint },
+    { key: "cards", icon: QrCode, hint: ui.cardsHint },
   ] as const;
   const languages = [guide.language, ...Object.keys(guide.translations ?? {})];
   const paper = useRef<HTMLElement>(null);
@@ -44,10 +48,18 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
   const [error, setError] = useState(false);
   const hasImages = book.stops.some(stop => stop.rows.length > 0);
   const qr = usePosterQr(sharing, guide.stops, locale);
+  const canPrint = !preparing && qr.canPrint && (!cards || !!qr.codes);
+
+  function selectFormat(key: PrintFormat) {
+    if (key === format) return;
+    qr.toggle(key === "cards");
+    setFormat(key);
+    setError(false);
+  }
 
   async function printBook() {
     const sheet = paper.current;
-    if (!sheet || preparing || !qr.canPrint) return;
+    if (!sheet || !canPrint) return;
     setPreparing(true);
     setError(false);
     try {
@@ -65,19 +77,27 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
       <button type="button" className="book-back" onClick={onBack}><ArrowLeft size={17} aria-hidden />{ui.backToTour}</button>
       <div className="print-header">
         <h1>{ui.print}</h1>
-        <button type="button" className="book-print" disabled={preparing || !qr.canPrint} onClick={printBook}>
+        <button type="button" className="book-print" disabled={!canPrint} onClick={printBook}>
           <Printer size={17} aria-hidden />{preparing ? ui.preparing : ui.printBook}
         </button>
       </div>
       <div className="print-formats" role="group" aria-label={ui.print}>
-        {formats.map(({ key, icon: Icon }) => <button type="button" key={key}
+        {formats.map(({ key, icon: Icon }) => key === "cards" && !sharing ? null : <button type="button" key={key}
           aria-pressed={format === key} disabled={preparing}
-          onClick={() => { if (key !== "poster") qr.toggle(false); setFormat(key); setError(false); }}>
+          onClick={() => selectFormat(key)}>
           <Icon size={19} aria-hidden />{ui[key]}
         </button>)}
       </div>
       <p className="print-hint">{formats.find(item => item.key === format)?.hint}</p>
       <div className="book-options">
+        {cards && <div className="card-count" role="group" aria-label={ui.perSheet}>
+          <span>{ui.perSheet}</span>
+          <div>
+            {([4, 8] as const).map(n => <button key={n} type="button" disabled={preparing}
+              aria-pressed={n === perSheet} onClick={() => setPerSheet(n)}>{n}</button>)}
+          </div>
+          <output>{pages.length} {pages.length === 1 ? ui.sheet : ui.sheets}</output>
+        </div>}
         {languages.length > 1 && <label>{copy.language}
           <select value={book.language} onChange={e => { setExcluded([]); onLanguage(e.target.value); }} disabled={preparing}>
             {languages.map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
@@ -92,7 +112,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
           <input type="checkbox" checked={includeTasks} disabled={preparing} onChange={e => setIncludeTasks(e.target.checked)} />
           {tasksUI.printTasks}
         </label>}
-        {format !== "book" && <label>
+        {(format === "poster" || format === "workbook") && <label>
           <input type="checkbox" checked={includeText} disabled={preparing}
             onChange={event => setShowText({ ...showText, [format]: event.target.checked })} />
           {ui.withText}
@@ -111,7 +131,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
           </select>
         </label>}
       </div>
-      {format === "poster" && sharing && qr.enabled && <div className="sheet-qr-notice" role="status">
+      {(cards || format === "poster") && sharing && qr.enabled && <div className="sheet-qr-notice" role="status">
         <span>{qr.message}</span>
         {qr.manage && <button type="button" onClick={sharing.open}>{tourSharingCopy(locale).tab}</button>}
         {qr.retry && <button type="button" onClick={() => qr.toggle(true)}>{ui.retry}</button>}
@@ -136,18 +156,37 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing 
       </details>}
       {split && <p role="status">{tasksUI.split}</p>}
       {book.incompleteTasks && <p role="alert">{tasksUI.skipped}</p>}
-      {format !== "book" && book.stops.some(stop => !stop.tasks?.length) && <p role="status">{ui.missingTask}</p>}
+      {(format === "poster" || format === "workbook") && book.stops.some(stop => !stop.tasks?.length) && <p role="status">{ui.missingTask}</p>}
       {book.excerpts.length > 0 && <p role="status">{ui.excerpt.replace("{numbers}", book.excerpts.join(", "))}</p>}
       {book.usesOriginal && <p role="status">{ui.partial}</p>}
-      {error && <p role="alert">{ui.imageError}</p>}
+      {error && <p role="alert">{cards ? ui.cardError : ui.imageError}</p>}
     </header>
     <article ref={paper} className="book-paper" data-format={format} lang={book.language}>
-      {format !== "book"
+      {cards ? qr.codes && <QrCardPages pages={pages} perSheet={perSheet} codes={qr.codes} />
+        : format !== "book"
         ? <TourSheets tour={book} poster={format === "poster"} pictures={pictures} space={space} excluded={excluded}
             codes={qr.codes} />
         : <BookPages book={book} level={guide.level} pictures={pictures} />}
     </article>
   </main>;
+}
+
+function QrCardPages({ pages, perSheet, codes }: {
+  pages: ReturnType<typeof qrCardSheets>; perSheet: CardsPerSheet; codes: ReadonlyMap<string, string>;
+}) {
+  return pages.map(page => <section className="qr-card-page" key={page[0].id} data-count={perSheet}>
+    {page.map(({ number, title, id }) => (
+      <div className="qr-card" key={id}>
+        <div className="qr-card-content">
+          <h2 lang={title.language} data-length={title.text.length > 72 ? "long" : title.text.length > 32 ? "medium" : "short"}>
+            <span>{number}</span>
+            <bdi>{title.text}</bdi>
+          </h2>
+          <img loading="eager" src={codes.get(id)} alt={title.text} />
+        </div>
+      </div>
+    ))}
+  </section>);
 }
 
 function BookPages({ book, level, pictures }: { book: PrintableTour; level: string; pictures: boolean }) {

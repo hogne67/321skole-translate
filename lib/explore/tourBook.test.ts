@@ -2,7 +2,45 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyGuide, emptyStop } from "./guide";
 import { updatePostTranslation } from "./localization";
-import { tourBook } from "./tourBook";
+import { qrCardSheets, tourBook } from "./tourBook";
+
+test("QR cards fit 4 or 8 stops per page and keep numbering on partial and full final sheets", () => {
+  for (const count of [1, 4, 8, 10, 16, 20]) {
+    const guide = emptyGuide("nb");
+    guide.stops = Array.from({ length: count }, (_, index) => ({
+      ...emptyStop("s" + (count - index)), title: "Ved sjøen " + index,
+    }));
+    const cards = tourBook(guide, "nb", { format: "cards", includeText: false });
+    for (const n of [4, 8] as const) {
+      const pages = qrCardSheets(cards.stops, n);
+      assert.equal(pages.length, Math.ceil(count / n));
+      assert.ok(pages.every((page, i) => page.length === Math.min(n, count - i * n)));
+      assert.deepEqual(pages.flat(), guide.stops.map((stop, i) => ({
+        id: stop.id, number: i + 1, title: { text: stop.title, language: "nb" },
+      })));
+    }
+  }
+});
+
+test("QR cards use only titles in the chosen language, falling back per stop", () => {
+  const guide = emptyGuide("nb");
+  guide.title = "Private route title";
+  guide.description = "Hidden introduction";
+  guide.translations = { en: { title: "", description: "" } };
+  guide.stops = [{ ...emptyStop("a"), title: "Torget", text: "Hidden text", image: "photo",
+    audio: "sound", point: { lat: 62, lng: 7 }, clue: "Question", answer: "Solution" }];
+  const translated = updatePostTranslation(guide, "a", "en", { title: "The square" });
+  const options = { format: "cards", includeText: true, includeTasks: true } as const;
+  const book = tourBook(translated, "en", options);
+  assert.equal(book.usesOriginal, false);
+  assert.doesNotMatch(JSON.stringify(book), /Private|Hidden|photo|sound|Question|Solution|lat"|lng"/);
+  translated.stops.push({ ...emptyStop("b"), title: "Havna" });
+  const mixed = tourBook(translated, "en", options);
+  assert.equal(mixed.usesOriginal, true);
+  assert.deepEqual(mixed.stops.map(stop => stop.title), [
+    { text: "The square", language: "en" }, { text: "Havna", language: "nb" },
+  ]);
+});
 
 test("book follows route order, includes the introduction and excludes player and quiz data", () => {
   const guide = emptyGuide("nb");

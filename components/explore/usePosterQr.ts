@@ -14,21 +14,21 @@ export function posterQrCopy(locale: string) {
     label: "Ta med QR-koder", caption: "Skann for å åpne posten",
     ready: "Hver kode åpner én post. Den som skanner, kan også se hele turen.",
     save: "Lagre turen og del den før du skriver ut QR-koder.",
-    off: "Aktiver deling av turen for å få QR-koder på postarkene.",
+    off: "Aktiver deling av turen før du skriver ut QR-koder.",
     stale: "Oppdater den delte turen før du skriver ut QR-koder.",
   };
   if (locale === "pt") return {
     label: "Incluir códigos QR", caption: "Escaneie para abrir a parada",
     ready: "Cada código abre uma parada. Quem escanear também poderá ver o roteiro inteiro.",
     save: "Salve e compartilhe o roteiro antes de imprimir os códigos QR.",
-    off: "Ative o compartilhamento do roteiro para incluir códigos QR nos cartazes.",
+    off: "Ative o compartilhamento do roteiro antes de imprimir os códigos QR.",
     stale: "Atualize o roteiro compartilhado antes de imprimir os códigos QR.",
   };
   return {
     label: "Include QR codes", caption: "Scan to open this stop",
     ready: "Each code opens one stop. Anyone who scans it can also view the full tour.",
     save: "Save and share the tour before printing QR codes.",
-    off: "Enable sharing for this tour to include QR codes on station sheets.",
+    off: "Enable sharing for this tour before printing QR codes.",
     stale: "Update the shared tour before printing QR codes.",
   };
 }

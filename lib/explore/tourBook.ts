@@ -1,7 +1,8 @@
 import { completeTask, localizedTask, stopTasks, taskLabel, type ResponseType, type TaskType } from "./tasks";
 import { orderedStopImages, type Guide } from "./guide";
 
-export type PrintFormat = "book" | "workbook" | "poster";
+export type PrintFormat = "book" | "workbook" | "poster" | "cards";
+export type CardsPerSheet = 4 | 8;
 type PrintOptions = { format: PrintFormat; includeText: boolean; includeTasks?: boolean };
 export type PrintedTask = {
   label: string; language: string; text: string; options: string[]; kind: TaskType; response: ResponseType;
@@ -48,10 +49,13 @@ export function tourBook(guide: Guide, selected: string,
     return { text: source.trim(), language: guide.language };
   }
 
-  const title = field(guide.title, heading?.title);
-  const introduction = format === "poster" ? field("") : field(guide.description, heading?.description);
+  const title = format === "cards" ? field("") : field(guide.title, heading?.title);
+  const introduction = format === "poster" || format === "cards" ? field("") : field(guide.description, heading?.description);
   const stops = guide.stops.map((stop, index) => {
     const variant = stop.translations?.[language];
+    if (format === "cards") {
+      return { id: stop.id, title: field(stop.title, variant?.title), body: field(""), rows: [], tasks: [] };
+    }
     const images = orderedStopImages(stop, variant?.imageAlt.trim() || stop.imageAlt);
     const body = includeText || format === "book" ? field(stop.text, variant?.text) : field("");
     if (format === "poster") {
@@ -87,3 +91,10 @@ export function tourBook(guide: Guide, selected: string,
 }
 
 export type PrintableTour = ReturnType<typeof tourBook>;
+
+// A stop always occupies exactly one slot, even if its tasks fill several posters.
+export function qrCardSheets(stops: PrintableTour["stops"], perSheet: CardsPerSheet) {
+  const cards = stops.map(({ id, title }, i) => ({ id, title, number: i + 1 }));
+  return Array.from({ length: Math.ceil(cards.length / perSheet) }, (_, page) =>
+    cards.slice(page * perSheet, (page + 1) * perSheet));
+}
