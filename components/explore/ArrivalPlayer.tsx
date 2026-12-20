@@ -12,7 +12,7 @@ const SILENCE = "data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfA
 export type ArrivalControls = {
   enable: () => void;
   play: (source: string) => void;
-  pause: () => void;
+  pause: () => boolean;
   reset: () => void;
 };
 
@@ -31,6 +31,7 @@ export function ArrivalPlayer({ copy, ref, onPlay, source }: {
   }
 
   useEffect(() => {
+    const audio = element.current;
     let user = auth.currentUser;
     const unsubscribe = onAuthStateChanged(auth, next => {
       if (next === user) return;
@@ -41,7 +42,7 @@ export function ArrivalPlayer({ copy, ref, onPlay, source }: {
       element.current?.load();
       setState("idle");
     });
-    return () => { unsubscribe(); release(); };
+    return () => { unsubscribe(); audio?.pause(); release(); };
   }, []);
 
   function start(audio: HTMLAudioElement, request: NonNullable<typeof resource.current>) {
@@ -97,11 +98,13 @@ export function ArrivalPlayer({ copy, ref, onPlay, source }: {
       setState("idle");
     },
     pause() {
+      const active = !!resource.current && (!resource.current.ready || element.current?.paused === false);
       element.current?.pause();
       if (resource.current && !resource.current.ready) {
         release();
         setState("idle");
       }
+      return active;
     },
   }));
 

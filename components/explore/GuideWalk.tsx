@@ -3,6 +3,10 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { ChevronDown, ChevronUp, LocateFixed, Crosshair, Volume2, X } from "lucide-react";
+import { useLocale } from "next-intl";
+import { previewPoint } from "@/lib/explore/walkPreviewPath";
+import { WalkPreviewToolbar, type WalkPreview } from "./WalkPreviewToolbar";
+import { walkPreviewCopy } from "./walkPreviewCopy";
 import type { Guide, GuideStop, Point } from "@/lib/explore/guide";
 import { nearestEnteredStop, type GuidePosition } from "@/lib/explore/arrival";
 import type { StopTask, TaskText } from "@/lib/explore/tasks";
@@ -15,9 +19,10 @@ import "./guideWalk.css";
 const GuideMap = dynamic(() => import("./GuideMap"), { ssr: false });
 type SheetSize = "small" | "medium" | "large";
 
-export function GuideWalk({ guide, language, copy, onClose }: {
-  guide: Guide; language: string; copy: ExploreCopy; onClose: () => void;
+export function GuideWalk({ guide, language, copy, onClose, preview }: {
+  guide: Guide; language: string; copy: ExploreCopy; onClose: () => void; preview?: WalkPreview;
 }) {
+  const ui = walkPreviewCopy(useLocale());
   const dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<ArrivalControls>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -25,9 +30,11 @@ export function GuideWalk({ guide, language, copy, onClose }: {
   const viewport = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const contentId = useId();
-  const [tracking, setTracking] = useState(true);
-  const [autoAudio, setAutoAudio] = useState(false);
-  const [position, setPosition] = useState<GuidePosition | null>(null);
+  const [tracking, setTracking] = useState(!preview);
+  const [autoAudio, setAutoAudio] = useState(!!preview);
+  const [position, setPosition] = useState<GuidePosition | null>(() => preview ? previewPoint(preview.path, 0) : null);
+  const [started, setStarted] = useState(false);
+  const resumeTrack = useRef(false);
   const [mapTarget, setMapTarget] = useState<{ point: Point; zoom: number } | null>(null);
   const [centerRequest, setCenterRequest] = useState(0);
   const [gpsError, setGpsError] = useState(false);
@@ -52,6 +59,7 @@ export function GuideWalk({ guide, language, copy, onClose }: {
 
   const activate = useCallback((item: GuideStop, arrival: boolean) => {
     if (selectedId.current !== item.id) {
+      resumeTrack.current = false;
       player.current?.reset();
       selectedId.current = item.id;
       setSelected(item.id);
@@ -65,7 +73,7 @@ export function GuideWalk({ guide, language, copy, onClose }: {
     }
   }, [autoAudio, language]);
 
-  useGuidePositionWatch(tracking, next => {
+  function acceptPosition(next: GuidePosition) {
     setPosition(next);
     setGpsError(false);
     const entered = nearestEnteredStop(guide.stops, next);
@@ -78,11 +86,32 @@ export function GuideWalk({ guide, language, copy, onClose }: {
     } else if (!nearestEnteredStop(guide.stops, { ...next, accuracy: 0 })) {
       lastZone.current = "";
     }
-  }, denied => {
+  }
+
+  useGuidePositionWatch(!preview && tracking, acceptPosition, denied => {
     setGpsError(true);
     setPosition(null);
     if (denied) setTracking(false);
   });
+
+  function seek(next: GuidePosition, restart: boolean) {
+    player.current?.reset();
+    if (autoAudio) player.current?.enable();
+    resumeTrack.current = false;
+    played.current.clear();
+    lastZone.current = "";
+    selectedId.current = "";
+    setSelected("");
+    setStarted(true);
+    if (restart) setAnswers(new Map());
+    setCenterRequest(value => value + 1);
+    acceptPosition(next);
+  }
+
+  function closeWalk() {
+    player.current?.reset();
+    onClose();
+  }
 
   const openPin = useCallback((id: string) => {
     const item = guide.stops.find(candidate => candidate.id === id);
@@ -101,6 +130,7 @@ export function GuideWalk({ guide, language, copy, onClose }: {
   }
 
   function toggleSound() {
+    resumeTrack.current = false;
     if (autoAudio) player.current?.pause();
     else {
       player.current?.enable();
@@ -154,13 +184,21 @@ export function GuideWalk({ guide, language, copy, onClose }: {
     return null;
   }
 
+  const closeLabel = preview ? ui.end : copy.endWalk;
+  const centerLabel = preview ? ui.center : copy.centerLocation;
   return <dialog ref={dialog} className="guide-walk explore-no-print" aria-labelledby={titleId}
-    onCancel={event => { event.preventDefault(); onClose(); }}>
+    onCancel={event => { event.preventDefault(); closeWalk(); }}>
     <header className="walk-header">
-      <div><small>{copy.walk}</small><h2 id={titleId} dir="auto">{(guide.translations?.[language] ?? guide).title || copy.untitled}</h2></div>
-      <button type="button" aria-label={copy.endWalk} title={copy.endWalk} onClick={onClose}><X size={21} /></button>
+      <div><small>{preview ? ui.title + " · " + ui.simulation : copy.walk}</small><h2 id={titleId} dir="auto">{(guide.translations?.[language] ?? guide).title || copy.untitled}</h2></div>
+      <button type="button" aria-label={closeLabel} title={closeLabel} onClick={closeWalk}><X size={21} /></button>
     </header>
-    <div className="walk-toolbar">
+    {preview ? <WalkPreviewToolbar preview={preview} guide={guide} language={language} copy={copy} selected={selected}
+      audio={autoAudio} toggleSound={toggleSound} onFix={acceptPosition} onSeek={seek}
+      onPause={() => { resumeTrack.current = player.current?.pause() ?? false; }}
+      onResume={() => {
+        if (resumeTrack.current && content?.audio) player.current?.play(content.audio);
+        resumeTrack.current = false;
+      }} /> : <div className="walk-toolbar">
       <select aria-label={copy.walkChoose} value={selected} onChange={event => {
         const item = guide.stops.find(candidate => candidate.id === event.target.value);
         if (!item) return;
@@ -173,12 +211,13 @@ export function GuideWalk({ guide, language, copy, onClose }: {
       <button type="button" aria-pressed={tracking} title={tracking ? copy.hideLocation : copy.location}
         aria-label={tracking ? copy.hideLocation : copy.location} onClick={toggleLocation}><LocateFixed size={20} /></button>
       <button type="button" aria-pressed={autoAudio} onClick={toggleSound}><Volume2 size={17} />{copy.walkAudio}</button>
-    </div>
+    </div>}
     <div className="walk-viewport" ref={viewport}>
       <div className="walk-map">
-        <GuideMap stops={guide.stops} showRouteLine={guide.showRouteLine} walkingRoute={guide.walkingRoute} position={position} centerRequest={centerRequest} searchCenter={mapTarget} highlighted={selected}
+        <GuideMap stops={guide.stops} showRouteLine={!!preview || guide.showRouteLine} walkingRoute={guide.walkingRoute}
+          position={position} simulatedPositionLabel={preview ? ui.position : undefined} centerRequest={centerRequest} searchCenter={mapTarget} highlighted={selected}
           onStop={openPin} stopLabel={pinLabel} mapCopy={copy} label={copy.mapLabel} unavailable={copy.mapViewError} />
-        {position && <button type="button" className="walk-center" title={copy.centerLocation} aria-label={copy.centerLocation}
+        {position && <button type="button" className="walk-center" title={centerLabel} aria-label={centerLabel}
           onClick={() => setCenterRequest(value => value + 1)}><Crosshair size={20} aria-hidden /></button>}
       </div>
       <span role="status" className="sr-only">{stop && (copy.stop + " " + (stopIndex + 1) + " · " + (content.title || copy.stop))}</span>
@@ -202,7 +241,8 @@ export function GuideWalk({ guide, language, copy, onClose }: {
           <span className="explore-number">{stopIndex + 1}</span>
           <strong dir="auto">{content.title || copy.stop}</strong>
           {size === "large" ? <ChevronDown size={20} /> : <ChevronUp size={20} />}
-        </button> : <p className="walk-wait" role="status">{tracking ? position ? copy.walkWaiting : copy.locating : copy.mapView}</p>}
+        </button> : <p className="walk-wait" role="status">{preview ? (started ? ui.outside : ui.ready)
+          : tracking ? position ? copy.walkWaiting : copy.locating : copy.mapView}</p>}
         <div ref={body} className="walk-body" id={contentId} inert={!stop || size === "small"}>
           <ArrivalPlayer copy={copy} ref={player} source={content?.audio} />
           {stop && <div key={stop.id} className="walk-content" lang={localized ? language : guide.language} dir="auto">

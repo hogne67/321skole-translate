@@ -27,6 +27,7 @@ type Props = {
   unavailable: string;
   label: string;
   position?: Point | null;
+  simulatedPositionLabel?: string;
   highlighted?: string;
   centerRequest?: number;
   searchCenter?: { point: Point; zoom: number } | null;
@@ -42,7 +43,7 @@ type Props = {
 
 export default function GuideMap({
   stops, onPick, onStop, onMoveStop, showRouteLine, walkingRoute, fitRequest = 0, stopLabel, idle, unavailable, label, position, highlighted,
-  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor, drawControls,
+  fullscreenPanel, onFullscreen, mapCopy, centerRequest = 0, searchCenter, polygonDraft, polygonFinish, radiusEditor, drawControls, simulatedPositionLabel,
 }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const segments = useMemo(() => showRouteLine ? routeSegments(stops, walkingRoute) : [], [showRouteLine, stops, walkingRoute]);
@@ -344,14 +345,20 @@ export default function GuideMap({
       const element = document.createElement("span");
       element.className = "explore-current-pin";
       element.setAttribute("role", "img");
-      element.setAttribute("aria-label", mapCopy.yourLocation);
+      element.setAttribute("aria-label", simulatedPositionLabel ?? mapCopy.yourLocation);
       locationMarker.current = new Marker({ element }).setLngLat(coordinates).addTo(instance);
     }
     if (firstFix || lastCenterRequest.current !== centerRequest) {
       lastCenterRequest.current = centerRequest;
       instance.jumpTo({ center: coordinates, zoom: Math.min(instance.getMaxZoom(), Math.max(instance.getZoom(), 15)) });
+    } else if (simulatedPositionLabel && !instance.isMoving()) {
+      const { x, y } = instance.project(coordinates);
+      const { clientWidth: w, clientHeight: h } = instance.getContainer();
+      if (x < .12 * w || x > .88 * w || y < .12 * h || y > .88 * h) {
+        instance.easeTo({ center: coordinates, duration: 260 });
+      }
     }
-  }, [position, centerRequest, mapCopy.yourLocation]);
+  }, [position, centerRequest, mapCopy.yourLocation, simulatedPositionLabel]);
 
   const mapUnavailable = status === "unavailable" || status === "unsupported";
   const message = mapUnavailable ? unavailable : status === "loading" ? mapCopy.loadingWorldMap : idle;

@@ -9,6 +9,27 @@
   color: white;
 }
 body:has(dialog.guide-walk[open]) { overflow: hidden; }
+.walk-preview-entry {
+  display: flex;
+  align-items: center;
+  gap: .55rem .85rem;
+  flex-wrap: wrap;
+  padding: .7rem;
+  border-radius: .8rem;
+  background: #e8f3ed;
+}
+.walk-preview-entry small { flex: 1 1 13rem; color: var(--explore-muted); font-size: .87rem; }
+.explore .walk-preview-entry button:not(.explore-pin),
+.explore .walk-preview-controls button.walk-preview-play:not(.explore-pin) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  color: white;
+  background: var(--explore-green);
+  border-color: var(--explore-green);
+}
 dialog.guide-walk {
   box-sizing: border-box;
   position: fixed;
@@ -79,6 +100,33 @@ dialog.guide-walk {
   display: flex;
   flex-direction: column;
   background: #e6eee9;
+}
+.walk-preview-controls .walk-toolbar { border: 0; padding-bottom: .25rem; }
+.walk-preview-controls .walk-preview-play { min-width: 7.8rem; }
+.explore .guide-walk .walk-toolbar select.walk-speed { flex: 0 0 4.9rem; text-align: center; }
+.walk-skip { display: flex; gap: .3rem; flex: 1 1 14rem; min-width: 0; }
+.walk-skip button { flex: none; }
+.walk-preview-progress {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  padding: .15rem max(.7rem, calc((100vw - 62rem) / 2)) .5rem;
+  font-size: .8rem;
+  color: var(--explore-muted);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--explore-border);
+}
+.walk-preview-progress progress { flex: 1; min-width: 1.5rem; height: .55rem; accent-color: var(--explore-green); }
+.walk-preview-controls + .walk-viewport .explore-current-pin { z-index: 2; }
+@media (max-width: 46rem) {
+  .walk-preview-controls .walk-skip { order: 3; flex-basis: 100%; }
+  .explore .guide-walk .walk-skip select { max-width: none; }
+  .walk-preview-controls .walk-preview-sound { margin-left: auto; }
+  .walk-preview-controls .walk-preview-sound span { display: none; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .walk-preview-controls .walk-skip { order: 0; flex-basis: 7rem; }
+  .walk-preview-controls .walk-preview-sound span { display: none; }
 }
 .walk-map { flex: 1; min-height: 0; position: relative; }
 .explore .walk-map button.walk-center {

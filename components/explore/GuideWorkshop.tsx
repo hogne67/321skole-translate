@@ -34,6 +34,7 @@ import { applyManuscript, type ImportMode } from "@/lib/explore/manuscriptImport
 import { outdoorCopy } from "./outdoorCopy";
 import RouteOverview from "./RouteOverview";
 import type { CheckTarget } from "@/lib/explore/routeChecks";
+import { DEFAULT_TOUR_TIMING } from "@/lib/explore/tourTimingOptions";
 import AudioTiming from "./AudioTiming";
 import GuideViewer from "./GuideViewer";
 import { GuideStopCard } from "./GuideStopCard";
@@ -1059,7 +1060,8 @@ export default function GuideWorkshop({ assignment, exampleEdit, draftOwner, ini
         </fieldset>
         </AudioTiming>
       ) : (
-        <GuideViewer guide={guide} copy={copy} initialLanguage={readingLanguage} onLanguage={setReadingLanguage} />
+        <GuideViewer guide={guide} copy={copy} initialLanguage={readingLanguage} onLanguage={setReadingLanguage}
+          previewPace={assignment ? undefined : (plan.timing ?? DEFAULT_TOUR_TIMING).walkingKmh} />
       )}
     </Container>
   );
