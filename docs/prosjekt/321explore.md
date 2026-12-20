@@ -826,3 +826,13 @@ Barn og andre lesere får «Mine svar» i enkeltposter, hel guide og turmodus. S
 Alle 131 turtester med syntetiske data bestod, inkludert deling, bibliotekkopi, Spaces-medier, tilgang på tvers av rom og skoler, avvisninger, språk og sletting. ESLint, avgrenset TypeScript og differansekontroll bestod. Nettleserprøvene dekket norsk, engelsk, portugisisk, 320–1400 piksler, omorganisering av poster, turfil med bilde og løsning fra lærerens forhåndsvisning. Mobiltilpasset Chrome med simulert kamera prøvde post 3 → 1 → 2 → 1, feil og rett svar, gjentatte tegn, BÅT og 007, omvalg via «Mine svar», nullstilling ved ny innlasting og bytte til turmodus. Fysisk telefon og skanning av trykte kort med den nye funksjonen gjenstår.
 
 Lokal tilbakeføring til `c2e2f68c` krever ingen endring av produksjonsdata. Behold eventuelle nye turfiler uendret ved tilbakeføring. Eldre Turbygger kjenner ikke det valgfrie rebusfeltet og kan utelate det ved ny lagring.
+
+## Mine svar og rebus med sju poster · publisert på 321school.com
+
+Etter godkjenning fra produkteier publiserte generatorsporet revisjon `be1496f6` (app `483800ec`, verifisert GitHub-master `11f390cb`) fra et rent arbeidstre som `dpl_DyQBpG2xqux6MwaQCeJ25vBPV6zF`. Bare `321school.com` ble flyttet. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen migrering eller utvidelse av tilgang. Læreren kan lagre og dele postenes spor, løsningsord eller tallkode og avslutningstekst med valgfritt bilde. Lesernes svar og fremdrift finnes i den åpne guiden. Ingen innsending fra rebusen.
+
+Alle 131 turtester med syntetiske data og avgrenset TypeScript bestod. Lærerprøven med sju poster omfattet automatisk fordeling, blanding, redigering, turfil og forhåndsvisning. På både beskyttet bygg og aktivt domene bestod 26 HTTP-kontroller og kontroll av funksjonene i Turbygger, guiden, Spaces, Mitt innhold og biblioteket. Kartkomponenten ble bekreftet på domenet.
+
+Mobiltilpasset Chrome mot publisert kode brukte simulert kamera og lokalt simulerte delingssvar. Alle sju koder ble lest fra begge A4-oppsett med fire og åtte kort per ark. Én gjenlesing stoppet på fast avstand. Ny prøve av de samme 14 trykkfeltene med varierende avstand bestod. FYRTÅRN beholdt to R-er, ga ingen ekstra spor ved gjentatt skanning og låste opp tekst og bilde etter alle sju spor og riktig ord. Prøvd feil svar, nytt forsøk, gjenbesøk, ny innlasting, tallkode 007 og vanlig tur. Ingen GPS eller innsending i prøven. Fysisk telefon og papir gjenstår.
+
+Ved behov kan `321school.com` etter kontroll av aktiv versjon flyttes tilbake til `dpl_7U2sF3x3rdAqH3bxo2a89bYZQqaM`. Bevar nye rebusturer før eventuell tilbakeføring. Eldre app kan utelate rebusfeltet ved ny lagring.
