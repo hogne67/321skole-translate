@@ -611,3 +611,15 @@ Læreren ser ganglengde fra lagrede etapper, gangtid ved 4 km/t og samlet tid me
 74 turtester, målrettet TypeScript og ESLint bestod. Lokal Chrome med emulatorer, syntetisk lærer og ti testposter ga 3,7 km, ca. 56 min gange og 5 min 15 sek norsk opplesing, til sammen ca. 1 t 1 min. Delvis engelsk oversettelse ga 58 min. Kontrollerte språkbytte, måling, ukjent lyd, tur uten lyd, luftlinje, endret rekkefølge, lagring, gjenåpning og bredder fra 320 til 1280 px.
 
 Produkteier kan vurdere gangtempoet i prøven. Lokal tilbakeføring til `e483a606` krever ingen migrering. Behold `--env EXPLORE_WALKING_ROUTER=valhalla-demo` ved en eventuell senere publisering hvis betaen videreføres.
+
+## Sjekk turen, kartkontroll og tidsbruk · lokal prøve
+
+Generatorsporet videreførte `4af9d7f9` i en egen arbeidskopi fra verifisert GitHub-master `11f390cb`. App `ab1a42dc` er kun prøvd lokalt etter produkteiers valg. Firebase-reglene er uendret, Firestore `20c45115` og Storage `21498da8`.
+
+Læreren åpner «Sjekk turen» i Om ruten. Merknader skal føre til rett post, fane og språk. Kontrollen bruker eksisterende innhold, gjennomgangsstatus, soner og eventuelle lagrede gangetapper. Overlapp, gangvei utenfor sonen, uferdige oppgaver og manglende oversettelser kan undersøkes hver for seg. Bilder og lyd er valgfrie. Ingen ny sperre for lagring eller deling. Kartkontrollen utløser ingen rutekall og bruker ingen elevposisjoner.
+
+Opplesing følger avspillerens valg av originalpost ved manglende oversettelse. Ordtelling gjelder fortsatt valgt språk. Læreren kan angi gangtempo, oppgaveminutter og pauser for hele turen. Standard er 4 km/t og ingen tillegg. Valgene lagres i lærerens private plan i Mitt innhold og lokale utkast. De inngår verken i elevvisningen, bibliotekskopien, turfilen eller KI-forespørsler. Ved redigering direkte i et Spaces-oppdrag er tidsvalgene midlertidige.
+
+92 turtester med lokale emulatorer, målrettet TypeScript og ESLint bestod. Chrome med syntetiske data dekket snarveier, endret rekkefølge, ufullstendige oversettelser, manglende lydlengde, ugyldig tidsvalg, tilbakestilling, lagring og gjenåpning samt bredder 320–1280 px. Prøven med 10 poster på 3,7 km, 20 min oppgaver og 10 min pause viste ca. 1 t 31 min på norsk og 1 t 33 min på engelsk. De tre tilsiktede merknadene var én uferdig oppgave, en sone utenfor gangveien og et overlappende sonepar.
+
+Feltprøve og «Prøvegå turen» gjenstår. Kartkontrollen vurderer geometri, ikke faktisk GPS-nøyaktighet eller fremkommelighet. Tilbakeføring til `4af9d7f9` krever ingen migrering. Lagring i eldre versjon kan fjerne tidsvalgene.
