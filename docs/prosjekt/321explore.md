@@ -908,3 +908,11 @@ Generatorsporet har testet app `6dec5217` fra `10b874e6`, basert på verifisert 
 Læreren kan velge «Løsningsark» ved siden av «Samleside» og dele ut tittel, løsningsord eller tallkode og avslutningstekst. Bildet fra «Avslutning» er med som standard når det finnes. Bildevalget er uavhengig av bokas. Arket følger hele rebusen uten å endre hvilke QR-kort læreren har valgt. Vanlige turer har ikke valget, og uferdige rebuser kan ikke skrives ut som løsningsark.
 
 143 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. Lokale Chrome-prøver dekket mobilbredder, tomt kortutvalg, språkbytte, manglende bilde og bytte tilbake til elevark uten fasit. Eksempelrebus med og uten bilde, «007» og en lang tittel med illustrasjon og 2 000 tegn fikk hver plass på én A4-side i PDF. Tekst med mange linjeskift kan fortsette på neste side. Samleside, QR-avspilling fra elevhefte og tilvalg bak i boka ble også kontrollert. Fysisk utskrift gjenstår.
+
+## Eget løsningsark til rebusen · publisert på 321school.com
+
+Etter godkjenning fra produkteier satte generatorsporet app `6dec5217` i drift som `dpl_GdCGaAykL4gYdpQtevSQNVwDyP4F`. Grunnlaget var `10b874e6` og verifisert GitHub-master `11f390cb`. Bare `321school.com` ble flyttet. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Læreren velger separat løsningsark til utdeling. Ingen endring i lagrede turer, delingslenker, rettigheter eller elevdata.
+
+I én lokal Chrome-økt med sju syntetiske poster ble QR-kort, samleside, løsningsark og QR-kort skrevet ut som PDF i rekkefølge. Begge settene med sju QR-koder pekte til riktige poster. Samlesiden hadde sju tomme svarruter. Kun løsningsarket viste fasit, bilde og avslutningstekst. 26 HTTP-kontroller og kontroll av funksjonskode, stiler og logo bestod på det beskyttede bygget og på domenet. Kartkoden ble også bekreftet på domenet. Fysisk utskrift og skanning med telefon gjenstår.
+
+Ved behov kontrolleres aktivt bygg før `321school.com` settes tilbake til `dpl_AZsWG6yJEhC3cNDRJZvAGUwUFKHe`.
