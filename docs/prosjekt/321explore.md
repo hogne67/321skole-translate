@@ -876,3 +876,11 @@ Generatorsporet har testet app `3f98fba5` fra `f6592840` og verifisert GitHub-ma
 Læreren kan velge QR til hele guiden og små QR-koder ved hver post uavhengig av hverandre. Utskrift bruker en eksisterende, oppdatert delingslenke og oppretter aldri deling. Alle med en postkode får tilgang til hele den delte turen. Eleven kan åpne riktig post og spille av tilgjengelig lyd. Innledningen starter på forsiden. Produsent er frivillig og brukes bare i utskriften. Navn, dato og klasse er tomme skrivefelt på papiret.
 
 140 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. 12 lokale A4-prøver med 21 avleste QR-mål dekket blant annet mobilbredde, uavhengige valg, privat tur og endret eller stoppet deling. Bytte mellom bok, QR-kort og postark samt separat samleside ble kontrollert. I en lokal eksempelbok åpnet avlest kode riktig post og lyden spilte etter trykk i mobilvisning på PC. En innledning og et manus på 4 000 tegn hver ble gjengitt i sin helhet. Skanning med fysisk telefon fra papir gjenstår.
+
+## Bokformat med QR ved postene · publisert på 321school.com
+
+Etter godkjenning fra produkteier satte generatorsporet app `3f98fba5` i drift som `dpl_F4KSNXqrUM2q27in4tLGQFEftz74`. Grunnlaget var `f6592840` og verifisert GitHub-master `11f390cb`. Kun `321school.com` ble flyttet. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Læreren styrer utskriften. Elever og andre med koden kan åpne den delte turen. Ingen nye personopplysninger lagres.
+
+Fem ekstra A4-prøver med sju syntetiske poster ga henholdsvis 1, 8, 7, 7 og 0 lesbare koder i samsvar med valgene. Hver postkode pekte til riktig post og var på samme side som posttittelen. 26 HTTP-kontroller, logo, funksjonskode for bok og guide, stiler og tilgangsavvisninger ble verifisert både før og etter domenebyttet. Kartkoden ble også bekreftet på domenet. Prøve med fysisk telefon fra papir gjenstår.
+
+Ved behov kontrolleres aktivt bygg før `321school.com` settes tilbake til `dpl_A5Lci4apHxFBxAxG7cTgCkgeUFMt`.
