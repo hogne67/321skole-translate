@@ -884,3 +884,11 @@ Etter godkjenning fra produkteier satte generatorsporet app `3f98fba5` i drift s
 Fem ekstra A4-prøver med sju syntetiske poster ga henholdsvis 1, 8, 7, 7 og 0 lesbare koder i samsvar med valgene. Hver postkode pekte til riktig post og var på samme side som posttittelen. 26 HTTP-kontroller, logo, funksjonskode for bok og guide, stiler og tilgangsavvisninger ble verifisert både før og etter domenebyttet. Kartkoden ble også bekreftet på domenet. Prøve med fysisk telefon fra papir gjenstår.
 
 Ved behov kontrolleres aktivt bygg før `321school.com` settes tilbake til `dpl_A5Lci4apHxFBxAxG7cTgCkgeUFMt`.
+
+## QR i elevheftet og rebussvar i boka · lokal prøve
+
+Generatorsporet testet `56167264` fra `863236c7`, basert på verifisert GitHub-master `11f390cb`. Arbeidet er lokalt. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen endring i delingsrettigheter, lagrede turer, elevsvar eller innleveringer. Tilbakeføring kan gjøres ved å reversere `56167264`.
+
+Læreren velger postkoder uavhengig i elevhefte og bok. Kodene åpner valgt post via turens eksisterende deling. Den som skanner kan også se hele den delte turen. I bøker med ferdig rebus får elevene som standard én tom rute per tegn etter siste post, også ved lesing med QR uten trykte oppgaver. Bare lærerens uttrykkelige valg legger til en egen side med fasit, avslutningstekst og eventuelt avslutningsbildet. Valget nullstilles ved formatbytte.
+
+142 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. Ni elevhefteprøver i Chrome dekket blant annet 18 avleste koder fra åtte A4-filer, enkeltposter, endret utvalg, mobilbredde, manglende og tilbakekalt deling. Tidligere prøver for samleside, bok, postark og kort bestod. I en lokal sjupostersrebus ga elevheftet og boka de samme sju postmålene, og lyden på post 2 spilte etter trykk i mobilvisning på PC. Fasit med bilde startet på ny side, og vanlig bok og elevhefte viste ingen fasit. Testet også 007, 20 tegn og uferdig rebus. Prøve med fysisk telefon fra papir gjenstår.
