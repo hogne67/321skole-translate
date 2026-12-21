@@ -26,6 +26,7 @@ import "./tourBook.css";
 
 type PrintChoice = PrintFormat | "bundle";
 const bundleParts = ["cards", "collection", "solution"] as const;
+const maxCollectionCopies = 100;
 
 export default function TourBook({ guide, language, onLanguage, onBack, sharing, timing }: {
   guide: Guide; language: string; onLanguage: (code: string) => void; onBack: () => void;
@@ -38,6 +39,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   const copy = exploreCopy(locale);
   const [format, setFormat] = useState<PrintChoice>(sharing?.initialPosterQr ? "poster" : "book");
   const [parts, setParts] = useState({ cards: true, collection: true, solution: true });
+  const [collectionCount, setCollectionCount] = useState("1");
   const [perSheet, setPerSheet] = useState<CardsPerSheet>(4);
   const [space, setSpace] = useState<AnswerSpace>("auto");
   const [includeTasks, setIncludeTasks] = useState(false);
@@ -51,6 +53,9 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   const bundle = format === "bundle";
   const cards = format === "cards" || (bundle && parts.cards);
   const collection = format === "collection" || (bundle && parts.collection);
+  const quantity = bundle && collection ? collectionCount : "1";
+  const copies = /^\d+$/.test(quantity) ? Number(quantity) : 0;
+  const validCopies = copies >= 1 && copies <= maxCollectionCopies;
   const emptyBundle = bundle && !bundleParts.some(part => parts[part]);
   // Only the cards follow the stop picker. Both puzzle sheets always need all the clues.
   const pageFormat = format === "bundle" ? (collection ? "collection" : "solution") : format;
@@ -67,6 +72,8 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
     ? rebus.page : undefined;
   const showSolution = format === "solution" || (bundle && parts.solution) || (format === "book" && bookSolution);
   const solution = showSolution && rebusPage && sharing ? guide.rebus : undefined;
+  const multipleCopies = validCopies && copies > 1;
+  const solutionLast = bundle && solution && (cards || collection);
   const pages = cards ? qrCardSheets(cardBook.stops, perSheet) : [];
   const multi = book.stops.filter(stop => (stop.tasks?.length ?? 0) > 1);
   const split = format === "poster" && multi.some(stop =>
@@ -104,7 +111,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   });
   const unavailable = qr.enabled && qr.withoutCode;
   const canPrint = book.stops.length > 0 && !preparing && qr.canPrint && (!cards || (!!qr.codes && pages.length > 0))
-    && (!standalone || !!rebusPage) && (!showSolution || !!solution) && !emptyBundle;
+    && (!standalone || !!rebusPage) && (!showSolution || !!solution) && !emptyBundle && validCopies;
 
   function selectFormat(key: PrintChoice) {
     if (key === format) return;
@@ -173,6 +180,12 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
           </div>
           <output>{bundle && ui.cards + " · "}{pages.length} {pages.length === 1 ? ui.sheet : ui.sheets}</output>
         </div>}
+        {bundle && collection && <label className="collection-copies">
+          {ui.bundleCopies}
+          <input type="number" inputMode="numeric" min={1} max={maxCollectionCopies} step={1} required
+            value={collectionCount} disabled={preparing} onChange={event => setCollectionCount(event.target.value)}
+            aria-invalid={!validCopies} aria-describedby={!validCopies ? "collection-count-error" : undefined} />
+        </label>}
         {languages.length > 1 && <label>{copy.language}
           <select value={book.language} onChange={e => { setExcluded([]); onLanguage(e.target.value); }} disabled={preparing}>
             {languages.map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
@@ -251,7 +264,12 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         </label>}
       </div>
       {format === "book" && solution && <p role="status">{rebusUI.separate}</p>}
-      {bundle && solution && (cards || collection) && <p role="status" className="bundle-note">{ui.bundleLast}</p>}
+      {!validCopies && <p id="collection-count-error" role="alert">
+        {ui.bundleCopiesError.replace("{max}", String(maxCollectionCopies))}
+      </p>}
+      {(multipleCopies || solutionLast) && <p role="status" className="bundle-note">
+        {solutionLast && ui.bundleLast} {multipleCopies ? ui.bundleCopiesHint : ui.bundleSingleSided}
+      </p>}
       {rebus?.state === "incomplete" && <p role="status">{rebusUI.incomplete}</p>}
       {rebus?.state === "missing" && <div className="sheet-qr-notice rebus-print-missing" role="status">
         <span>{rebusUI.missing.replace("{numbers}", rebus.stops.map(stop => stop.number).join(", "))}</span>
@@ -307,8 +325,8 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
       )}
       {sheets && book.stops.length > 0 && <TourSheets tour={book} poster={format === "poster"} pictures={pictures}
         space={space} excluded={excluded} codes={qr.codes} />}
-      {(collection || format === "workbook") && rebusPage &&
-        <WorkbookRebus page={rebusPage} title={book.title} language={book.language} />}
+      {(collection || format === "workbook") && rebusPage && Array.from({ length: validCopies ? copies : 1 }, (_, index) =>
+        <WorkbookRebus key={index} page={rebusPage} title={book.title} language={book.language} />)}
       {format === "book" && <BookPages book={book} level={guide.level} pictures={pictures} cover={cover}
         producer={producer.trim()} qr={qr.coverCode} codes={qr.codes} />}
       {format === "book" && bookAnswer && rebusPage && <RebusAnswer page={rebusPage} language={book.language} />}

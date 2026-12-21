@@ -209,6 +209,17 @@
   cursor: pointer;
 }
 .bundle-parts label:has(:checked) { border-color: #9abab1; background: #edf7f2; }
+.collection-copies input {
+  width: 5rem;
+  min-height: 44px;
+  padding: .5rem;
+  border: 1px solid #aac4ba;
+  border-radius: .55rem;
+  background: white;
+  font-size: 1rem;
+  text-align: center;
+}
+.collection-copies input[aria-invalid=true] { border-color: #874400; }
 .book-controls .bundle-note { color: #425f56; }
 .book-paper:empty { display: none; }
 .print-stops {
@@ -402,6 +413,7 @@
 .qr-card-page[data-count="8"] h2[data-length=long] { font-size: 3.6cqi; }
 .qr-card-page[data-count="8"] img { width: 100%; }
 @media screen {
+  .book-paper[data-format=bundle] .workbook-rebus + .workbook-rebus { display: none; }
   .book-paper[data-format=bundle] {
     padding: 0;
     min-height: 0;
