@@ -4,9 +4,20 @@ import { outdoorCopy } from "./outdoorCopy";
 import { exploreCopy } from "./copy";
 import { taskCopy } from "./taskCopy";
 import { posterQrCopy } from "./usePosterQr";
+import { tourSharingCopy } from "./tourSharingCopy";
 
 export type AnswerSpace = "auto" | "lines" | "drawing" | "both";
 type Stop = PrintableTour["stops"][number];
+
+export function PrintedStopHeading({ stop, locale, code }: { stop: Stop; locale: string; code?: string }) {
+  return <div className="book-stop-heading">
+    {code && <img className="book-stop-qr" src={code} loading="eager"
+      alt={tourSharingCopy(locale).openStop + " " + stop.number} />}
+    <h3><span>{stop.number}</span>
+      <b lang={stop.title.language} dir="auto">{stop.title.text || exploreCopy(locale).stop}</b>
+    </h3>
+  </div>;
+}
 
 function AnswerArea({ space, language }: { space: ResponseType; language: string }) {
   if (space === "none") return null;
@@ -63,12 +74,11 @@ export default function TourSheets({ tour, poster, pictures, space, excluded, co
         response: "both", text: ui.observation, options: [],
       }];
       const groups = poster ? posterGroups(tasks) : [tasks];
-      const Heading = poster ? "h2" : "h3";
-      const code = poster && codes?.get(stop.id);
-      const heading = <Heading>
+      const code = codes?.get(stop.id);
+      const heading = <h2>
         <span>{stop.number}</span>
         <b lang={stop.title.language} dir="auto">{stop.title.text || copy.stop}</b>
-      </Heading>;
+      </h2>;
       return groups.map((group, page) => {
         const size = group.reduce((n, t) => n + t.text.length + t.options.join("").length, 0);
         const compact = group.length > 1 || group[0].options.length > 0 || size > 175 ||
@@ -77,7 +87,7 @@ export default function TourSheets({ tour, poster, pictures, space, excluded, co
         return <section key={stop.id + "-" + page} className={poster ? "sheet-poster" : "sheet-entry"}
           data-compact={poster && compact} data-long={!poster && long} data-dense={poster && size > 520}>
           {poster && <div className="sheet-route">{title}{groups.length > 1 && <span>{page + 1} / {groups.length}</span>}</div>}
-          {code ? <div className="sheet-qr-heading">
+          {!poster ? <PrintedStopHeading stop={stop} locale={locale} code={code} /> : code ? <div className="sheet-qr-heading">
             {heading}
             <figure>
               <img src={code} alt={stop.title.text || copy.stop} loading="eager" />

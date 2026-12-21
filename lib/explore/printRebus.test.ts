@@ -72,6 +72,32 @@ test("partial selection reports just the missing clue stops", () => {
   });
 });
 
+test("book answer boxes follow clues, even when readers use QR instead of printed questions", () => {
+  const guide = puzzle();
+  for (const includeTasks of [true, false]) {
+    const tour = tourBook(guide, "nb", { format: "book", includeText: true, includeTasks });
+    const result = printRebus(guide, tour);
+    assert.ok(result?.state === "ready");
+    assert.equal(result.page.kind, "word");
+    assert.deepEqual(result.page.stops.map(s => s.label), ["1B", "3A", "4A"]);
+    assert.doesNotMatch(JSON.stringify([tour, result]), /solution|symbol|Skjult|Hemmelig|b å t/);
+    if (includeTasks) {
+      tour.stops[0].tasks = [];
+      assert.equal(printRebus(guide, tour)?.state, "incomplete");
+    }
+  }
+  guide.rebus.solution = "BIL";
+  assert.equal(printRebus(guide, tourBook(guide, "nb"))?.state, "incomplete");
+  assert.equal(printRebus(emptyGuide("nb"), tourBook(emptyGuide("nb"), "nb")), null);
+});
+
+test("selected workbook stops keep the original numbers and IDs needed by their QR codes", () => {
+  const guide = puzzle();
+  const selected = book(guide, ["c", "extra"]);
+  assert.deepEqual(selected.stops.map(s => [s.id, s.number]), [["extra", 2], ["c", 4]]);
+  assert.equal(printRebus(guide, selected)?.state, "missing");
+});
+
 test("the standalone page includes every clue in route order without changing a QR card selection", () => {
   const guide = puzzle();
   const selectedStopIds = new Set(["b"]);

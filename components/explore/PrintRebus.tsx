@@ -8,6 +8,8 @@ import "./printRebus.css";
 
 const labels = {
   nb: {
+    field: "Svarfelt for rebus", solutionPage: "Løsningsark med fasit",
+    separate: "Fasiten starter på en ny side. Skriv den ut separat hvis elevene skal få den etterpå.",
     sheet: "Samleside for rebusen", key: "Fasit til rebusen",
     missing: "Rebusen er utelatt. Du mangler spor fra post {numbers}.", restore: "Ta med manglende poster",
     incomplete: "Rebusen er utelatt. Gjør den ferdig i «Avslutning» før du skriver den ut.",
@@ -18,6 +20,8 @@ const labels = {
     solveCode: "Sett alle sifrene i riktig rekkefølge. Skriv ett siffer i hver rute.",
   },
   en: {
+    field: "Puzzle answer boxes", solutionPage: "Solution page with answer",
+    separate: "The answer starts on a new page. Print it separately to hand it out later.",
     sheet: "Puzzle collection page", key: "Puzzle answer key",
     missing: "Puzzle omitted. Missing clues from stops {numbers}.", restore: "Include missing stops",
     incomplete: "Puzzle omitted. Complete it in “Ending” before printing.",
@@ -28,6 +32,8 @@ const labels = {
     solveCode: "Put the digits in the right order. Use each digit once.",
   },
   pt: {
+    field: "Espaço para a resposta do enigma", solutionPage: "Página com a solução",
+    separate: "A solução começa em uma nova página. Imprima-a separadamente para entregá-la depois.",
     sheet: "Página de pistas do enigma", key: "Gabarito do enigma",
     missing: "Enigma omitido. Faltam pistas das paradas {numbers}.", restore: "Incluir paradas que faltam",
     incomplete: "Enigma omitido. Complete-o em “Encerramento” antes de imprimir.",
@@ -62,13 +68,38 @@ export function WorkbookRebus({ page, title, language }: {
         <i aria-hidden />
       </li>)}
     </ul>
-    <div className="rebus-solve">
-      <h3><PencilLine size={21} aria-hidden />{word ? ui.word : ui.code}</h3>
-      <p>{word ? ui.solveWord : ui.solveCode}</p>
-      <div className="rebus-blanks" aria-hidden>
-        {page.stops.map(stop => <i key={stop.id} />)}
-      </div>
+    <RebusAnswer page={page} language={language} />
+  </section>;
+}
+
+export function RebusAnswer({ page, language }: { page: RebusPage; language: string }) {
+  const ui = printRebusCopy(language.split("-")[0]);
+  const word = page.kind === "word";
+  return <div className="rebus-solve">
+    <h3><PencilLine size={21} aria-hidden />{word ? ui.word : ui.code}</h3>
+    <p>{word ? ui.solveWord : ui.solveCode}</p>
+    <div className="rebus-blanks" aria-hidden>
+      {page.stops.map(stop => <i key={stop.id} />)}
     </div>
+  </div>;
+}
+
+// Only the teacher's explicit print choice adds the solution and the unlocked ending.
+export function BookSolution({ page, puzzle, title, language, original, pictures }: {
+  page: RebusPage; puzzle: Rebus; title: PrintableTour["title"]; language: string; original: string; pictures: boolean;
+}) {
+  const locale = language.split("-")[0];
+  const ui = printRebusCopy(locale);
+  const { solution } = teacherRebusKey(puzzle, page);
+  return <section className="book-solution" data-long={puzzle.text.length > 900}>
+    <div className="book-meta"><KeyRound size={18} aria-hidden />{ui.key}</div>
+    <h2 lang={title.language} dir="auto">{title.text || outdoorCopy(locale).book}</h2>
+    <div className="book-solution-key">
+      <strong>{rebusEditorCopy(locale)[page.kind]}</strong>
+      <bdi lang={original}>{solution}</bdi>
+    </div>
+    {pictures && puzzle.image && <img src={puzzle.image} alt="" loading="eager" />}
+    {puzzle.text.trim() && <p lang={original} dir="auto">{puzzle.text.trim()}</p>}
   </section>;
 }
 

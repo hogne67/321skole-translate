@@ -93,7 +93,7 @@ export function usePosterQr(sharing: PosterSharing | undefined, stops: Guide["st
     return () => controller.abort();
   }, [request, check]);
 
-  // The book can still be printed without a code. QR cards and opted-in posters require a valid link.
+  // Books and workbooks can be printed without codes. Cards and opted-in posters need a valid link.
   const withoutCode = !enabled || (optional && !preview && state !== "loading");
   return {
     labels, enabled, codes: preview?.codes, coverCode: preview?.coverCode,

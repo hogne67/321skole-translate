@@ -104,6 +104,15 @@
 }
 .book-stop-qr { float: right; width: 23mm; height: 23mm; margin: 0 0 2mm 4mm; }
 .book-stop-heading:has(.book-stop-qr) h3 { padding-top: 2mm; }
+.sheet-entry .book-stop-heading:has(.book-stop-qr) {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4mm;
+}
+.sheet-entry .book-stop-heading h3 { min-width: 0; padding-top: 0; }
+.sheet-entry .book-stop-qr { flex: none; margin: 0; }
 .book-stop .book-single, .book-stop .book-photos { clear: right; }
 @media screen {
   .book-cover { padding-bottom: 2rem; margin-bottom: 2rem; border-bottom: 1px dashed #819593; }
