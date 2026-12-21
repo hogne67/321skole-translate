@@ -916,3 +916,11 @@ Etter godkjenning fra produkteier satte generatorsporet app `6dec5217` i drift s
 I én lokal Chrome-økt med sju syntetiske poster ble QR-kort, samleside, løsningsark og QR-kort skrevet ut som PDF i rekkefølge. Begge settene med sju QR-koder pekte til riktige poster. Samlesiden hadde sju tomme svarruter. Kun løsningsarket viste fasit, bilde og avslutningstekst. 26 HTTP-kontroller og kontroll av funksjonskode, stiler og logo bestod på det beskyttede bygget og på domenet. Kartkoden ble også bekreftet på domenet. Fysisk utskrift og skanning med telefon gjenstår.
 
 Ved behov kontrolleres aktivt bygg før `321school.com` settes tilbake til `dpl_AZsWG6yJEhC3cNDRJZvAGUwUFKHe`.
+
+## Rebuspakke · lokal prøve
+
+Generatorsporet har testet app `4aa3aa6b` fra `d15c6b56`, basert på verifisert GitHub-master `11f390cb`. Endringen ligger lokalt og kan reverseres ved å tilbakeføre `4aa3aa6b`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen endring i tilganger, lagrede turer, delingslenker eller elevdata.
+
+Læreren kan velge QR-kort, samleside og løsningsark i én utskrift. Alle tre er valgt fra start. Postutvalget gjelder bare kortene, med fire eller åtte per A4-ark. Arkene dekker hele rebusen og kan skrives ut uten deling når kortene er valgt bort. Hver del starter på en ny side. Fasiten kommer sist, med valgfritt avslutningsbilde. Enkeltsidig utskrift anbefales ved utdeling.
+
+143 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. I ni lokale A4-filer ble 38 QR-koder lest med riktig postmål. Sju poster ga fire sider med fire kort per ark og tre sider med åtte. Alle sju kombinasjoner, tomt valg, delutvalg av poster og fasit kun på løsningsarket ble kontrollert. 15 Chrome-scenarier dekket blant annet tallkode, manglende bilde, mobilbredde, språk og avvisning ved manglende, endret eller tilbakekalt deling. Elevhefte, bokformat og separate ark ble også prøvd. Fysisk utskrift og skanning fra papir gjenstår.
