@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, BookOpen, ChevronDown, ClipboardCheck, KeyRound, NotebookPen, FileText, Printer, QrCode, Route } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, ClipboardCheck, KeyRound, NotebookPen, FileText, Printer, QrCode } from "lucide-react";
 import type { Guide } from "@/lib/explore/guide";
 import type { TourTimingOptions } from "@/lib/explore/tourTimingOptions";
 import { routeNarration, tourTiming } from "@/lib/explore/manuscriptTiming";
@@ -69,18 +69,26 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   const [pictures, setPictures] = useState(true);
   const [showCover, setShowCover] = useState(true);
   const [coverQr, setCoverQr] = useState(true);
+  const [bookStopQr, setBookStopQr] = useState(false);
+  const [posterQr, setPosterQr] = useState(!!sharing?.initialPosterQr);
+  const [producer, setProducer] = useState("");
   const cover = format === "book" && showCover;
   const coverUI = bookCoverCopy(locale);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState(false);
   const hasImages = (cover && !!book.coverPhoto) || book.stops.some(stop => stop.rows.length > 0);
-  const qr = usePosterQr(sharing, guide.stops, locale, cover);
+  const qr = usePosterQr(sharing, guide.stops, locale, {
+    cover: cover && coverQr,
+    posts: cards || (format === "poster" && posterQr) || (format === "book" && bookStopQr),
+    optional: format === "book",
+  });
+  const unavailable = qr.enabled && qr.withoutCode;
   const canPrint = book.stops.length > 0 && !preparing && qr.canPrint && (!cards || !!qr.codes)
     && (!collection || !!rebusPage);
 
   function selectFormat(key: PrintFormat) {
     if (key === format) return;
-    qr.toggle(key === "cards" || (key === "book" && showCover && coverQr && !!sharing));
+    setPosterQr(false);
     setFormat(key);
     setError(false);
   }
@@ -140,7 +148,6 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         {format === "book" && <label>
           <input type="checkbox" checked={showCover} disabled={preparing} onChange={event => {
             setShowCover(event.target.checked);
-            qr.toggle(event.target.checked && coverQr && !!sharing);
             setError(false);
           }} />
           {coverUI.cover}
@@ -155,13 +162,22 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
           {tasksUI.printTasks}
         </label>}
         {cover && sharing && <label>
-          <input type="checkbox" checked={coverQr && !qr.withoutCode} disabled={preparing || (coverQr && qr.withoutCode)}
+          <input type="checkbox" checked={coverQr && !unavailable} disabled={preparing || unavailable}
             onChange={event => {
               setCoverQr(event.target.checked);
-              qr.toggle(event.target.checked);
               setError(false);
             }} />
           {coverUI.qr}
+        </label>}
+        {format === "book" && sharing && <label>
+          <input type="checkbox" checked={bookStopQr && !unavailable} disabled={preparing || unavailable}
+            onChange={event => { setBookStopQr(event.target.checked); setError(false); }} />
+          {coverUI.stopQr}
+        </label>}
+        {format === "book" && <label className="book-producer">
+          {coverUI.producer}
+          <input type="text" maxLength={80} autoComplete="off" dir="auto" disabled={preparing}
+            placeholder={coverUI.optional} value={producer} onChange={event => setProducer(event.target.value)} />
         </label>}
         {sheets && <label>
           <input type="checkbox" checked={includeText} disabled={preparing}
@@ -174,8 +190,8 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
           {rebusFormat === "workbook" ? rebusUI.sheet : rebusUI.key}
         </label>}
         {format === "poster" && sharing && <label>
-          <input type="checkbox" checked={qr.enabled} disabled={preparing}
-            onChange={event => { setError(false); qr.toggle(event.target.checked); }} />
+          <input type="checkbox" checked={posterQr} disabled={preparing}
+            onChange={event => { setError(false); setPosterQr(event.target.checked); }} />
           {qr.labels.label}
         </label>}
         {format === "workbook" && <label>{ui.space}
@@ -200,10 +216,10 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} disabled={preparing} dir="auto" />
         <small>{ui.printOnly}</small>
       </label>}
-      {(cover || cards || format === "poster") && sharing && qr.enabled && <div className="sheet-qr-notice" role="status">
-        <span>{cover && qr.coverCode ? tourSharingCopy(locale).access : qr.message}</span>
+      {sharing && qr.enabled && <div className="sheet-qr-notice" role="status">
+        <span>{format === "book" && (qr.coverCode || qr.codes) ? tourSharingCopy(locale).access : qr.message}</span>
         {qr.manage && <button type="button" onClick={sharing.open}>{tourSharingCopy(locale).tab}</button>}
-        {qr.retry && <button type="button" onClick={() => qr.toggle(true)}>{ui.retry}</button>}
+        {qr.retry && <button type="button" onClick={qr.retry}>{ui.retry}</button>}
       </div>}
       {format === "poster" && multi.length > 0 && <details className="sheet-picker">
         <summary>{tasksUI.pick}</summary>
@@ -242,7 +258,8 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         space={space} excluded={excluded} codes={qr.codes} />}
       {(collection || format === "workbook") && rebusPage &&
         <WorkbookRebus page={rebusPage} title={book.title} language={book.language} />}
-      {format === "book" && <BookPages book={book} level={guide.level} pictures={pictures} cover={cover} qr={qr.coverCode} />}
+      {format === "book" && <BookPages book={book} level={guide.level} pictures={pictures} cover={cover}
+        producer={producer.trim()} qr={qr.coverCode} codes={qr.codes} />}
     </article>
   </main>;
 }
@@ -325,25 +342,17 @@ function QrCardPages({ pages, perSheet, codes }: {
   </section>);
 }
 
-function BookPages({ book, level, pictures, cover, qr }: {
-  book: PrintableTour; level: string; pictures: boolean; cover: boolean; qr?: string;
+function BookPages({ book, level, pictures, cover, producer, qr, codes }: {
+  book: PrintableTour; level: string; pictures: boolean; cover: boolean; producer: string;
+  qr?: string; codes?: ReadonlyMap<string, string>;
 }) {
-  const labels = outdoorCopy(book.language.split("-")[0]);
-  const copy = exploreCopy(book.language.split("-")[0]);
+  const locale = book.language.split("-")[0];
+  const copy = exploreCopy(locale);
+  const openStop = tourSharingCopy(locale).openStop;
   return <>
-    {cover && <BookCover book={book} level={level} pictures={pictures} qr={qr} />}
-    {(!cover || book.introduction.text) && <header className="book-intro" data-long={book.introduction.text.length > 1000}>
-      {cover ? <h2>{copy.description}</h2> : <>
-        <div className="book-meta">
-          <Route size={19} aria-hidden />
-          {book.stops.length} {book.stops.length === 1 ? labels.stop : labels.stops}
-          <span aria-hidden>·</span> {level}
-        </div>
-        <h2 lang={book.title.language} dir="auto">{book.title.text || copy.untitled}</h2>
-      </>}
-      {book.introduction.text && <p lang={book.introduction.language} dir="auto">{book.introduction.text}</p>}
-    </header>}
+    <BookCover book={book} level={level} pictures={pictures} qr={qr} separate={cover} producer={producer} />
     {book.stops.map(({ id, title, body, rows, tasks }, index) => {
+      const stopCode = codes?.get(id);
       const single = rows[0]?.length === 1;
       const gallery = pictures && rows.length > 0 && (
         <div className={single && body.text ? "book-single" : "book-photos"} data-rows={rows.length}>
@@ -358,7 +367,10 @@ function BookPages({ book, level, pictures, cover, qr }: {
       // Allow long scripts to start below the introduction and flow across pages.
       const long = body.text.length > 1000 || body.text.split("\n").length > 10;
       return <section key={id} className={long ? "book-stop book-flow" : "book-stop"}>
-        <h3><span>{index + 1}</span><b lang={title.language} dir="auto">{title.text || copy.stop}</b></h3>
+        <div className="book-stop-heading">
+          {stopCode && <img className="book-stop-qr" src={stopCode} loading="eager" alt={openStop + " " + (index + 1)} />}
+          <h3><span>{index + 1}</span><b lang={title.language} dir="auto">{title.text || copy.stop}</b></h3>
+        </div>
         {single && gallery}
         {body.text && <p lang={body.language} dir="auto">{body.text}</p>}
         {!single && gallery}

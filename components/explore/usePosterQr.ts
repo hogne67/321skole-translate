@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { TourSummary } from "@/lib/explore/cloudTours";
 import type { Guide } from "@/lib/explore/guide";
 import { getTourShare, tourShareUrl } from "@/lib/explore/tourSharing.client";
@@ -34,69 +34,74 @@ export function posterQrCopy(locale: string) {
 }
 
 type Preview = { token: string; codes?: Map<string, string>; coverCode?: string };
-type State = "loading" | "off" | "stale" | "failed" | Preview | null;
+type State = "off" | "stale" | "failed" | Preview;
+type Options = { cover: boolean; posts: boolean; optional: boolean };
 
-export function usePosterQr(sharing: PosterSharing | undefined, stops: Guide["stops"], locale: string, cover: boolean) {
+export function usePosterQr(sharing: PosterSharing | undefined, stops: Guide["stops"], locale: string,
+  { cover, posts, optional }: Options) {
   const labels = posterQrCopy(locale);
   const ui = tourSharingCopy(locale);
-  const [state, setState] = useState<State>(sharing && (sharing.initialPosterQr || cover) ? "loading" : null);
   const uid = sharing?.uid;
   const tour = sharing?.tour;
   const needsSave = !tour || sharing.dirty;
-  const preview = !needsSave && state && typeof state === "object" ? state : null;
+  const enabled = !!uid && (cover || posts);
+  const [attempt, setAttempt] = useState(0);
+  // A change of destination, owner or revision must hide any previous codes immediately.
+  const request = useMemo(() => enabled && uid && tour && !needsSave
+    ? { uid, tour, stops, locale, cover, posts, attempt } : null,
+    [enabled, uid, tour, needsSave, stops, locale, cover, posts, attempt]);
+  const [loaded, setLoaded] = useState<{ request: NonNullable<typeof request>; result: State }>();
+  const state = request && (loaded?.request === request ? loaded.result : "loading");
+  const preview = state && typeof state === "object" ? state : null;
 
-  // Check again at print time in case another tab stopped or replaced this link.
+  // Fetch the active link once for the whole printout. Never create a share here.
   const check = useCallback(async (current?: Preview, signal?: AbortSignal) => {
-    if (!uid || !tour || needsSave) return false;
+    if (!request) return false;
+    const save = (result: State) => {
+      if (!signal?.aborted) setLoaded({ request, result });
+    };
     try {
-      const share = await getTourShare(uid, tour.id, signal);
+      const share = await getTourShare(request.uid, request.tour.id, signal);
       if (signal?.aborted) return false;
-      if (!share || share.sourceRevision !== tour.revision) {
-        setState(share ? "stale" : "off");
+      if (!share || share.sourceRevision !== request.tour.revision) {
+        save(share ? "stale" : "off");
         return false;
       }
       if (current) {
         if (current.token === share.token) return true;
-        setState("failed");
+        save("failed");
         return false;
       }
-      if (cover) {
-        // The cover opens the whole guide. Never publish or update a share from the print dialog.
-        const coverCode = await tourQrData(tourShareUrl(share.token, locale));
-        if (!signal?.aborted) setState({ token: share.token, coverCode });
-        return false;
-      }
-      const entries = await Promise.all(stops.map(async stop => {
-        const url = tourShareUrl(share.token, locale, stop.id);
+      const coverCode = request.cover
+        ? await tourQrData(tourShareUrl(share.token, request.locale)) : undefined;
+      if (signal?.aborted) return false;
+      const codes = request.posts ? new Map(await Promise.all(request.stops.map(async stop => {
+        const url = tourShareUrl(share.token, request.locale, stop.id);
         return [stop.id, await tourQrData(url, "poster")] as const;
-      }));
-      if (!signal?.aborted) setState({ token: share.token, codes: new Map(entries) });
+      }))) : undefined;
+      save({ token: share.token, coverCode, codes });
     } catch {
-      if (!signal?.aborted) setState("failed");
+      save("failed");
     }
     return false;
-  }, [uid, tour, needsSave, stops, locale, cover]);
+  }, [request]);
 
   useEffect(() => {
-    if (state !== "loading" || needsSave) return;
+    if (!request) return;
     const controller = new AbortController();
     void check(undefined, controller.signal);
     return () => controller.abort();
-  }, [state, needsSave, check]);
+  }, [request, check]);
 
-  function toggle(enabled: boolean) {
-    setState(enabled ? "loading" : null);
-  }
-
-  // A private or outdated tour can still be printed as a book without a code.
-  const withoutCode = !state || (cover && !preview && (needsSave || state !== "loading"));
+  // The book can still be printed without a code. QR cards and opted-in posters require a valid link.
+  const withoutCode = !enabled || (optional && !preview && state !== "loading");
   return {
-    labels, toggle, enabled: state !== null, codes: preview?.codes, coverCode: preview?.coverCode,
+    labels, enabled, codes: preview?.codes, coverCode: preview?.coverCode,
     withoutCode, canPrint: withoutCode || !!preview,
     verify: () => withoutCode || (!!preview && check(preview)),
-    message: needsSave ? labels.save : state === "off" || state === "stale" ? labels[state]
+    message: needsSave ? labels.save : state === "off" ? labels.off : state === "stale" ? labels.stale
       : state === "failed" ? ui.unavailable : preview ? labels.ready : ui.loading,
-    retry: state === "failed",
+    retry: state === "failed" ? () => setAttempt(count => count + 1) : undefined,
     manage: needsSave || state === "off" || state === "stale",
   };
 }
