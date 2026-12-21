@@ -2,7 +2,7 @@ import type { Guide } from "./guide";
 import type { Rebus } from "./rebus";
 import { rebusIssue, rebusSymbols } from "./rebusGame";
 import { stopTasks, taskLabel } from "./tasks";
-import type { PrintableTour } from "./tourBook";
+import { isRebusSheet, type PrintableTour } from "./tourBook";
 
 type PrintedStop = PrintableTour["stops"][number];
 export type RebusPage = {
@@ -37,7 +37,7 @@ export function printRebus(guide: Guide, tour: PrintableTour): RebusPrintState |
     const task = tasks[taskIndex];
     const label = taskLabel(printed.number, taskIndex);
     // Readers can also solve the puzzle via QR when the book omits printed tasks.
-    const checksPrintedTasks = tour.format !== "collection" && !(tour.format === "book" && !printed.tasks);
+    const checksPrintedTasks = !isRebusSheet(tour.format) && !(tour.format === "book" && !printed.tasks);
     if (!task || (checksPrintedTasks && !printed.tasks?.some(item => item.label === label))) {
       return { state: "incomplete" };
     }

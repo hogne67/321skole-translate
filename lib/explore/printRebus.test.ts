@@ -127,14 +127,36 @@ test("standalone page keeps translated titles and original references even with 
   assert.equal(result.page.stops.length, 3);
 });
 
-test("a standalone page needs a complete puzzle even with an empty selection", () => {
-  const standalone = (guide: Guide) => printRebus(guide, tourBook(guide, "nb", {
-    format: "collection", includeText: false, selectedStopIds: new Set(),
-  }));
-  assert.equal(standalone(emptyGuide("nb")), null);
+test("a separate solution keeps all clues and the translated title without carrying questions, keys or photos", () => {
   const guide = puzzle();
-  guide.rebus.clues = [];
-  assert.equal(standalone(guide)?.state, "incomplete");
+  guide.translations = { en: { title: "The old boat", description: "Introduction" } };
+  guide.coverImage = "Cover";
+  guide.stops[0].title = "Fyrtårnet";
+  guide.stops[0].text = "Narration";
+  guide.stops[0].image = "Photo";
+  const selectedStopIds = new Set(["extra"]);
+  const sheet = tourBook(guide, "en", { format: "solution", includeText: true, includeTasks: true, selectedStopIds });
+  const result = printRebus(guide, sheet);
+  assert.ok(result?.state === "ready");
+  assert.deepEqual(sheet.title, { text: "The old boat", language: "en" });
+  assert.equal(sheet.usesOriginal, false);
+  assert.deepEqual(result.page.stops.map(stop => stop.label), ["1B", "3A", "4A"]);
+  assert.deepEqual([...selectedStopIds], ["extra"]);
+  assert.doesNotMatch(JSON.stringify([sheet, result]), /Skjult|Hemmelig|b å t|Gåte|Hva ser du|Introduction|Narration|Cover|Photo|Fyrtårnet/);
+  assert.equal(teacherRebusKey(guide.rebus, result.page).solution, "BÅT");
+});
+
+test("standalone sheets need a complete puzzle and do not depend on the card selection", () => {
+  for (const format of ["collection", "solution"] as const) {
+    const standalone = (guide: Guide) => printRebus(guide, tourBook(guide, "nb", {
+      format, includeText: false, selectedStopIds: new Set(),
+    }));
+    assert.equal(standalone(emptyGuide("nb")), null);
+    const guide = puzzle();
+    assert.equal(standalone(guide)?.state, "ready");
+    guide.rebus.clues = [];
+    assert.equal(standalone(guide)?.state, "incomplete");
+  }
 });
 
 test("no collection page for a normal tour, invalid draft or skipped clue task", () => {

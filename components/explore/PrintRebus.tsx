@@ -2,6 +2,7 @@ import { KeyRound, PencilLine } from "lucide-react";
 import type { Rebus } from "@/lib/explore/rebus";
 import { teacherRebusKey, type RebusPage } from "@/lib/explore/printRebus";
 import type { PrintableTour } from "@/lib/explore/tourBook";
+import { exploreCopy } from "./copy";
 import { outdoorCopy } from "./outdoorCopy";
 import { rebusEditorCopy } from "./rebusEditorCopy";
 import "./printRebus.css";
@@ -93,7 +94,7 @@ export function BookSolution({ page, puzzle, title, language, original, pictures
   const { solution } = teacherRebusKey(puzzle, page);
   return <section className="book-solution" data-long={puzzle.text.length > 900}>
     <div className="book-meta"><KeyRound size={18} aria-hidden />{ui.key}</div>
-    <h2 lang={title.language} dir="auto">{title.text || outdoorCopy(locale).book}</h2>
+    <h2 lang={title.language} dir="auto">{title.text || exploreCopy(locale).untitled}</h2>
     <div className="book-solution-key">
       <strong>{rebusEditorCopy(locale)[page.kind]}</strong>
       <bdi lang={original}>{solution}</bdi>

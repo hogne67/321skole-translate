@@ -180,6 +180,14 @@
   padding: .8rem .3rem;
 }
 .print-formats button:hover { border-color: var(--book-teal); }
+@media screen and (min-width: 651px) {
+  .print-formats:has(> :nth-child(7)) button {
+    flex-direction: column;
+    font-size: .875rem;
+    gap: .35rem;
+    overflow-wrap: anywhere;
+  }
+}
 .print-formats button[aria-pressed=true] {
   color: var(--book-teal);
   border-color: currentColor;
@@ -389,7 +397,7 @@
 @media screen and (max-width: 650px) {
   .print-formats:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .print-formats:has(> :nth-child(4)) button { flex-direction: row; min-height: 44px; }
-  .print-formats > button:nth-child(5):last-child { grid-column: 1 / -1; }
+  .print-formats > button:nth-child(odd):last-child { grid-column: 1 / -1; }
   .print-stops-actions button { min-height: 44px; }
   .card-count button { min-height: 44px; }
 }
