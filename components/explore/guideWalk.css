@@ -199,7 +199,7 @@ dialog.guide-walk {
 .walk-status { background: #fff2d9; }
 .walk-sheet {
   box-sizing: border-box;
-  --sheet-height: 37%;
+  --sheet-height: 46%;
   height: var(--drag-height, var(--sheet-height));
   min-height: min(64px, 25%);
   display: flex;
@@ -210,7 +210,7 @@ dialog.guide-walk {
   box-shadow: 0 -3px 14px #1434261a;
   z-index: 1;
 }
-.walk-sheet[data-size="medium"][data-photos="true"] { --sheet-height: 52%; }
+.walk-sheet[data-size="medium"][data-photos="true"] { --sheet-height: 60%; }
 .walk-sheet[data-size="small"] {
   --sheet-height: calc(64px + env(safe-area-inset-bottom));
   flex-direction: row;
@@ -275,6 +275,7 @@ dialog.guide-walk {
 }
 .walk-body {
   container-type: size;
+  overflow-anchor: none;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
@@ -320,6 +321,7 @@ dialog.guide-walk {
   .walk-sheet[data-size="medium"][data-photos="true"] .walk-content {
     grid-area: 1 / 2 / 3 / 3;
     container-type: size;
+    overflow-anchor: none;
     overflow: auto;
     overscroll-behavior: contain;
     padding: .4rem .7rem;

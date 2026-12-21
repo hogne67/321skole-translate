@@ -5,6 +5,18 @@ import { completeTask, localizedTask, stopTasks, type StopTask } from "./tasks";
 export type GuideAnswers = ReadonlyMap<string, string>;
 export const answerKey = (stopId: string, taskId: string) => JSON.stringify([stopId, taskId]);
 
+export type FinishNotice = "visited" | "ready";
+
+// A QR puzzle can be completed without GPS. Dismissing the arrival message
+// must never hide the later invitation to solve the puzzle.
+export function finishNotice(allVisited: boolean, session: {
+  progress: { ready: boolean } | null; solved: boolean; dismissed: FinishNotice | null;
+}): FinishNotice | null {
+  if (session.solved || session.dismissed === "ready") return null;
+  if (session.progress?.ready) return "ready";
+  return allVisited && !session.dismissed ? "visited" : null;
+}
+
 export function updateAnswer(previous: GuideAnswers, key: string, value: string): GuideAnswers {
   const next = new Map(previous);
   if (value === "") next.delete(key);

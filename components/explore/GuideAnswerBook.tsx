@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { ChevronRight, ClipboardList, KeyRound, LockKeyhole, Trophy, X } from "lucide-react";
 import type { Guide } from "@/lib/explore/guide";
-import { answerKey, answerKind } from "@/lib/explore/guideAnswers";
+import { answerKey, answerKind, finishNotice } from "@/lib/explore/guideAnswers";
 import { completeTask, localizedTask, stopTasks, taskLabel } from "@/lib/explore/tasks";
 import { MAX_REBUS_SOLUTION } from "@/lib/explore/rebus";
 import { rebusSymbols } from "@/lib/explore/rebusGame";
@@ -16,6 +16,10 @@ import "./guideAnswerBook.css";
 
 type Session = NonNullable<ReturnType<typeof useGuideAnswers>>;
 type Props = { guide: Guide; language: string; onStop: (id: string) => void; compact?: boolean; bottom?: boolean };
+
+function clueCount(progress: NonNullable<Session["progress"]>, locale: string) {
+  return answerBookCopy(locale).clues.replace("{count}", String(progress.count)).replace("{total}", String(progress.clues.size));
+}
 
 export function ClueFeedback({ clue, triedChoice }: { clue: { symbol: string; when: "answered" | "correct" }; triedChoice: boolean }) {
   const ui = answerBookCopy(useLocale());
@@ -39,8 +43,9 @@ function answerRows(guide: Guide, language: string) {
   }).filter(row => row.tasks.length);
 }
 
-function Puzzle({ guide, session, count }: { guide: Guide; session: Session; count: string }) {
-  const ui = answerBookCopy(useLocale());
+function Puzzle({ guide, session }: { guide: Guide; session: Session }) {
+  const locale = useLocale();
+  const ui = answerBookCopy(locale);
   const [guess, setGuess] = useState("");
   const [wrong, setWrong] = useState(false);
   const puzzle = guide.rebus;
@@ -55,7 +60,7 @@ function Puzzle({ guide, session, count }: { guide: Guide; session: Session; cou
   </section>;
 
   return <section className="rebus-collection">
-    <h3><KeyRound size={19} aria-hidden />{count}</h3>
+    <h3><KeyRound size={19} aria-hidden />{clueCount(progress, locale)}</h3>
     <ol dir="ltr">{Array.from(progress.clues, ([id, clue]) =>
       <li key={id} data-earned={!!clue.symbol}>{clue.symbol || "?"}</li>)}</ol>
     {progress.ready ? <form className="rebus-guess" onSubmit={event => {
@@ -73,8 +78,8 @@ function Puzzle({ guide, session, count }: { guide: Guide; session: Session; cou
   </section>;
 }
 
-function AnswerDialog({ guide, rows, session, count, onStop, onClose }: Pick<Props, "guide" | "onStop"> & {
-  rows: ReturnType<typeof answerRows>; session: Session; count: string; onClose: () => void;
+function AnswerDialog({ guide, rows, session, onStop, onClose }: Pick<Props, "guide" | "onStop"> & {
+  rows: ReturnType<typeof answerRows>; session: Session; onClose: () => void;
 }) {
   const locale = useLocale();
   const ui = answerBookCopy(locale);
@@ -92,7 +97,7 @@ function AnswerDialog({ guide, rows, session, count, onStop, onClose }: Pick<Pro
       <h2 id={id}><ClipboardList size={21} aria-hidden />{ui.title}</h2>
       <button type="button" onClick={onClose} aria-label={ui.close}><X size={20} aria-hidden /></button>
     </div>
-    <Puzzle session={session} guide={guide} count={count} />
+    <Puzzle session={session} guide={guide} />
     <ol className="answer-stops">
       {rows.map(row => {
         const clue = session.progress?.clues.get(row.id);
@@ -124,6 +129,36 @@ function AnswerDialog({ guide, rows, session, count, onStop, onClose }: Pick<Pro
   </dialog>;
 }
 
+// Reaching the last pin and earning the last clue are separate events. Keep the
+// notice outside the scrolling stop and let the child finish reading or typing.
+export function GuideFinishNotice({ guide, language, onStop, allVisited }: Pick<Props, "guide" | "language" | "onStop"> & {
+  allVisited: boolean;
+}) {
+  const locale = useLocale();
+  const ui = answerBookCopy(locale);
+  const session = useGuideAnswers();
+  const [open, setOpen] = useState(false);
+  if (!session) return null;
+  const { progress } = session;
+  if (open) return <AnswerDialog guide={guide} rows={answerRows(guide, language)} session={session} onStop={onStop} onClose={() => setOpen(false)} />;
+  const notice = finishNotice(allVisited && guide.stops.length > 1, session);
+  if (!notice) return null;
+  const ready = notice === "ready";
+  const hasAnswers = ready || answerRows(guide, language).length > 0;
+  return <div key={notice} className="guide-finish-notice explore-no-print" lang={locale} dir="auto" data-ready={ready}>
+    {ready ? <KeyRound size={22} aria-hidden /> : <Trophy size={22} aria-hidden />}
+    <div>
+      <strong role="status">{ui[notice]}{!ready && progress && <small>{clueCount(progress, locale)}</small>}</strong>
+      {hasAnswers && <button type="button" className="guide-finish-action" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {ready ? ui.solve : ui.title}<ChevronRight size={17} aria-hidden />
+      </button>}
+    </div>
+    <button type="button" className="guide-finish-close" aria-label={ui.dismiss} onClick={() => session.dismiss(notice)}>
+      <X size={20} aria-hidden />
+    </button>
+  </div>;
+}
+
 export function GuideAnswerBook({ guide, language, compact, bottom, onStop }: Props) {
   const locale = useLocale();
   const ui = answerBookCopy(locale);
@@ -135,7 +170,7 @@ export function GuideAnswerBook({ guide, language, compact, bottom, onStop }: Pr
   const tasks = rows.flatMap(row => row.tasks);
   const answered = tasks.filter(item => session.answers.get(item.key)?.trim()).length;
   const count = progress
-    ? ui.clues.replace("{count}", String(progress.count)).replace("{total}", String(progress.clues.size))
+    ? clueCount(progress, locale)
     : exploreCopy(locale).answeredTasks.replace("{count}", String(answered)).replace("{total}", String(tasks.length));
   const unlocked = progress?.ready && !solved;
   const status = solved ? ui.done : unlocked ? ui.solve : count;
@@ -147,6 +182,6 @@ export function GuideAnswerBook({ guide, language, compact, bottom, onStop }: Pr
       onClick={() => setOpen(true)}>
       <Icon size={19} aria-hidden />{!compact && <><span>{ui.title}</span><small>{status}</small></>}
     </button>
-    {open && <AnswerDialog guide={guide} rows={rows} count={count} session={session} onStop={onStop} onClose={() => setOpen(false)} />}
+    {open && <AnswerDialog guide={guide} rows={rows} session={session} onStop={onStop} onClose={() => setOpen(false)} />}
   </>;
 }

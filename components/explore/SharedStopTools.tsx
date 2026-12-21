@@ -8,7 +8,7 @@ import { readStopCode } from "@/lib/explore/stopScan";
 import { tourShareFragment } from "@/lib/explore/tourSharing";
 import { exploreCopy } from "./copy";
 import { GuideAnswerStatus } from "./GuideAnswers";
-import { GuideAnswerBook } from "./GuideAnswerBook";
+import { GuideAnswerBook, GuideFinishNotice } from "./GuideAnswerBook";
 import StopQrScanner from "./StopQrScanner";
 
 export type SharedVisits = {
@@ -76,10 +76,12 @@ export function SharedStopTools({ guide, language, shared, current, onStart }: {
   function showStop(id: string) {
     setExpanded(false);
     if (current !== id) window.location.hash = tourShareFragment(shared.token, id);
-    else window.scrollTo(0, 0);
+    else window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   return <section className="scan-stops explore-no-print" aria-label={ui.list}>
+    {current && guide.stops.some(stop => stop.id === current) && <GuideFinishNotice guide={guide} language={language}
+      allVisited={count === total} onStop={showStop} />}
     <div className="scan-actions">
       <ScanStopButton guide={guide} shared={shared} onScan={showStop} onStart={onStart} />
       <button type="button" className="scan-progress" aria-controls={list} aria-expanded={expanded}

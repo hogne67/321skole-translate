@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale } from "next-intl";
 import { ChevronRight, MapPinned } from "lucide-react";
 import type { Guide } from "@/lib/explore/guide";
@@ -126,8 +126,10 @@ function SharedStop({ guide, stopId, shared, language, setLanguage, ui }: {
   const variants = Object.keys(guide.translations ?? {});
   const title = guide.translations?.[language]?.title.trim();
   const { visit } = shared;
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [stopId]);
   useEffect(() => {
-    window.scrollTo(0, 0);
     if (stop) visit(stop.id);
   }, [stop, visit]);
 

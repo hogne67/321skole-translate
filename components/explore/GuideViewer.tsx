@@ -14,7 +14,7 @@ import type { ExploreCopy } from "./copy";
 import { ExploreImage, type ExploreAudioControls } from "./ExploreStopMedia";
 import { GuideStopCard } from "./GuideStopCard";
 import { GuideAnswersProvider } from "./GuideAnswers";
-import { GuideAnswerBook } from "./GuideAnswerBook";
+import { GuideAnswerBook, GuideFinishNotice } from "./GuideAnswerBook";
 import { ArrivalPlayer, type ArrivalControls } from "./ArrivalPlayer";
 
 import { GuideWalk } from "./GuideWalk";
@@ -245,6 +245,8 @@ function Viewer({ guide, copy, initialLanguage, onLanguage, previewPace, shared 
         </div>}
       </header>
       {!shared && <GuideAnswerBook guide={guide} language={language} onStop={focusStop} />}
+      {!walking && <GuideFinishNotice guide={guide} language={language} onStop={focusStop}
+        allVisited={shared?.visited.size === guide.stops.length} />}
       {shared && <SharedStopTools guide={guide} shared={shared} language={language} onStart={() => {
         pauseOtherStops("");
         arrivalPlayer.current?.pause();

@@ -4,7 +4,7 @@ import { createContext, useContext, useId, useState, type ReactNode } from "reac
 import type { Guide, GuideStop } from "@/lib/explore/guide";
 import { matchesRebus, rebusProgress } from "@/lib/explore/rebusGame";
 import type { StopTask, TaskText } from "@/lib/explore/tasks";
-import { answerKey, answerKind, stopAnswerCounts, updateAnswer, type GuideAnswers } from "@/lib/explore/guideAnswers";
+import { answerKey, answerKind, stopAnswerCounts, updateAnswer, type FinishNotice, type GuideAnswers } from "@/lib/explore/guideAnswers";
 import type { ExploreCopy } from "./copy";
 
 type Session = {
@@ -14,6 +14,8 @@ type Session = {
   progress: ReturnType<typeof rebusProgress>;
   solved: boolean;
   solve: (value: string) => boolean;
+  dismissed: FinishNotice | null;
+  dismiss: (notice: FinishNotice) => void;
 };
 
 const AnswerContext = createContext<Session | null>(null);
@@ -22,16 +24,17 @@ const AnswerContext = createContext<Session | null>(null);
 export function GuideAnswersProvider({ children, guide }: { children: ReactNode; guide: Guide }) {
   const [answers, setAnswers] = useState<GuideAnswers>(() => new Map());
   const [solved, setSolved] = useState(false);
+  const [dismissed, dismiss] = useState<Session["dismissed"]>(null);
   const progress = rebusProgress(guide, answers);
   return <AnswerContext.Provider value={{
-    answers, progress, solved: solved && !!progress?.ready,
+    answers, progress, solved: solved && !!progress?.ready, dismissed, dismiss,
     solve: value => {
       if (!progress?.ready || !guide.rebus || !matchesRebus(guide.rebus, value)) return false;
       setSolved(true);
       return true;
     },
     set: (key, value) => setAnswers(current => updateAnswer(current, key, value)),
-    reset: () => { setAnswers(new Map()); setSolved(false); },
+    reset: () => { setAnswers(new Map()); setSolved(false); dismiss(null); },
   }}>{children}</AnswerContext.Provider>;
 }
 

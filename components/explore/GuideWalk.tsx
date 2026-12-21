@@ -11,7 +11,7 @@ import type { Guide, GuideStop, Point } from "@/lib/explore/guide";
 import { nearestEnteredStop, type GuidePosition } from "@/lib/explore/arrival";
 import { WalkArrivals } from "@/lib/explore/walkArrivals";
 import { useGuideAnswers } from "./GuideAnswers";
-import { GuideAnswerBook } from "./GuideAnswerBook";
+import { GuideAnswerBook, GuideFinishNotice } from "./GuideAnswerBook";
 import type { ExploreCopy } from "./copy";
 import { GuideStopContent } from "./GuideStopCard";
 import { ScanStopButton, type SharedVisits } from "./SharedStopTools";
@@ -36,6 +36,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
   const dialog = useRef<HTMLDialogElement>(null);
   const player = useRef<ArrivalControls>(null);
   const body = useRef<HTMLDivElement>(null);
+  const stopContent = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -50,7 +51,8 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
   const [following, setFollowing] = useState(true);
   const [showAllRequest, setShowAllRequest] = useState(0);
   const [gpsError, setGpsError] = useState(false);
-  const [selected, setSelected] = useState("");
+  const [opening, setOpening] = useState<{ id: string } | null>(null);
+  const selected = opening?.id ?? "";
   const selectedId = useRef("");
   const arrivals = useRef(new WalkArrivals());
   const [localVisits, setVisited] = useState<ReadonlySet<string>>(() => new Set());
@@ -75,15 +77,22 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
     return () => element?.close();
   }, [initialAudio, preview]);
 
+  // Wait for the new stop and sheet height. On short landscape screens the
+  // content scrolls separately. GPS fixes and answers must leave reading in place.
+  useLayoutEffect(() => {
+    if (!opening) return;
+    body.current?.scrollTo({ top: 0, behavior: "instant" });
+    stopContent.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [opening]);
+
   const activate = useCallback((item: GuideStop) => {
     if (selectedId.current !== item.id) {
       resumeTrack.current = false;
       player.current?.reset();
       selectedId.current = item.id;
-      setSelected(item.id);
     }
+    setOpening({ id: item.id });
     setSize("medium");
-    body.current?.scrollTo(0, 0);
   }, []);
 
   function acceptPosition(next: GuidePosition) {
@@ -121,7 +130,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
     // Allow a deliberate rewind to test the subsequent arrivals again.
     arrivals.current = new WalkArrivals();
     selectedId.current = "";
-    setSelected("");
+    setOpening(null);
     setStarted(true);
     if (restart) {
       session?.reset();
@@ -155,6 +164,11 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
     setFollowing(false);
     activate(item);
     if (item.point) setMapTarget({ point: item.point, zoom: 16 });
+  }
+
+  function openAnswerStop(id: string) {
+    chooseStop(id);
+    setSize("large");
   }
 
   function toggleLocation() {
@@ -198,7 +212,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
     if (!start || start.id !== event.pointerId) return;
     if (moved.current && !cancel && viewport.current) {
       const ratio = (start.height + start.y - event.clientY) / viewport.current.clientHeight;
-      setSize(ratio > (hasPhotos ? .67 : .60) ? "large" : ratio < (hasPhotos ? .30 : .24) ? "small" : "medium");
+      setSize(ratio > (hasPhotos ? .70 : .64) ? "large" : ratio < (hasPhotos ? .34 : .29) ? "small" : "medium");
     }
     drag.current = null;
     sheet.current?.style.removeProperty("--drag-height");
@@ -220,8 +234,7 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
       {stopCount > 0 && <span className="walk-visits" role="status">
         {copy.walkVisits.replace("{count}", String(visited.size)).replace("{total}", String(stopCount))}
       </span>}
-      <GuideAnswerBook guide={guide} language={language} compact
-        onStop={id => { chooseStop(id); setSize("large"); }} />
+      <GuideAnswerBook guide={guide} language={language} compact onStop={openAnswerStop} />
       <button type="button" aria-label={closeLabel} title={closeLabel} onClick={closeWalk}><X size={21} /></button>
     </header>
     {preview ? <WalkPreviewToolbar preview={preview} guide={guide} language={language} copy={copy} selected={selected}
@@ -273,6 +286,8 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
         </div>
       </div>
       {waypoints.notice}
+      <GuideFinishNotice guide={guide} language={language} allVisited={visited.size === guide.stops.length}
+        onStop={openAnswerStop} />
       <span role="status" className="sr-only">{stop && (copy.stop + " " + (stopIndex + 1) + " · " + (content.title || copy.stop))}</span>
       {gpsError && <p role="status" className="walk-status">{copy.locationError}</p>}
       {uncertain && !visited.has(uncertain.id) && <p role="status" className="walk-status">{copy.walkUncertain}</p>}
@@ -308,11 +323,10 @@ export function GuideWalk({ guide, language, copy, onClose, preview, initialAudi
           <ArrivalPlayer copy={copy} ref={player} source={content?.audio} compact={size === "small"} onPlay={() => {
             if (selected && selectedId.current === selected) arrivals.current.markPlaying(selected);
           }} />
-          {stop && <div key={stop.id} id={contentId} className="walk-content" lang={localized ? language : guide.language} dir="auto">
+          {stop && <div key={stop.id} ref={stopContent} id={contentId} className="walk-content" lang={localized ? language : guide.language} dir="auto">
             <GuideStopContent stop={stop} number={stopIndex + 1} language={language} originalLanguage={guide.language}
               copy={copy} walk />
-            <GuideAnswerBook guide={guide} language={language} bottom
-              onStop={id => { chooseStop(id); setSize("large"); }} />
+            <GuideAnswerBook guide={guide} language={language} bottom onStop={openAnswerStop} />
           </div>}
         </div>
       </section>

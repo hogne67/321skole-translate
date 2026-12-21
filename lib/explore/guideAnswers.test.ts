@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyStop } from "./guide";
-import { answerKey, answerKind, stopAnswerCounts, updateAnswer } from "./guideAnswers";
+import { answerKey, answerKind, finishNotice, stopAnswerCounts, updateAnswer } from "./guideAnswers";
 import { blankTaskText, type StopTask } from "./tasks";
 
 const riddle: StopTask = {
   ...blankTaskText(), id: "legacy", kind: "riddle", response: "lines", prompt: "Hvem er jeg?",
 };
+
+test("visits and puzzle clues finish independently, including with QR only", () => {
+  const waiting = { progress: { ready: false }, dismissed: null, solved: false };
+  assert.equal(finishNotice(false, waiting), null);
+  assert.equal(finishNotice(true, waiting), "visited");
+  assert.equal(finishNotice(true, { ...waiting, progress: null }), "visited");
+  assert.equal(finishNotice(true, { ...waiting, dismissed: "visited" }), null);
+  const ready = { ...waiting, progress: { ready: true } };
+  assert.equal(finishNotice(false, ready), "ready");
+  assert.equal(finishNotice(true, { ...ready, dismissed: "visited" }), "ready");
+  assert.equal(finishNotice(true, { ...ready, dismissed: "ready" }), null);
+  assert.equal(finishNotice(true, { ...ready, solved: true }), null);
+});
 
 test("answers belong to a stop and task, even for old clues and repeated task IDs", () => {
   const first = { ...emptyStop("one"), clue: "Hvem er jeg?" };
