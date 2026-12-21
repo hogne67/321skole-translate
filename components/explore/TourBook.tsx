@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, BookOpen, ChevronDown, ClipboardCheck, KeyRound, NotebookPen, FileText, Printer, QrCode, Trophy } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, ClipboardCheck, KeyRound, Layers, NotebookPen, FileText, Printer, QrCode, Trophy } from "lucide-react";
 import type { Guide } from "@/lib/explore/guide";
 import type { TourTimingOptions } from "@/lib/explore/tourTimingOptions";
 import { routeNarration, tourTiming } from "@/lib/explore/manuscriptTiming";
@@ -24,6 +24,9 @@ import { tourSharingCopy } from "./tourSharingCopy";
 import { usePosterQr, type PosterSharing } from "./usePosterQr";
 import "./tourBook.css";
 
+type PrintChoice = PrintFormat | "bundle";
+const bundleParts = ["cards", "collection", "solution"] as const;
+
 export default function TourBook({ guide, language, onLanguage, onBack, sharing, timing }: {
   guide: Guide; language: string; onLanguage: (code: string) => void; onBack: () => void;
   sharing?: PosterSharing;
@@ -33,7 +36,8 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   const ui = outdoorCopy(locale);
   const tasksUI = taskCopy(locale);
   const copy = exploreCopy(locale);
-  const [format, setFormat] = useState<PrintFormat>(sharing?.initialPosterQr ? "poster" : "book");
+  const [format, setFormat] = useState<PrintChoice>(sharing?.initialPosterQr ? "poster" : "book");
+  const [parts, setParts] = useState({ cards: true, collection: true, solution: true });
   const [perSheet, setPerSheet] = useState<CardsPerSheet>(4);
   const [space, setSpace] = useState<AnswerSpace>("auto");
   const [includeTasks, setIncludeTasks] = useState(false);
@@ -44,19 +48,26 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   const [showRebus, setShowRebus] = useState({ workbook: true, teacher: true });
   const [bookAnswer, setBookAnswer] = useState(true);
   const [bookSolution, setBookSolution] = useState(false);
-  const cards = format === "cards";
-  const standalone = isRebusSheet(format);
+  const bundle = format === "bundle";
+  const cards = format === "cards" || (bundle && parts.cards);
+  const collection = format === "collection" || (bundle && parts.collection);
+  const emptyBundle = bundle && !bundleParts.some(part => parts[part]);
+  // Only the cards follow the stop picker. Both puzzle sheets always need all the clues.
+  const pageFormat = format === "bundle" ? (collection ? "collection" : "solution") : format;
+  const standalone = isRebusSheet(pageFormat);
   const sheets = format === "workbook" || format === "poster";
   const includeText = format === "book" || (sheets && showText[format]);
-  const book = tourBook(guide, language, { format, includeText, includeTasks, selectedStopIds: selected });
+  const book = tourBook(guide, language, { format: pageFormat, includeText, includeTasks, selectedStopIds: selected });
+  const cardBook = bundle && cards
+    ? tourBook(guide, language, { format: "cards", includeText: false, selectedStopIds: selected }) : book;
   const rebusFormat = format === "workbook" || format === "teacher" ? format : null;
   const rebus = standalone || rebusFormat || format === "book" ? printRebus(guide, book) : null;
   const rebusUI = printRebusCopy(locale);
   const rebusPage = rebus?.state === "ready" && (format === "book" || standalone || (rebusFormat && showRebus[rebusFormat]))
     ? rebus.page : undefined;
-  const showSolution = format === "solution" || (format === "book" && bookSolution);
+  const showSolution = format === "solution" || (bundle && parts.solution) || (format === "book" && bookSolution);
   const solution = showSolution && rebusPage && sharing ? guide.rebus : undefined;
-  const pages = cards ? qrCardSheets(book.stops, perSheet) : [];
+  const pages = cards ? qrCardSheets(cardBook.stops, perSheet) : [];
   const multi = book.stops.filter(stop => (stop.tasks?.length ?? 0) > 1);
   const split = format === "poster" && multi.some(stop =>
     posterGroups((stop.tasks ?? []).filter(task => !excluded.includes(task.label))).length > 1);
@@ -67,13 +78,14 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
     { key: "cards", icon: QrCode, hint: ui.cardsHint },
     { key: "collection", icon: KeyRound, hint: ui.collectionHint },
     { key: "solution", icon: Trophy, hint: ui.solutionHint },
+    { key: "bundle", icon: Layers, hint: ui.bundleHint },
     { key: "teacher", icon: ClipboardCheck, hint: ui.teacherHint },
   ] as const;
   const languages = [guide.language, ...Object.keys(guide.translations ?? {})];
   const paper = useRef<HTMLElement>(null);
   const [tourPictures, setTourPictures] = useState(true);
   const [solutionPicture, setSolutionPicture] = useState(true);
-  const pictures = format === "solution" ? solutionPicture : tourPictures;
+  const pictures = standalone ? solutionPicture : tourPictures;
   const [showCover, setShowCover] = useState(true);
   const [coverQr, setCoverQr] = useState(true);
   const [stopQr, setStopQr] = useState({ book: false, workbook: false });
@@ -91,10 +103,10 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
     optional: reading,
   });
   const unavailable = qr.enabled && qr.withoutCode;
-  const canPrint = book.stops.length > 0 && !preparing && qr.canPrint && (!cards || !!qr.codes)
-    && (!standalone || !!rebusPage) && (format !== "solution" || !!solution);
+  const canPrint = book.stops.length > 0 && !preparing && qr.canPrint && (!cards || (!!qr.codes && pages.length > 0))
+    && (!standalone || !!rebusPage) && (!showSolution || !!solution) && !emptyBundle;
 
-  function selectFormat(key: PrintFormat) {
+  function selectFormat(key: PrintChoice) {
     if (key === format) return;
     setBookSolution(false);
     setPosterQr(false);
@@ -129,7 +141,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
       <div className="print-formats" role="group" aria-label={ui.print}>
         {formats.filter(({ key }) => {
           if (key === "collection") return !!guide.rebus;
-          if (key === "solution") return !!guide.rebus && !!sharing;
+          if (key === "solution" || key === "bundle") return !!guide.rebus && !!sharing;
           if (key === "cards" || key === "teacher") return !!sharing;
           return true;
         }).map(({ key, icon: Icon }) => <button type="button" key={key}
@@ -139,7 +151,18 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         </button>)}
       </div>
       <p className="print-hint">{formats.find(item => item.key === format)?.hint}</p>
-      {format !== "book" && !standalone && <StopPicker guide={guide} language={book.language} disabled={preparing}
+      {bundle && <div className="book-options bundle-parts" role="group" aria-label={ui.bundle}>
+        {bundleParts.map(part => <label key={part}>
+          <input type="checkbox" checked={parts[part]} disabled={preparing} onChange={event => {
+            setParts({ ...parts, [part]: event.target.checked });
+            setError(false);
+          }} />
+          {ui[part]}
+        </label>)}
+      </div>}
+      {emptyBundle && <p role="status">{ui.bundleEmpty}</p>}
+      {format !== "book" && (!standalone || cards) && <StopPicker guide={guide} language={book.language} disabled={preparing}
+        cardsOnly={bundle}
         selected={selected} onChange={setSelected} />}
       <div className="book-options">
         {cards && <div className="card-count" role="group" aria-label={ui.perSheet}>
@@ -148,7 +171,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
             {([4, 8] as const).map(n => <button key={n} type="button" disabled={preparing}
               aria-pressed={n === perSheet} onClick={() => setPerSheet(n)}>{n}</button>)}
           </div>
-          <output>{pages.length} {pages.length === 1 ? ui.sheet : ui.sheets}</output>
+          <output>{bundle && ui.cards + " · "}{pages.length} {pages.length === 1 ? ui.sheet : ui.sheets}</output>
         </div>}
         {languages.length > 1 && <label>{copy.language}
           <select value={book.language} onChange={e => { setExcluded([]); onLanguage(e.target.value); }} disabled={preparing}>
@@ -165,11 +188,11 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         {hasImages && <label>
           <input type="checkbox" checked={pictures} disabled={preparing}
             onChange={e => {
-              if (format === "solution") setSolutionPicture(e.target.checked);
+              if (standalone) setSolutionPicture(e.target.checked);
               else setTourPictures(e.target.checked);
               setError(false);
             }} />
-          {ui.withPictures}
+          {bundle ? ui.bundlePicture : ui.withPictures}
         </label>}
         {format === "book" && <label>
           <input type="checkbox" checked={includeTasks} disabled={preparing} onChange={e => setIncludeTasks(e.target.checked)} />
@@ -228,6 +251,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         </label>}
       </div>
       {format === "book" && solution && <p role="status">{rebusUI.separate}</p>}
+      {bundle && solution && (cards || collection) && <p role="status" className="bundle-note">{ui.bundleLast}</p>}
       {rebus?.state === "incomplete" && <p role="status">{rebusUI.incomplete}</p>}
       {rebus?.state === "missing" && <div className="sheet-qr-notice rebus-print-missing" role="status">
         <span>{rebusUI.missing.replace("{numbers}", rebus.stops.map(stop => stop.number).join(", "))}</span>
@@ -243,6 +267,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
       </label>}
       {sharing && qr.enabled && <div className="sheet-qr-notice" role="status">
         <span>{format === "book" && (qr.coverCode || qr.codes) ? tourSharingCopy(locale).access : qr.message}</span>
+        {bundle && (qr.manage || qr.retry) && <span>{ui.bundleNoQr}</span>}
         {qr.manage && <button type="button" onClick={sharing.open}>{tourSharingCopy(locale).tab}</button>}
         {qr.retry && <button type="button" onClick={qr.retry}>{ui.retry}</button>}
       </div>}
@@ -264,12 +289,13 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
           </fieldset>;
         })}
       </details>}
-      {!standalone && !book.stops.length && <p role="status">{ui.noStops}</p>}
+      {(!standalone || cards) && !cardBook.stops.length && <p role="status">{ui.noStops}</p>}
       {split && <p role="status">{tasksUI.split}</p>}
       {book.incompleteTasks && <p role="alert">{tasksUI.skipped}</p>}
       {sheets && book.stops.some(stop => !stop.tasks?.length) && <p role="status">{ui.missingTask}</p>}
       {book.excerpts.length > 0 && <p role="status">{ui.excerpt.replace("{numbers}", book.excerpts.join(", "))}</p>}
-      {(book.usesOriginal || (solution?.text.trim() && book.language !== guide.language)) && <p role="status">{ui.partial}</p>}
+      {(((!bundle || collection || solution) && book.usesOriginal) || (cards && cardBook.usesOriginal)
+        || (solution?.text.trim() && book.language !== guide.language)) && <p role="status">{ui.partial}</p>}
       {error && <p role="alert">{cards ? ui.cardError : ui.imageError}</p>}
     </header>
     <article ref={paper} className="book-paper" data-format={format} lang={book.language}>
@@ -281,7 +307,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
       )}
       {sheets && book.stops.length > 0 && <TourSheets tour={book} poster={format === "poster"} pictures={pictures}
         space={space} excluded={excluded} codes={qr.codes} />}
-      {(format === "collection" || format === "workbook") && rebusPage &&
+      {(collection || format === "workbook") && rebusPage &&
         <WorkbookRebus page={rebusPage} title={book.title} language={book.language} />}
       {format === "book" && <BookPages book={book} level={guide.level} pictures={pictures} cover={cover}
         producer={producer.trim()} qr={qr.coverCode} codes={qr.codes} />}
@@ -292,8 +318,8 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   </main>;
 }
 
-function StopPicker({ guide, language, selected, onChange, disabled }: {
-  guide: Guide; language: string; selected: ReadonlySet<string>; onChange: (ids: Set<string>) => void; disabled: boolean;
+function StopPicker({ guide, language, selected, onChange, disabled, cardsOnly }: {
+  guide: Guide; language: string; selected: ReadonlySet<string>; onChange: (ids: Set<string>) => void; disabled: boolean; cardsOnly: boolean;
 }) {
   const locale = useLocale();
   const ui = outdoorCopy(locale);
@@ -301,7 +327,7 @@ function StopPicker({ guide, language, selected, onChange, disabled }: {
   const count = ui.stopCount.replace("{count}", String(selected.size)).replace("{total}", String(guide.stops.length));
   return <details className="print-stops">
     <summary>
-      {ui.selectStops}
+      {cardsOnly ? ui.bundleStops : ui.selectStops}
       <span role="status">{count}</span>
       <ChevronDown size={18} aria-hidden />
     </summary>

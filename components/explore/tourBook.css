@@ -181,12 +181,12 @@
 }
 .print-formats button:hover { border-color: var(--book-teal); }
 @media screen and (min-width: 651px) {
-  .print-formats:has(> :nth-child(7)) button {
-    flex-direction: column;
-    font-size: .875rem;
-    gap: .35rem;
-    overflow-wrap: anywhere;
+  .print-formats:has(> :nth-child(8)) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .45rem;
   }
+  .print-formats:has(> :nth-child(8)) button { min-height: 44px; padding-block: .5rem; }
 }
 .print-formats button[aria-pressed=true] {
   color: var(--book-teal);
@@ -195,6 +195,21 @@
   background: #e6f3ed;
 }
 .book-controls .print-hint { color: #425f56; margin-bottom: .8rem; }
+.book-options.bundle-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .5rem;
+}
+.bundle-parts label {
+  border: 1px solid #b9ccc5;
+  border-radius: .5rem;
+  background: white;
+  padding: .6rem .8rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.bundle-parts label:has(:checked) { border-color: #9abab1; background: #edf7f2; }
+.book-controls .bundle-note { color: #425f56; }
 .book-paper:empty { display: none; }
 .print-stops {
   margin-block: .8rem;
@@ -387,6 +402,18 @@
 .qr-card-page[data-count="8"] h2[data-length=long] { font-size: 3.6cqi; }
 .qr-card-page[data-count="8"] img { width: 100%; }
 @media screen {
+  .book-paper[data-format=bundle] {
+    padding: 0;
+    min-height: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .book-paper[data-format=bundle] > :is(.workbook-rebus, .book-solution) {
+    margin-bottom: 1.3rem;
+    padding: clamp(1.2rem, 6vw, 17mm);
+    background: white;
+    box-shadow: 0 2px 14px #19332d0d, 0 0 0 1px #dce3e1;
+  }
   .qr-card-page {
     aspect-ratio: 210 / 297;
     padding: 5.714%;
@@ -403,7 +430,8 @@
 }
 @media print {
   @page tour-cards { size: A4 portrait; margin: 12mm; }
-  .book-paper[data-format=cards] { page: tour-cards; }
+  .book-paper[data-format=cards], .book-paper[data-format=bundle] > .qr-card-page { page: tour-cards; }
+  .book-paper[data-format=bundle] > * + :is(.workbook-rebus, .book-solution) { break-before: page; }
   .qr-card-page { height: 272mm; }
   .qr-card-page + .qr-card-page { break-before: page; }
 }
