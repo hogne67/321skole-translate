@@ -868,3 +868,11 @@ Læreren kan forstørre og bla i postbilder. Bokformat har valgfri egen forside 
 140 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. I lokale Chrome-prøver med produksjonsstiler fungerte fullskjerm, sveip, tastatur, rulling, sortering og bytte på mobilbredde og PC. Åtte bokprøver med simulert delingsstatus omfattet QR-avlesning fra A4, innledning på side to, lang tittel og avbrutt utskrift ved stoppet, erstattet eller utdatert lenke. Bytte mellom bok, kort og postark ga forventede QR-mål. Den separate samlesiden holdt seg på ett A4-ark. 26 HTTP-kontroller og kontroll av funksjonskode og stiler bestod både på beskyttet bygg og på domenet. Kart bekreftet på domenet. Prøve med fysisk ark og telefon gjenstår.
 
 Ved behov kontrolleres aktivt bygg før `321school.com` settes tilbake til `dpl_HbQ2ZciyHjidYi6LqFEnjNhP5Bet`.
+
+## Bokformat med QR ved postene · lokal prøve
+
+Generatorsporet har testet app `3f98fba5` fra `f6592840` og verifisert GitHub-master `11f390cb`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen nye tilganger, elevdata eller migrering. Endringen er lokal. Den kan reverseres ved å tilbakeføre `3f98fba5`.
+
+Læreren kan velge QR til hele guiden og små QR-koder ved hver post uavhengig av hverandre. Utskrift bruker en eksisterende, oppdatert delingslenke og oppretter aldri deling. Alle med en postkode får tilgang til hele den delte turen. Eleven kan åpne riktig post og spille av tilgjengelig lyd. Innledningen starter på forsiden. Produsent er frivillig og brukes bare i utskriften. Navn, dato og klasse er tomme skrivefelt på papiret.
+
+140 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. 12 lokale A4-prøver med 21 avleste QR-mål dekket blant annet mobilbredde, uavhengige valg, privat tur og endret eller stoppet deling. Bytte mellom bok, QR-kort og postark samt separat samleside ble kontrollert. I en lokal eksempelbok åpnet avlest kode riktig post og lyden spilte etter trykk i mobilvisning på PC. En innledning og et manus på 4 000 tegn hver ble gjengitt i sin helhet. Skanning med fysisk telefon fra papir gjenstår.
