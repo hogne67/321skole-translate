@@ -892,3 +892,11 @@ Generatorsporet testet `56167264` fra `863236c7`, basert på verifisert GitHub-m
 Læreren velger postkoder uavhengig i elevhefte og bok. Kodene åpner valgt post via turens eksisterende deling. Den som skanner kan også se hele den delte turen. I bøker med ferdig rebus får elevene som standard én tom rute per tegn etter siste post, også ved lesing med QR uten trykte oppgaver. Bare lærerens uttrykkelige valg legger til en egen side med fasit, avslutningstekst og eventuelt avslutningsbildet. Valget nullstilles ved formatbytte.
 
 142 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. Ni elevhefteprøver i Chrome dekket blant annet 18 avleste koder fra åtte A4-filer, enkeltposter, endret utvalg, mobilbredde, manglende og tilbakekalt deling. Tidligere prøver for samleside, bok, postark og kort bestod. I en lokal sjupostersrebus ga elevheftet og boka de samme sju postmålene, og lyden på post 2 spilte etter trykk i mobilvisning på PC. Fasit med bilde startet på ny side, og vanlig bok og elevhefte viste ingen fasit. Testet også 007, 20 tegn og uferdig rebus. Prøve med fysisk telefon fra papir gjenstår.
+
+## QR i elevheftet og rebussvar i boka · publisert på 321school.com
+
+Etter godkjenning fra produkteier satte generatorsporet app `56167264` i drift som `dpl_AZsWG6yJEhC3cNDRJZvAGUwUFKHe`. Grunnlaget var `863236c7` og verifisert GitHub-master `11f390cb`. Kun `321school.com` ble flyttet. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Læreren velger postkoder og separat løsningsark ved utskrift. Elever kan åpne den delte guiden via kodene. Ingen endringer i brukernes turer, delinger eller elevdata.
+
+Den lokale prøven med lenkeformatet for 321school.com ga 18 riktige QR-mål i åtte A4-filer med syntetiske data. 26 HTTP-kontroller samt kontroll av logo, funksjonskode og stiler for elevhefte, svarfelt og løsningsark bestod både på beskyttet bygg og på domenet. Kartkoden ble også bekreftet på domenet. Skanning av papir med fysisk telefon gjenstår.
+
+Ved behov kontrolleres aktivt bygg før `321school.com` settes tilbake til `dpl_F4KSNXqrUM2q27in4tLGQFEftz74`.
