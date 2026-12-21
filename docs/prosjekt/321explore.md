@@ -858,3 +858,13 @@ Generatorsporet, app `5956862e` fra `56446ee1` med verifisert GitHub-master `11f
 Læreren kan skrive ut ett separat A4-ark med alle sporene i en ferdig rebus. Barn fyller ut tomme ruter på papir. Originale oppgavenumre og valgte språk beholdes. Tidligere postvalg i QR-kort, elevhefte og lærerark påvirker ikke arket og bevares ved retur. Vanlige turer skjuler valget. Uferdig rebus gir veiledning og sperrer bare separat utskrift av samlesiden.
 
 138 turtester med syntetiske data og lokale emulatorer, avgrenset TypeScript, ESLint og diffkontroll bestod. Chrome på 320 og 1260 piksler ga åtte separate PDF-er, alle på én A4-side uten oppgavetekst eller fasit, inkludert sju poster, 20 lange navn og kode 007. Kontrollert bytte fra ett valgt QR-kort og tilbake, norske, engelske og portugisiske kontroller og 14 PDF-prøver av elevhefte og lærerark. Faktisk papirprøve og publisering gjenstår. Kan reverseres ved å tilbakeføre `5956862e` uten migrering.
+
+## Bildeforstørring, bokforside og separat samleside · publisert på 321school.com
+
+Etter produkteiers godkjenning satte generatorsporet app `6bddcf95` med samlesiden fra `5956862e` i drift som `dpl_A5Lci4apHxFBxAxG7cTgCkgeUFMt`. Verifisert GitHub-master `11f390cb`, arbeidsgrunnlag `e03904a0`. Kun `321school.com` ble flyttet. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen nye elevdata, rettigheter eller migrering.
+
+Læreren kan forstørre og bla i postbilder. Bokformat har valgfri egen forside med turbildet eller første tilgjengelige postbilde. En oppdatert delingslenke gir valgfri QR-kode til hele guiden. Alle med koden kan åpne den delte turen. Utskrift oppretter aldri deling. Ved utskrift via knappen kontrolleres lenken på nytt. Uten gyldig lenke kan boka skrives ut uten kode.
+
+140 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. I lokale Chrome-prøver med produksjonsstiler fungerte fullskjerm, sveip, tastatur, rulling, sortering og bytte på mobilbredde og PC. Åtte bokprøver med simulert delingsstatus omfattet QR-avlesning fra A4, innledning på side to, lang tittel og avbrutt utskrift ved stoppet, erstattet eller utdatert lenke. Bytte mellom bok, kort og postark ga forventede QR-mål. Den separate samlesiden holdt seg på ett A4-ark. 26 HTTP-kontroller og kontroll av funksjonskode og stiler bestod både på beskyttet bygg og på domenet. Kart bekreftet på domenet. Prøve med fysisk ark og telefon gjenstår.
+
+Ved behov kontrolleres aktivt bygg før `321school.com` settes tilbake til `dpl_HbQ2ZciyHjidYi6LqFEnjNhP5Bet`.
