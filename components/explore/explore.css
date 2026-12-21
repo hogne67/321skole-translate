@@ -163,6 +163,7 @@
   outline-offset: 2px;
 }
 .explore-image-gallery-order { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .7rem; }
+.explore-image-expand { display: inline-flex; align-items: center; gap: .45rem; touch-action: manipulation; }
 .explore-image-gallery-order small { color: var(--explore-muted); }
 .explore .explore-image-gallery-order button[aria-disabled="true"] { opacity: .48; cursor: default; }
 .explore-image-gallery-thumbs img {

@@ -70,6 +70,30 @@ test("QR cards use only titles in the chosen language, falling back per stop", (
   ]);
 });
 
+test("only book format uses the dedicated cover photo, even without stop images", () => {
+  const guide = emptyGuide("nb");
+  guide.coverImage = "route-cover";
+  assert.deepEqual(tourBook(guide, "nb").coverPhoto, { source: "route-cover", alt: "" });
+  guide.stops[0].image = "stop-image";
+  assert.equal(tourBook(guide, "nb").coverPhoto?.source, "route-cover");
+  for (const format of ["cards", "teacher", "workbook", "poster", "collection"] as const) {
+    const sheet = tourBook(guide, "nb", { format, includeText: true });
+    assert.doesNotMatch(JSON.stringify(sheet), /route-cover/);
+  }
+});
+
+test("a missing cover uses the first visible photo in route and gallery order", () => {
+  const guide = emptyGuide("nb");
+  assert.equal(tourBook(guide, "nb").coverPhoto, undefined);
+  guide.stops.push({ ...emptyStop("a"), image: "primary", imageAlt: "Havna", imagePosition: 1,
+    gallery: [{ id: "photo", source: "moved", alt: "Brygga" }] }, { ...emptyStop("b"), image: "later" });
+  assert.equal(tourBook(guide, "nb").coverPhoto?.source, "moved");
+  guide.stops[1].imagePosition = 0;
+  const translated = updatePostTranslation(guide, "a", "en", { imageAlt: "Harbour" });
+  assert.equal(tourBook(translated, "en").coverPhoto?.source, "primary");
+  assert.equal(tourBook(translated, "en").coverPhoto?.alt, "Harbour");
+});
+
 test("book follows route order, includes the introduction and excludes player and quiz data", () => {
   const guide = emptyGuide("nb");
   guide.title = "Byvandring";

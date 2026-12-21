@@ -12,7 +12,7 @@ type Photos = { images: GuideImage[]; copy: ExploreCopy };
 
 // A tap immediately following a swipe may not generate a click. Handle it once
 // and leave scrolling, multi-touch, and taps outside the button to the browser.
-function tapControl(event: TouchEvent<HTMLButtonElement>, action: () => void) {
+export function tapControl(event: TouchEvent<HTMLButtonElement>, action: () => void) {
   const touch = event.changedTouches[0];
   if (!event.cancelable || event.touches.length || event.changedTouches.length !== 1
     || !event.currentTarget.contains(document.elementFromPoint(touch.clientX, touch.clientY))) return;
@@ -34,7 +34,7 @@ export function GuideStopImages({ images, copy }: Photos) {
   </div>;
 }
 
-function PhotoViewer({ images, copy, initial, close }: Photos & { initial: number; close: (index: number) => void }) {
+export function PhotoViewer({ images, copy, initial, close }: Photos & { initial: number; close: (index: number) => void }) {
   const [index, setIndex] = useState(initial);
   const dialog = useRef<HTMLDialogElement>(null);
   const current = Math.min(index, images.length - 1);

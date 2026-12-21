@@ -33,13 +33,13 @@ export function posterQrCopy(locale: string) {
   };
 }
 
-type Preview = { token: string; codes: Map<string, string> };
+type Preview = { token: string; codes?: Map<string, string>; coverCode?: string };
 type State = "loading" | "off" | "stale" | "failed" | Preview | null;
 
-export function usePosterQr(sharing: PosterSharing | undefined, stops: Guide["stops"], locale: string) {
+export function usePosterQr(sharing: PosterSharing | undefined, stops: Guide["stops"], locale: string, cover: boolean) {
   const labels = posterQrCopy(locale);
   const ui = tourSharingCopy(locale);
-  const [state, setState] = useState<State>(sharing?.initialPosterQr ? "loading" : null);
+  const [state, setState] = useState<State>(sharing && (sharing.initialPosterQr || cover) ? "loading" : null);
   const uid = sharing?.uid;
   const tour = sharing?.tour;
   const needsSave = !tour || sharing.dirty;
@@ -60,6 +60,12 @@ export function usePosterQr(sharing: PosterSharing | undefined, stops: Guide["st
         setState("failed");
         return false;
       }
+      if (cover) {
+        // The cover opens the whole guide. Never publish or update a share from the print dialog.
+        const coverCode = await tourQrData(tourShareUrl(share.token, locale));
+        if (!signal?.aborted) setState({ token: share.token, coverCode });
+        return false;
+      }
       const entries = await Promise.all(stops.map(async stop => {
         const url = tourShareUrl(share.token, locale, stop.id);
         return [stop.id, await tourQrData(url, "poster")] as const;
@@ -69,7 +75,7 @@ export function usePosterQr(sharing: PosterSharing | undefined, stops: Guide["st
       if (!signal?.aborted) setState("failed");
     }
     return false;
-  }, [uid, tour, needsSave, stops, locale]);
+  }, [uid, tour, needsSave, stops, locale, cover]);
 
   useEffect(() => {
     if (state !== "loading" || needsSave) return;
@@ -82,10 +88,12 @@ export function usePosterQr(sharing: PosterSharing | undefined, stops: Guide["st
     setState(enabled ? "loading" : null);
   }
 
+  // A private or outdated tour can still be printed as a book without a code.
+  const withoutCode = !state || (cover && !preview && (needsSave || state !== "loading"));
   return {
-    labels, toggle, enabled: state !== null, codes: preview?.codes,
-    canPrint: !state || !!preview,
-    verify: () => !state || (!!preview && check(preview)),
+    labels, toggle, enabled: state !== null, codes: preview?.codes, coverCode: preview?.coverCode,
+    withoutCode, canPrint: withoutCode || !!preview,
+    verify: () => withoutCode || (!!preview && check(preview)),
     message: needsSave ? labels.save : state === "off" || state === "stale" ? labels[state]
       : state === "failed" ? ui.unavailable : preview ? labels.ready : ui.loading,
     retry: state === "failed",

@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type PointerEvent, type ReactNode } from "react";
 import { IMAGE_TYPES, MAX_STOP_IMAGES, PRIMARY_IMAGE_ID, type GuideImage } from "@/lib/explore/guide";
 import { POST_FIELDS } from "@/lib/explore/localization";
 import type { ExploreCopy } from "./copy";
 import { ExploreImage } from "./ExploreStopMedia";
+import { PhotoViewer, tapControl } from "./GuideStopImages";
 
 export function ExploreImageGallery({ copy, photos, disabled, onChoose, onDescribe, onRemove, onMove, primaryDescriptionLanguage }: {
   copy: ExploreCopy;
@@ -18,6 +19,8 @@ export function ExploreImageGallery({ copy, photos, disabled, onChoose, onDescri
   primaryDescriptionLanguage?: ReactNode;
 }) {
   const [selected, setSelected] = useState<string>();
+  const [fullscreen, setFullscreen] = useState(false);
+  const expandTap = useRef(false);
   const [error, setError] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [dragging, setDragging] = useState<{ id: string; target?: string }>();
@@ -98,9 +101,17 @@ export function ExploreImageGallery({ copy, photos, disabled, onChoose, onDescri
           <ExploreImage source={image.source} alt="" />
         </button>)}
       </div>
-      {photos.length > 1 && <div className="explore-image-gallery-order">
-        <small>{copy.imageOrderHelp}</small>
-        <div className="explore-actions">
+      <div className="explore-image-gallery-order">
+        <button type="button" className="explore-image-expand" aria-haspopup="dialog" disabled={disabled}
+          onTouchStart={event => { expandTap.current = event.touches.length === 1; }}
+          onTouchMove={() => { expandTap.current = false; }}
+          onTouchEnd={event => {
+            if (!disabled && expandTap.current) tapControl(event, () => setFullscreen(true));
+          }}
+          onClick={() => setFullscreen(true)}>
+          <Maximize2 size={16} aria-hidden />{copy.openGuideImage}
+        </button>
+        {photos.length > 1 && <div className="explore-actions">
           <button type="button" aria-label={copy.moveImageEarlier} title={copy.moveImageEarlier}
             aria-disabled={!canReorder || photoIndex === 0} onClick={() => moveImage(photo.id, photoIndex - 1)}>
             <ChevronLeft size={18} aria-hidden="true" />
@@ -109,9 +120,14 @@ export function ExploreImageGallery({ copy, photos, disabled, onChoose, onDescri
             aria-disabled={!canReorder || photoIndex === photos.length - 1} onClick={() => moveImage(photo.id, photoIndex + 1)}>
             <ChevronRight size={18} aria-hidden="true" />
           </button>
-        </div>
+        </div>}
+        {photos.length > 1 && <small>{copy.imageOrderHelp}</small>}
         <span className="sr-only" role="status">{announcement}</span>
-      </div>}
+      </div>
+      {fullscreen && <PhotoViewer images={photos} copy={copy} initial={photoIndex} close={index => {
+        setSelected(photos[index].id);
+        setFullscreen(false);
+      }} />}
       <div className="explore-image-gallery-details">
         {photo.id === PRIMARY_IMAGE_ID && primaryDescriptionLanguage}
         <label>{copy.alt}<input dir="auto" maxLength={POST_FIELDS.imageAlt} value={photo.alt}

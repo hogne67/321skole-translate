@@ -96,7 +96,10 @@ export function tourBook(guide: Guide, selected: string,
     };
   });
 
-  return { format, title, introduction, stops, language, usesOriginal, excerpts, incompleteTasks };
+  const coverPhoto = format === "book"
+    ? guide.coverImage ? { source: guide.coverImage, alt: "" } : stops.find(stop => stop.rows.length)?.rows[0][0]
+    : undefined;
+  return { format, title, introduction, coverPhoto, stops, language, usesOriginal, excerpts, incompleteTasks };
 }
 
 export type PrintableTour = ReturnType<typeof tourBook>;

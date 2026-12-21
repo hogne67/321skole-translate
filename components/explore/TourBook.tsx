@@ -11,6 +11,7 @@ import AudioTiming, { useAudioDurations } from "./AudioTiming";
 import { durationText } from "./ManuscriptField";
 import { manuscriptCopy } from "./manuscriptCopy";
 import TeacherSheet from "./TeacherSheet";
+import { BookCover, bookCoverCopy } from "./BookCover";
 import { printRebus, type RebusPage } from "@/lib/explore/printRebus";
 import { printRebusCopy, WorkbookRebus } from "./PrintRebus";
 import { guideLanguage } from "@/lib/explore/localization";
@@ -66,16 +67,20 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
   const languages = [guide.language, ...Object.keys(guide.translations ?? {})];
   const paper = useRef<HTMLElement>(null);
   const [pictures, setPictures] = useState(true);
+  const [showCover, setShowCover] = useState(true);
+  const [coverQr, setCoverQr] = useState(true);
+  const cover = format === "book" && showCover;
+  const coverUI = bookCoverCopy(locale);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState(false);
-  const hasImages = book.stops.some(stop => stop.rows.length > 0);
-  const qr = usePosterQr(sharing, guide.stops, locale);
+  const hasImages = (cover && !!book.coverPhoto) || book.stops.some(stop => stop.rows.length > 0);
+  const qr = usePosterQr(sharing, guide.stops, locale, cover);
   const canPrint = book.stops.length > 0 && !preparing && qr.canPrint && (!cards || !!qr.codes)
     && (!collection || !!rebusPage);
 
   function selectFormat(key: PrintFormat) {
     if (key === format) return;
-    qr.toggle(key === "cards");
+    qr.toggle(key === "cards" || (key === "book" && showCover && coverQr && !!sharing));
     setFormat(key);
     setError(false);
   }
@@ -132,6 +137,14 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
             {languages.map(code => <option key={code} value={code}>{guideLanguage(code)?.label ?? code}</option>)}
           </select>
         </label>}
+        {format === "book" && <label>
+          <input type="checkbox" checked={showCover} disabled={preparing} onChange={event => {
+            setShowCover(event.target.checked);
+            qr.toggle(event.target.checked && coverQr && !!sharing);
+            setError(false);
+          }} />
+          {coverUI.cover}
+        </label>}
         {hasImages && <label>
           <input type="checkbox" checked={pictures} disabled={preparing}
             onChange={e => { setPictures(e.target.checked); setError(false); }} />
@@ -140,6 +153,15 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         {format === "book" && <label>
           <input type="checkbox" checked={includeTasks} disabled={preparing} onChange={e => setIncludeTasks(e.target.checked)} />
           {tasksUI.printTasks}
+        </label>}
+        {cover && sharing && <label>
+          <input type="checkbox" checked={coverQr && !qr.withoutCode} disabled={preparing || (coverQr && qr.withoutCode)}
+            onChange={event => {
+              setCoverQr(event.target.checked);
+              qr.toggle(event.target.checked);
+              setError(false);
+            }} />
+          {coverUI.qr}
         </label>}
         {sheets && <label>
           <input type="checkbox" checked={includeText} disabled={preparing}
@@ -178,8 +200,8 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} disabled={preparing} dir="auto" />
         <small>{ui.printOnly}</small>
       </label>}
-      {(cards || format === "poster") && sharing && qr.enabled && <div className="sheet-qr-notice" role="status">
-        <span>{qr.message}</span>
+      {(cover || cards || format === "poster") && sharing && qr.enabled && <div className="sheet-qr-notice" role="status">
+        <span>{cover && qr.coverCode ? tourSharingCopy(locale).access : qr.message}</span>
         {qr.manage && <button type="button" onClick={sharing.open}>{tourSharingCopy(locale).tab}</button>}
         {qr.retry && <button type="button" onClick={() => qr.toggle(true)}>{ui.retry}</button>}
       </div>}
@@ -220,7 +242,7 @@ export default function TourBook({ guide, language, onLanguage, onBack, sharing,
         space={space} excluded={excluded} codes={qr.codes} />}
       {(collection || format === "workbook") && rebusPage &&
         <WorkbookRebus page={rebusPage} title={book.title} language={book.language} />}
-      {format === "book" && <BookPages book={book} level={guide.level} pictures={pictures} />}
+      {format === "book" && <BookPages book={book} level={guide.level} pictures={pictures} cover={cover} qr={qr.coverCode} />}
     </article>
   </main>;
 }
@@ -303,19 +325,24 @@ function QrCardPages({ pages, perSheet, codes }: {
   </section>);
 }
 
-function BookPages({ book, level, pictures }: { book: PrintableTour; level: string; pictures: boolean }) {
+function BookPages({ book, level, pictures, cover, qr }: {
+  book: PrintableTour; level: string; pictures: boolean; cover: boolean; qr?: string;
+}) {
   const labels = outdoorCopy(book.language.split("-")[0]);
   const copy = exploreCopy(book.language.split("-")[0]);
   return <>
-    <header className="book-intro" data-long={book.introduction.text.length > 1000}>
-      <div className="book-meta">
-        <Route size={19} aria-hidden />
-        {book.stops.length} {book.stops.length === 1 ? labels.stop : labels.stops}
-        <span aria-hidden>·</span> {level}
-      </div>
-      <h2 lang={book.title.language} dir="auto">{book.title.text || copy.untitled}</h2>
+    {cover && <BookCover book={book} level={level} pictures={pictures} qr={qr} />}
+    {(!cover || book.introduction.text) && <header className="book-intro" data-long={book.introduction.text.length > 1000}>
+      {cover ? <h2>{copy.description}</h2> : <>
+        <div className="book-meta">
+          <Route size={19} aria-hidden />
+          {book.stops.length} {book.stops.length === 1 ? labels.stop : labels.stops}
+          <span aria-hidden>·</span> {level}
+        </div>
+        <h2 lang={book.title.language} dir="auto">{book.title.text || copy.untitled}</h2>
+      </>}
       {book.introduction.text && <p lang={book.introduction.language} dir="auto">{book.introduction.text}</p>}
-    </header>
+    </header>}
     {book.stops.map(({ id, title, body, rows, tasks }, index) => {
       const single = rows[0]?.length === 1;
       const gallery = pictures && rows.length > 0 && (
