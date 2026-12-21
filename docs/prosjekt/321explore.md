@@ -900,3 +900,11 @@ Etter godkjenning fra produkteier satte generatorsporet app `56167264` i drift s
 Den lokale prøven med lenkeformatet for 321school.com ga 18 riktige QR-mål i åtte A4-filer med syntetiske data. 26 HTTP-kontroller samt kontroll av logo, funksjonskode og stiler for elevhefte, svarfelt og løsningsark bestod både på beskyttet bygg og på domenet. Kartkoden ble også bekreftet på domenet. Skanning av papir med fysisk telefon gjenstår.
 
 Ved behov kontrolleres aktivt bygg før `321school.com` settes tilbake til `dpl_F4KSNXqrUM2q27in4tLGQFEftz74`.
+
+## Eget løsningsark til rebusen · lokal prøve
+
+Generatorsporet har testet app `6dec5217` fra `10b874e6`, basert på verifisert GitHub-master `11f390cb`. Arbeidet er lokalt og kan reverseres ved å tilbakeføre `6dec5217`. Firestore-regler `20c45115` og Storage-regler `21498da8` er uendret. Ingen endring i tilganger, deling, lagrede turer eller elevdata.
+
+Læreren kan velge «Løsningsark» ved siden av «Samleside» og dele ut tittel, løsningsord eller tallkode og avslutningstekst. Bildet fra «Avslutning» er med som standard når det finnes. Bildevalget er uavhengig av bokas. Arket følger hele rebusen uten å endre hvilke QR-kort læreren har valgt. Vanlige turer har ikke valget, og uferdige rebuser kan ikke skrives ut som løsningsark.
+
+143 turtester med syntetiske data, avgrenset TypeScript, ESLint og diffkontroll bestod. Lokale Chrome-prøver dekket mobilbredder, tomt kortutvalg, språkbytte, manglende bilde og bytte tilbake til elevark uten fasit. Eksempelrebus med og uten bilde, «007» og en lang tittel med illustrasjon og 2 000 tegn fikk hver plass på én A4-side i PDF. Tekst med mange linjeskift kan fortsette på neste side. Samleside, QR-avspilling fra elevhefte og tilvalg bak i boka ble også kontrollert. Fysisk utskrift gjenstår.
