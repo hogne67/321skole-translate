@@ -3,6 +3,7 @@ import { mock } from "node:test";
 import { deleteApp, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth, type DecodedIdToken } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import { READING_PRACTICE_TEXT_TYPES } from "../a1start/readingPractice";
 import { readingPracticeSpokenText } from "../a1start/readingPracticeText";
 import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts } from "./lessonSentenceTiming";
 
@@ -38,7 +39,8 @@ export function installReadingPassageFixture() {
   const app = initializeApp({ projectId: "demo-reading-passage-contract" });
   const rows = new Map<string, Record<string, unknown>>();
   let transactions = Promise.resolve();
-  const previousKey = process.env.OPENAI_API_KEY;
+  const envNames = ["APPROVED_SPEECH_GENERATION", "APPROVED_SPEECH_API_KEY"] as const;
+  const previous = envNames.map(name => process.env[name]);
   const profile = (path: string) => path === "users/space-only-fixture"
     ? { role: "student", studentAccessMode: "space_only" }
     : { role: "teacher" };
@@ -46,12 +48,22 @@ export function installReadingPassageFixture() {
     data: () => path.startsWith("users/") ? profile(path) : rows.get(path),
   });
 
-  process.env.OPENAI_API_KEY = "synthetic-contract-key";
+  process.env.APPROVED_SPEECH_GENERATION = "true";
+  process.env.APPROVED_SPEECH_API_KEY = "synthetic-contract-key";
   mock.method(globalThis, "fetch", () => { throw Error("Network is disabled for the speech contract test"); });
   mock.method(getAuth(app), "verifyIdToken", async (token: string) => ({
     uid: token, email_verified: true, firebase: { sign_in_provider: "password" },
   }) as DecodedIdToken);
-  mock.method(getFirestore(app), "doc", (path: string) => ({ path, get: async () => snapshot(path) }));
+  mock.method(getFirestore(app), "doc", (path: string) => {
+    if (path.startsWith("lessons/paa-bordet-") && !rows.has(path)) {
+      rows.set(path, {
+        ownerId: path.slice("lessons/paa-bordet-".length), title: "På bordet",
+        language: "nb", level: "A1_START",
+        textType: READING_PRACTICE_TEXT_TYPES.one_to_three_syllables, sourceText: markedText,
+      });
+    }
+    return { path, get: async () => snapshot(path) };
+  });
   mock.method(getFirestore(app), "runTransaction", (work: (tx: {
     get: (ref: { path: string }) => Promise<ReturnType<typeof snapshot>>;
     set: (ref: { path: string }, value: Record<string, unknown>) => void;
@@ -66,8 +78,11 @@ export function installReadingPassageFixture() {
 
   return async () => {
     mock.restoreAll();
-    if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
-    else process.env.OPENAI_API_KEY = previousKey;
+    for (const [index, name] of envNames.entries()) {
+      const value = previous[index];
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
     await deleteApp(app);
   };
 }
@@ -80,7 +95,7 @@ export function lessonRequest(uid?: string, signal?: AbortSignal) {
       ...(uid ? { Authorization: "Bearer " + uid } : {}),
     },
     body: JSON.stringify({
-      lessonId: "paa-bordet",
+      lessonId: "paa-bordet-" + (uid ?? "anonymous"),
       lang: "nb",
       text: readingPracticeSpokenText(markedText),
       readingPassage: true,

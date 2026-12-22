@@ -2,6 +2,19 @@ import type { LessonTaskCounts } from "../lessons/tasks";
 
 export const READING_PRACTICE_MODE = "reading_practice";
 
+export const TABLE_READING_EXAMPLE = Object.freeze({
+  title: "På bordet",
+  text: [
+    "Jeg ser en banan.",
+    "Den er gul.",
+    "Jeg ser en tomat.",
+    "Den er rød.",
+    "Jeg tar bananen.",
+    "Så tar jeg tomaten.",
+    "Jeg tar en bit.",
+  ].join("\n"),
+});
+
 export const READING_PRACTICE_TEXT_TYPES = {
   one_syllable: "reading_practice_one_syllable",
   one_and_two_syllables: "reading_practice_one_and_two_syllables",

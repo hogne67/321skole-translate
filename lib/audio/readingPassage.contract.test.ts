@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { after, before, test, type TestContext } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
-import OpenAI from "openai";
 import { Speech, type SpeechCreateParams } from "openai/resources/audio/speech";
+import { installRealtimeSpeechFixture, type FixtureSpeechRequest } from "./realtime-speech.fixture";
 import { POST as readAloud } from "../../app/api/tts/route";
-import { synthesizeReadingPassage } from "./speech.server";
 import { assertReadingWav, expectedSentences, installReadingPassageFixture, lessonRequest, sampleRate } from "./readingPassage.fixture";
+import { synthesizeReadingPassage } from "./speech.server";
 
 const bytesPerSample = 2;
 
@@ -33,14 +33,10 @@ let cleanup: () => Promise<void>;
 before(() => { cleanup = installReadingPassageFixture(); });
 after(() => cleanup());
 
-function stubSpeech(
-  t: TestContext,
-  makeClip: (input: SpeechCreateParams, signal?: AbortSignal) => Promise<Response> | Response,
-) {
-  return t.mock.method(Speech.prototype, "create", async (
-    body: SpeechCreateParams,
-    options: { signal?: AbortSignal },
-  ) => makeClip(body, options.signal));
+function stubSpeech(t: TestContext, clipForRequest: (request: FixtureSpeechRequest) => Uint8Array | Promise<Uint8Array> = ({ text }) => clipFor(text)) {
+  const fixture = installRealtimeSpeechFixture(clipForRequest);
+  t.after(fixture.restore);
+  return fixture;
 }
 
 async function assertCompletePassage(response: Response) {
@@ -56,69 +52,109 @@ async function assertAudioError(response: Response, status: number, message: str
 
 test("complete Bokmål text, playable WAV bytes, and sample-accurate sentence markers survive replay", async t => {
   const speech = stubSpeech(t, async body => {
-    assert.equal(body.response_format, "pcm");
     assert.equal(body.voice, "marin");
-    assert.match(body.instructions ?? "", /verbatim in no/);
-    if (body.input === expectedSentences[0]) await delay(10);
-    return new Response(clipFor(body.input));
+    assert.match(body.instructions ?? "", /bokmål/);
+    if (body.text === expectedSentences[0]) await delay(10);
+    return clipFor(body.text);
   });
 
   const audio = await assertCompletePassage(await readAloud(lessonRequest("wav-fixture")));
   assert.deepEqual(
-    speech.mock.calls.map(call => call.arguments[0].input).sort(),
+    speech.calls.map(call => call.text).sort(),
     [...expectedSentences].sort(),
   );
   const replay = await assertCompletePassage(await readAloud(lessonRequest("wav-fixture")));
   assert.deepEqual(replay, audio);
-  assert.equal(speech.mock.callCount(), expectedSentences.length);
+  assert.equal(speech.calls.length, expectedSentences.length);
 });
 
 test("a malformed penultimate clip returns an error and is replaced on retry", async t => {
   const penultimate = expectedSentences.at(-2);
   let malformed = true;
-  const speech = stubSpeech(t, body => new Response(
-    body.input === penultimate && malformed ? new Uint8Array([1, 2, 3]) : clipFor(body.input),
-  ));
+  const speech = stubSpeech(t, body => body.text === penultimate && malformed ? new Uint8Array([1, 2, 3]) : clipFor(body.text));
 
   await assertAudioError(await readAloud(lessonRequest("retry-fixture")), 502, "Kunne ikke lage lyd.");
   malformed = false;
   await assertCompletePassage(await readAloud(lessonRequest("retry-fixture")));
-  const inputs = speech.mock.calls.map(call => call.arguments[0].input);
+  const inputs = speech.calls.map(call => call.text);
   assert.equal(inputs.filter(input => input === penultimate).length, 2);
   assert.equal(inputs.filter(input => input === expectedSentences[0]).length, 1);
 });
 
 test("empty PCM returns a controlled error without a partial passage", async t => {
-  stubSpeech(t, () => new Response(new Uint8Array()));
+  stubSpeech(t, () => new Uint8Array());
   await assertAudioError(await readAloud(lessonRequest("empty-fixture")), 502, "Kunne ikke lage lyd.");
 });
 
 test("a provider timeout returns 504 without exposing provider details", async t => {
-  stubSpeech(t, () => { throw new OpenAI.APIConnectionTimeoutError({ message: "Synthetic provider timeout" }); });
+  const timeout = new AbortController();
+  const originalTimeout = AbortSignal.timeout;
+  t.mock.method(AbortSignal, "timeout", (ms: number) => ms === 35_000 ? timeout.signal : originalTimeout(ms));
+  stubSpeech(t, ({ text }) => {
+    timeout.abort(new DOMException("Synthetic provider timeout", "TimeoutError"));
+    return clipFor(text);
+  });
   await assertAudioError(await readAloud(lessonRequest("timeout-fixture")), 504, "Kunne ikke spille av lyd. Prøv igjen.");
 });
 
 test("aborting a request cancels synthesis without returning a partial WAV", async t => {
   const request = new AbortController();
-  stubSpeech(t, (_body, signal) => {
-    assert.ok(signal);
+  const provider = stubSpeech(t, ({ text }) => {
     request.abort();
-    signal.throwIfAborted();
-    return new Response();
+    return clipFor(text);
   });
   await assertAudioError(await readAloud(lessonRequest("abort-fixture", request.signal)), 503, "Kunne ikke spille av lyd. Prøv igjen.");
+  assert.equal(provider.closed(), provider.calls.length);
 });
 
 test("unauthenticated and Space-only requests are rejected before speech generation", async t => {
   const speech = stubSpeech(t, () => { throw Error("Unexpected speech generation"); });
   await assertAudioError(await readAloud(lessonRequest()), 401, "Logg inn for å bruke lyd.");
   await assertAudioError(await readAloud(lessonRequest("space-only-fixture")), 403, "Åpne oppgaven fra ditt Space for å bruke lyd.");
-  assert.equal(speech.mock.callCount(), 0);
+  assert.equal(speech.calls.length, 0);
 });
 
-test("the reading rollout selects Marin for Bokmål passages and preserves the four-argument caller", async t => {
+test("a disabled switch or missing dedicated key cannot use the old speech settings", async t => {
+  const provider = stubSpeech(t);
+  const saved = { ...process.env };
+  const keys = ["APPROVED_SPEECH_GENERATION", "APPROVED_SPEECH_API_KEY", "OPENAI_API_KEY", "READING_REALTIME_BOKMAL"];
+  t.after(() => {
+    for (const key of keys) {
+      if (saved[key] === undefined) delete process.env[key];
+      else process.env[key] = saved[key];
+    }
+  });
+  process.env.OPENAI_API_KEY = "old-config-fixture";
+  process.env.READING_REALTIME_BOKMAL = "true";
+  process.env.APPROVED_SPEECH_GENERATION = "false";
+  await assertAudioError(await readAloud(lessonRequest("switch-off")), 403, "Ny lydgenerering er slått av.");
+  process.env.APPROVED_SPEECH_GENERATION = "true";
+  delete process.env.APPROVED_SPEECH_API_KEY;
+  await assertAudioError(await readAloud(lessonRequest("key-missing")), 503, "Lyd er midlertidig utilgjengelig.");
+  assert.equal(provider.opened(), 0);
+});
+
+test("only the approved passage and language can reach the speech transport", async t => {
+  const provider = stubSpeech(t);
+  const req = lessonRequest("unapproved-fixture");
+  const body = await req.json();
+  for (const override of [
+    { text: "En annen tekst." }, { lessonId: "unknown" }, { lang: "nn" },
+    { lang: "se" }, { lang: "pt-PT" }, { purpose: "teacher_feedback" },
+    { readingPassage: false },
+  ]) {
+    const result = await readAloud(new Request(req.url, {
+      method: "POST", headers: req.headers, body: JSON.stringify({ ...body, ...override }),
+    }));
+    assert.equal(result.status, "lessonId" in override ? 404 : 403);
+  }
+  assert.equal(provider.opened(), 0);
+});
+
+test("existing passage callers keep their voice switches and the four-argument caller keeps Speech API", async t => {
   const env = {
     NODE_ENV: "development",
+    OPENAI_API_KEY: "synthetic-existing-speech-key",
     NEXT_PUBLIC_USE_EMULATORS: "true",
     NEXT_PUBLIC_FIREBASE_PROJECT_ID: "demo-reading-passage-contract",
     FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
@@ -127,77 +163,39 @@ test("the reading rollout selects Marin for Bokmål passages and preserves the f
     READING_REALTIME_BOKMAL: "false",
     LISTENING_REALTIME_BOKMAL: "false",
   };
-  const previousEnv = Object.keys(env).map(key => [key, process.env[key]] as const);
-  const originalWebSocket = globalThis.WebSocket;
+  const previous = Object.entries(env).map(([key]) => [key, process.env[key]] as const);
   t.after(() => {
-    for (const [key, value] of previousEnv) {
+    for (const [key, value] of previous) {
       if (value === undefined) delete process.env[key];
       else process.env[key] = value;
     }
-    globalThis.WebSocket = originalWebSocket;
   });
   Object.assign(process.env, env);
-  const requests: Array<{ voice: string; text: string }> = [];
-  class RealtimeFixture extends EventTarget {
-    private voice = "";
-    constructor(url: URL) {
-      super();
-      assert.equal(url.searchParams.get("model"), "gpt-realtime-2.1-mini");
-      this.emit({ type: "session.created", session: { model: "gpt-realtime-2.1-mini" } });
-    }
-    private emit(message: object) {
-      queueMicrotask(() => this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) })));
-    }
-    send(payload: string) {
-      const event = JSON.parse(payload);
-      if (event.type === "session.update") {
-        this.voice = event.session.audio.output.voice;
-        assert.equal(event.session.tracing, null);
-        this.emit({ type: "session.updated", session: event.session });
-        return;
-      }
-      assert.equal(event.type, "response.create");
-      const text = event.response.input[0].content[0].text;
-      requests.push({ voice: this.voice, text });
-      this.emit({ type: "response.output_audio.delta", delta: Buffer.from(clipFor(text)).toString("base64") });
-      this.emit({ type: "response.done", response: { status: "completed" } });
-    }
-    close() {}
-  }
-  globalThis.WebSocket = RealtimeFixture as unknown as typeof WebSocket;
-  const speech = stubSpeech(t, body => new Response(clipFor(body.input)));
-  const uid = "ordinary-local-reading-fixture";
-  await assertAudioError(await readAloud(lessonRequest()), 401, "Logg inn for å bruke lyd.");
-  await assertReadingWav(await readAloud(lessonRequest(uid)), [...clips.values()], "cedar");
-  await assertReadingWav(await readAloud(lessonRequest(uid)), [...clips.values()], "cedar");
-  assert.deepEqual(requests.map(request => request.text).sort(), [...expectedSentences].sort());
-  assert.ok(requests.every(request => request.voice === "cedar"));
-  assert.equal(speech.mock.callCount(), 0);
+  const realtime = stubSpeech(t);
+  const legacy = t.mock.method(Speech.prototype, "create", async (body: SpeechCreateParams) => {
+    assert.equal(body.model, "gpt-4o-mini-tts");
+    assert.equal(body.response_format, "pcm");
+    return new Response(Buffer.from(clipFor(body.input)));
+  });
+  const account = (uid: string) => ({ uid, role: "teacher", anonymous: false });
+  const passage = expectedSentences.join("\n");
+  const signal = new AbortController().signal;
+  const read = (uid: string, language = "nb") =>
+    synthesizeReadingPassage(account(uid), passage, "no", signal, language);
 
+  assert.equal((await read("legacy-local-cedar")).voice, "cedar");
   process.env.LOCAL_READING_REALTIME_VOICE = "marin";
-  await assertReadingWav(await readAloud(lessonRequest(uid)), [...clips.values()], "marin");
-  assert.equal(requests.filter(request => request.voice === "marin").length, expectedSentences.length);
-  const family = await synthesizeReadingPassage(
-    { uid, role: "teacher", anonymous: false }, expectedSentences.join("\n"), "no", new AbortController().signal,
-  );
-  assert.equal(family.voice, undefined);
-  assert.equal(speech.mock.callCount(), expectedSentences.length);
-
+  assert.equal((await read("legacy-local-marin")).voice, "marin");
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID = "another-project";
-  await assertReadingWav(await readAloud(lessonRequest("outside-demo-fixture")), [...clips.values()]);
-  assert.equal(speech.mock.callCount(), 2 * expectedSentences.length);
-  assert.equal(requests.length, 2 * expectedSentences.length);
-
+  assert.equal((await read("legacy-outside-demo")).voice, undefined);
   Object.assign(process.env, { NODE_ENV: "production", LISTENING_REALTIME_BOKMAL: "true" });
-  await assertReadingWav(await readAloud(lessonRequest("listening-enabled-fixture")), [...clips.values()]);
-  assert.equal(requests.length, 2 * expectedSentences.length);
+  assert.equal((await read("legacy-listening-only")).voice, undefined);
   process.env.READING_REALTIME_BOKMAL = "true";
-  await assertReadingWav(await readAloud(lessonRequest("reading-enabled-fixture")), [...clips.values()], "marin");
-  assert.equal(requests.length, 3 * expectedSentences.length);
-  assert.ok(requests.slice(-expectedSentences.length).every(request => request.voice === "marin"));
-  const otherLanguage = await synthesizeReadingPassage(
-    { uid: "nynorsk-fixture", role: "teacher", anonymous: false }, expectedSentences.join("\n"), "nn", new AbortController().signal, "nn",
-  );
-  assert.equal(otherLanguage.voice, undefined);
-  assert.equal(speech.mock.callCount(), 4 * expectedSentences.length);
+  assert.equal((await read("legacy-reading-enabled")).voice, "marin");
+  assert.equal((await read("legacy-nynorsk", "nn")).voice, undefined);
+  const family = await synthesizeReadingPassage(account("legacy-family"), passage, "no", signal);
+  assert.equal(family.voice, undefined);
+  assert.equal(family.sentenceStarts?.length, expectedSentences.length);
+  assert.equal(legacy.mock.callCount(), 4 * expectedSentences.length);
+  assert.equal(realtime.calls.length, 3 * expectedSentences.length);
 });
