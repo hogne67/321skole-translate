@@ -117,6 +117,8 @@
       "anonTitle": "Guests can submit too (anonymous auth)"
     },
     "tts": {
+      "localUnavailable": "Read-aloud needs a voice for this language on your device. You can add a voice in your device’s language settings.",
+      "localFailed": "Your device couldn’t read the text aloud. Try again.",
       "title": "Audio",
       "speed": "Speed",
       "playAudio": "Play audio",

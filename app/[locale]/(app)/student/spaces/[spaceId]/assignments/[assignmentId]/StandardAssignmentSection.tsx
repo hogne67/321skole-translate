@@ -68,7 +68,9 @@ type Props = {
         text: string,
         lang: TtsLang,
         mode: "original" | "translation"
-    ) => Promise<void>;
+    ) => void;
+
+    onPlayTaskTTS: (text: string, lang: TtsLang) => void;
 
     onSeekSentence: (
         mode: "original" | "translation",
@@ -142,6 +144,7 @@ export default function StandardAssignmentSection({
     onTranslateSection,
     onPlayTTS,
     onPlaySectionTTS,
+    onPlayTaskTTS,
     onSeekSentence,
     tasksOriginal,
     answers,
@@ -244,8 +247,8 @@ export default function StandardAssignmentSection({
                                     ttsBusy={ttsBusy}
                                     textSize={textSize}
                                     onTranslateTask={() => onTranslateTask(task, idx)}
-                                    onPlayOriginal={(text) => onPlayTTS(text, originalLangForTTS, "original")}
-                                    onPlayTranslation={(text) => onPlayTTS(text, translationLangForTTS, "translation")}
+                                    onPlayOriginal={(text) => onPlayTaskTTS(text, originalLangForTTS)}
+                                    onPlayTranslation={(text) => onPlayTaskTTS(text, translationLangForTTS)}
                                 />
                             );
                         })

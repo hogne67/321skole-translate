@@ -362,7 +362,7 @@ export default function StudentAssignmentTextSection({
             ) : null}
 
             {ttsErr ? (
-                <div style={{ color: "crimson", whiteSpace: "pre-wrap" }}>
+                <div role="alert" style={{ color: "crimson", whiteSpace: "pre-wrap" }}>
                     {ttsErr}
                 </div>
             ) : null}

@@ -11,6 +11,7 @@ import {
 type Props = {
     visible: boolean;
     audioActive: boolean;
+    showTimeline: boolean;
     playbackRate: number;
     playbackRates: readonly number[];
     isPlaying: boolean;
@@ -42,6 +43,7 @@ type Props = {
 export default function StudentAssignmentAudioBar({
     visible,
     audioActive,
+    showTimeline,
     playbackRate,
     playbackRates,
     isPlaying,
@@ -173,7 +175,7 @@ export default function StudentAssignmentAudioBar({
                     ⏭
                 </button>
 
-                <div
+                {showTimeline ? <div
                     style={{
                         display: "flex",
                         alignItems: "center",
@@ -202,7 +204,7 @@ export default function StudentAssignmentAudioBar({
                     <span style={{ fontSize: 12, opacity: 0.75, width: 40 }}>
                         {formatSeconds(duration)}
                     </span>
-                </div>
+                </div> : null}
 
                 <div
                     style={{

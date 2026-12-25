@@ -117,6 +117,8 @@
       "anonTitle": "Gjester kan også sende inn (anonym innlogging)"
     },
     "tts": {
+      "localUnavailable": "Opplesing krever en lokal stemme for dette språket. Du kan legge til en stemme i enhetens språkinnstillinger.",
+      "localFailed": "Enheten klarte ikke å lese opp teksten. Prøv igjen.",
       "title": "Lyd",
       "speed": "Hastighet",
       "playAudio": "Spill lyd",

@@ -126,7 +126,7 @@ import { isMathWorksheet } from "./worksheetTypeGuards";
 import { translateOne } from "./translationHelpers";
 import { segmentSentences } from "./audioHelpers";
 import { getReadingPracticeStage, readingPracticeSpokenText } from "@/lib/a1start/readingPracticeText";
-import { showsReadingPracticeWordDivisions } from "@/lib/a1start/readingPractice";
+import { showsReadingPracticeWordDivisions, TABLE_READING_EXAMPLE } from "@/lib/a1start/readingPractice";
 import { splitLessonTextSections, type LessonTextSectionKey } from "./lessonTextSections";
 
 import { SmartImage } from "./AssignmentUiAtoms";
@@ -762,6 +762,7 @@ export default function StudentAssignmentPage() {
 
   const {
     audioRef,
+    hasLocalAudio,
     ttsBusy,
     ttsErr,
     setTtsBusy,
@@ -779,6 +780,7 @@ export default function StudentAssignmentPage() {
     prevSentence,
     nextSentence,
     playTTS,
+    playLocalLesson,
   } = useAssignmentAudio({
     spaceId,
     assignmentId,
@@ -972,9 +974,10 @@ export default function StudentAssignmentPage() {
     }
   }
 
-  async function onPlayPreReadingPrompt() {
+  function onPlayPreReadingPrompt() {
     const prompt = `${tString("preReading.title")}. ${tString("preReading.prompt")}`;
-    await playTTS(prompt, originalLangForTTS, "original");
+    setActiveTextSectionKey(null);
+    playLocalLesson(prompt, toTtsLang(locale), null);
   }
 
   async function onTranslateTask(tt: Task, idx: number) {
@@ -2677,7 +2680,7 @@ export default function StudentAssignmentPage() {
             onToggleTextTranslation={() => setShowTextTranslation((v) => !v)}
             activeTextMode={activeTextMode}
             activeSentenceIndex={activeSentenceIndex}
-            hasAudio={!!audioRef.current}
+            hasAudio={hasLocalAudio || !!audioRef.current}
             originalLangForTTS={originalLangForTTS}
             translationLangForTTS={translationLangForTTS}
             t={tString}
@@ -2685,12 +2688,21 @@ export default function StudentAssignmentPage() {
             onTranslateSection={onTranslateSection}
             onPlayTTS={async (text, lang, mode) => {
               setActiveTextSectionKey(null);
-              const readingPassage = mode === "original" && readingPracticeStage !== null;
-              await playTTS(readingPassage ? spokenSourceText : text, lang, mode, { readingPassage });
+              const readingPassage = mode === "original" && readingPracticeStage === "one_to_three_syllables"
+                && spokenSourceText.trim().normalize("NFC") === TABLE_READING_EXAMPLE.text;
+              if (readingPassage) {
+                await playTTS(spokenSourceText, lang, mode, { readingPassage });
+              } else {
+                playLocalLesson(mode === "original" ? spokenSourceText : text, lang, mode);
+              }
             }}
-            onPlaySectionTTS={async (key, text, lang, mode) => {
+            onPlaySectionTTS={(key, text, lang, mode) => {
               setActiveTextSectionKey(key);
-              await playTTS(text, lang, mode);
+              playLocalLesson(showWordDivisions ? readingPracticeSpokenText(text) : text, lang, mode);
+            }}
+            onPlayTaskTTS={(text, lang) => {
+              setActiveTextSectionKey(null);
+              playLocalLesson(text, lang, null);
             }}
             onSeekSentence={seekToSentence}
             tasksOriginal={tasksOriginal}
@@ -2732,8 +2744,9 @@ export default function StudentAssignmentPage() {
       />
 
       <StudentAssignmentAudioBar
-        visible={showStickyDraftButton || (showPodcastSubmitButton && !isReadingTest && !lock && !!uid) || !!audioRef.current}
-        audioActive={!!audioRef.current}
+        visible={showStickyDraftButton || (showPodcastSubmitButton && !isReadingTest && !lock && !!uid) || hasLocalAudio || !!audioRef.current}
+        audioActive={hasLocalAudio || !!audioRef.current}
+        showTimeline={!hasLocalAudio}
         playbackRate={playbackRate}
         isPlaying={isPlaying}
         currentTime={currentTime}
