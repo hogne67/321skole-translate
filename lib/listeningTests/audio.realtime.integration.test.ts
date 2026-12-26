@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { after, before, mock, test } from "node:test";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -9,8 +8,9 @@ import { Speech } from "openai/resources/audio/speech";
 import { POST } from "../../app/api/listening-tests/audio/route";
 import { listeningRealtimeLanguage } from "../audio/listening-realtime.server";
 import { realtimeModel } from "../audio/realtime-reading-speech.server";
-import { getQuotaBucket } from "../featureAccess";
-import { getUsageAdmin } from "../usageAdmin";
+import { LANGUAGES } from "../languages";
+import { getBucketLimit, getQuotaBucket } from "../featureAccess";
+import { getUsageAdmin, incrementUsageAdmin } from "../usageAdmin";
 import { exampleListeningTest, exampleStartListeningTest } from "./fixtures";
 
 const projectId = "demo-listening-marin-local";
@@ -29,13 +29,13 @@ const auth = getAuth(app);
 const profiles: string[] = [];
 const originalFetch = globalThis.fetch;
 const originalWebSocket = globalThis.WebSocket;
-const fixtureMp3 = readFileSync("public/audio/podcast-library/effect-success.mp3");
 const pcm = Buffer.alloc(24_000 * 2);
 for (let i = 0; i < 24_000; i++) pcm.writeInt16LE(Math.round(5_000 * Math.sin(i / 10)), 2 * i);
 const realtimeCalls: string[] = [];
 const realtimeInstructions: string[] = [];
 let speechCalls = 0;
-let providerResponse: "sound" | "empty" | "pending" = "sound";
+let openedSockets = 0;
+let providerResponse: "sound" | "empty" | "pending" | "failure" = "sound";
 const emptyResponses = new Map<string, number>();
 let responseRequested: (() => void) | undefined;
 let teacher: Awaited<ReturnType<typeof signIn>>;
@@ -45,6 +45,8 @@ let unverified: typeof teacher;
 class TestRealtimeSocket extends EventTarget {
   constructor(url: URL) {
     super();
+    openedSockets++;
+    assert.equal(realtimeModel, "gpt-realtime-2.1-mini");
     assert.equal(url.searchParams.get("model"), realtimeModel);
     this.receive({ type: "session.created", session: { model: realtimeModel } });
   }
@@ -56,6 +58,7 @@ class TestRealtimeSocket extends EventTarget {
   send(encoded: string) {
     const event = JSON.parse(encoded);
     if (event.type === "session.update") {
+      assert.equal(event.session.tracing, null);
       assert.equal(event.session.audio.output.voice, "marin");
       assert.equal(event.session.audio.output.format.rate, 24_000);
       realtimeInstructions.push(event.session.instructions);
@@ -67,6 +70,10 @@ class TestRealtimeSocket extends EventTarget {
     realtimeCalls.push(text);
     responseRequested?.();
     if (providerResponse === "pending") return;
+    if (providerResponse === "failure") {
+      this.receive({ type: "error", error: { code: "synthetic_failure" } });
+      return;
+    }
     const empty = emptyResponses.get(text) ?? 0;
     if (empty) emptyResponses.set(text, empty - 1);
     if (providerResponse === "sound" && !empty) {
@@ -101,7 +108,7 @@ before(async () => {
   globalThis.WebSocket = TestRealtimeSocket as unknown as typeof WebSocket;
   mock.method(Speech.prototype, "create", async () => {
     speechCalls++;
-    return new Response(fixtureMp3, { headers: { "content-type": "audio/mpeg" } });
+    throw new Error("Unexpected legacy Speech API call");
   });
   [teacher, pupil, unverified] = await Promise.all([signIn("teacher"), signIn("student"), signIn("teacher", false)]);
 });
@@ -114,6 +121,7 @@ after(async () => {
     await auth.deleteUser(uid);
   }
   await deleteApp(app);
+  assert.equal(speechCalls, 0, "no request may fall back to the retired Speech API");
 });
 
 function request(token?: string, script = "Vi møtes i morgen.", level = "A1", language = "nb", signal?: AbortSignal) {
@@ -129,14 +137,49 @@ async function usage() {
   return (await getUsageAdmin(teacher.uid))[getQuotaBucket("producer_create_reading_test")] ?? 0;
 }
 
+async function assertUpload(response: Response, status: number) {
+  assert.equal(response.status, status);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.deepEqual(await response.json(), {
+    code: "AUDIO_UPLOAD_REQUIRED", error: "Upload an audio file for this listening test.",
+  });
+}
+
+async function assertMp3(response: Response) {
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "audio/mpeg");
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  assert(bytes.length > 1000 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+}
+
 test("denied roles and invalid scripts reach neither speech provider nor quota", async () => {
   assert.equal((await POST(request())).status, 401);
   assert.equal((await POST(request(unverified.idToken))).status, 403);
   assert.equal((await POST(request(pupil.idToken))).status, 403);
   assert.equal((await POST(request(teacher.idToken, ""))).status, 400);
   assert.equal((await POST(request(teacher.idToken, "a".repeat(4001)))).status, 400);
-  assert.equal(realtimeCalls.length + speechCalls, 0);
+  const denied = await POST(request(pupil.idToken, "Hola.", "A1", "es"));
+  assert.equal(denied.status, 403);
+  assert.equal((await denied.json()).code, "QUOTA");
+  assert.equal((await POST(request(teacher.idToken, "Hello.", "A1", "unknown"))).status, 400);
+  assert.equal(openedSockets + speechCalls, 0);
   assert.equal(await usage(), 0);
+});
+
+test("an exhausted teacher quota stays a denial even for upload languages", async () => {
+  const account = await signIn("teacher");
+  const bucket = getQuotaBucket("producer_create_reading_test");
+  const limit = getBucketLimit("teacher", "plus", bucket);
+  await incrementUsageAdmin(account.uid, bucket, limit);
+  const before = openedSockets;
+  for (const language of ["nb", "es"]) {
+    const denied = await POST(request(account.idToken, "123.", "A1", language));
+    assert.equal(denied.status, 403);
+    assert.equal((await denied.json()).code, "QUOTA");
+  }
+  assert.equal(openedSockets, before);
+  assert.equal((await getUsageAdmin(account.uid))[bucket], limit);
 });
 
 test("A1 questions and complete A2 manuscript reach Realtime unchanged and return MP3", async () => {
@@ -145,11 +188,7 @@ test("A1 questions and complete A2 manuscript reach Realtime unchanged and retur
   const scripts = [...shortScripts, exampleListeningTest.script];
   for (const [index, script] of scripts.entries()) {
     const response = await POST(request(teacher.idToken, script, index < shortScripts.length ? "A1" : "A2"));
-    assert.equal(response.status, 200);
-    assert.equal(response.headers.get("content-type"), "audio/mpeg");
-    assert.equal(response.headers.get("cache-control"), "private, no-store");
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    assert(bytes.length > 1000 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+    await assertMp3(response);
   }
   assert.deepEqual(realtimeCalls, scripts);
   assert(realtimeInstructions.every(instruction => instruction.includes("Les hele manuset ordrett")));
@@ -157,11 +196,13 @@ test("A1 questions and complete A2 manuscript reach Realtime unchanged and retur
   assert.equal(await usage(), beforeUsage + scripts.length);
 });
 
-test("empty Realtime PCM and caller cancellation do not charge quota", async () => {
+test("unavailable Realtime, empty PCM and cancellation do not charge quota", async () => {
   const beforeUsage = await usage();
   try {
+    providerResponse = "failure";
+    await assertUpload(await POST(request(teacher.idToken)), 500);
     providerResponse = "empty";
-    assert.equal((await POST(request(teacher.idToken))).status, 502);
+    await assertUpload(await POST(request(teacher.idToken)), 502);
     providerResponse = "pending";
     const controller = new AbortController();
     const requested = new Promise<void>(resolve => { responseRequested = resolve; });
@@ -169,6 +210,22 @@ test("empty Realtime PCM and caller cancellation do not charge quota", async () 
     await Promise.race([requested, response.then(() => assert.fail("Expected provider request before cancellation"))]);
     controller.abort();
     assert.equal((await response).status, 499);
+    assert.equal(await usage(), beforeUsage);
+  } finally {
+    providerResponse = "sound";
+    responseRequested = undefined;
+  }
+});
+
+test("a Realtime timeout offers upload without charging quota", async (t) => {
+  const beforeUsage = await usage();
+  const deadline = new AbortController();
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  t.mock.method(AbortSignal, "timeout", (ms: number) => ms === 45_000 ? deadline.signal : timeout(ms));
+  try {
+    providerResponse = "pending";
+    responseRequested = () => deadline.abort(new DOMException("Test deadline", "TimeoutError"));
+    await assertUpload(await POST(request(teacher.idToken)), 504);
     assert.equal(await usage(), beforeUsage);
   } finally {
     providerResponse = "sound";
@@ -187,7 +244,7 @@ test("the route sends long Bokmål and both selected languages to Realtime with 
   for (const { language, script, instruction } of examples) {
     const beforeRealtime = realtimeCalls.length;
     const response = await POST(request(teacher.idToken, script, "B1", language));
-    assert.equal(response.status, 200);
+    await assertMp3(response);
     const parts = realtimeCalls.slice(beforeRealtime);
     assert.equal(parts.join(" ").replace(/\s+/gu, " "), script);
     assert.equal(parts.length > 1, language === "nb");
@@ -219,21 +276,41 @@ test("a long manuscript keeps its paragraph order and retries only the empty sec
   emptyResponses.clear();
 });
 
-test("other languages and a disabled local flag continue to use the existing Speech API", async () => {
-  const beforeRealtime = realtimeCalls.length;
-  const beforeSpeech = speechCalls;
-  const otherLanguage = await POST(request(teacher.idToken, "O autocarro chega de manhã.", "A1", "pt-PT"));
-  assert.equal(otherLanguage.status, 200);
-  process.env.LOCAL_LISTENING_REALTIME = "false";
+test("every other listed language requires upload before transport or charging", async () => {
+  const beforeUsage = await usage();
+  const before = openedSockets;
+  const other = LANGUAGES.filter(item => !["nb", "en", "pt-BR"].includes(item.code));
+  assert(other.some(item => item.code === "pt-PT"));
+  for (const { code } of other) {
+    await assertUpload(await POST(request(teacher.idToken, "123.", "A1", code)), 422);
+  }
+  assert.equal(openedSockets, before);
+  assert.equal(speechCalls, 0);
+  assert.equal(await usage(), beforeUsage);
+});
+
+test("disabled Realtime, missing key or missing transport requires upload without consumption", async () => {
+  const before = openedSockets;
+  const beforeUsage = await usage();
+  const key = process.env.OPENAI_API_KEY;
+  const socket = globalThis.WebSocket;
   try {
-    const response = await POST(request(teacher.idToken, "Have a nice day.", "A1", "en"));
-    assert.equal(response.status, 200);
-    assert.deepEqual(Buffer.from(await response.arrayBuffer()), fixtureMp3);
+    process.env.LOCAL_LISTENING_REALTIME = "false";
+    await assertUpload(await POST(request(teacher.idToken, "Have a nice day.", "A1", "en")), 503);
+    process.env.LOCAL_LISTENING_REALTIME = "true";
+    delete process.env.OPENAI_API_KEY;
+    await assertUpload(await POST(request(teacher.idToken)), 503);
+    process.env.OPENAI_API_KEY = key;
+    Reflect.deleteProperty(globalThis, "WebSocket");
+    await assertUpload(await POST(request(teacher.idToken)), 503);
   } finally {
+    globalThis.WebSocket = socket;
+    process.env.OPENAI_API_KEY = key;
     process.env.LOCAL_LISTENING_REALTIME = "true";
   }
-  assert.equal(speechCalls, beforeSpeech + 2);
-  assert.equal(realtimeCalls.length, beforeRealtime);
+  assert.equal(openedSockets, before);
+  assert.equal(speechCalls, 0);
+  assert.equal(await usage(), beforeUsage);
 });
 
 test("production routes only the enabled listening languages to Realtime", async () => {
@@ -243,14 +320,17 @@ test("production routes only the enabled listening languages to Realtime", async
     LISTENING_REALTIME_BOKMAL: process.env.LISTENING_REALTIME_BOKMAL,
     LISTENING_REALTIME_LANGUAGES: process.env.LISTENING_REALTIME_LANGUAGES,
   };
-  const beforeSpeech = speechCalls;
+  const beforeUsage = await usage();
+  const beforeSockets = openedSockets;
   const beforeRealtime = realtimeCalls.length;
   Object.assign(process.env, { NODE_ENV: "production", READING_REALTIME_BOKMAL: "true", LISTENING_REALTIME_BOKMAL: "false" });
   try {
     delete process.env.LISTENING_REALTIME_LANGUAGES;
-    assert.equal((await POST(request(teacher.idToken))).status, 200);
-    assert.equal((await POST(request(teacher.idToken, "A short message.", "A1", "en"))).status, 200);
-    assert.equal((await POST(request(teacher.idToken, "Uma mensagem curta.", "A1", "pt-BR"))).status, 200);
+    for (const code of ["nb", "en", "pt-BR"]) {
+      await assertUpload(await POST(request(teacher.idToken, "123.", "A1", code)), 503);
+    }
+    assert.equal(openedSockets, beforeSockets);
+    assert.equal(await usage(), beforeUsage);
     assert.equal(realtimeCalls.length, beforeRealtime);
 
     process.env.LISTENING_REALTIME_LANGUAGES = "en";
@@ -264,12 +344,14 @@ test("production routes only the enabled listening languages to Realtime", async
     assert.equal(listeningRealtimeLanguage(projectId, "nn"), undefined);
 
     process.env.LISTENING_REALTIME_BOKMAL = "true";
-    assert.equal((await POST(request(teacher.idToken))).status, 200);
-    assert.equal((await POST(request(teacher.idToken, "A short message.", "A1", "en"))).status, 200);
-    assert.equal((await POST(request(teacher.idToken, "Uma mensagem curta.", "A1", "pt-BR"))).status, 200);
-    assert.equal((await POST(request(teacher.idToken, "Ei kort melding.", "A1", "nn"))).status, 200);
+    await assertMp3(await POST(request(teacher.idToken)));
+    await assertMp3(await POST(request(teacher.idToken, "A short message.", "A1", "en")));
+    await assertMp3(await POST(request(teacher.idToken, "Uma mensagem curta.", "A1", "pt-BR")));
+    await assertUpload(await POST(request(teacher.idToken, "Ei kort melding.", "A1", "nn")), 422);
     assert.equal((await POST(request(pupil.idToken))).status, 403);
-    assert.equal(speechCalls, beforeSpeech + 4);
+    assert.equal(speechCalls, 0);
+    assert.equal(openedSockets, beforeSockets + 3);
+    assert.equal(await usage(), beforeUsage + 3);
     assert.equal(realtimeCalls.length, beforeRealtime + 3);
     assert.deepEqual(realtimeCalls.slice(-2), ["A short message.", "Uma mensagem curta."]);
   } finally {
