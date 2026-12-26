@@ -1,5 +1,5 @@
 "use client";
-import { speechHeaders } from "@/lib/audio/headers.client";
+import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -102,9 +102,8 @@ export default function AudioReadingToolPage() {
   const [saveBusy, setSaveBusy] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [ttsBusy, setTtsBusy] = useState(false);
-  const [ttsPlaying, setTtsPlaying] = useState(false);
-  const [ttsError, setTtsError] = useState<string | null>(null);
+  const local = useLocalReadAloud(JSON.stringify([user?.uid, activityId, sourceMode, selectedLessonId]));
+  const ttsPlaying = local.playback && !local.playback.paused;
   const [status, setStatus] = useState<RecorderStatus>("idle");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -112,7 +111,6 @@ export default function AudioReadingToolPage() {
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const textAudioRef = useRef<HTMLAudioElement | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef<number | null>(null);
   const accumulatedMsRef = useRef(0);
@@ -120,7 +118,7 @@ export default function AudioReadingToolPage() {
   const words = useMemo(() => countWords(text), [text]);
   const estimatedSeconds = useMemo(() => estimateReadSeconds(words), [words]);
   const canRecord = text.trim().length > 0;
-  const canPlayText = text.trim().length > 0;
+  const canPlayText = !!user && !user.isAnonymous && text.trim().length > 0;
   const hasRecording = Boolean(audioUrl);
   const canLoadLessons = Boolean(user && !user.isAnonymous);
   const selectedLesson = lessons.find((item) => item.id === selectedLessonId) ?? null;
@@ -216,10 +214,7 @@ export default function AudioReadingToolPage() {
   }
 
   function updateText(nextText: string) {
-    if (textAudioRef.current) {
-      stopTextAudio();
-      textAudioRef.current = null;
-    }
+    local.stop();
     setText(nextText);
   }
 
@@ -280,79 +275,14 @@ export default function AudioReadingToolPage() {
   useEffect(() => {
     return () => {
       if (audioUrl) URL.revokeObjectURL(audioUrl);
-      textAudioRef.current?.pause();
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, [audioUrl]);
 
-  function stopTextAudio() {
-    const audio = textAudioRef.current;
-    if (!audio) return;
-    audio.pause();
-    audio.currentTime = 0;
-    setTtsPlaying(false);
-  }
-
-  function pauseTextAudio() {
-    textAudioRef.current?.pause();
-    setTtsPlaying(false);
-  }
-
-  function resumeTextAudio() {
-    const audio = textAudioRef.current;
-    if (!audio) return;
-    audio.play().catch(() => setTtsError(t("listen.failed")));
-  }
-
-  async function playTextAudio() {
-    const clean = text.trim();
-    if (!clean) {
-      setTtsError(t("errors.missingText"));
-      return;
-    }
-
-    setTtsBusy(true);
-    setTtsError(null);
-
-    try {
-      stopTextAudio();
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: await speechHeaders(),
-        body: JSON.stringify({
-          lessonId: savedId || activityId || "audio-reading-beta",
-          lang: selectedLesson?.language || locale,
-          text: clean,
-          voice: "marin",
-        }),
-      });
-
-      const raw = await res.text();
-      let data: unknown = {};
-      try {
-        data = raw ? JSON.parse(raw) : {};
-      } catch {
-        throw new Error(`TTS API returned non-JSON (HTTP ${res.status})`);
-      }
-
-      const result = data as { error?: unknown; url?: unknown };
-      if (!res.ok) throw new Error(result.error ? String(result.error) : t("listen.failed"));
-
-      const url = typeof result.url === "string" ? result.url.trim() : "";
-      if (!url) throw new Error(t("listen.failed"));
-
-      const audio = new Audio(url);
-      textAudioRef.current = audio;
-      audio.addEventListener("play", () => setTtsPlaying(true));
-      audio.addEventListener("pause", () => setTtsPlaying(false));
-      audio.addEventListener("ended", () => setTtsPlaying(false));
-      await audio.play();
-    } catch (error: unknown) {
-      setTtsError(error instanceof Error ? error.message : t("listen.failed"));
-      setTtsPlaying(false);
-    } finally {
-      setTtsBusy(false);
-    }
+  function playTextAudio() {
+    if (!canPlayText) return;
+    const language = sourceMode === "lesson" ? selectedLesson?.language : undefined;
+    local.read(text, language || locale, "text");
   }
 
   function clearRecording() {
@@ -381,7 +311,7 @@ export default function AudioReadingToolPage() {
 
   async function startRecording() {
     setError(null);
-    stopTextAudio();
+    local.stop();
 
     if (!canRecord) {
       setError(t("errors.missingText"));
@@ -631,17 +561,17 @@ export default function AudioReadingToolPage() {
               {!ttsPlaying ? (
                 <button
                   type="button"
-                  onClick={textAudioRef.current ? resumeTextAudio : playTextAudio}
-                  disabled={ttsBusy || !canPlayText}
+                  onClick={local.playback ? local.resume : playTextAudio}
+                  disabled={local.waiting || !canPlayText}
                   className="inline-flex items-center gap-2 rounded-md border border-emerald-700 bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Volume2 size={18} aria-hidden />
-                  {ttsBusy ? t("listen.loading") : textAudioRef.current ? t("listen.resume") : t("listen.play")}
+                  {local.waiting ? t("listen.loading") : local.playback ? t("listen.resume") : t("listen.play")}
                 </button>
               ) : (
                 <button
                   type="button"
-                  onClick={pauseTextAudio}
+                  onClick={local.pause}
                   className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-900"
                 >
                   <Pause size={18} aria-hidden />
@@ -651,8 +581,8 @@ export default function AudioReadingToolPage() {
 
               <button
                 type="button"
-                onClick={stopTextAudio}
-                disabled={!textAudioRef.current}
+                onClick={local.stop}
+                disabled={!local.playback}
                 className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Square size={18} aria-hidden />
@@ -660,9 +590,9 @@ export default function AudioReadingToolPage() {
               </button>
             </div>
 
-            {ttsError ? (
-              <p className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
-                {ttsError}
+            {local.error ? (
+              <p role="alert" className="mt-3 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+                {local.error}
               </p>
             ) : null}
           </div>

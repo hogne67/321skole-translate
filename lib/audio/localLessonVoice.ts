@@ -3,7 +3,8 @@ function voiceLanguage(code: string): string {
 }
 
 export function findLocalLessonVoice(voices: SpeechSynthesisVoice[], language: string) {
-    const requested = voiceLanguage(language);
+    const code = voiceLanguage(language);
+    const requested = code === "pt" ? "pt-br" : code;
     if (!requested) return undefined;
     const base = requested.split("-")[0];
     const local = voices.filter((voice) => voice.localService === true);

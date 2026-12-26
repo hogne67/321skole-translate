@@ -1,4 +1,3 @@
-import { normalizeAudioLanguage } from "@/lib/audio/language";
 import { sanitizePercentageWorksheet } from "@/lib/math/percentage/worksheet";
 import { sanitizeEquationWorksheet } from "@/lib/math/equations/worksheet";
 import { sanitizeAlgebraWorksheet } from "@/lib/math/algebra/worksheet";
@@ -83,7 +82,7 @@ export function getStableTaskId(t: Task, idx: number): string {
 }
 
 export function toTtsLang(lang: string): TtsLang {
-    return normalizeAudioLanguage(lang || "no");
+    return lang.trim().toLowerCase() === "pt" ? "pt-BR" : lang;
 }
 
 export function hasSnapshotContent(a: AssignmentDoc | null): boolean {

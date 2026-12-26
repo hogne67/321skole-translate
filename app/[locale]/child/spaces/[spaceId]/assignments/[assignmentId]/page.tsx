@@ -1,6 +1,6 @@
 // app/[locale]/child/spaces/[spaceId]/assignments/[assignmentId]/page.tsx
 "use client";
-import { speechHeaders } from "@/lib/audio/headers.client";
+import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +23,7 @@ import { hasParentFeedback } from "@/lib/parentFeedback";
 import { isParentSpaceKind } from "@/lib/spaceSharing";
 import { getReadingPracticeStage, readingPracticeSpokenText } from "@/lib/a1start/readingPracticeText";
 import { showsReadingPracticeWordDivisions } from "@/lib/a1start/readingPractice";
-import { activeLessonSentenceIndex, readLessonSentenceStarts, splitLessonSentences } from "@/lib/audio/lessonSentenceTiming";
+import { splitReadAloudSentences } from "@/lib/audio/lessonSentenceTiming";
 import ReadingPracticeText, { ReadingPracticeWordList } from "@/components/student/ReadingPracticeText";
 
 import {
@@ -32,27 +32,11 @@ import {
     type AssignmentDoc, type ChildSelfReport, type ParentReviewDoc, type SubmissionDoc,
 } from "@/lib/familyAssignments";
 
-type TtsLang = "no" | "en" | "pt-BR";
 type AudioMode = "text" | "task" | "option" | "feedback";
 
 function requireDb(x: Firestore | null | undefined): Firestore {
     if (!x) throw new Error("Firestore is not initialized.");
     return x;
-}
-
-function toTtsLang(lang: string | undefined | null): TtsLang {
-    const v = String(lang ?? "").toLowerCase().trim();
-    if (v === "pt" || v === "pt-br" || v === "pt_br") return "pt-BR";
-    if (v === "en") return "en";
-    return "no";
-}
-
-function fmtTime(sec: number) {
-    if (!sec || !isFinite(sec)) return "0:00";
-    const s = Math.floor(sec);
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return `${m}:${String(r).padStart(2, "0")}`;
 }
 
 function pickImageUrl(a: AssignmentDoc): string | null {
@@ -132,9 +116,7 @@ export default function ChildAssignmentPage() {
         : null;
     const refreshRoom = access.mode === "device" ? access.refreshRoom : null;
 
-    const audioRef = useRef<HTMLAudioElement | null>(null);
     const greetingRef = useRef<HTMLElement | null>(null);
-    const speechRequest = useRef<AbortController | null>(null);
     const deviceReadVersion = useRef(0);
 
     const [participantId, setParticipantId] = useState<string | null>(null);
@@ -156,15 +138,15 @@ export default function ChildAssignmentPage() {
     const hasUnsavedEdits = useRef(false);
     const [msg, setMsg] = useState<string | null>(null);
     const [err, setErr] = useState<string | null>(null);
-    const [audioError, setAudioError] = useState<string | null>(null);
-
-    const [ttsBusy, setTtsBusy] = useState<AudioMode | null>(null);
-    const [activeAudioLabel, setActiveAudioLabel] = useState<string | null>(null);
     const [playbackRate, setPlaybackRate] = useState(1);
-    const [isPlaying, setIsPlaying] = useState(false);
-    const [currentTime, setCurrentTime] = useState(0);
-    const [duration, setDuration] = useState(0);
-    const [activeSentence, setActiveSentence] = useState<number | null>(null);
+    const local = useLocalReadAloud<{ kind: AudioMode; label: string }>(
+        JSON.stringify([spaceId, assignmentId, access.mode, user?.uid, participantId, !!err, submissionReady]),
+        playbackRate,
+    );
+    const [requestedMode, setRequestedMode] = useState<AudioMode | null>(null);
+    const ttsBusy = local.waiting ? requestedMode : null;
+    const activeSentence = local.playback?.mode.kind === "text" ? local.playback.index : null;
+    const isPlaying = local.playback && !local.playback.paused;
 
     const backHref = childRoomHref(spaceId, undefined, access.mode === "parent");
 
@@ -330,18 +312,6 @@ export default function ChildAssignmentPage() {
         return () => unsub?.();
     }, [spaceId, assignmentId, user?.uid]);
 
-    useEffect(() => {
-        const a = audioRef.current;
-        if (!a) return;
-
-        a.playbackRate = playbackRate;
-    }, [playbackRate]);
-
-    useEffect(() => () => {
-        speechRequest.current?.abort();
-        audioRef.current?.pause();
-    }, []);
-
     const tasks = useMemo(() => {
         return safeTasksArray(assignment?.tasks).slice().sort(sortTasksByOrder);
     }, [assignment?.tasks]);
@@ -350,18 +320,11 @@ export default function ChildAssignmentPage() {
     const readingStage = getReadingPracticeStage(assignment?.textType ?? assignment?.texttype, assignment?.language);
     const showWordDivisions = showsReadingPracticeWordDivisions(readingStage);
 
-    const sentences = useMemo(() => {
-        if (readingStage) return splitLessonSentences(sourceText);
-        return sourceText
-            .split(/(?<=[.!?])\s+/)
-            .map((s) => s.trim())
-            .filter(Boolean);
-    }, [readingStage, sourceText]);
+    const sentences = useMemo(() => splitReadAloudSentences(sourceText), [sourceText]);
 
     const img = assignment ? pickImageUrl(assignment) : null;
     const title = safeString(assignment?.title) ?? t("fallbacks.assignmentTitle");
     const autoSummary = renderAutoSummary(submission?.auto);
-    const ttsLang = toTtsLang(assignment?.language);
     const submitted = isDelivered(submission?.status);
     const hasFamilyFeedback = hasParentFeedback(parentReview);
 
@@ -414,132 +377,11 @@ export default function ChildAssignmentPage() {
 
     const hasResults = !!(autoSummary || submission?.aiFeedback);
 
-    function stopAudio() {
-        if (audioRef.current) {
-            audioRef.current.pause();
-            audioRef.current.currentTime = 0;
-            audioRef.current = null;
-        }
-
-        setIsPlaying(false);
-        setCurrentTime(0);
-        setDuration(0);
-        setActiveAudioLabel(null);
-        setActiveSentence(null);
-    }
-
-    function pauseAudio() {
-        audioRef.current?.pause();
-    }
-
-    function resumeAudio() {
-        audioRef.current?.play().catch(() => { });
-    }
-
-    async function playTTS(text: string, mode: AudioMode, label: string, taskIndex?: number, optionIndex?: number) {
-        const useFullPlayer = mode === "text" || mode === "feedback";
-        const readingPassage = mode === "text" && readingStage !== null;
-        const clean = (readingPassage && showWordDivisions ? readingPracticeSpokenText(text) : text).trim();
-        if (!clean) return;
-
-        setTtsBusy(mode);
-        setAudioError(null);
-        speechRequest.current?.abort();
-        const request = new AbortController();
-        speechRequest.current = request;
-
-        try {
-            stopAudio();
-
-            const res = await fetch(deviceApi ? deviceApi + "/speech" : "/api/tts", {
-                method: "POST",
-                headers: deviceApi ? { "Content-Type": "application/json" } : await speechHeaders(),
-                signal: request.signal,
-                body: JSON.stringify(deviceApi ? { mode, taskIndex, optionIndex } : {
-                    lessonId: assignmentId,
-                    spaceId,
-                    lang: ttsLang,
-                    text: clean,
-                    voice: "marin",
-                    readingPassage: readingPassage || undefined,
-                }),
-            });
-
-            const raw = await res.text();
-            if (request.signal.aborted) return;
-
-            let data: unknown = {};
-            try {
-                data = raw ? JSON.parse(raw) : {};
-            } catch {
-                throw new Error(`TTS API returned non-JSON (HTTP ${res.status})`);
-            }
-
-            const d = data as { error?: unknown; url?: unknown; sentenceStarts?: unknown };
-
-            if (!res.ok) throw new Error(deviceApi ? t("errors.audioFailed") : d?.error ? String(d.error) : `TTS error ${res.status}`);
-
-            const url = String(d.url ?? "").trim();
-            if (!url) throw new Error("TTS returned no url");
-
-            const a = new Audio(url);
-            a.playbackRate = playbackRate;
-            audioRef.current = a;
-
-            if (!useFullPlayer) {
-                await a.play();
-                setTtsBusy(null);
-                return;
-            }
-
-            setActiveAudioLabel(label);
-            setCurrentTime(0);
-            setDuration(0);
-            const sentenceStarts = readingPassage ? readLessonSentenceStarts(d.sentenceStarts) : undefined;
-            const timings = sentenceStarts?.length === sentences.length
-                ? sentences.map((_, index) => ({ startRatio: index / sentences.length }))
-                : [];
-
-            const onPlay = () => setIsPlaying(true);
-            const onPause = () => setIsPlaying(false);
-            const onTime = () => {
-                setCurrentTime(a.currentTime || 0);
-
-                if (mode === "text" && a.duration && sentences.length > 0) {
-                    if (timings.length > 0) {
-                        setActiveSentence(activeLessonSentenceIndex(timings, a.currentTime, a.duration, sentenceStarts));
-                        return;
-                    }
-                    const progress = a.currentTime / a.duration;
-                    const adjustedProgress = Math.min(1, Math.max(0, progress + 0.02));
-                    const idx = Math.min(
-                        sentences.length - 1,
-                        Math.floor(adjustedProgress * sentences.length)
-                    );
-
-                    setActiveSentence(idx);
-                }
-            };
-            const onMeta = () => setDuration(a.duration || 0);
-            const onEnded = () => {
-                setIsPlaying(false);
-                setCurrentTime(a.duration || 0);
-            };
-
-            a.addEventListener("play", onPlay);
-            a.addEventListener("pause", onPause);
-            a.addEventListener("timeupdate", onTime);
-            a.addEventListener("loadedmetadata", onMeta);
-            a.addEventListener("ended", onEnded);
-
-            await a.play();
-        } catch (e: unknown) {
-            if (request.signal.aborted) return;
-            setAudioError(e instanceof Error ? e.message : t("errors.audioFailed"));
-            stopAudio();
-        } finally {
-            if (speechRequest.current === request) setTtsBusy(null);
-        }
+    function playTTS(text: string, kind: AudioMode, label: string) {
+        if (!space || !assignment || !submissionReady || err || (!deviceApi && (!user?.uid || !participantId))) return;
+        const spoken = kind === "text" && showWordDivisions ? readingPracticeSpokenText(text) : text;
+        setRequestedMode(kind);
+        local.read(spoken, assignment.language || "nb", { kind, label });
     }
 
     function setAnswer(taskId: string, value: string | boolean) {
@@ -825,7 +667,7 @@ export default function ChildAssignmentPage() {
 
                                         <button
                                             type="button"
-                                            onClick={() => playTTS(prompt, "task", t("content.taskNumber", { number: taskNumber }), idx)}
+                                            onClick={() => playTTS(prompt, "task", t("content.taskNumber", { number: taskNumber }))}
                                             disabled={ttsBusy === "task" || !prompt}
                                             className="rounded-xl bg-sky-100 px-3 py-2 text-xs font-black text-sky-900 hover:bg-sky-200 disabled:opacity-60"
                                         >
@@ -874,7 +716,7 @@ export default function ChildAssignmentPage() {
                                                                 type="button"
                                                                 onClick={(e) => {
                                                                     e.preventDefault();
-                                                                    playTTS(opt, "option", t("content.optionLabel", { number: i + 1 }), idx, i);
+                                                                    playTTS(opt, "option", t("content.optionLabel", { number: i + 1 }));
                                                                 }}
                                                                 disabled={ttsBusy === "option"}
                                                                 className="rounded-xl bg-sky-100 px-3 py-2 text-xs font-black text-sky-900 hover:bg-sky-200 disabled:opacity-60"
@@ -1056,13 +898,13 @@ export default function ChildAssignmentPage() {
                 </div>
             </section> : null}
 
-            {audioError ? <p role="alert" className="sticky bottom-0 z-30 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-950">{audioError}</p> : null}
+            {local.error ? <p role="alert" className="sticky bottom-0 z-30 rounded-xl bg-rose-50 p-3 text-sm font-semibold text-rose-950">{local.error}</p> : null}
 
-            {audioRef.current ? (
+            {local.playback ? (
                 <div className={`fixed left-1/2 z-30 w-[calc(100%-24px)] max-w-4xl -translate-x-1/2 rounded-3xl border border-slate-200 bg-white/95 p-4 shadow-xl backdrop-blur ${submitted ? "bottom-3" : "bottom-24"}`}>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <div className="text-sm font-black text-slate-700">
-                            🔊 {t("audio.playing", { label: activeAudioLabel ?? t("fallbacks.audio") })}
+                            🔊 {t("audio.playing", { label: local.playback.mode.label })}
                         </div>
 
                         <div className="flex items-center gap-3 rounded-2xl bg-slate-100 px-4 py-2">
@@ -1089,7 +931,7 @@ export default function ChildAssignmentPage() {
                     <div className="flex flex-wrap items-center gap-2">
                         <button
                             type="button"
-                            onClick={isPlaying ? pauseAudio : resumeAudio}
+                            onClick={isPlaying ? local.pause : local.resume}
                             className="rounded-2xl bg-yellow-100 px-5 py-3 text-base font-black text-yellow-900"
                         >
                             {isPlaying ? `⏸ ${t("actions.pause")}` : `▶ ${t("actions.continue")}`}
@@ -1097,37 +939,28 @@ export default function ChildAssignmentPage() {
 
                         <button
                             type="button"
-                            onClick={stopAudio}
+                            onClick={local.stop}
                             className="rounded-2xl bg-rose-100 px-5 py-3 text-base font-black text-rose-900"
                         >
                             ⏹ {t("actions.stop")}
                         </button>
 
-                        <div className="flex min-w-[220px] flex-1 items-center gap-2">
-                            <span className="w-10 text-xs font-bold text-slate-500">
-                                {fmtTime(currentTime)}
-                            </span>
-
-                            <input
-                                type="range"
-                                min={0}
-                                max={Math.max(0.01, duration || 0)}
-                                step={0.05}
-                                value={Math.min(currentTime, duration || currentTime)}
-                                onChange={(e) => {
-                                    const a = audioRef.current;
-                                    if (!a) return;
-                                    const v = Number(e.target.value);
-                                    a.currentTime = v;
-                                    setCurrentTime(v);
-                                }}
-                                className="w-full"
-                            />
-
-                            <span className="w-10 text-xs font-bold text-slate-500">
-                                {fmtTime(duration)}
-                            </span>
-                        </div>
+                        {local.playback.count > 1 && (
+                            <div className="flex min-w-[160px] flex-1 items-center gap-2">
+                                <input
+                                    type="range"
+                                    aria-label={local.playback.mode.label}
+                                    min={1}
+                                    max={local.playback.count}
+                                    value={local.playback.index + 1}
+                                    onChange={e => local.seek(Number(e.target.value) - 1)}
+                                    className="w-full"
+                                />
+                                <span className="text-xs font-bold tabular-nums">
+                                    {local.playback.index + 1}/{local.playback.count}
+                                </span>
+                            </div>
+                        )}
                     </div>
                 </div>
             ) : null}

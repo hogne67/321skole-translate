@@ -43,7 +43,6 @@ type Props = {
 
     translating: TranslatingState;
     ttsBusy: null | "original" | "translation";
-    ttsErr: string | null;
 
     showTextTranslation: boolean;
     onToggleTextTranslation: () => void;
@@ -87,7 +86,6 @@ export default function StudentAssignmentTextSection({
     activeTextSectionKey,
     translating,
     ttsBusy,
-    ttsErr,
     showTextTranslation,
     onToggleTextTranslation,
     activeTextMode,
@@ -361,11 +359,6 @@ export default function StudentAssignmentTextSection({
                 </section>
             ) : null}
 
-            {ttsErr ? (
-                <div role="alert" style={{ color: "crimson", whiteSpace: "pre-wrap" }}>
-                    {ttsErr}
-                </div>
-            ) : null}
         </section>
     );
 }

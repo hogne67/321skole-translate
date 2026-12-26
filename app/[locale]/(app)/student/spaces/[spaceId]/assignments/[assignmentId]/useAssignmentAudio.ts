@@ -3,20 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { SentenceSeg, TtsLang } from "./types";
 import { speechHeaders } from "@/lib/audio/headers.client";
-import { findLocalLessonVoice } from "@/lib/audio/localLessonVoice";
+import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
 import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts } from "@/lib/audio/lessonSentenceTiming";
-import { segmentSentences } from "./audioHelpers";
 
 type TextMode = "original" | "translation";
-
-type LocalPlayback = {
-    synth: SpeechSynthesis;
-    voice: SpeechSynthesisVoice;
-    sentences: SentenceSeg[];
-    mode: TextMode | null;
-    index: number;
-    utterance?: SpeechSynthesisUtterance;
-};
 
 type Params = {
     spaceId?: string;
@@ -39,17 +29,16 @@ export function useAssignmentAudio({
     const audioRequest = useRef<AbortController | null>(null);
     const requestVersion = useRef(0);
     const sentenceStarts = useRef<number[] | undefined>(undefined);
-    const localPlayback = useRef<LocalPlayback | null>(null);
-    const currentRate = useRef(playbackRate);
-
-    const [hasLocalAudio, setHasLocalAudio] = useState(false);
+    const local = useLocalReadAloud<TextMode | null>(JSON.stringify([spaceId, assignmentId]), playbackRate);
     const [ttsBusy, setTtsBusy] = useState<null | "original" | "translation">(null);
     const [ttsErr, setTtsErr] = useState<string | null>(null);
-    const [isPlaying, setIsPlaying] = useState(false);
+    const [filePlaying, setIsPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
-    const [activeTextMode, setActiveTextMode] = useState<null | "original" | "translation">(null);
-    const [activeSentenceIndex, setActiveSentenceIndex] = useState<number | null>(null);
+    const [fileMode, setActiveTextMode] = useState<TextMode | null>(null);
+    const [fileIndex, setActiveSentenceIndex] = useState<number | null>(null);
+    const activeTextMode = local.playback ? local.playback.mode : fileMode;
+    const activeSentenceIndex = local.playback ? (local.playback.mode ? local.playback.index : null) : fileIndex;
 
     function stopAudio() {
         requestVersion.current += 1;
@@ -62,10 +51,7 @@ export function useAssignmentAudio({
             audioRef.current.currentTime = 0;
             audioRef.current = null;
         }
-        const local = localPlayback.current;
-        localPlayback.current = null;
-        local?.synth.cancel();
-        setHasLocalAudio(false);
+        local.stop();
 
         setActiveSentenceIndex(null);
         setActiveTextMode(null);
@@ -75,33 +61,22 @@ export function useAssignmentAudio({
     }
 
     function pauseAudio() {
-        const local = localPlayback.current;
-        if (local) {
-            local.synth.pause();
-            setIsPlaying(false);
-            return;
-        }
+        if (local.playback) return local.pause();
         const a = audioRef.current;
         if (!a) return;
         a.pause();
     }
 
     function resumeAudio() {
-        const local = localPlayback.current;
-        if (local) {
-            local.synth.resume();
-            setIsPlaying(true);
-            return;
-        }
+        if (local.playback) return local.resume();
         const a = audioRef.current;
         if (!a) return;
         a.play().catch(() => { });
     }
 
     function seekToSentence(mode: "original" | "translation", idx: number) {
-        const local = localPlayback.current;
-        if (local) {
-            if (local.mode === mode && local.sentences[idx]) speakLocalSentence(local, idx);
+        if (local.playback) {
+            if (mode === local.playback.mode) local.seek(idx);
             return;
         }
         const a = audioRef.current;
@@ -123,11 +98,7 @@ export function useAssignmentAudio({
     }
 
     function replaySentence() {
-        const local = localPlayback.current;
-        if (local) {
-            speakLocalSentence(local, local.index);
-            return;
-        }
+        if (local.playback) return local.seek(local.playback.index);
         const a = audioRef.current;
         if (!a) return;
 
@@ -141,11 +112,7 @@ export function useAssignmentAudio({
     }
 
     function prevSentence() {
-        const local = localPlayback.current;
-        if (local) {
-            speakLocalSentence(local, Math.max(0, local.index - 1));
-            return;
-        }
+        if (local.playback) return local.seek(Math.max(0, local.playback.index - 1));
         if (!audioRef.current || !activeTextMode) return;
 
         const segs = activeTextMode === "translation" ? translationSegs : originalSegs;
@@ -156,11 +123,7 @@ export function useAssignmentAudio({
     }
 
     function nextSentence() {
-        const local = localPlayback.current;
-        if (local) {
-            speakLocalSentence(local, Math.min(local.sentences.length - 1, local.index + 1));
-            return;
-        }
+        if (local.playback) return local.seek(Math.min(local.playback.count - 1, local.playback.index + 1));
         if (!audioRef.current || !activeTextMode) return;
 
         const segs = activeTextMode === "translation" ? translationSegs : originalSegs;
@@ -170,55 +133,13 @@ export function useAssignmentAudio({
         seekToSentence(activeTextMode, nextIdx);
     }
 
-    function speakLocalSentence(local: LocalPlayback, index: number) {
-        const utterance = new SpeechSynthesisUtterance(local.sentences[index].text);
-        utterance.voice = local.voice;
-        utterance.lang = local.voice.lang;
-        utterance.rate = currentRate.current;
-        const hadUtterance = !!local.utterance;
-        local.utterance = utterance;
-        local.index = index;
-        if (hadUtterance) local.synth.cancel();
-        if (local.synth.paused) local.synth.resume();
-        setActiveSentenceIndex(local.mode ? index : null);
-        setIsPlaying(true);
-        const isCurrent = () => localPlayback.current === local && local.utterance === utterance;
-        utterance.onend = () => {
-            if (!isCurrent()) return;
-            local.utterance = undefined;
-            if (index + 1 < local.sentences.length) speakLocalSentence(local, index + 1);
-            else stopAudio();
-        };
-        utterance.onerror = () => {
-            if (!isCurrent()) return;
-            stopAudio();
-            setTtsErr(t("tts.localFailed"));
-        };
-        local.synth.speak(utterance);
-    }
-
     function playLocalLesson(text: string, lang: TtsLang, mode: TextMode | null) {
-        const { segs } = segmentSentences(text);
-        if (!segs.length) return;
         stopAudio();
         setTtsErr(null);
-        const synth = window.speechSynthesis;
-        const voice = synth && findLocalLessonVoice(synth.getVoices(), lang);
-        if (!voice || typeof SpeechSynthesisUtterance !== "function") {
-            setTtsErr(t("tts.localUnavailable"));
-            return;
-        }
-        const local: LocalPlayback = { synth, voice, sentences: segs, mode, index: 0 };
-        localPlayback.current = local;
-        setHasLocalAudio(true);
-        setActiveTextMode(mode);
-        speakLocalSentence(local, 0);
+        local.read(text, lang, mode);
     }
 
-    async function playTTS(
-        text: string, lang: TtsLang, mode: "original" | "translation",
-        options?: { purpose?: "teacher_feedback"; readingPassage?: boolean },
-    ) {
+    async function playApprovedReading(text: string, lang: TtsLang, mode: TextMode) {
         if (!assignmentId) return;
 
         const clean = text.trim();
@@ -240,8 +161,7 @@ export function useAssignmentAudio({
                 body: JSON.stringify({
                     lessonId: assignmentId,
                     spaceId,
-                    purpose: options?.purpose,
-                    readingPassage: options?.readingPassage || undefined,
+                    readingPassage: true,
                     lang,
                     text: clean,
                     voice: "marin",
@@ -267,7 +187,7 @@ export function useAssignmentAudio({
             const a = new Audio(url);
             a.playbackRate = playbackRate;
             audioRef.current = a;
-            sentenceStarts.current = options?.readingPassage ? readLessonSentenceStarts(d.sentenceStarts) : undefined;
+            sentenceStarts.current = readLessonSentenceStarts(d.sentenceStarts);
 
             setActiveTextMode(mode);
             setActiveSentenceIndex(0);
@@ -296,24 +216,15 @@ export function useAssignmentAudio({
     }
 
     useEffect(() => {
-        // Some browsers load their installed voice list asynchronously.
-        window.speechSynthesis?.getVoices();
-    }, []);
-
-    useEffect(() => {
         return () => {
             requestVersion.current += 1;
             audioRequest.current?.abort();
             audioRef.current?.pause();
             audioRef.current = null;
-            const local = localPlayback.current;
-            localPlayback.current = null;
-            local?.synth.cancel();
         };
     }, [assignmentId]);
 
     useEffect(() => {
-        currentRate.current = playbackRate;
         if (audioRef.current) audioRef.current.playbackRate = playbackRate;
     }, [playbackRate]);
 
@@ -371,12 +282,12 @@ export function useAssignmentAudio({
 
     return {
         audioRef,
-        hasLocalAudio,
+        hasLocalAudio: !!local.playback,
         ttsBusy,
-        ttsErr,
+        ttsErr: local.error ?? ttsErr,
         setTtsBusy,
         setTtsErr,
-        isPlaying,
+        isPlaying: local.playback ? !local.playback.paused : filePlaying,
         currentTime,
         duration,
         activeTextMode,
@@ -388,7 +299,7 @@ export function useAssignmentAudio({
         replaySentence,
         prevSentence,
         nextSentence,
-        playTTS,
+        playApprovedReading,
         playLocalLesson,
     };
 }

@@ -76,7 +76,7 @@ import { gradeNumberLineWorksheet } from "@/lib/math/number-line/worksheet";
 import ComparisonWorksheetView from "@/components/generators/math/comparison/ComparisonWorksheetView";
 import { gradeComparisonWorksheet } from "@/lib/math/comparison/worksheet";
 import { gradeLengthWorksheet } from "@/lib/math/length/worksheet";
-import { MathTextSupportProvider, sameMathLanguage } from "@/components/generators/math/MathTextSupport";
+import { MathTextSupportProvider } from "@/components/generators/math/MathTextSupport";
 
 import type { GeometryAutoResult } from "@/lib/math/geometry/submissionTypes";
 import { gradeGeometryWorksheet } from "@/lib/math/geometry/autoCheck";
@@ -504,10 +504,6 @@ export default function StudentAssignmentPage() {
   const [teacherTranslation, setTeacherTranslation] = useState<{ text: string; language: string; source: string } | null>(null);
   const translatedTeacherText = teacherTranslation?.language === targetLang && teacherTranslation.source === liveTeacherText?.trim() ? teacherTranslation.text : null;
   const [teacherFeedbackTranslating, setTeacherFeedbackTranslating] = useState(false);
-  const [teacherFeedbackTtsBusy, setTeacherFeedbackTtsBusy] = useState<
-    null | "teacherFeedback" | "teacherFeedbackTranslation"
-  >(null);
-
   const [translatedTasks, setTranslatedTasks] = useState<TranslatedTask[] | null>(null);
   const [translatedSections, setTranslatedSections] = useState<TranslatedSection[] | null>(null);
   const [translating, setTranslating] = useState<TranslatingState>(null);
@@ -779,7 +775,7 @@ export default function StudentAssignmentPage() {
     replaySentence,
     prevSentence,
     nextSentence,
-    playTTS,
+    playApprovedReading,
     playLocalLesson,
   } = useAssignmentAudio({
     spaceId,
@@ -867,6 +863,7 @@ export default function StudentAssignmentPage() {
   }
 
   function changeTargetLanguage(language: string) {
+    stopAudio();
     translationEpoch.current += 1;
     setTargetLang(language);
     setTranslatedText(null);
@@ -948,30 +945,12 @@ export default function StudentAssignmentPage() {
     }
   }
 
-  async function onPlayTeacherFeedback() {
-    const text = String(liveTeacherText ?? "").trim();
-    if (!text) return;
-
-    setTeacherFeedbackTtsBusy("teacherFeedback");
-
-    try {
-      await playTTS(text, originalLangForTTS, "original", { purpose: "teacher_feedback" });
-    } finally {
-      setTeacherFeedbackTtsBusy(null);
-    }
+  function onPlayTeacherFeedback() {
+    if (liveTeacherText?.trim()) playLocalLesson(liveTeacherText, originalLangForTTS, null);
   }
 
-  async function onPlayTeacherFeedbackTranslation() {
-    const text = String(translatedTeacherText ?? "").trim();
-    if (!text) return;
-
-    setTeacherFeedbackTtsBusy("teacherFeedbackTranslation");
-
-    try {
-      await playTTS(text, toTtsLang(targetLang), "translation", { purpose: "teacher_feedback" });
-    } finally {
-      setTeacherFeedbackTtsBusy(null);
-    }
+  function onPlayTeacherFeedbackTranslation() {
+    if (translatedTeacherText?.trim()) playLocalLesson(translatedTeacherText, translationLangForTTS, null);
   }
 
   function onPlayPreReadingPrompt() {
@@ -1241,7 +1220,6 @@ export default function StudentAssignmentPage() {
         setTranslateErr(null);
         setTeacherTranslation(null);
         setTeacherFeedbackTranslating(false);
-        setTeacherFeedbackTtsBusy(null);
         setTaskTranslationOpen({});
         setTtsErrRef.current(null);
         setTtsBusyRef.current(null);
@@ -2427,7 +2405,7 @@ export default function StudentAssignmentPage() {
           translatedTeacherText={translatedTeacherText}
           teacherFeedbackTargetLang={targetLang}
           teacherFeedbackTranslating={teacherFeedbackTranslating}
-          teacherFeedbackTtsBusy={teacherFeedbackTtsBusy ?? (ttsBusy ? "teacherFeedback" : null)}
+          teacherFeedbackTtsBusy={ttsBusy ? "teacherFeedback" : null}
           onTranslateTeacherFeedback={onTranslateTeacherFeedback}
           onPlayTeacherFeedback={onPlayTeacherFeedback}
           onPlayTeacherFeedbackTranslation={onPlayTeacherFeedbackTranslation}
@@ -2439,9 +2417,9 @@ export default function StudentAssignmentPage() {
           key={assignmentId}
           targetLang={targetLang}
           sourceLang={algebraWorksheet?.language ?? powersWorksheet?.language ?? factorizationWorksheet?.language ?? placeValueWorksheet?.language ?? wordProblemsWorksheet?.language ?? volumeWorksheet?.language ?? pythagorasWorksheet?.language ?? sequencesWorksheet?.language ?? functionsWorksheet?.language ?? anglesWorksheet?.language ?? probabilityWorksheet?.language ?? scaleWorksheet?.language ?? coordinatesWorksheet?.language ?? statisticsWorksheet?.language ?? clockWorksheet?.language ?? numberLineWorksheet?.language ?? equationWorksheet?.language ?? percentageWorksheet?.language ?? comparisonWorksheet?.language ?? lengthWorksheet?.language ?? geometryWorksheet?.language ?? fractionWorksheet?.language ?? arithmeticWorksheet?.language ?? lesson.language ?? "no"}
-          audioBusy={ttsBusy !== null || teacherFeedbackTtsBusy !== null}
+          audioBusy={ttsBusy !== null}
           translateText={translateOne}
-          onPlay={(text, language) => { void playTTS(text, toTtsLang(language), sameMathLanguage(language, algebraWorksheet?.language ?? powersWorksheet?.language ?? factorizationWorksheet?.language ?? placeValueWorksheet?.language ?? wordProblemsWorksheet?.language ?? volumeWorksheet?.language ?? pythagorasWorksheet?.language ?? sequencesWorksheet?.language ?? functionsWorksheet?.language ?? anglesWorksheet?.language ?? probabilityWorksheet?.language ?? scaleWorksheet?.language ?? coordinatesWorksheet?.language ?? statisticsWorksheet?.language ?? clockWorksheet?.language ?? numberLineWorksheet?.language ?? equationWorksheet?.language ?? percentageWorksheet?.language ?? comparisonWorksheet?.language ?? lengthWorksheet?.language ?? geometryWorksheet?.language ?? fractionWorksheet?.language ?? arithmeticWorksheet?.language ?? lesson.language ?? "no") ? "original" : "translation"); }}
+          onPlay={(text, language) => playLocalLesson(text, toTtsLang(language), null)}
           t={tString}
         >
         {isGrammarTest ? grammarTasks ? <GrammarTestPlayer language={typeof assignment?.language==="string"?assignment.language:"nb"} tasks={grammarTasks} answers={answers} onChange={setAnswers} disabled={lock || submitted || submitting} showResults={submitted} audioEnabled={assignment?.grammarAudioEnabled===true} audioSource={{spaceId,assignmentId}}/> : <p role="alert">Kunne ikke åpne grammatikkprøven. Be læreren dele den på nytt.</p> : null}
@@ -2675,7 +2653,6 @@ export default function StudentAssignmentPage() {
             activeTextSectionKey={activeTextSectionKey}
             translating={translating}
             ttsBusy={ttsBusy}
-            ttsErr={ttsErr}
             showTextTranslation={showTextTranslation}
             onToggleTextTranslation={() => setShowTextTranslation((v) => !v)}
             activeTextMode={activeTextMode}
@@ -2691,7 +2668,7 @@ export default function StudentAssignmentPage() {
               const readingPassage = mode === "original" && readingPracticeStage === "one_to_three_syllables"
                 && spokenSourceText.trim().normalize("NFC") === TABLE_READING_EXAMPLE.text;
               if (readingPassage) {
-                await playTTS(spokenSourceText, lang, mode, { readingPassage });
+                await playApprovedReading(spokenSourceText, lang, mode);
               } else {
                 playLocalLesson(mode === "original" ? spokenSourceText : text, lang, mode);
               }
@@ -2742,6 +2719,13 @@ export default function StudentAssignmentPage() {
         spaceId={spaceId}
         t={tString}
       />
+
+      {ttsErr && (
+        <p role="alert" className="fixed inset-x-3 bottom-24 z-50 mx-auto max-w-xl rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-950">
+          {ttsErr}
+          <button type="button" className="float-right px-2 font-bold" aria-label={t("tts.close")} onClick={() => { stopAudio(); setTtsErr(null); }}>×</button>
+        </p>
+      )}
 
       <StudentAssignmentAudioBar
         visible={showStickyDraftButton || (showPodcastSubmitButton && !isReadingTest && !lock && !!uid) || hasLocalAudio || !!audioRef.current}

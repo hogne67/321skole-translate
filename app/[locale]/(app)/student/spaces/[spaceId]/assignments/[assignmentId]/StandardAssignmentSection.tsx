@@ -37,7 +37,6 @@ type Props = {
     translating: TranslatingState;
 
     ttsBusy: null | "original" | "translation";
-    ttsErr: string | null;
 
     showTextTranslation: boolean;
     onToggleTextTranslation: () => void;
@@ -130,7 +129,6 @@ export default function StandardAssignmentSection({
     activeTextSectionKey,
     translating,
     ttsBusy,
-    ttsErr,
     showTextTranslation,
     onToggleTextTranslation,
     activeTextMode,
@@ -185,7 +183,6 @@ export default function StandardAssignmentSection({
                     activeTextSectionKey={activeTextSectionKey}
                     translating={translating}
                     ttsBusy={ttsBusy}
-                    ttsErr={ttsErr}
                     showTextTranslation={showTextTranslation}
                     onToggleTextTranslation={onToggleTextTranslation}
                     activeTextMode={activeTextMode}

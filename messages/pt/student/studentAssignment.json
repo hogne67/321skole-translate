@@ -117,7 +117,8 @@
       "anonTitle": "Visitantes também podem enviar"
     },
     "tts": {
-      "localUnavailable": "A leitura em voz alta precisa de uma voz para este idioma no seu dispositivo. Você pode adicionar uma voz nas configurações de idioma do dispositivo.",
+      "close": "Fechar",
+      "localUnavailable": "Não encontramos uma voz local para {language}. Adicione uma voz nas configurações de idioma do dispositivo e tente de novo.",
       "localFailed": "O dispositivo não conseguiu ler o texto em voz alta. Tente novamente.",
       "title": "áudio",
       "speed": "Velocidade",

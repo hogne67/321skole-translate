@@ -1,8 +1,9 @@
 // app/[locale]/(app)/student/lesson/[lessonId]/page.tsx
 "use client";
 import { speechHeaders } from "@/lib/audio/headers.client";
-import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts, splitLessonSentences } from "@/lib/audio/lessonSentenceTiming";
-import { showsReadingPracticeWordDivisions } from "@/lib/a1start/readingPractice";
+import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts, splitReadAloudSentences } from "@/lib/audio/lessonSentenceTiming";
+import { showsReadingPracticeWordDivisions, TABLE_READING_EXAMPLE } from "@/lib/a1start/readingPractice";
+import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
 import { getReadingPracticeStage, readingPracticeSpokenText } from "@/lib/a1start/readingPracticeText";
 
 import { SearchableSelect } from "@/components/SearchableSelect";
@@ -215,7 +216,6 @@ type HighFrequencyExtraSections = {
   explanation?: string;
 };
 
-type TtsLang = "no" | "en" | "pt-BR";
 
 type ReadingProgress = {
   timeLimitSeconds: number | null;
@@ -803,18 +803,11 @@ function getStableTaskId(t: Task, idx: number): string {
   return `${orderPart}__idx${idx}`;
 }
 
-function toTtsLang(lang: string): TtsLang {
-  const v = (lang || "").toLowerCase().trim();
-  if (v === "pt" || v === "pt-br" || v === "pt_br") return "pt-BR";
-  if (v === "en") return "en";
-  return "no";
-}
-
 function segmentSentences(fullText: string): { clean: string; segs: SentenceSeg[] } {
   const clean = (fullText || "").replace(/\r\n/g, "\n").trim();
   if (!clean) return { clean: "", segs: [] };
 
-  const parts = splitLessonSentences(clean);
+  const parts = splitReadAloudSentences(clean);
 
   if (parts.length === 0) return { clean, segs: [] };
 
@@ -1074,6 +1067,7 @@ function buildSvarString(lessonObj: Lesson, answersObj: AnswersMap): string {
 export default function StudentLessonPage() {
   const t = useTranslations("studentLesson");
   const tReading = useTranslations("readingTestPlayer");
+  const tSpeech = useTranslations("studentAssignment.tts");
   const locale = useLocale();
 
   const params = useParams<{ lessonId: string }>();
@@ -1174,12 +1168,17 @@ export default function StudentLessonPage() {
   const [playbackRate, setPlaybackRate] = useState(readSavedPlaybackRate);
   const [studentTextSize, setStudentTextSize] = useState<TextSize | null>(readSavedStudentTextSize);
 
-  const [isPlaying, setIsPlaying] = useState(false);
+  const local = useLocalReadAloud<AudioMode>(JSON.stringify([lessonId, uid, isAnon, targetLang]), playbackRate);
+  const [filePlaying, setIsPlaying] = useState(false);
+  const isPlaying = local.playback ? !local.playback.paused : filePlaying;
+  const hasAudio = !!local.playback || !!audioRef.current;
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  const [activeTextMode, setActiveTextMode] = useState<AudioMode | null>(null);
-  const [activeSentenceIndex, setActiveSentenceIndex] = useState<number | null>(null);
+  const [fileMode, setActiveTextMode] = useState<AudioMode | null>(null);
+  const [fileSentence, setActiveSentenceIndex] = useState<number | null>(null);
+  const activeTextMode = local.playback?.mode ?? fileMode;
+  const activeSentenceIndex = local.playback?.index ?? fileSentence;
   const [activeSoundSectionKey, setActiveSoundSectionKey] = useState<LessonTextSectionKey | null>(null);
 
   useEffect(() => {
@@ -1287,8 +1286,8 @@ export default function StudentLessonPage() {
     return { original, translation };
   }, [displayedSourceTextSafe, translatedText]);
 
-  const originalLangForTTS: TtsLang = toTtsLang(lesson?.language || "no");
-  const translationLangForTTS: TtsLang = toTtsLang(targetLang);
+  const originalLangForTTS = lesson?.language || "no";
+  const translationLangForTTS = targetLang;
 
   const originalSegs = textFollow.original.segs;
   const translationSegs = textFollow.translation.segs;
@@ -1307,6 +1306,7 @@ export default function StudentLessonPage() {
   }, [locale, lessonId]);
 
   function stopAudio() {
+    local.stop();
     audioRequest.current?.abort();
     audioRequest.current = null;
     sentenceStarts.current = undefined;
@@ -1324,13 +1324,18 @@ export default function StudentLessonPage() {
     setDuration(0);
   }
 
+  const stopAudioRef = useRef(stopAudio);
+  useEffect(() => { stopAudioRef.current = stopAudio; });
+
   function pauseAudio() {
+    if (local.playback) return local.pause();
     const a = audioRef.current;
     if (!a) return;
     a.pause();
   }
 
   function resumeAudio() {
+    if (local.playback) return local.resume();
     const a = audioRef.current;
     if (!a) return;
     a.play().catch(() => { });
@@ -1374,21 +1379,29 @@ export default function StudentLessonPage() {
     );
   }
 
-  async function playTTS(text: string, lang: TtsLang, mode: AudioMode, readingPassage = false) {
-    if (!lessonId) return;
-    const clean = (text || "").trim();
+  async function playTTS(text: string, lang: string, mode: AudioMode, readingPassage = false) {
+    if (!lessonId || !uid || isAnon) return;
+    const clean = text.trim();
     if (!clean) return;
+    local.stop();
     audioRequest.current?.abort();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    setActiveTextMode(null);
+    setActiveSentenceIndex(null);
+    setIsPlaying(false);
+    setTtsBusy(null);
+    if (!readingPassage) {
+      local.read(clean, lang, mode);
+      return;
+    }
     const request = new AbortController();
     audioRequest.current = request;
     setTtsBusy(mode);
 
     try {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.currentTime = 0;
-      }
-
       const res = await fetch("/api/tts", {
         method: "POST",
         signal: request.signal,
@@ -1435,11 +1448,10 @@ export default function StudentLessonPage() {
       });
 
       await a.play();
-    } catch (e: unknown) {
+    } catch {
       if (audioRequest.current !== request || request.signal.aborted) return;
-      console.error("TTS error:", e);
-      setActiveSentenceIndex(null);
-      setActiveTextMode(null);
+      stopAudio();
+      flash(tSpeech("failed"));
     } finally {
       if (audioRequest.current === request) {
         audioRequest.current = null;
@@ -1453,13 +1465,17 @@ export default function StudentLessonPage() {
     const txt = spokenSourceText.trim();
     if (!txt) return;
     setActiveSoundSectionKey(null);
-    await playTTS(txt, originalLangForTTS, "text_original", readingPracticeStage !== null);
+    const approved = readingPracticeStage === "one_to_three_syllables"
+      && lesson?.title === TABLE_READING_EXAMPLE.title
+      && (lesson.level === "A1_START" || lesson.level === "A1Start")
+      && txt.normalize("NFC") === TABLE_READING_EXAMPLE.text;
+    await playTTS(txt, originalLangForTTS, "text_original", approved);
   }
 
   async function playPreReadingPromptAudio() {
     if (!requireAudioLogin("pre_reading")) return;
     const prompt = `${t("preReading.title")}. ${t("preReading.prompt")}`;
-    await playTTS(prompt, originalLangForTTS, "pre_reading");
+    await playTTS(prompt, locale, "pre_reading");
   }
 
   async function playSoundTrainingSectionAudio(section: LessonTextSection) {
@@ -1617,6 +1633,10 @@ export default function StudentLessonPage() {
   }, [activeSoundSectionSegs, activeTextMode, textFollow.original.segs, textFollow.translation.segs]);
 
   function seekToSentence(mode: AudioMode, idx: number) {
+    if (local.playback) {
+      if (mode === local.playback.mode) local.seek(idx);
+      return;
+    }
     const a = audioRef.current;
     if (!a) return;
 
@@ -1641,7 +1661,7 @@ export default function StudentLessonPage() {
   }
 
   function prevSentence() {
-    if (!audioRef.current) return;
+    if (!hasAudio) return;
     if (!activeTextMode) return;
     if (activeTextMode !== "text_original" && activeTextMode !== "text_translation") return;
 
@@ -1657,7 +1677,7 @@ export default function StudentLessonPage() {
   }
 
   function nextSentence() {
-    if (!audioRef.current) return;
+    if (!hasAudio) return;
     if (!activeTextMode) return;
     if (activeTextMode !== "text_original" && activeTextMode !== "text_translation") return;
 
@@ -1870,7 +1890,7 @@ export default function StudentLessonPage() {
         setTranslatedFeedback(null);
         setFeedbackTranslateErr(null);
         setTtsBusy(null);
-        stopAudio();
+        stopAudioRef.current();
       } catch (e: unknown) {
         if (!alive) return;
         if (isPermissionDenied(e)) {
@@ -2334,7 +2354,7 @@ export default function StudentLessonPage() {
             "frases com o som",
           ].includes(normalizedSegment);
           const canSeek =
-            !!audioRef.current &&
+              hasAudio &&
             activeTextMode === mode &&
             (mode === "text_original" || mode === "text_translation");
 
@@ -2390,12 +2410,12 @@ export default function StudentLessonPage() {
                 else activeSentenceRefs.current.delete(refKey);
               }}
               onClick={() =>
-                activeSoundSectionKey === section.key && audioRef.current
+                activeSoundSectionKey === section.key && hasAudio
                   ? seekToSentence("text_original", i)
                   : undefined
               }
               style={{
-                cursor: activeSoundSectionKey === section.key && audioRef.current ? "pointer" : "default",
+                cursor: activeSoundSectionKey === section.key && hasAudio ? "pointer" : "default",
                 padding: "4px 9px",
                 borderRadius: 9,
                 background: isActive ? "rgba(255, 230, 120, 0.78)" : "transparent",
@@ -2404,7 +2424,7 @@ export default function StudentLessonPage() {
                 color: "#0f172a",
                 ...readingTextStyle,
               }}
-              title={activeSoundSectionKey === section.key && audioRef.current ? t("text.clickToSeek") : undefined}
+              title={activeSoundSectionKey === section.key && hasAudio ? t("text.clickToSeek") : undefined}
             >
               {s.text}
             </span>
@@ -3508,6 +3528,7 @@ export default function StudentLessonPage() {
             backdropFilter: "blur(8px)",
           }}
         >
+          {local.error && <p role="alert" style={{ maxWidth: 980, margin: "0 auto 6px", color: "#9f1239" }}>{local.error}</p>}
           {showGuestSaveStatus ? (
             <div
               role="status"
@@ -3527,13 +3548,13 @@ export default function StudentLessonPage() {
               justifyContent: "flex-end",
             }}
           >
-            {!isMobileView || audioRef.current ? <>
+            {!isMobileView || hasAudio ? <>
             <button
               type="button"
-              disabled={!audioRef.current}
+              disabled={!hasAudio}
               style={{
                 ...(isMobileView ? mobileAudioPlayerBtnStyle : audioPlayerBtnStyle),
-                opacity: audioRef.current ? 1 : 0.45,
+                opacity: hasAudio ? 1 : 0.45,
               }}
               onClick={prevSentence}
               title={t("text.prev")}
@@ -3544,10 +3565,10 @@ export default function StudentLessonPage() {
 
             <button
               type="button"
-              disabled={!audioRef.current}
+              disabled={!hasAudio}
               style={{
                 ...(isMobileView ? mobileAudioPlayerPrimaryBtnStyle : audioPlayerPrimaryBtnStyle),
-                opacity: audioRef.current ? 1 : 0.45,
+                opacity: hasAudio ? 1 : 0.45,
               }}
               onClick={isPlaying ? pauseAudio : resumeAudio}
               title={isPlaying ? t("text.pause") : t("text.continue")}
@@ -3558,10 +3579,10 @@ export default function StudentLessonPage() {
 
             <button
               type="button"
-              disabled={!audioRef.current}
+              disabled={!hasAudio}
               style={{
                 ...(isMobileView ? mobileAudioPlayerStopBtnStyle : audioPlayerStopBtnStyle),
-                opacity: audioRef.current ? 1 : 0.45,
+                opacity: hasAudio ? 1 : 0.45,
               }}
               onClick={stopAudio}
               title={t("text.stop")}
@@ -3572,10 +3593,10 @@ export default function StudentLessonPage() {
 
             <button
               type="button"
-              disabled={!audioRef.current}
+              disabled={!hasAudio}
               style={{
                 ...(isMobileView ? mobileAudioPlayerBtnStyle : audioPlayerBtnStyle),
-                opacity: audioRef.current ? 1 : 0.45,
+                opacity: hasAudio ? 1 : 0.45,
               }}
               onClick={nextSentence}
               title={t("text.next")}
@@ -3584,7 +3605,7 @@ export default function StudentLessonPage() {
               ⏭
             </button>
 
-            <div
+            {!local.playback && <div
               className="lessonAudioTimeline"
               style={{
                 display: "flex",
@@ -3605,7 +3626,7 @@ export default function StudentLessonPage() {
                 max={Math.max(0.01, duration || 0)}
                 step={0.05}
                 value={Math.min(currentTime, duration || currentTime)}
-                disabled={!audioRef.current}
+                disabled={!hasAudio}
                 onChange={(e) => {
                   const a = audioRef.current;
                   if (!a) return;
@@ -3613,11 +3634,11 @@ export default function StudentLessonPage() {
                   a.currentTime = v;
                   setCurrentTime(v);
                 }}
-                style={{ flex: 1, height: isMobileView ? 4 : undefined, opacity: audioRef.current ? 1 : 0.45 }}
+                style={{ flex: 1, height: isMobileView ? 4 : undefined, opacity: hasAudio ? 1 : 0.45 }}
               />
 
               <span style={{ fontSize: 12, opacity: 0.75, width: 40 }}>{fmtTime(duration)}</span>
-            </div>
+            </div>}
 
             {isMobileView ? (
               <select className="lessonAudioSpeed" aria-label={t("text.speed")} value={playbackRate}
