@@ -2,7 +2,7 @@
 "use client";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts, splitReadAloudSentences } from "@/lib/audio/lessonSentenceTiming";
-import { showsReadingPracticeWordDivisions, TABLE_READING_EXAMPLE } from "@/lib/a1start/readingPractice";
+import { isTableReadingCandidate, showsReadingPracticeWordDivisions } from "@/lib/a1start/readingPractice";
 import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
 import { getReadingPracticeStage, readingPracticeSpokenText } from "@/lib/a1start/readingPracticeText";
 
@@ -1465,10 +1465,7 @@ export default function StudentLessonPage() {
     const txt = spokenSourceText.trim();
     if (!txt) return;
     setActiveSoundSectionKey(null);
-    const approved = readingPracticeStage === "one_to_three_syllables"
-      && lesson?.title === TABLE_READING_EXAMPLE.title
-      && (lesson.level === "A1_START" || lesson.level === "A1Start")
-      && txt.normalize("NFC") === TABLE_READING_EXAMPLE.text;
+    const approved = isTableReadingCandidate(lesson, readingPracticeStage, txt);
     await playTTS(txt, originalLangForTTS, "text_original", approved);
   }
 

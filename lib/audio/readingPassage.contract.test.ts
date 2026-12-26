@@ -6,6 +6,30 @@ import { installRealtimeSpeechFixture, type FixtureSpeechRequest } from "./realt
 import { POST as readAloud } from "../../app/api/tts/route";
 import { assertReadingWav, expectedSentences, installReadingPassageFixture, lessonRequest, sampleRate } from "./readingPassage.fixture";
 import { synthesizeReadingPassage } from "./speech.server";
+import { approvedReadingPassage, matchesApprovedReadingInput } from "./approvedSpeech.server";
+import { isTableReadingCandidate, READING_PRACTICE_TEXT_TYPES, TABLE_READING_EXAMPLE } from "../a1start/readingPractice";
+
+test("Lessons and Spaces recognise exactly the approved reading with LF and CRLF", () => {
+  const stage = "one_to_three_syllables";
+  const lesson = {
+    language: "nb", title: TABLE_READING_EXAMPLE.title, level: "A1_START",
+    textType: READING_PRACTICE_TEXT_TYPES[stage], sourceText: TABLE_READING_EXAMPLE.text,
+  };
+  const approved = approvedReadingPassage(lesson);
+  assert.ok(approved);
+  for (const lineBreak of ["\n", "\r\n"]) {
+    const text = "  " + lesson.sourceText.replaceAll("\n", lineBreak).normalize("NFD") + "  ";
+    assert.ok(isTableReadingCandidate(lesson, stage, text));
+    assert.ok(approvedReadingPassage({ ...lesson, sourceText: text }));
+    assert.ok(matchesApprovedReadingInput(text, approved));
+    const changed = text.replace("banan", "appelsin");
+    assert.equal(isTableReadingCandidate(lesson, stage, changed), false);
+    assert.equal(matchesApprovedReadingInput(changed, approved), false);
+  }
+  assert.equal(isTableReadingCandidate({ ...lesson, title: "Min tekst" }, stage, lesson.sourceText), false);
+  assert.equal(isTableReadingCandidate({ ...lesson, level: "A2" }, stage, lesson.sourceText), false);
+  assert.equal(isTableReadingCandidate(lesson, null, lesson.sourceText), false);
+});
 
 const bytesPerSample = 2;
 

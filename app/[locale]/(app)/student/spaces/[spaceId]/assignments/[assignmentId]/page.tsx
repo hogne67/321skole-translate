@@ -126,7 +126,7 @@ import { isMathWorksheet } from "./worksheetTypeGuards";
 import { translateOne } from "./translationHelpers";
 import { segmentSentences } from "./audioHelpers";
 import { getReadingPracticeStage, readingPracticeSpokenText } from "@/lib/a1start/readingPracticeText";
-import { showsReadingPracticeWordDivisions, TABLE_READING_EXAMPLE } from "@/lib/a1start/readingPractice";
+import { isTableReadingCandidate, showsReadingPracticeWordDivisions } from "@/lib/a1start/readingPractice";
 import { splitLessonTextSections, type LessonTextSectionKey } from "./lessonTextSections";
 
 import { SmartImage } from "./AssignmentUiAtoms";
@@ -2665,8 +2665,8 @@ export default function StudentAssignmentPage() {
             onTranslateSection={onTranslateSection}
             onPlayTTS={async (text, lang, mode) => {
               setActiveTextSectionKey(null);
-              const readingPassage = mode === "original" && readingPracticeStage === "one_to_three_syllables"
-                && spokenSourceText.trim().normalize("NFC") === TABLE_READING_EXAMPLE.text;
+              const readingPassage = mode === "original"
+                && isTableReadingCandidate(assignment, readingPracticeStage, spokenSourceText);
               if (readingPassage) {
                 await playApprovedReading(spokenSourceText, lang, mode);
               } else {
