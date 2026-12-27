@@ -109,7 +109,7 @@ async function personalGoalResponse(response: Response): Promise<FamilyPersonalG
     return goal;
 }
 
-test("a one-time link grants an independent device session scoped to its room and removes no existing work", async (t) => {
+test("a one-time link grants an independent device session scoped to its room and removes no existing work", async () => {
     const spaceId = "reading-room";
     await Promise.all([provision(spaceId), provision("another-room")]);
     const lesson = db.doc(`spaces/${spaceId}/lessons/reading`);
@@ -188,22 +188,6 @@ test("a one-time link grants an independent device session scoped to its room an
     assert.equal((await assignment.POST(request({ cookie, body }), context(spaceId))).status, 409);
     assert.equal((await speech.POST(request({ cookie, body: { mode: "task", taskIndex: 999, text: "arbitrary text" } }), context(spaceId))).status, 400);
 
-    const previousKey = process.env.OPENAI_API_KEY;
-    process.env.OPENAI_API_KEY = "isolated-local-speech-test";
-    t.after(() => {
-        if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
-        else process.env.OPENAI_API_KEY = previousKey;
-    });
-    const provider = t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
-        assert.ok(String(url).endsWith("/audio/speech"));
-        assert.equal(JSON.parse(String(init.body)).input, "What happened?");
-        return new Response(new Uint8Array([255, 251, 1, 2]), { headers: { "Content-Type": "audio/mpeg" } });
-    });
-    const audio = await speech.POST(request({ cookie, body: { mode: "task", taskIndex: 0, text: "ignored caption" } }), context(spaceId));
-    assert.equal(audio.status, 200, await audio.clone().text());
-    assert.match((await audio.json()).url, /^data:audio\/mpeg;base64,/);
-    assert.equal(provider.mock.callCount(), 1);
-
     const status = await (await access.GET(request({ bearer: "owner" }), context(spaceId))).json();
     assert.equal(status.devices.length, 2);
     assert.equal(status.inviteExpiresAt, null);
@@ -213,6 +197,52 @@ test("a one-time link grants an independent device session scoped to its room an
     assert.equal((await room.GET(request({ cookie }), context(spaceId))).status, 401);
     assert.equal((await assignment.GET(request({ cookie: secondCookie }), context(spaceId))).status, 200);
     assert.deepEqual((await deviceRoom(spaceId, secondCookie)).device, { number: 1, expiresAt: (await deviceStatus(spaceId)).devices[0].expiresAt });
+});
+
+test("legacy family speech checks access and returns 410 without provider calls or quota", async (t) => {
+    const spaceId = "legacy-speech";
+    await Promise.all([provision(spaceId), provision("other-speech-room")]);
+    const lesson = db.doc(`spaces/${spaceId}/lessons/reading`);
+    await lesson.set({
+        title: "Reading", sourceText: "En kort tekst.", language: "nb",
+        tasks: [{ id: "choice", type: "mcq", prompt: "Hvilken farge?", options: ["Blå", "Grønn"] }],
+    });
+    await lesson.collection("submissions").doc(`${spaceId}_reading_owner`).set({
+        uid: "owner", status: "submitted", aiFeedback: "Godt jobbet.", answers: { choice: "Blå" },
+    });
+    const cookie = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const expiring = sessionCookie(await redeem(spaceId, await invite(spaceId)), spaceId);
+    const quota = db.collection("ttsUsage");
+    assert.equal((await quota.get()).empty, true);
+    const provider = t.mock.method(globalThis, "fetch", async () => {
+        throw new Error("Unexpected provider call");
+    });
+    const text = { mode: "text" };
+    for (const body of [text, { mode: "task", taskIndex: 0 }, { mode: "option", taskIndex: 0, optionIndex: 1 }, { mode: "feedback" }]) {
+        const response = await speech.POST(request({ cookie, body }), context(spaceId));
+        assert.equal(response.status, 410);
+        assert.equal(response.headers.get("cache-control"), "private, no-store");
+        assert.deepEqual(await response.json(), { error: "CLIENT_UPDATE_REQUIRED" });
+    }
+    assert.equal((await speech.POST(request({ body: text }), context(spaceId))).status, 401);
+    assert.equal((await speech.POST(request({ cookie, body: text, origin: "https://other.invalid" }), context(spaceId))).status, 403);
+    assert.equal((await speech.POST(request({ cookie, body: text }), context("other-speech-room"))).status, 401);
+    assert.equal((await speech.POST(request({ cookie, body: text }), context(spaceId, "missing"))).status, 404);
+    await lesson.update({ archived: true });
+    assert.equal((await speech.POST(request({ cookie, body: text }), context(spaceId))).status, 404);
+    await lesson.update({ archived: false });
+    const { devices } = await deviceStatus(spaceId);
+    const revoke = await access.POST(request({
+        bearer: "owner", body: { action: "revoke", deviceId: devices[0].id },
+    }), context(spaceId));
+    assert.equal(revoke.status, 200);
+    assert.equal((await speech.POST(request({ cookie, body: text }), context(spaceId))).status, 401);
+    const config = db.doc(`spaces/${spaceId}/childAccess/config`);
+    const [remaining] = (await config.get()).get("devices");
+    await config.update({ devices: [{ ...remaining, expiresAt: 1 }] });
+    assert.equal((await speech.POST(request({ cookie: expiring, body: text }), context(spaceId))).status, 401);
+    assert.equal(provider.mock.callCount(), 0);
+    assert.equal((await quota.get()).empty, true);
 });
 
 test("an invitation transfers the parent's optional name to the device when redeemed", async () => {
