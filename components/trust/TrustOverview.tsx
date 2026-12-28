@@ -93,6 +93,8 @@ export function TrustOverview({ locale }: { locale: string }) {
             <p>{copy.ai.body}</p>
             <PublicDisclosure label={copy.ai.expand}>
               <p>{copy.ai.expanded}</p>
+              <p>{copy.ai.regionalProfile}</p>
+              <Link className={styles.textLink} href={href("/school/dpa#annex-c")}>{copy.ai.regionalProfileAction}<ArrowRight size={17} aria-hidden="true" /></Link>
               <Link className={styles.textLink} href={href("/school/ai-guidelines")}>{copy.ai.action}<ArrowRight size={17} aria-hidden="true" /></Link>
             </PublicDisclosure>
           </PublicModule>

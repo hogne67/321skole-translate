@@ -1,9 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { europeanAiProfile } from "./europeanAiProfile";
+import { translated } from "./schoolFacts";
 import { generalPrivacyContent, schoolAiContent, schoolDataRightsContent, schoolDpaContent, schoolPrivacyContent, schoolSubprocessorsContent } from "./schoolContent";
 import { trustDocumentUrl, trustPrintDocuments, trustReportSummaries } from "./printDocuments";
 
 for (const locale of ["nb", "en", "pt"]) {
+  test(`${locale}: the proposed Azure profile belongs to Annex C and the audio lifecycle to Annex D`, () => {
+    const sections = schoolDpaContent(locale).sections;
+    const annexC = sections.find(section => section.id === "annex-c")!;
+    const annexD = sections.find(section => section.id === "annex-d")!;
+    const localize = (value: Parameters<typeof translated>[1]) => translated(locale, value);
+    const { agreement, speech, text, speechTrial, textTrial, approval, retentionReference, retention } = europeanAiProfile;
+
+    for (const point of [agreement, speech, speechTrial, text, textTrial, approval, retentionReference]) {
+      assert.ok(annexC.points.includes(localize(point)));
+    }
+    assert.ok(annexD.points.includes(localize(retention)));
+
+    const vendors = schoolSubprocessorsContent(locale);
+    assert.ok(vendors.notes.includes(localize(agreement)));
+    assert.ok(vendors.vendors.some(vendor => vendor.location === localize(speech) && vendor.status === localize(speechTrial)));
+    assert.ok(vendors.vendors.some(vendor => vendor.location === localize(text) && vendor.status === localize(textTrial)));
+  });
   test(`${locale}: complete package retains seven document areas and all four DPA annexes`, () => {
     const documents = trustPrintDocuments(locale);
     assert.deepEqual(documents.map(item => item.id), ["school-privacy", "dpa", "providers", "rights", "ai", "privacy", "features"]);
