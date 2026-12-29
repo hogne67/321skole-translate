@@ -7,9 +7,24 @@ export const europeanAiProfile = {
     "A Microsoft Ireland Operations Limited é a suboperadora proposta para o perfil europeu de IA. O Microsoft Customer Agreement da Fjord Service inclui o aditivo de proteção de dados e os termos de produto da Microsoft.",
   ],
   speech: [
-    "Azure Speech bruker standard sanntidssyntese i Norway East. Microsoft oppgir at teksten og lydsvaret ikke beholdes av talesyntesetjenesten.",
-    "Azure Speech uses standard real-time synthesis in Norway East. Microsoft states that the speech synthesis service does not retain the text or the returned audio.",
-    "O Azure Speech usa síntese padrão em tempo real na região Norway East. A Microsoft informa que o serviço de síntese de fala não retém o texto nem o áudio gerado.",
+    "Den foreslåtte lydprofilen bruker Azure Speech S0 med standardstemmen Pernille for opplesing av godkjent leksjonstekst og spørsmål i Spaces. Ressursen ligger i Norway East. Microsoft Support opplyser at talesyntesen normalt skjer i ressursregionen. Eksklusiv behandling i Norway East er ikke garantert.",
+    "The proposed audio profile uses Azure Speech S0 with the prebuilt Pernille voice to read approved lesson text and questions aloud in Spaces. The resource is in Norway East. Microsoft Support states that speech synthesis is normally processed in the resource region. Exclusive processing in Norway East is not guaranteed.",
+    "O perfil de áudio proposto usa o Azure Speech S0 com a voz predefinida Pernille para ler em voz alta textos de aulas e perguntas aprovados no Spaces. O recurso fica em Norway East. O suporte da Microsoft informa que a síntese de fala normalmente é processada na região do recurso. O processamento exclusivo em Norway East não é garantido.",
+  ],
+  speechGeography: [
+    "Microsoft Support opplyser at nettverkstrafikk i enkelte tilfeller kan rutes utenfor EU Data Boundary. Det gjenstår å avklare hvilke data og land som kan berøres, og om det finnes geografiske unntak for selve talesyntesen.",
+    "Microsoft Support states that network traffic may in some cases be routed outside the EU Data Boundary. The data and countries that could be affected and any geographic exceptions for speech synthesis itself remain to be clarified.",
+    "O suporte da Microsoft informa que, em alguns casos, o tráfego de rede pode ser roteado fora do EU Data Boundary. Ainda é preciso esclarecer quais dados e países podem estar envolvidos e se há exceções geográficas para a própria síntese de fala.",
+  ],
+  speechRetention: [
+    "Microsoft oppgir at talesyntesetjenesten ved standard sanntidssyntese ikke lagrer manuset eller lydsvaret. I den foreslåtte flyten lagrer 321school ferdige MP3-filer privat og skoleavgrenset i Belgia.",
+    "Microsoft states that the speech service does not retain the script or the returned audio during standard real-time synthesis. In the proposed workflow, 321school stores the resulting MP3 files privately in Belgium, with access limited to the school.",
+    "A Microsoft informa que o serviço de síntese de fala não armazena o texto nem o áudio retornado na síntese padrão em tempo real. No fluxo proposto, o 321school armazena os arquivos MP3 em ambiente privado na Bélgica, com acesso limitado à escola.",
+  ],
+  speechSupport: [
+    "Azure Resource Manager viser Global som datagrense på tenantnivå. Basic er dokumentert for én supportsak. For skoleprofilen gjenstår avklaring av telemetri, logger og oppbevaring, eventuell bruk av innhold til modelltrening eller menneskelig gjennomgang, supportdekning, fjernaksess, underdatabehandlere, berørte land og grunnlag for eventuelle overføringer.",
+    "Azure Resource Manager shows Global as the tenant-level data boundary. Basic is documented for one support case. For the school profile, telemetry, logs and retention, any use of content for training or human review, support coverage, remote access, sub-processors, countries involved and the basis for any transfers remain to be clarified.",
+    "O Azure Resource Manager mostra Global como limite de dados no nível do tenant. O suporte Basic está documentado para um chamado. Para o perfil escolar, ainda é preciso esclarecer telemetria, registros e prazos de retenção, eventual uso de conteúdo para treinamento ou revisão humana, cobertura de suporte, acesso remoto, suboperadores, países envolvidos e o fundamento de eventuais transferências.",
   ],
   text: [
     "Azure OpenAI i Microsoft Foundry behandler tekstforespørsler i EU Data Zone med ressurs i Sweden Central. Modellbehandling kan skje i andre EU-land i datasonen. Profilen forutsetter store:false for Responses.",
@@ -17,9 +32,9 @@ export const europeanAiProfile = {
     "O Azure OpenAI no Microsoft Foundry processa solicitações de texto na EU Data Zone, com o recurso em Sweden Central. O processamento pelo modelo pode ocorrer em outros países da UE na zona de dados. O perfil exige store:false para Responses.",
   ],
   speechTrial: [
-    "To nye Pernille-opptak fra Azure Speech S0 er generert fra øvingstekst og avspilt. Bruksrett og dataflyt for den avtalte skolebruken skal dokumenteres før aktivering.",
-    "Two new Pernille recordings from Azure Speech S0 were generated from synthetic text and played. Output usage rights and data flows for the agreed school use must be documented before activation.",
-    "Duas novas gravações da voz Pernille foram geradas com texto sintético no Azure Speech S0 e reproduzidas. Os direitos de uso do áudio e o fluxo de dados para o uso escolar acordado devem ser documentados antes da ativação.",
+    "To Pernille-opptak fra Azure Speech S0 ble generert fra øvingstekst og avspilt. Manusrettigheter og vilkår for lagring, gjenbruk og avspilling av MP3 i Spaces gjenstår å dokumentere for den avtalte skolebruken. Skoledata avventer skoleeiers godkjenning og teknisk verifikasjon.",
+    "Two Pernille recordings from Azure Speech S0 were generated from synthetic text and played. Rights to use the scripts and terms for storing, reusing and playing MP3 files in Spaces must be documented for the agreed school use. Use with school data requires the school owner’s approval and technical verification.",
+    "Duas gravações da voz Pernille foram geradas com texto sintético no Azure Speech S0 e reproduzidas. Para o uso escolar acordado, ainda é preciso documentar os direitos sobre os textos e as condições de armazenamento, reutilização e reprodução dos arquivos MP3 no Spaces. O uso de dados escolares depende da aprovação da mantenedora e de verificação técnica.",
   ],
   textTrial: [
     "Azure OpenAI er prøvd med syntetisk tekst. Oppbevaringstid ved misbruksgjennomgang og status for Modified Abuse Monitoring skal bekreftes for den aktuelle ressursen og modellen før skolebruk.",

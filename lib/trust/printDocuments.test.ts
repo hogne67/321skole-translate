@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { europeanAiProfile } from "./europeanAiProfile";
+import { trustOverviewContent } from "./overviewContent";
 import { translated } from "./schoolFacts";
 import { generalPrivacyContent, schoolAiContent, schoolDataRightsContent, schoolDpaContent, schoolPrivacyContent, schoolSubprocessorsContent } from "./schoolContent";
 import { trustDocumentUrl, trustPrintDocuments, trustReportSummaries } from "./printDocuments";
@@ -11,12 +12,19 @@ for (const locale of ["nb", "en", "pt"]) {
     const annexC = sections.find(section => section.id === "annex-c")!;
     const annexD = sections.find(section => section.id === "annex-d")!;
     const localize = (value: Parameters<typeof translated>[1]) => translated(locale, value);
-    const { agreement, speech, text, speechTrial, textTrial, approval, retentionReference, retention } = europeanAiProfile;
+    const {
+      agreement, speech, speechGeography, speechRetention, speechSupport,
+      speechTrial, text, textTrial, approval, retentionReference, retention,
+    } = europeanAiProfile;
 
-    for (const point of [agreement, speech, speechTrial, text, textTrial, approval, retentionReference]) {
+    for (const point of [
+      agreement, speech, speechGeography, speechRetention, speechSupport,
+      speechTrial, text, textTrial, approval, retentionReference,
+    ]) {
       assert.ok(annexC.points.includes(localize(point)));
     }
     assert.ok(annexD.points.includes(localize(retention)));
+    assert.match(trustOverviewContent(locale).ai.regionalProfile, /Pernille.*Azure Speech S0.*Spaces/);
 
     const vendors = schoolSubprocessorsContent(locale);
     assert.ok(vendors.notes.includes(localize(agreement)));
