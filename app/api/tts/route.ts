@@ -1,6 +1,7 @@
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { supportsReadingPractice } from "@/lib/a1start/readingPractice";
 import { validGrammarId } from "@/lib/grammarTests/types";
+import { approvedReadingFallbackHeader, approvedReadingFallbackValue } from "@/lib/audio/approvedReadingFallback";
 import {
   approvedReadingPassage, assignedSpeechSource, isCurrentSpeechLesson, matchesApprovedReadingInput,
 } from "@/lib/audio/approvedSpeech.server";
@@ -48,8 +49,22 @@ export async function POST(req: Request) {
     if (!matchesApprovedReadingInput(body.text, passage)) throw new SpeechError(403, approvedSpeechMessage);
 
     const signal = AbortSignal.any([req.signal, AbortSignal.timeout(38_000)]);
-    const audio = await synthesizeApprovedReading(account, passage, signal);
-    return Response.json({ voice: "marin", ...audio, lang: "no" }, { headers: { "Cache-Control": "private,no-store" } });
+    const inSpace = typeof body.spaceId === "string";
+    if (inSpace && process.env.APPROVED_SPEECH_GENERATION !== "true") {
+      const failure = speechFailure(new SpeechError(403, "Ny lydgenerering er slått av."));
+      failure.headers.set(approvedReadingFallbackHeader, approvedReadingFallbackValue);
+      return failure;
+    }
+    try {
+      const audio = await synthesizeApprovedReading(account, passage, signal);
+      return Response.json({ voice: "marin", ...audio, lang: "no" }, { headers: { "Cache-Control": "private,no-store" } });
+    } catch (error) {
+      const failure = speechFailure(error);
+      if (inSpace && !req.signal.aborted && [502, 503, 504].includes(failure.status)) {
+        failure.headers.set(approvedReadingFallbackHeader, approvedReadingFallbackValue);
+      }
+      return failure;
+    }
   } catch (error) {
     return speechFailure(error);
   }

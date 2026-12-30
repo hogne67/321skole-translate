@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SentenceSeg, TtsLang } from "./types";
 import { speechHeaders } from "@/lib/audio/headers.client";
+import { canPlayApprovedReadingOnDevice } from "@/lib/audio/approvedReadingFallback";
 import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
 import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts } from "@/lib/audio/lessonSentenceTiming";
 
@@ -168,6 +169,12 @@ export function useAssignmentAudio({
                 }),
             });
 
+            if (controller.signal.aborted || version !== requestVersion.current) return;
+            if (canPlayApprovedReadingOnDevice(res)) {
+                playLocalLesson(clean, lang, mode);
+                return;
+            }
+
             const raw = await res.text();
 
             let data: unknown = {};
@@ -222,7 +229,7 @@ export function useAssignmentAudio({
             audioRef.current?.pause();
             audioRef.current = null;
         };
-    }, [assignmentId]);
+    }, [spaceId, assignmentId]);
 
     useEffect(() => {
         if (audioRef.current) audioRef.current.playbackRate = playbackRate;
