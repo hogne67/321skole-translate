@@ -22,3 +22,9 @@ Fem lokale prøver for biblioteklyd, sju ruteprøver for den tidligere Spaces-av
 Prøven kjører bare i det navngitte lokale Firebase-emulatorprosjektet. Arbeideren får en lokal WAV-testfunksjon og har ingen lydleverandørkobling. To manus er lagt inn av øvingsoppsettet. Listen over dem avgrenser prøven. Kategorigodkjenning gjennom ordinær redaksjonell publisering er modellen for videre arbeid. Testen dekker bokmålsoriginaler. Etterfylling, oversettelser, spørsmål, driftskø og livsløp for flere publiserte versjoner inngår i senere leveranser.
 
 Tilbakeføring lokalt skjer ved å utelate `48c375be` og bruke `a1cca9ec`. Prøven brakte ingen kode eller data til produksjon.
+
+## Oppfølging med en B1-leksjon
+
+Produkteier valgte [Identitet. Hvem er jeg?](https://321school.com/nb/student/lesson/VGaXBSzxdwdOgo3EEs7i) som eksempel fra den vanlige leksjonsvisningen. Øvingskopien omfatter bare originalteksten på bokmål, 1826 tegn slik den ble lest fra tekstfeltet. Den lokale grensen ble økt fra 1600 til 2000 tegn for å inkludere hele manuset. Prøven bruker syntetiske kontoer. Oppgavesvar, førlesingssvar og KI-tilbakemelding er utelatt.
+
+Fem kontroller bestod. Vanlig publisering ga én jobb for hele B1-manuset. Den private WAV-testfila hadde samme filavtrykk ved begge avspillinger og spilte ferdig i Chrome på 390 px, både via biblioteket og via en separat Spaces-tildeling. «På bordet» var kontroll på 1258 px. Avslag og dublettvern bestod igjen. Firebase-regelkildene er uendret. Ingen lyd ble generert hos leverandøren. [Avspillingsbevis](../../.vercel/identity-audio-checks/browser.json) · [Ruteprøver](../../.vercel/identity-audio-checks/browser-run.log)

@@ -11,6 +11,7 @@ export const libraryAudioPilotJobs = "libraryAudioPilotJobs";
 const editorialCollection = "libraryAudioPilotEditorial";
 const policy = "321school-own-library-bokmal-v1";
 const profile = libraryAudioPilotProfile;
+const maxPilotTranscriptChars = 2000;
 
 export function libraryAudioPilotEnabled() {
   return process.env.LOCAL_LIBRARY_AUDIO_PILOT === "true"
@@ -24,7 +25,7 @@ export function libraryAudioPilotEnabled() {
 function transcript(record: Record<string, unknown>) {
   const input = record.sourceText ?? record.text;
   if (record.language !== "nb" || record.lessonType || record.taskType || record.contentType
-    || typeof input !== "string" || input.length > 1600) return null;
+    || typeof input !== "string" || input.length > maxPilotTranscriptChars) return null;
   return preparedSpaceAudioText(input) || null;
 }
 
