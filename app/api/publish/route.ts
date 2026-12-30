@@ -10,6 +10,7 @@ import { hasTeacherReviewApproval } from "@/lib/lessons/server/factCheck";
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { currentPosterAttachments } from "@/lib/learningPosters/attachmentsPolicy.server";
 import { emailVerificationRequiredResponse, needsEmailVerification } from "@/lib/emailVerificationGuard";
+import { stageLibraryAudioPilot } from "@/lib/audio/libraryAudioPilot.server";
 
 export const runtime = "nodejs";
 
@@ -356,6 +357,7 @@ export async function POST(req: Request) {
       if (openQuizSource && visibility === "public" && !canPublishQuizToLibrary((await tx.get(userRef)).data())) {
         throw new PublicationAccessError("Bare godkjente lærere og aktive partnere kan publisere i 321Quiz-biblioteket.");
       }
+      if (!isQuizDraft) await stageLibraryAudioPilot(tx, publishedId, publishedDoc);
       if (openQuizSource) tx.set(publishedRef, { ...publishedDoc, ...publicQuizRatings(currentPublished.data()) });
       else tx.set(publishedRef, publishedDoc, { merge: true });
       tx.set(draftSnap.ref, {

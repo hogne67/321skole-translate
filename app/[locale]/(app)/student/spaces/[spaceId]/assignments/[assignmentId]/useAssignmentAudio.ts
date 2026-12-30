@@ -7,8 +7,8 @@ import { speechHeaders } from "@/lib/audio/headers.client";
 import { canPlayApprovedReadingOnDevice } from "@/lib/audio/approvedReadingFallback";
 import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
 import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts } from "@/lib/audio/lessonSentenceTiming";
-import { isPreparedSpaceAudioPart, maxPreparedSpaceAudioBytes, preparedSpaceAudioText,
-    preparedSpaceAudioTypes, preparedSpaceAudioUrl } from "@/lib/audio/preparedSpaceAudio";
+import { isPreparedSpaceAudioPart, preparedSpaceAudioUrl } from "@/lib/audio/preparedSpaceAudio";
+import { fetchPreparedAudio } from "@/lib/audio/preparedAudio.client";
 
 type TextMode = "original" | "translation";
 
@@ -192,24 +192,9 @@ export function useAssignmentAudio({
         setTtsErr(null);
         setTtsBusy("original");
         try {
-            const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(preparedSpaceAudioText(text)));
-            const expected = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
-            const headers = await speechHeaders();
+            const blob = await fetchPreparedAudio(preparedUrl + "?part=" + encodeURIComponent(part), text, controller.signal);
             if (!isCurrent()) return;
-            const response = await fetch(preparedUrl + "?part=" + encodeURIComponent(part), {
-                headers: { ...headers, "X-321school-Reading-Text": expected },
-                signal: controller.signal, cache: "no-store", redirect: "error",
-            });
-            if (!isCurrent()) return;
-            const size = Number(response.headers.get("content-length"));
-            const contentType = response.headers.get("content-type");
-            if (response.status !== 200 || !preparedSpaceAudioTypes.some(type => type === contentType)
-                || !Number.isSafeInteger(size) || size <= 0 || size > maxPreparedSpaceAudioBytes) {
-                throw new Error("Prepared audio unavailable");
-            }
-            const blob = await response.blob();
-            if (!isCurrent()) return;
-            if (blob.size !== size) throw new Error("Prepared audio unavailable");
+            if (!blob) throw new Error("Prepared audio unavailable");
             objectUrl.current = URL.createObjectURL(blob);
             await startFile(objectUrl.current, mode);
         } catch {

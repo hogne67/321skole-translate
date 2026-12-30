@@ -1,6 +1,8 @@
 // app/[locale]/(app)/student/lesson/[lessonId]/page.tsx
 "use client";
 import { speechHeaders } from "@/lib/audio/headers.client";
+import { fetchPreparedAudio } from "@/lib/audio/preparedAudio.client";
+import { libraryAudioPilotUrl } from "@/lib/audio/libraryAudioPilot";
 import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts, splitReadAloudSentences } from "@/lib/audio/lessonSentenceTiming";
 import { isTableReadingCandidate, showsReadingPracticeWordDivisions } from "@/lib/a1start/readingPractice";
 import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
@@ -1161,6 +1163,7 @@ export default function StudentLessonPage() {
   }, [feedback]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioObjectUrl = useRef<string | null>(null);
   const audioRequest = useRef<AbortController | null>(null);
   const sentenceStarts = useRef<number[] | undefined>(undefined);
   const activeSentenceRefs = useRef<Map<string, HTMLSpanElement>>(new Map());
@@ -1316,6 +1319,8 @@ export default function StudentLessonPage() {
       audioRef.current.currentTime = 0;
       audioRef.current = null;
     }
+    if (audioObjectUrl.current) URL.revokeObjectURL(audioObjectUrl.current);
+    audioObjectUrl.current = null;
     setActiveSentenceIndex(null);
     setActiveTextMode(null);
     setActiveSoundSectionKey(null);
@@ -1379,7 +1384,7 @@ export default function StudentLessonPage() {
     );
   }
 
-  async function playTTS(text: string, lang: string, mode: AudioMode, readingPassage = false) {
+  async function playTTS(text: string, lang: string, mode: AudioMode, readingPassage = false, pilotLessonId?: string) {
     if (!lessonId || !uid || isAnon) return;
     const clean = text.trim();
     if (!clean) return;
@@ -1389,11 +1394,13 @@ export default function StudentLessonPage() {
       audioRef.current.pause();
       audioRef.current = null;
     }
+    if (audioObjectUrl.current) URL.revokeObjectURL(audioObjectUrl.current);
+    audioObjectUrl.current = null;
     setActiveTextMode(null);
     setActiveSentenceIndex(null);
     setIsPlaying(false);
     setTtsBusy(null);
-    if (!readingPassage) {
+    if (!readingPassage && !pilotLessonId) {
       local.read(clean, lang, mode);
       return;
     }
@@ -1402,39 +1409,42 @@ export default function StudentLessonPage() {
     setTtsBusy(mode);
 
     try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        signal: request.signal,
-        headers: await speechHeaders(),
-        body: JSON.stringify({
-          lessonId,
-          lang,
-          text: clean,
-          voice: "marin",
-          readingPassage: readingPassage || undefined,
-        }),
-      });
-
-      const raw = await res.text();
-      let data: unknown = {};
-      try {
-        data = raw ? JSON.parse(raw) : {};
-      } catch {
-        throw new Error(`TTS API returned non-JSON (HTTP ${res.status}): ${raw.slice(0, 200)}`);
+      let url: string;
+      let starts: unknown;
+      if (pilotLessonId) {
+        const ready = await fetchPreparedAudio(libraryAudioPilotUrl(pilotLessonId), clean, request.signal);
+        if (audioRequest.current !== request || request.signal.aborted) return;
+        if (!ready) {
+          local.read(clean, lang, mode);
+          return;
+        }
+        url = URL.createObjectURL(ready);
+        audioObjectUrl.current = url;
+      } else {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          signal: request.signal,
+          headers: await speechHeaders(),
+          body: JSON.stringify({ lessonId, lang, text: clean, voice: "marin", readingPassage: true }),
+        });
+        const raw = await res.text();
+        let data: { error?: unknown; url?: unknown; sentenceStarts?: unknown } = {};
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch {
+          throw new Error(`TTS API returned non-JSON (HTTP ${res.status}): ${raw.slice(0, 200)}`);
+        }
+        if (!res.ok) throw new Error(data?.error ? String(data.error) : `TTS error (HTTP ${res.status})`);
+        url = String(data?.url ?? "").trim();
+        starts = data?.sentenceStarts;
       }
-
-      const d = data as { error?: unknown; url?: unknown; sentenceStarts?: unknown };
-
-      if (!res.ok) throw new Error(d?.error ? String(d.error) : `TTS error (HTTP ${res.status})`);
-
-      const url = String(d?.url ?? "").trim();
       if (!url) throw new Error("TTS returned no url");
       if (audioRequest.current !== request || request.signal.aborted) return;
 
       const a = new Audio(url);
       a.playbackRate = playbackRate;
       audioRef.current = a;
-      sentenceStarts.current = readingPassage ? readLessonSentenceStarts(d.sentenceStarts) : undefined;
+      sentenceStarts.current = readLessonSentenceStarts(starts);
 
       setActiveTextMode(mode);
       setActiveSentenceIndex(0);
@@ -1443,6 +1453,11 @@ export default function StudentLessonPage() {
 
       a.addEventListener("ended", () => {
         if (audioRef.current !== a) return;
+        if (audioObjectUrl.current === url) {
+          URL.revokeObjectURL(url);
+          audioObjectUrl.current = null;
+          audioRef.current = null;
+        }
         setActiveSentenceIndex(null);
         setActiveTextMode(null);
       });
@@ -1466,7 +1481,9 @@ export default function StudentLessonPage() {
     if (!txt) return;
     setActiveSoundSectionKey(null);
     const approved = isTableReadingCandidate(lesson, readingPracticeStage, txt);
-    await playTTS(txt, originalLangForTTS, "text_original", approved);
+    const pilotLessonId = process.env.NEXT_PUBLIC_LOCAL_LIBRARY_AUDIO_PILOT === "true"
+      && lesson?.sourceCollection === "published_lessons" ? lesson.publishedLessonId ?? undefined : undefined;
+    await playTTS(txt, originalLangForTTS, "text_original", approved, pilotLessonId);
   }
 
   async function playPreReadingPromptAudio() {
@@ -1538,7 +1555,9 @@ export default function StudentLessonPage() {
     audioRequest.current = null;
     audioRef.current?.pause();
     audioRef.current = null;
-  }, [lessonId]);
+    if (audioObjectUrl.current) URL.revokeObjectURL(audioObjectUrl.current);
+    audioObjectUrl.current = null;
+  }, [lessonId, uid]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.playbackRate = playbackRate;
