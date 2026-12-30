@@ -155,6 +155,7 @@ import {
 } from "@/lib/audio/studentAudio";
 import { getAssignmentDerivedState } from "./assignmentDerivedState";
 import { useAssignmentAudio } from "./useAssignmentAudio";
+import { preparedQuestionPart } from "@/lib/audio/preparedSpaceAudio";
 
 const LANGUAGE_OPTIONS = LANGUAGES.map((l) => ({
   value: l.code,
@@ -777,9 +778,12 @@ export default function StudentAssignmentPage() {
     nextSentence,
     playApprovedReading,
     playLocalLesson,
+    hasPreparedAudio,
+    playPreparedAudio,
   } = useAssignmentAudio({
     spaceId,
     assignmentId,
+    preparedUid: !isTeacherPreview && assignment?.status === "active" && displayedSourceTextSafe.trim() && !showWordDivisions ? uid : null,
     playbackRate,
     originalSegs: activeSectionOriginalSegs ?? originalSegs,
     translationSegs,
@@ -2665,6 +2669,10 @@ export default function StudentAssignmentPage() {
             onTranslateSection={onTranslateSection}
             onPlayTTS={async (text, lang, mode) => {
               setActiveTextSectionKey(null);
+              if (mode === "original" && hasPreparedAudio("original")) {
+                await playPreparedAudio("original", spokenSourceText, mode);
+                return;
+              }
               const readingPassage = mode === "original"
                 && isTableReadingCandidate(assignment, readingPracticeStage, spokenSourceText);
               if (readingPassage) {
@@ -2677,9 +2685,11 @@ export default function StudentAssignmentPage() {
               setActiveTextSectionKey(key);
               playLocalLesson(showWordDivisions ? readingPracticeSpokenText(text) : text, lang, mode);
             }}
-            onPlayTaskTTS={(text, lang) => {
+            onPlayTaskTTS={(text, lang, originalTaskId) => {
               setActiveTextSectionKey(null);
-              playLocalLesson(text, lang, null);
+              const part = preparedQuestionPart(originalTaskId);
+              if (part && hasPreparedAudio(part)) void playPreparedAudio(part, text, null);
+              else playLocalLesson(text, lang, null);
             }}
             onSeekSentence={seekToSentence}
             tasksOriginal={tasksOriginal}

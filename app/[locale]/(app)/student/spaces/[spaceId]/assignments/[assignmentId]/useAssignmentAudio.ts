@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getAuth } from "firebase/auth";
 import type { SentenceSeg, TtsLang } from "./types";
 import { speechHeaders } from "@/lib/audio/headers.client";
 import { canPlayApprovedReadingOnDevice } from "@/lib/audio/approvedReadingFallback";
 import { useLocalReadAloud } from "@/lib/audio/useLocalReadAloud";
 import { activeLessonSentenceIndex, lessonSentenceStartTime, readLessonSentenceStarts } from "@/lib/audio/lessonSentenceTiming";
+import { isPreparedSpaceAudioPart, maxPreparedSpaceAudioBytes, preparedSpaceAudioText,
+    preparedSpaceAudioTypes, preparedSpaceAudioUrl } from "@/lib/audio/preparedSpaceAudio";
 
 type TextMode = "original" | "translation";
 
 type Params = {
     spaceId?: string;
     assignmentId?: string;
+    preparedUid?: string | null;
     playbackRate: number;
     originalSegs: SentenceSeg[];
     translationSegs: SentenceSeg[];
@@ -21,12 +25,14 @@ type Params = {
 export function useAssignmentAudio({
     spaceId,
     assignmentId,
+    preparedUid,
     playbackRate,
     originalSegs,
     translationSegs,
     t,
 }: Params) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
+    const objectUrl = useRef<string | null>(null);
     const audioRequest = useRef<AbortController | null>(null);
     const requestVersion = useRef(0);
     const sentenceStarts = useRef<number[] | undefined>(undefined);
@@ -38,8 +44,18 @@ export function useAssignmentAudio({
     const [duration, setDuration] = useState(0);
     const [fileMode, setActiveTextMode] = useState<TextMode | null>(null);
     const [fileIndex, setActiveSentenceIndex] = useState<number | null>(null);
+    const [prepared, setPrepared] = useState<{ scope: string; parts: string[] } | null>(null);
+    const preparedUrl = preparedUid && spaceId && assignmentId ? preparedSpaceAudioUrl(spaceId, assignmentId) : null;
+    const preparedScope = preparedUrl ? JSON.stringify([preparedUid, preparedUrl]) : null;
     const activeTextMode = local.playback ? local.playback.mode : fileMode;
     const activeSentenceIndex = local.playback ? (local.playback.mode ? local.playback.index : null) : fileIndex;
+
+    const clearFile = useCallback(() => {
+        audioRef.current?.pause();
+        audioRef.current = null;
+        if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+        objectUrl.current = null;
+    }, []);
 
     function stopAudio() {
         requestVersion.current += 1;
@@ -47,11 +63,7 @@ export function useAssignmentAudio({
         audioRequest.current = null;
         sentenceStarts.current = undefined;
         setTtsBusy(null);
-        if (audioRef.current) {
-            audioRef.current.pause();
-            audioRef.current.currentTime = 0;
-            audioRef.current = null;
-        }
+        clearFile();
         local.stop();
 
         setActiveSentenceIndex(null);
@@ -140,6 +152,78 @@ export function useAssignmentAudio({
         local.read(text, lang, mode);
     }
 
+    function hasPreparedAudio(part: string) {
+        return !!preparedScope && prepared?.scope === preparedScope && prepared.parts.includes(part);
+    }
+
+    async function startFile(url: string, mode: TextMode | null, starts?: unknown) {
+        const audio = new Audio(url);
+        audio.playbackRate = playbackRate;
+        audioRef.current = audio;
+        sentenceStarts.current = readLessonSentenceStarts(starts);
+        setActiveTextMode(mode);
+        setActiveSentenceIndex(mode ? 0 : null);
+        setCurrentTime(0);
+        setDuration(0);
+        audio.addEventListener("ended", () => {
+            if (audioRef.current !== audio) return;
+            if (objectUrl.current === url) {
+                clearFile();
+                setIsPlaying(false);
+                setCurrentTime(0);
+                setDuration(0);
+            }
+            setActiveSentenceIndex(null);
+            setActiveTextMode(null);
+        });
+        await audio.play();
+    }
+
+    async function playPreparedAudio(part: string, text: string, mode: TextMode | null) {
+        if (!preparedUrl || !hasPreparedAudio(part)) return;
+        const user = getAuth().currentUser;
+        if (!user || user.uid !== preparedUid) return;
+
+        stopAudio();
+        const controller = new AbortController();
+        audioRequest.current = controller;
+        const version = ++requestVersion.current;
+        const isCurrent = () => !controller.signal.aborted && version === requestVersion.current && getAuth().currentUser === user;
+        setTtsErr(null);
+        setTtsBusy("original");
+        try {
+            const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(preparedSpaceAudioText(text)));
+            const expected = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+            const headers = await speechHeaders();
+            if (!isCurrent()) return;
+            const response = await fetch(preparedUrl + "?part=" + encodeURIComponent(part), {
+                headers: { ...headers, "X-321school-Reading-Text": expected },
+                signal: controller.signal, cache: "no-store", redirect: "error",
+            });
+            if (!isCurrent()) return;
+            const size = Number(response.headers.get("content-length"));
+            const contentType = response.headers.get("content-type");
+            if (response.status !== 200 || !preparedSpaceAudioTypes.some(type => type === contentType)
+                || !Number.isSafeInteger(size) || size <= 0 || size > maxPreparedSpaceAudioBytes) {
+                throw new Error("Prepared audio unavailable");
+            }
+            const blob = await response.blob();
+            if (!isCurrent()) return;
+            if (blob.size !== size) throw new Error("Prepared audio unavailable");
+            objectUrl.current = URL.createObjectURL(blob);
+            await startFile(objectUrl.current, mode);
+        } catch {
+            if (!isCurrent()) return;
+            stopAudio();
+            setTtsErr(t("tts.failed"));
+        } finally {
+            if (version === requestVersion.current) {
+                audioRequest.current = null;
+                setTtsBusy(null);
+            }
+        }
+    }
+
     async function playApprovedReading(text: string, lang: TtsLang, mode: TextMode) {
         if (!assignmentId) return;
 
@@ -191,23 +275,7 @@ export function useAssignmentAudio({
             if (!url) throw new Error("TTS returned no url");
             if (controller.signal.aborted || version !== requestVersion.current) return;
 
-            const a = new Audio(url);
-            a.playbackRate = playbackRate;
-            audioRef.current = a;
-            sentenceStarts.current = readLessonSentenceStarts(d.sentenceStarts);
-
-            setActiveTextMode(mode);
-            setActiveSentenceIndex(0);
-            setCurrentTime(0);
-            setDuration(0);
-
-            a.addEventListener("ended", () => {
-                if (audioRef.current !== a) return;
-                setActiveSentenceIndex(null);
-                setActiveTextMode(null);
-            });
-
-            await a.play();
+            await startFile(url, mode, d.sentenceStarts);
         } catch (e: unknown) {
             if (controller.signal.aborted || version !== requestVersion.current) return;
             const m = (e as { message?: unknown })?.message;
@@ -223,13 +291,32 @@ export function useAssignmentAudio({
     }
 
     useEffect(() => {
+        if (!preparedUrl || !preparedScope || !preparedUid) return;
+        const user = getAuth().currentUser;
+        if (!user || user.uid !== preparedUid) return;
+        const request = new AbortController();
+        void (async () => {
+            const headers = await speechHeaders();
+            if (request.signal.aborted || getAuth().currentUser !== user) return;
+            const response = await fetch(preparedUrl, {
+                headers, signal: request.signal, cache: "no-store", redirect: "error",
+            });
+            if (!response.ok) return;
+            const data = await response.json() as { parts?: unknown };
+            if (!request.signal.aborted && getAuth().currentUser === user && Array.isArray(data.parts)) {
+                setPrepared({ scope: preparedScope, parts: data.parts.filter(isPreparedSpaceAudioPart) });
+            }
+        })().catch(() => undefined);
+        return () => request.abort();
+    }, [preparedScope, preparedUid, preparedUrl]);
+
+    useEffect(() => {
         return () => {
             requestVersion.current += 1;
             audioRequest.current?.abort();
-            audioRef.current?.pause();
-            audioRef.current = null;
+            clearFile();
         };
-    }, [spaceId, assignmentId]);
+    }, [spaceId, assignmentId, preparedUid, clearFile]);
 
     useEffect(() => {
         if (audioRef.current) audioRef.current.playbackRate = playbackRate;
@@ -269,7 +356,7 @@ export function useAssignmentAudio({
 
     useEffect(() => {
         const a = audioRef.current;
-        if (!a) return;
+        if (!a || activeTextMode === null) return;
 
         const onTime = () => {
             const d = a.duration;
@@ -308,5 +395,7 @@ export function useAssignmentAudio({
         nextSentence,
         playApprovedReading,
         playLocalLesson,
+        hasPreparedAudio,
+        playPreparedAudio,
     };
 }
