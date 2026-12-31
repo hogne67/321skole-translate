@@ -4,6 +4,7 @@ import type { DocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import { getAdmin, getAdminApp } from "@/lib/firebaseAdmin";
 import { validSpaceFileId } from "@/lib/spaceFiles";
 import { libraryAudioPilotProfile, libraryAudioPilotProject } from "./libraryAudioPilot";
+import { stageLocalLibraryPernilleQueue } from "./libraryPernilleQueue.server";
 import { maxPreparedSpaceAudioBytes, preparedSpaceAudioText } from "./preparedSpaceAudio";
 import { isPrivatePreparedAudio, preparedAudioDigest, privatePreparedAudioBucket } from "./privatePreparedAudio.server";
 
@@ -46,6 +47,10 @@ function editorialAllowed(data: Record<string, unknown> | undefined, ownerId: st
 
 export async function stageLibraryAudioPilot(tx: Transaction, publicationId: string, publication: Record<string, unknown>) {
   if (!libraryAudioPilotEnabled() || !activePublication(publication)) return;
+  if (process.env.LOCAL_LIBRARY_PERNILLE_QUEUE === "true") {
+    await stageLocalLibraryPernilleQueue(tx, publicationId, publication);
+    return;
+  }
   const { lessonId, ownerId } = publication;
   const text = transcript(publication);
   if (!text || !validSpaceFileId(publicationId) || !validSpaceFileId(lessonId) || !validSpaceFileId(ownerId)) return;
