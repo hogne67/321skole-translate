@@ -1,7 +1,7 @@
 import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { validSpaceFileId } from "@/lib/spaceFiles";
-import { isPreparedSpaceAudioPart } from "@/lib/audio/preparedSpaceAudio";
+import { isPreparedSpaceAudioPart, preparedSpaceAudioSizeHeader } from "@/lib/audio/preparedSpaceAudio";
 import {
   listPreparedSpaceAudio, PreparedSpaceAudioError, readPreparedSpaceAudio,
 } from "@/lib/audio/preparedSpaceAudio.server";
@@ -26,7 +26,10 @@ export async function GET(req: Request, context: { params: Promise<{ spaceId: st
     if (part === null) return Response.json({ parts: await listPreparedSpaceAudio(scope, actor) }, { headers });
     const { bytes, contentType } = await readPreparedSpaceAudio(scope, actor, part, digest!, checkSession);
     return new Response(new Uint8Array(bytes), {
-      headers: { ...headers, "Content-Type": contentType, "Content-Length": String(bytes.length) },
+      headers: {
+        ...headers, "Content-Type": contentType, "Content-Length": String(bytes.length),
+        [preparedSpaceAudioSizeHeader]: String(bytes.length),
+      },
     });
   } catch (error) {
     const status = error instanceof PreparedSpaceAudioError ? error.status : accountErrorStatus(error) ?? 503;

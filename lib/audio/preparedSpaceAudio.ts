@@ -2,6 +2,7 @@ import { validSpaceFileId } from "@/lib/spaceFiles";
 
 export const preparedSpaceAudioTypes = ["audio/mpeg", "audio/wav"] as const;
 export const maxPreparedSpaceAudioBytes = 2 * 1024 * 1024;
+export const preparedSpaceAudioSizeHeader = "X-321school-Audio-Bytes";
 
 export function preparedQuestionPart(id: unknown) {
   return validSpaceFileId(id) ? "question-" + id : null;

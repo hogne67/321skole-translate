@@ -1407,6 +1407,7 @@ export default function StudentLessonPage() {
     const request = new AbortController();
     audioRequest.current = request;
     setTtsBusy(mode);
+    let preparedAudioStage = "response";
 
     try {
       let url: string;
@@ -1414,6 +1415,7 @@ export default function StudentLessonPage() {
       const ready = pilotLessonId ? await fetchPreparedAudio(libraryAudioPilotUrl(pilotLessonId), clean, request.signal) : null;
       if (audioRequest.current !== request || request.signal.aborted) return;
       if (ready) {
+        preparedAudioStage = "media";
         url = URL.createObjectURL(ready);
         audioObjectUrl.current = url;
       } else if (!readingPassage) {
@@ -1462,8 +1464,12 @@ export default function StudentLessonPage() {
       });
 
       await a.play();
-    } catch {
+    } catch (error) {
       if (audioRequest.current !== request || request.signal.aborted) return;
+      if (pilotLessonId && process.env.NEXT_PUBLIC_LIBRARY_PERNILLE_PLAYBACK === "true") {
+        const reason = error instanceof Error && ["NotAllowedError", "NotSupportedError"].includes(error.name) ? error.name : "unavailable";
+        console.warn("Prepared lesson audio could not play", { stage: preparedAudioStage, reason });
+      }
       stopAudio();
       flash(tSpeech("failed"));
     } finally {

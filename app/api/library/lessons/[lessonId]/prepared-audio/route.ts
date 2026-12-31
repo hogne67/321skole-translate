@@ -4,6 +4,7 @@ import { assertPersonalSpeechAccess, speechAccount, SpeechError } from "@/lib/au
 import { libraryAudioPilotEnabled, readyLibraryAudioPilot } from "@/lib/audio/libraryAudioPilot.server";
 import { libraryPernillePlaybackEnabled } from "@/lib/audio/libraryPernilleProduction.server";
 import { readPrivatePreparedAudio } from "@/lib/audio/privatePreparedAudio.server";
+import { preparedSpaceAudioSizeHeader } from "@/lib/audio/preparedSpaceAudio";
 import { validSpaceFileId } from "@/lib/spaceFiles";
 
 export const runtime = "nodejs";
@@ -42,7 +43,10 @@ export async function GET(request: Request, context: { params: Promise<{ lessonI
     }
     console.info("library-prepared-audio", { stage, status: 200 });
     return new Response(new Uint8Array(bytes), {
-      headers: { ...headers, "Content-Type": first.contentType, "Content-Length": String(bytes.length) },
+      headers: {
+        ...headers, "Content-Type": first.contentType, "Content-Length": String(bytes.length),
+        [preparedSpaceAudioSizeHeader]: String(bytes.length),
+      },
     });
   } catch (error) {
     const status = error instanceof SpeechError ? error.status : accountErrorStatus(error) ?? 503;
