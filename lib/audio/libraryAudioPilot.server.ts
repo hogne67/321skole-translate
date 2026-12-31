@@ -77,8 +77,13 @@ async function currentJob(tx: Transaction, snapshot: DocumentSnapshot) {
   return { text, textDigest, publicationId: job.publicationId };
 }
 
-function objectName(key: string) {
-  return `private-library-audio-pilot/${key}.wav`;
+type PilotRecording =
+  | { bytes: Buffer; contentType: "audio/wav"; recordingSource: "local-simulator" }
+  | { bytes: Buffer; contentType: "audio/mpeg"; recordingSource: "azure-speech-s0-norwayeast"; recordingVoice: "nb-NO-PernilleNeural" };
+
+function objectName(key: string, contentType: PilotRecording["contentType"]) {
+  const extension = contentType === "audio/mpeg" ? "mp3" : "wav";
+  return `private-library-audio-pilot/${key}.${extension}`;
 }
 
 export async function readyLibraryAudioPilot(tx: Transaction, publicationId: string, textDigest: string) {
@@ -87,14 +92,41 @@ export async function readyLibraryAudioPilot(tx: Transaction, publicationId: str
   const record = snapshot.data();
   if (!record || record.state !== "ready" || !isPrivatePreparedAudio(record) || !snapshot.updateTime
     || record.publicationId !== publicationId || !(await currentJob(tx, snapshot))) return null;
+  if (record.contentType === "audio/mpeg" && (record.recordingSource !== "azure-speech-s0-norwayeast"
+    || record.recordingVoice !== "nb-NO-PernilleNeural")) return null;
   return {
     generation: record.generation, contentType: record.contentType, size: record.size, digest: record.digest,
-    textDigest, path: objectName(snapshot.id), attachmentVersion: snapshot.updateTime.toMillis() + ":" + snapshot.updateTime.nanoseconds,
+    textDigest, path: objectName(snapshot.id, record.contentType),
+    attachmentVersion: snapshot.updateTime.toMillis() + ":" + snapshot.updateTime.nanoseconds,
   };
 }
 
 // The pilot runner is local and receives a fixture generator. There is no provider adapter or credential.
 export async function runLibraryAudioPilotJob(key: string, fixture: (text: string) => Promise<Buffer>) {
+  return storeLibraryAudioPilotJob(key, async text => {
+    const bytes = await fixture(text);
+    if (bytes.length < 44 || bytes.toString("ascii", 0, 4) !== "RIFF" || bytes.toString("ascii", 8, 12) !== "WAVE") {
+      throw new Error("Invalid pilot WAV");
+    }
+    return { bytes, contentType: "audio/wav", recordingSource: "local-simulator" };
+  });
+}
+
+export async function importLibraryPilotPernille(
+  key: string, recording: { bytes: Buffer; manuscriptSha256: string; sha256: string },
+) {
+  return storeLibraryAudioPilotJob(key, async text => {
+    const { bytes, manuscriptSha256, sha256 } = recording;
+    if (bytes.length < 6000 || manuscriptSha256 !== preparedAudioDigest(text) || sha256 !== preparedAudioDigest(bytes)) {
+      throw new Error("Recording does not match the approved manuscript");
+    }
+    return {
+      bytes, contentType: "audio/mpeg", recordingSource: "azure-speech-s0-norwayeast", recordingVoice: "nb-NO-PernilleNeural",
+    };
+  });
+}
+
+async function storeLibraryAudioPilotJob(key: string, getRecording: (text: string) => Promise<PilotRecording>) {
   if (!libraryAudioPilotEnabled() || !/^[a-f0-9]{64}$/.test(key)) return false;
   const { db } = getAdmin();
   const ref = db.collection(libraryAudioPilotJobs).doc(key);
@@ -108,13 +140,12 @@ export async function runLibraryAudioPilotJob(key: string, fixture: (text: strin
   if (!claimed) return false;
 
   try {
-    const bytes = await fixture(claimed.text);
-    if (bytes.length < 44 || bytes.length > maxPreparedSpaceAudioBytes || bytes.toString("ascii", 0, 4) !== "RIFF"
-      || bytes.toString("ascii", 8, 12) !== "WAVE") throw new Error("Invalid pilot WAV");
-    const object = privatePreparedAudioBucket().file(objectName(key));
+    const { bytes, ...recording } = await getRecording(claimed.text);
+    if (bytes.length > maxPreparedSpaceAudioBytes) throw new Error("Pilot audio too large");
+    const object = privatePreparedAudioBucket().file(objectName(key, recording.contentType));
     await object.save(bytes, {
       resumable: false, preconditionOpts: { ifGenerationMatch: 0 },
-      metadata: { contentType: "audio/wav", cacheControl: "private,no-store" },
+      metadata: { contentType: recording.contentType, cacheControl: "private,no-store" },
     });
     const [metadata] = await object.getMetadata();
     const ready = await db.runTransaction(async tx => {
@@ -127,7 +158,7 @@ export async function runLibraryAudioPilotJob(key: string, fixture: (text: strin
       }
       if (!metadata.generation) throw new Error("Missing pilot audio version");
       tx.update(ref, {
-        state: "ready", generation: String(metadata.generation), contentType: "audio/wav",
+        ...recording, state: "ready", generation: String(metadata.generation),
         size: bytes.length, digest: preparedAudioDigest(bytes), finishedAt: Date.now(),
       });
       return true;
