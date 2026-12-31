@@ -9,6 +9,8 @@ import { isSpaceOpenForSharing, isParentSpaceKind } from "@/lib/spaceSharing";
 import { validSpaceFileId } from "@/lib/spaceFiles";
 import { isPreparedSpaceAudioPart, preparedQuestionPart, preparedSpaceAudioText } from "./preparedSpaceAudio";
 import { readyLibraryAudioPilot } from "./libraryAudioPilot.server";
+import { libraryPernillePlaybackEnabled } from "./libraryPernilleProduction.server";
+import { libraryPernilleSpokenOriginal } from "./libraryPernilleQueue.server";
 import { isPrivatePreparedAudio, preparedAudioDigest, readPrivatePreparedAudio, type PrivatePreparedAudio } from "./privatePreparedAudio.server";
 
 export class PreparedSpaceAudioError extends Error {
@@ -90,7 +92,8 @@ function readyPart(attachment: DocumentSnapshot, state: Assignment): ReadyPart |
 }
 
 async function libraryOriginal(tx: Transaction, lesson: Assignment["lesson"]) {
-  const text = partText(lesson, "original");
+  const text = process.env.LOCAL_LIBRARY_PERNILLE_QUEUE === "true" || libraryPernillePlaybackEnabled()
+    ? libraryPernilleSpokenOriginal(lesson) : partText(lesson, "original");
   return text && lesson.sourceType === "library" && validSpaceFileId(lesson.sourceId)
     ? readyLibraryAudioPilot(tx, lesson.sourceId, preparedAudioDigest(text))
     : null;

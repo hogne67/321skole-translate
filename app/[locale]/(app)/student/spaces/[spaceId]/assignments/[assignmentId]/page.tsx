@@ -779,6 +779,7 @@ export default function StudentAssignmentPage() {
     playApprovedReading,
     playLocalLesson,
     hasPreparedAudio,
+    waitForPreparedAudio,
     playPreparedAudio,
   } = useAssignmentAudio({
     spaceId,
@@ -2669,7 +2670,8 @@ export default function StudentAssignmentPage() {
             onTranslateSection={onTranslateSection}
             onPlayTTS={async (text, lang, mode) => {
               setActiveTextSectionKey(null);
-              if (mode === "original" && hasPreparedAudio("original")) {
+              if (mode === "original" && (hasPreparedAudio("original")
+                || (process.env.NEXT_PUBLIC_LIBRARY_PERNILLE_PLAYBACK === "true" && await waitForPreparedAudio("original")))) {
                 await playPreparedAudio("original", spokenSourceText, mode);
                 return;
               }

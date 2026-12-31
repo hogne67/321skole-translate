@@ -1411,15 +1411,14 @@ export default function StudentLessonPage() {
     try {
       let url: string;
       let starts: unknown;
-      if (pilotLessonId) {
-        const ready = await fetchPreparedAudio(libraryAudioPilotUrl(pilotLessonId), clean, request.signal);
-        if (audioRequest.current !== request || request.signal.aborted) return;
-        if (!ready) {
-          local.read(clean, lang, mode);
-          return;
-        }
+      const ready = pilotLessonId ? await fetchPreparedAudio(libraryAudioPilotUrl(pilotLessonId), clean, request.signal) : null;
+      if (audioRequest.current !== request || request.signal.aborted) return;
+      if (ready) {
         url = URL.createObjectURL(ready);
         audioObjectUrl.current = url;
+      } else if (!readingPassage) {
+        local.read(clean, lang, mode);
+        return;
       } else {
         const res = await fetch("/api/tts", {
           method: "POST",
@@ -1481,8 +1480,10 @@ export default function StudentLessonPage() {
     if (!txt) return;
     setActiveSoundSectionKey(null);
     const approved = isTableReadingCandidate(lesson, readingPracticeStage, txt);
-    const pilotLessonId = process.env.NEXT_PUBLIC_LOCAL_LIBRARY_AUDIO_PILOT === "true"
-      && lesson?.sourceCollection === "published_lessons" ? lesson.publishedLessonId ?? undefined : undefined;
+    const hasEditorialPlayback = process.env.NEXT_PUBLIC_LOCAL_LIBRARY_AUDIO_PILOT === "true"
+      || process.env.NEXT_PUBLIC_LIBRARY_PERNILLE_PLAYBACK === "true";
+    const pilotLessonId = hasEditorialPlayback && lesson?.sourceCollection === "published_lessons"
+      ? lesson.publishedLessonId ?? undefined : undefined;
     await playTTS(txt, originalLangForTTS, "text_original", approved, pilotLessonId);
   }
 

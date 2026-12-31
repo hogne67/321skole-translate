@@ -2,6 +2,7 @@ import { getAdmin } from "@/lib/firebaseAdmin";
 import { accountErrorStatus } from "@/lib/security/accountAccess.server";
 import { assertPersonalSpeechAccess, speechAccount, SpeechError } from "@/lib/audio/speech.server";
 import { libraryAudioPilotEnabled, readyLibraryAudioPilot } from "@/lib/audio/libraryAudioPilot.server";
+import { libraryPernillePlaybackEnabled } from "@/lib/audio/libraryPernilleProduction.server";
 import { readPrivatePreparedAudio } from "@/lib/audio/privatePreparedAudio.server";
 import { validSpaceFileId } from "@/lib/spaceFiles";
 
@@ -9,7 +10,7 @@ export const runtime = "nodejs";
 const headers = { "Cache-Control": "private,no-store", "X-Content-Type-Options": "nosniff" };
 
 export async function GET(request: Request, context: { params: Promise<{ lessonId: string }> }) {
-  if (!libraryAudioPilotEnabled()) return new Response(null, { status: 404, headers });
+  if (!libraryAudioPilotEnabled() && !libraryPernillePlaybackEnabled()) return new Response(null, { status: 404, headers });
   if (request.headers.get("sec-fetch-site") === "cross-site") return new Response(null, { status: 403, headers });
   const { lessonId } = await context.params;
   const textDigest = request.headers.get("x-321school-reading-text");

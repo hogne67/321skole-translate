@@ -4,7 +4,8 @@ import type { DocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import { getAdmin, getAdminApp } from "@/lib/firebaseAdmin";
 import { validSpaceFileId } from "@/lib/spaceFiles";
 import { libraryAudioPilotProfile, libraryAudioPilotProject } from "./libraryAudioPilot";
-import { stageLocalLibraryPernilleQueue } from "./libraryPernilleQueue.server";
+import { readyLocalLibraryPernille, stageLocalLibraryPernilleQueue } from "./libraryPernilleQueue.server";
+import { libraryPernillePlaybackEnabled, readyProductionLibraryPernille } from "./libraryPernilleProduction.server";
 import { maxPreparedSpaceAudioBytes, preparedSpaceAudioText } from "./preparedSpaceAudio";
 import { isPrivatePreparedAudio, preparedAudioDigest, privatePreparedAudioBucket } from "./privatePreparedAudio.server";
 
@@ -92,7 +93,13 @@ function objectName(key: string, contentType: PilotRecording["contentType"]) {
 }
 
 export async function readyLibraryAudioPilot(tx: Transaction, publicationId: string, textDigest: string) {
+  if (libraryPernillePlaybackEnabled()) {
+    return readyProductionLibraryPernille(tx, publicationId, textDigest);
+  }
   if (!libraryAudioPilotEnabled() || !validSpaceFileId(publicationId) || !/^[a-f0-9]{64}$/.test(textDigest)) return null;
+  if (process.env.LOCAL_LIBRARY_PERNILLE_QUEUE === "true") {
+    return readyLocalLibraryPernille(tx, publicationId, textDigest);
+  }
   const snapshot = await tx.get(getAdmin().db.collection(libraryAudioPilotJobs).doc(renditionKey(publicationId, textDigest)));
   const record = snapshot.data();
   if (!record || record.state !== "ready" || !isPrivatePreparedAudio(record) || !snapshot.updateTime

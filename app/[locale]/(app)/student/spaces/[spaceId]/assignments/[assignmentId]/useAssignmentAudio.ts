@@ -45,6 +45,7 @@ export function useAssignmentAudio({
     const [fileMode, setActiveTextMode] = useState<TextMode | null>(null);
     const [fileIndex, setActiveSentenceIndex] = useState<number | null>(null);
     const [prepared, setPrepared] = useState<{ scope: string; parts: string[] } | null>(null);
+    const pendingPrepared = useRef<{ scope: string; result: Promise<string[]> } | null>(null);
     const preparedUrl = preparedUid && spaceId && assignmentId ? preparedSpaceAudioUrl(spaceId, assignmentId) : null;
     const preparedScope = preparedUrl ? JSON.stringify([preparedUid, preparedUrl]) : null;
     const activeTextMode = local.playback ? local.playback.mode : fileMode;
@@ -156,6 +157,14 @@ export function useAssignmentAudio({
         return !!preparedScope && prepared?.scope === preparedScope && prepared.parts.includes(part);
     }
 
+    async function waitForPreparedAudio(part: string) {
+        if (hasPreparedAudio(part)) return true;
+        const pending = pendingPrepared.current;
+        if (!pending || pending.scope !== preparedScope) return false;
+        const parts = await pending.result;
+        return pendingPrepared.current === pending && parts.includes(part);
+    }
+
     async function startFile(url: string, mode: TextMode | null, starts?: unknown) {
         const audio = new Audio(url);
         audio.playbackRate = playbackRate;
@@ -180,7 +189,7 @@ export function useAssignmentAudio({
     }
 
     async function playPreparedAudio(part: string, text: string, mode: TextMode | null) {
-        if (!preparedUrl || !hasPreparedAudio(part)) return;
+        if (!preparedUrl || !(await waitForPreparedAudio(part))) return;
         const user = getAuth().currentUser;
         if (!user || user.uid !== preparedUid) return;
 
@@ -280,19 +289,27 @@ export function useAssignmentAudio({
         const user = getAuth().currentUser;
         if (!user || user.uid !== preparedUid) return;
         const request = new AbortController();
-        void (async () => {
+        const result = (async () => {
             const headers = await speechHeaders();
-            if (request.signal.aborted || getAuth().currentUser !== user) return;
+            if (request.signal.aborted || getAuth().currentUser !== user) return [];
             const response = await fetch(preparedUrl, {
                 headers, signal: request.signal, cache: "no-store", redirect: "error",
             });
-            if (!response.ok) return;
+            if (!response.ok) return [];
             const data = await response.json() as { parts?: unknown };
             if (!request.signal.aborted && getAuth().currentUser === user && Array.isArray(data.parts)) {
-                setPrepared({ scope: preparedScope, parts: data.parts.filter(isPreparedSpaceAudioPart) });
+                const parts = data.parts.filter(isPreparedSpaceAudioPart);
+                setPrepared({ scope: preparedScope, parts });
+                return parts;
             }
-        })().catch(() => undefined);
-        return () => request.abort();
+            return [];
+        })().catch(() => []);
+        const pending = { scope: preparedScope, result };
+        pendingPrepared.current = pending;
+        return () => {
+            request.abort();
+            if (pendingPrepared.current === pending) pendingPrepared.current = null;
+        };
     }, [preparedScope, preparedUid, preparedUrl]);
 
     useEffect(() => {
@@ -381,6 +398,7 @@ export function useAssignmentAudio({
         playApprovedReading,
         playLocalLesson,
         hasPreparedAudio,
+        waitForPreparedAudio,
         playPreparedAudio,
     };
 }
