@@ -16,6 +16,7 @@ type Params = {
     spaceId?: string;
     assignmentId?: string;
     preparedUid?: string | null;
+    preparedLibraryOnly?: boolean;
     playbackRate: number;
     originalSegs: SentenceSeg[];
     translationSegs: SentenceSeg[];
@@ -26,6 +27,7 @@ export function useAssignmentAudio({
     spaceId,
     assignmentId,
     preparedUid,
+    preparedLibraryOnly = false,
     playbackRate,
     originalSegs,
     translationSegs,
@@ -46,7 +48,8 @@ export function useAssignmentAudio({
     const [fileIndex, setActiveSentenceIndex] = useState<number | null>(null);
     const [prepared, setPrepared] = useState<{ scope: string; parts: string[] } | null>(null);
     const pendingPrepared = useRef<{ scope: string; result: Promise<string[]> } | null>(null);
-    const preparedUrl = preparedUid && spaceId && assignmentId ? preparedSpaceAudioUrl(spaceId, assignmentId) : null;
+    const preparedUrl = preparedUid && spaceId && assignmentId
+        ? preparedSpaceAudioUrl(spaceId, assignmentId) + (preparedLibraryOnly ? "?rendition=library" : "") : null;
     const preparedScope = preparedUrl ? JSON.stringify([preparedUid, preparedUrl]) : null;
     const activeTextMode = local.playback ? local.playback.mode : fileMode;
     const activeSentenceIndex = local.playback ? (local.playback.mode ? local.playback.index : null) : fileIndex;
@@ -201,7 +204,8 @@ export function useAssignmentAudio({
         setTtsErr(null);
         setTtsBusy("original");
         try {
-            const blob = await fetchPreparedAudio(preparedUrl + "?part=" + encodeURIComponent(part), text, controller.signal);
+            const separator = preparedLibraryOnly ? "&" : "?";
+            const blob = await fetchPreparedAudio(preparedUrl + separator + "part=" + encodeURIComponent(part), text, controller.signal);
             if (!isCurrent()) return;
             if (!blob) throw new Error("Prepared audio unavailable");
             objectUrl.current = URL.createObjectURL(blob);

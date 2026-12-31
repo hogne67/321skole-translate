@@ -14,17 +14,21 @@ export async function GET(req: Request, context: { params: Promise<{ spaceId: st
   if (!token) return new Response(null, { status: 401, headers });
   if (req.headers.get("sec-fetch-site") === "cross-site") return new Response(null, { status: 403, headers });
   const scope = await context.params;
-  const part = new URL(req.url).searchParams.get("part");
+  const query = new URL(req.url).searchParams;
+  const part = query.get("part");
+  const rendition = query.get("rendition");
+  const libraryOnly = rendition === "library";
   const digest = req.headers.get("x-321school-reading-text");
   if (!validSpaceFileId(scope.spaceId) || !validSpaceFileId(scope.assignmentId)
+    || (rendition !== null && !libraryOnly) || (libraryOnly && part !== null && part !== "original")
     || part !== null && (!isPreparedSpaceAudioPart(part) || !digest || !/^[a-f0-9]{64}$/.test(digest))) {
     return new Response(null, { status: 400, headers });
   }
   try {
     const checkSession = () => getAdmin().auth.verifyIdToken(token, true);
     const actor = await checkSession();
-    if (part === null) return Response.json({ parts: await listPreparedSpaceAudio(scope, actor) }, { headers });
-    const { bytes, contentType } = await readPreparedSpaceAudio(scope, actor, part, digest!, checkSession);
+    if (part === null) return Response.json({ parts: await listPreparedSpaceAudio(scope, actor, libraryOnly) }, { headers });
+    const { bytes, contentType } = await readPreparedSpaceAudio(scope, actor, part, digest!, checkSession, libraryOnly);
     return new Response(new Uint8Array(bytes), {
       headers: {
         ...headers, "Content-Type": contentType, "Content-Length": String(bytes.length),

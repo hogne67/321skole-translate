@@ -757,6 +757,8 @@ export default function StudentAssignmentPage() {
   const originalLangForTTS: TtsLang = toTtsLang(lesson?.language || assignment?.language || "no");
   const translationLangForTTS: TtsLang = toTtsLang(targetLang);
 
+  const preparedLibraryOnly = process.env.NEXT_PUBLIC_LIBRARY_PERNILLE_PLAYBACK === "true"
+    && assignment?.sourceType === "library" && (isTeacherPreview || showWordDivisions);
   const {
     audioRef,
     hasLocalAudio,
@@ -784,7 +786,9 @@ export default function StudentAssignmentPage() {
   } = useAssignmentAudio({
     spaceId,
     assignmentId,
-    preparedUid: !isTeacherPreview && assignment?.status === "active" && displayedSourceTextSafe.trim() && !showWordDivisions ? uid : null,
+    preparedUid: assignment?.status === "active" && displayedSourceTextSafe.trim()
+      && (preparedLibraryOnly || (!isTeacherPreview && !showWordDivisions)) ? uid : null,
+    preparedLibraryOnly,
     playbackRate,
     originalSegs: activeSectionOriginalSegs ?? originalSegs,
     translationSegs,
@@ -2677,7 +2681,7 @@ export default function StudentAssignmentPage() {
               }
               const readingPassage = mode === "original"
                 && isTableReadingCandidate(assignment, readingPracticeStage, spokenSourceText);
-              if (readingPassage) {
+              if (readingPassage && !isTeacherPreview) {
                 await playApprovedReading(spokenSourceText, lang, mode);
               } else {
                 playLocalLesson(mode === "original" ? spokenSourceText : text, lang, mode);

@@ -189,15 +189,22 @@ test("a timed batch drains the publication queue in level order and both readers
   const library = await readLibrary(new Request("http://127.0.0.1/prepared-audio", {
     headers: playbackHeaders("practice-reader", newVersion),
   }), { params: Promise.resolve({ lessonId: secondPublicationId }) });
-  const getSpaces = (uid: string) => readSpaces(new Request("http://127.0.0.1/prepared-audio?part=original", {
+  const getSpaces = (uid: string, query = "part=original") => readSpaces(new Request("http://127.0.0.1/prepared-audio?" + query, {
     headers: playbackHeaders(uid, newVersion),
   }), { params: Promise.resolve({ spaceId: room, assignmentId: assigned.assignmentId }) });
-  for (const audio of [library, await getSpaces("practice-pupil")]) {
+  const libraryOriginal = "rendition=library&part=original";
+  assert.deepEqual(await (await getSpaces("library-publisher", "rendition=library")).json(), { parts: ["original"] });
+  for (const audio of [library, await getSpaces("practice-pupil"),
+    await getSpaces("practice-pupil", libraryOriginal), await getSpaces("library-publisher", libraryOriginal)]) {
     assert.equal(audio.status, 200);
     assert.equal(audio.headers.get("Content-Type"), "audio/mpeg");
     assert.deepEqual(Buffer.from(await audio.arrayBuffer()), bytes);
   }
   assert.equal((await getSpaces("outside-pupil")).status, 403);
+  assert.equal((await getSpaces("outside-pupil", libraryOriginal)).status, 403);
+  assert.equal((await getSpaces("practice-teacher", libraryOriginal)).status, 403);
+  assert.equal((await getSpaces("library-publisher")).status, 403);
+  assert.equal((await getSpaces("library-publisher", "rendition=library&part=question-123")).status, 400);
   assert.equal((await readLibrary(new Request("http://127.0.0.1/prepared-audio", {
     headers: playbackHeaders("practice-reader", newVersion),
   }), { params: Promise.resolve({ lessonId: firstPublicationId }) })).status, 204);

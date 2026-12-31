@@ -41,14 +41,15 @@ function partText(lesson: Record<string, unknown>, part: string) {
   return matches.length === 1 ? normalizeAssignmentText(matches[0].prompt) : null;
 }
 
-async function currentAssignment(tx: Transaction, scope: Scope, actor: DecodedIdToken) {
+async function currentAssignment(tx: Transaction, scope: Scope, actor: DecodedIdToken, libraryOnly: boolean) {
   const { db } = getAdmin();
   const access = await getSpaceAccess(db, scope.spaceId, actor.uid, tx, actor);
   const space = access.space;
   assertActiveProfile(access.profile, actor);
-  if (!space || !access.active || !access.canRead || access.profile?.role !== "student" || access.member?.role !== "student"
-    || access.member.uid !== actor.uid || access.member.spaceId !== scope.spaceId
-    || !isSpaceOpenForSharing(space) || isParentSpaceKind(space.kind)) {
+  const pupil = access.active && access.canRead && access.profile?.role === "student" && access.member?.role === "student"
+    && access.member.uid === actor.uid && access.member.spaceId === scope.spaceId;
+  const teacherPreview = libraryOnly && access.profile?.role === "teacher" && access.canTeach;
+  if (!space || !(pupil || teacherPreview) || !isSpaceOpenForSharing(space) || isParentSpaceKind(space.kind)) {
     throw new PreparedSpaceAudioError(403);
   }
   const schoolId = space.schoolId ?? null;
@@ -99,9 +100,10 @@ async function libraryOriginal(tx: Transaction, lesson: Assignment["lesson"]) {
     : null;
 }
 
-export async function listPreparedSpaceAudio(scope: Scope, actor: DecodedIdToken) {
+export async function listPreparedSpaceAudio(scope: Scope, actor: DecodedIdToken, libraryOnly = false) {
   return getAdmin().db.runTransaction(async tx => {
-    const state = await currentAssignment(tx, scope, actor);
+    const state = await currentAssignment(tx, scope, actor, libraryOnly);
+    if (libraryOnly) return await libraryOriginal(tx, state.lesson) ? ["original"] : [];
     const { docs } = await tx.get(state.assignment.ref.collection("preparedAudio").limit(64));
     const parts = docs.filter(doc => readyPart(doc, state)).map(doc => doc.id);
     if (!parts.includes("original") && await libraryOriginal(tx, state.lesson)) parts.unshift("original");
@@ -109,13 +111,14 @@ export async function listPreparedSpaceAudio(scope: Scope, actor: DecodedIdToken
   }, { readOnly: true });
 }
 
-function readingState(scope: Scope, actor: DecodedIdToken, part: string) {
+function readingState(scope: Scope, actor: DecodedIdToken, part: string, libraryOnly: boolean) {
   return getAdmin().db.runTransaction(async tx => {
-    const state = await currentAssignment(tx, scope, actor);
+    const state = await currentAssignment(tx, scope, actor, libraryOnly);
     const library = part === "original" ? await libraryOriginal(tx, state.lesson) : null;
     if (library) {
       return { ...library, roomVersion: state.roomVersion, assignmentVersion: state.assignmentVersion, schoolId: state.schoolId };
     }
+    if (libraryOnly) throw new PreparedSpaceAudioError(404);
     const attachment = await tx.get(state.assignment.ref.collection("preparedAudio").doc(part));
     const file = readyPart(attachment, state);
     if (!file || !attachment.updateTime) throw new PreparedSpaceAudioError(404);
@@ -128,15 +131,16 @@ function readingState(scope: Scope, actor: DecodedIdToken, part: string) {
 
 export async function readPreparedSpaceAudio(
   scope: Scope, actor: DecodedIdToken, part: string, expectedText: string, checkSession: () => Promise<DecodedIdToken>,
+  libraryOnly = false,
 ) {
-  const first = await readingState(scope, actor, part);
+  const first = await readingState(scope, actor, part, libraryOnly);
   if (first.textDigest !== expectedText) throw new PreparedSpaceAudioError(409);
 
   const bytes = await readPrivatePreparedAudio(first.path, first).catch(() => { throw new PreparedSpaceAudioError(503); });
 
   const refreshed = await checkSession();
   if (refreshed.uid !== actor.uid) throw new PreparedSpaceAudioError(403);
-  const latest = await readingState(scope, refreshed, part);
+  const latest = await readingState(scope, refreshed, part, libraryOnly);
   if (latest.roomVersion !== first.roomVersion || latest.assignmentVersion !== first.assignmentVersion
     || latest.schoolId !== first.schoolId || latest.attachmentVersion !== first.attachmentVersion
     || latest.path !== first.path || latest.generation !== first.generation
